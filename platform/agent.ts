@@ -114,7 +114,9 @@ async function surroundings(db:Db,c:Caller):Promise<string>{
   const d=await o.describe(db,c,{name:String(k.name||k.class)}).catch(()=>null) as {class:string;layer:string;means?:string;fields?:{key:string;type:string}[]}|null;if(!d)continue;
   lines.push('- '+d.class+' ('+d.layer+(c.writes.includes(d.layer)?', yours to write':'')+'): '+String(d.means||'').slice(0,160)+' Fields: '+(d.fields||[]).slice(0,40).map(f=>f.key+':'+f.type).join(', '));}
  const ops=[...new Set([...c.writes.flatMap(l=>operationsFor(app,l as Layer)),...Object.keys(app.operations).filter(n=>app.operations[n].tool)])].sort().map(n=>'- '+n+(app.operations[n]?.args?' '+app.operations[n].args:'')+': '+String(app.operations[n]?.title||'').slice(0,200));
- return 'Classes:\n'+lines.join('\n')+'\n\nOperations:\n'+ops.join('\n');
+ // The jobs made ready for the layers this agent works in, by name: what is at hand is used before anything is written.
+ const {PATTERNS}=await import('./joblib');const ready=Object.values(PATTERNS).filter(p=>c.writes.includes(p.layer)).map(p=>'- '+p.id+' {'+p.params.map(x=>x.key+(x.required?'':'?')).join(', ')+'}: '+p.title);
+ return 'Classes:\n'+lines.join('\n')+'\n\nOperations:\n'+ops.join('\n')+(ready.length?'\n\nJobs made ready for your layer (job.install({id, params: {…}}), then job.run): use one where it does what is asked, before writing your own:\n'+ready.join('\n'):'');
 }
 const clip=(v:unknown,n:number):string=>{const s=typeof v==='string'?v:JSON.stringify(v);return s===undefined?'':s.length>n?s.slice(0,n)+' … ('+(s.length-n)+' more characters)':s;};
 // What the model answered: a script to run, the work done, or the work given back.
