@@ -66,7 +66,28 @@ export async function finish(db:Queryable,id:string,status:'done'|'failed'|'retu
   returning kind, target, pool, requested_by, payload->>'chain' chain`,[id,status,JSON.stringify(result)])).rows[0];
  // The outcome is a message too: whoever asked, or any job, can follow up on task.done / task.failed.
  if(t&&(status==='done'||status==='failed'||status==='returned')){const {emit}=await import('./jobs');
-  await emit(db as Db,'task.'+(status==='done'?'done':'failed'),{task:id,kind:t.kind,target:t.target,queue:t.pool,agent:t.pool,from:t.requested_by,status,chain:Number(t.chain)||0});}
+  await emit(db as Db,'task.'+(status==='done'?'done':'failed'),{task:id,kind:t.kind,target:t.target,queue:t.pool,agent:t.pool,from:t.requested_by,status,chain:Number(t.chain)||0});
+  await resume(db,id);}
+}
+// Work goes on when what it asked for comes back. A piece of work an agent asked for while working on another belongs
+// to that other: when it ends, the asker is given its own work again — the same goal, with what was asked and what
+// came of it so far (progress) — and decides the next step, or that it is done. A goal is given again a limited number
+// of times; what is still open then is said, not chased.
+const MAX_ROUNDS=12;
+async function resume(db:Queryable,childId:string):Promise<void>{
+ const r=(await db.query<{pool:string;kind:string;target:string;status:string;result:Record<string,unknown>|null;payload:Record<string,unknown>;pid:string;ppool:string;pkind:string;ptarget:string;ppayload:Record<string,unknown>;presult:Record<string,unknown>|null;pstatus:string;pparent:string|null;pby:string;ppriority:number}>(
+  `select c.pool, c.kind, c.target, c.status, c.result, c.payload, p.id pid, p.pool ppool, p.kind pkind, p.target ptarget, p.payload ppayload, p.result presult, p.status pstatus, p.parent_id pparent, p.requested_by pby, p.priority ppriority
+   from work_tasks c join work_tasks p on p.id=c.parent_id where c.id=$1::uuid`,[childId])).rows[0];
+ if(!r||r.ppool.includes('.')||r.ppool==='admin')return;                       // (a job's run, or the people: nothing to give again)
+ const came={asked:String(r.payload.what??r.payload.title??r.target).slice(0,600),of:r.pool,ended:r.status,said:String(r.result?.summary??'').slice(0,1200),at:new Date().toISOString()};
+ const {requests:_r,progress:had,round:was,...goal}=r.ppayload as Record<string,unknown>&{progress?:unknown[];round?:number};void _r;
+ const round=(Number(was)||0)+1;if(round>MAX_ROUNDS)return;
+ const mine=r.pstatus==='running'||!r.presult?.summary?[]:[{you_said:String(r.presult.summary).slice(0,1200)}];
+ const waiting=(await db.query<{id:string}>(`select id from work_tasks where pool=$1 and kind=$2 and target=$3 and status='queued' limit 1`,[r.ppool,r.pkind,r.ptarget])).rows[0];
+ if(waiting){await db.query(`update work_tasks set payload=jsonb_set(payload,'{progress}',coalesce(payload->'progress','[]'::jsonb)||$2::jsonb) where id=$1::uuid`,[waiting.id,JSON.stringify([came])]);return;}
+ const still=Number((await db.query<{n:number}>(`select count(*)::int n from work_tasks where parent_id=$1::uuid and status in ('queued','running')`,[r.pid])).rows[0]?.n||0);
+ await enqueue(db,{kind:r.pkind,pool:r.ppool,target:r.ptarget,priority:r.ppriority,parentId:r.pparent,requestedBy:r.pby,
+  payload:{...goal,round,progress:[...(Array.isArray(had)?had:[]),...mine,came],...(still?{still_out:still}:{})}});
 }
 export async function comment(db:Queryable,id:string,by:string,text:string){
  await db.query(`update work_tasks set comments=comments||jsonb_build_array(jsonb_build_object('by',$2::text,'at',now(),'text',$3::text)) where id=$1::uuid`,[id,by,text.slice(0,2000)]);

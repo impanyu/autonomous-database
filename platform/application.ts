@@ -62,7 +62,7 @@ export async function installed():Promise<Application>{
  return slot.app;
 }
 // The agents of this platform, and the queue each layer's work goes to: the first agent that works in the layer.
-const LAYER_DOES:Record<Layer,string>={io_in:'Keeps the way in: the sources and what comes from outside.',data:'Keeps the classes and their objects.',refine:'Works out what follows from the data.',io_out:'Keeps the way out: what people and programs outside are given.',audit:'Checks the other layers and says what is wrong.',work:'Plans the work and settles disputes.'};
+const LAYER_DOES:Record<Layer,string>={io_in:'Keeps the way in: the sources and what comes from outside.',data:'Keeps the classes and their objects.',refine:'Works out what follows from the data.',io_out:'Keeps the way out: what people and programs outside are given.',audit:'Checks the other layers and says what is wrong.',work:'Plans the work and settles disputes: splits what is wanted into requests to the layers, has the audit layer check what was made before calling it done, sees that what people asked for is given to them through the io_out layer, and says plainly what could not be done.'};
 export function agentsOf(app:Application):AgentDef[]{return app.agents.length?app.agents:LAYERS.map(l=>({id:l,works_in:[l],does:LAYER_DOES[l]}));}
 export function queuesOf(app:Application):Record<string,string>{const q:Record<string,string>={};for(const a of agentsOf(app))for(const l of a.works_in)q[l]??=a.id;for(const l of LAYERS)q[l]??=q.work||l;return q;}
 // Who may call what: a layer runs its own operations and the ones open to all, among the layers it reaches; the

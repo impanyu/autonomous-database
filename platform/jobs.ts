@@ -163,9 +163,11 @@ export async function send(db:Queryable,m:{topic:string;to?:string;target?:strin
   if(pool===ADMIN){const short=['title','tried','cannot','needed'].filter(k=>String(body[k]??'').trim().length<(k==='title'?8:20));
    if(short.length)throw new Error('People are the last resort: settle it yourself or with the layer it belongs to. What does go to the administrators says, in body: title (the matter in one line), tried (what you and the other agents did about it), cannot (why no agent can do the rest), needed (the one thing a person must do: a key, a payment, an account, a legal decision, a fault of the platform itself). Missing or too short: '+short.join(', ')+'.');}
   const {enqueue}=await import('./queue');const own=kind&&kind.pool===pool;
+  // What an agent asks for while it works on a piece of work belongs to that piece: when it ends, the asker goes on.
+  const {currentAuthor}=await import('./db');const within=m.parent??currentAuthor()?.task;const parentId=within&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(String(within))?String(within):null;
   const message=await record(db,{topic,about:target,body,from:m.from||'message',priority:m.priority});
-  const r=await enqueue(db,own?{kind:topic,pool,target,priority:m.priority,payload:{...body,chain},requestedBy:m.from||'message',message}
-   :{kind:'message',pool,target:topic+(target?':'+target:''),priority:m.priority,payload:{...body,topic,about:target,chain},requestedBy:m.from||'message',message});
+  const r=await enqueue(db,own?{kind:topic,pool,target,priority:m.priority,payload:{...body,chain},requestedBy:m.from||'message',message,parentId}
+   :{kind:'message',pool,target:topic+(target?':'+target:''),priority:m.priority,payload:{...body,topic,about:target,chain},requestedBy:m.from||'message',message,parentId});
   // The people are told of a new message through the configured channels (they are not watching the page).
   if(pool===ADMIN&&r.created){const {notifyAdmins}=(await installed()).hooks;await notifyAdmins?.({from:m.from||'manager',about:target,title:String(body.title||target||'A message from the manager'),detail:String(body.detail||JSON.stringify(body)).slice(0,4000),severity:String(body.severity||'major')});}
   return {topic,message,queued:{agents:pool,task:r.id,created:r.created},jobs:false};
