@@ -1,0 +1,26 @@
+# The platform with its own Postgres.  First:  cp .env.example .env  and fill it in.  Then:  docker compose up -d
+# The first start prints the first administrator's key once:  docker compose logs platform
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: adb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: adb
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adb -d adb"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+  platform:
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+    env_file: .env
+    environment:
+      PLATFORM_DB_URL: postgres://adb:${POSTGRES_PASSWORD}@db:5432/adb
+    ports: ["127.0.0.1:8080:8080"]     # this machine only; put a web server with https in front to open it up
+    volumes: [files:/data]
+    restart: unless-stopped
+volumes: {dbdata: {}, files: {}}
