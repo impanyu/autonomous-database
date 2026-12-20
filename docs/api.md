@@ -241,6 +241,18 @@ object of a class changes — or `job.done`, `job.failed`, `task.done`, `task.fa
 (`job.run({id})`). The kinds of message are fixed; a layer asks another with a request
 (`emit request({to: "refine", about, body})`).
 
+### What belongs to each user
+
+A source that holds users' own data is described with `per_user: true` and where the user's key goes (`key_in`). Each
+user connects their own account (`connection.connect`, My accounts in the console); nobody else is given the key. A feed
+of such a source that names no connection is a pattern: every connected account gets a feed of its own
+(`<feed>.<user>`), when the user connects and whenever the pattern runs. What it takes in is that user's alone to read,
+so a page for members shows each member only their own.
+
+    source.create({id: "shop", reason: "…", data: {base: "https://{shop}.example.com/api", per_user: true,
+      key_in: "header:Authorization Bearer", operations: {orders: {path: "/orders", rows: "orders"}}}})
+    feed.create({id: "shop-orders", reason: "…", data: {class: "shop_order", source: "shop", operation: "orders", key: "number", every: "1d"}})
+
 ### What is worked out enters the data layer through a feed
 
 The way out does not read the refinery. A feed of the data layer takes from a class of the refinery as it would from a

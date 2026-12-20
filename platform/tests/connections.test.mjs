@@ -43,7 +43,7 @@ test('the source is asked with the user\'s key at the user\'s address, and the a
 });
 test('a feed through a connection: the objects are the user\'s alone to read and named after them',async()=>{
  await call(dana,'class.define',{reason:'orders',source:'class order {\n  @layer data\n  number: number\n  total: number\n  buyer: text, searchable\n}'});
- await assert.rejects(()=>call(dana,'feed.create',{id:'orders-none',data:{class:'order',source:'shop',operation:'orders',key:'number'},reason:'orders of nobody'}),/asked per user: name whose account/);
+
  for(const u of ['amy','bob'])await call(dana,'feed.create',{id:'orders-'+u,data:{class:'order',source:'shop',operation:'orders',key:'number',connection:'shop.'+u},reason:'orders of '+u});
  assert.deepEqual(await call(dana,'feed.run',{id:'orders-amy'}).then(r=>[r.ok,r.created]),[true,2]);assert.deepEqual(await call(dana,'feed.run',{id:'orders-bob'}).then(r=>[r.ok,r.created]),[true,1]);
  const rows=(await db.query(`select id, readers, data->>'buyer' buyer from objects where kind='order' order by id`)).rows;
@@ -61,4 +61,20 @@ test('ending a connection throws the key away; what was taken in stays',async()=
  assert.equal((await db.query(`select count(*)::int n from objects where kind='order' and id like 'amy:%'`)).rows[0].n,2);
  process.env.PLATFORM_SECRET_KEY='another-master-key-of-enough-length';
  await assert.rejects(()=>call(boss,'source.ask',{id:'shop',operation:'orders',connection:'shop.bob'}),/cannot be opened/);
+});
+test('a feed of such a source that names no account is a pattern: every connected account gets its own feed, when the pattern runs and when a user connects',async()=>{
+ await call(boss,'class.define',{reason:'orders of users\' shops',source:'class shop_order {\n  @layer data\n  number: number\n  total: number\n  buyer: text, searchable\n}'});
+ await call(dana,'feed.create',{id:'shop-orders',data:{class:'shop_order',source:'shop',operation:'orders',key:'number',every:'1d'},reason:'each user\'s own orders'});
+ await call(amy,'connection.connect',{source:'shop',secret:SHOPS['amy-shop'].token,settings:{shop:'amy-shop'}});      // (her connection was ended above; the pattern feed takes hers in as she connects)
+ await call(boss,'connection.connect',{source:'shop',secret:SHOPS['bob-shop'].token,settings:{shop:'bob-shop'},user:'bob'});
+ const r=await call(dana,'feed.run',{id:'shop-orders'});assert.equal(r.ok,true,JSON.stringify(r).slice(0,600));assert.equal(r.pattern,true);assert.equal(r.accounts,2);assert.deepEqual(r.made,[]);assert.equal(r.created,0);assert.equal(r.same,3);assert.deepEqual(r.ran.map(x=>x.feed),['shop-orders.amy','shop-orders.bob']);
+ // each sees only their own, on a page for members
+ await call(boss,'page.create',{id:'my_orders',data:{title:'My orders',audience:'members',blocks:[{title:'Orders',class:'shop_order',fields:['number','total','buyer'],sort:'number'}]},reason:'members see their orders'});
+ assert.deepEqual((await call(amy,'page.show',{id:'my_orders'})).blocks[0].rows.map(x=>x.buyer),['Kim','Lee']);assert.deepEqual((await call(bob,'page.show',{id:'my_orders'})).blocks[0].rows.map(x=>x.buyer),['Max']);
+ // again: nothing new; the accounts' feeds have no timer of their own
+ const again=await call(dana,'feed.run',{id:'shop-orders'});assert.deepEqual([again.made.length,again.created,again.same],[0,0,3]);assert.equal((await call(dana,'feed.get',{id:'shop-orders.amy'})).every,undefined);
+ // a user who connects later finds their orders at once
+ SHOPS['cy-shop']={token:'cy-token-0000001',orders:[{number:7,total:5,buyer:'Ann'}]};const cy=member('cy');
+ const c=await call(cy,'connection.connect',{source:'shop',secret:SHOPS['cy-shop'].token,settings:{shop:'cy-shop'}});assert.ok(c.feeds.includes('shop-orders.cy'));
+ assert.deepEqual((await call(cy,'page.show',{id:'my_orders'})).blocks[0].rows.map(x=>x.buyer),['Ann']);
 });

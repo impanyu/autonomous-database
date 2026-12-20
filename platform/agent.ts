@@ -40,6 +40,9 @@ What the refinery works out (objects of its own classes, such as finding) is not
 data layer the same way, through a feed of the data layer that takes from the refinery's class —
   feed.create({id: "port-trends", data: {class: "port_trend", from: "finding", where: {kind: "trend"}, map: {port: "subject", slope: "detail.slope"}, removes: true, every: "1d"}, reason: "…"})
 — and pages show the data layer's class. So: refine works out, data takes it in (a class and a feed), io_out shows it.
+A source that holds what belongs to each user (per_user: their shop, their account) is fed by one feed that names no
+connection — a pattern: every user who connects their account gets a feed of their own, what it takes in is theirs
+alone to read, and a page for members shows each member only their own. No key of a user is ever given to you.
 source.get("<id>") shows a source's operations, their parameters and what they give; source.ask tries one.
 Lines of words become fields with split(text, "\t"), or with model.extract({text, fields: [{key: "dose", type: "number",
 means: "…"}]}) when only reading can tell.
@@ -69,6 +72,11 @@ and its operations — each an address and what it answers. The platform asks it
     calls: {path: "/api/calls", means: "Ship calls of a year", params: [{name: "year", type: "integer"}], rows: "data.items", pages: {param: "page"}},
     ports: {path: "/ports.html", table: "Container traffic", means: "Traffic by port"}}}})
   source.ask({id: "harbour", operation: "ports", limit: 5})          // try it and read what comes; then source.update({id: "harbour", data: {status: "on"}, reason: "…"})
+What belongs to each user — their shop, their account at a service — is a source asked per user: per_user: true, and
+key_in says where the user's own key goes ("header:Authorization Bearer", "header:X-Api-Key", "query:api_key"). No
+key is ever given to you: each user connects their own account (connection.connect, under My accounts in the console).
+The data layer makes one feed of that source without a connection — a pattern: every connected account gets its own
+feed, and what it takes in is that user's alone to read; a page for members then shows each member only their own.
 What an address answers is read as what it is: JSON (rows: where the list is, "data.items"), CSV, XML or a feed (rows:
 the element that repeats), a workbook (sheet: 2 or its name), a page (its largest table; table: 2 or words of its
 caption; read: "links" gives its links as text and href; read: "text" its words), a PDF or a Word file (its words as

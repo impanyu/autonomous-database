@@ -34,7 +34,6 @@ export async function checkFeed(db:Db,c:Caller,next:Row):Promise<void>{
   if(!op)throw new Error('operation is one of the source\'s operations: '+(Object.keys(ops).sort().join(', ')||'(it has none yet)')+'.');
   if(next.params!==undefined&&next.params!==null){if(typeof next.params!=='object'||Array.isArray(next.params))throw new Error('params is an object: {"year": 2026}.');
    for(const p of Object.keys(next.params as Row))if(!(op.params||[]).some(x=>x.name===p))throw new Error('The operation has no parameter "'+p+'". Its parameters: '+((op.params||[]).map(x=>x.name).join(', ')||'(none)')+'.');}
-  if((s as Row).per_user===true&&!next.connection)throw new Error('The source "'+String(next.source)+'" is asked per user: name whose account with connection (connection.mine({}) lists them).');
   if((s as Row).per_user!==true&&next.connection)throw new Error('The source "'+String(next.source)+'" is not asked per user: leave connection out.');
  }
  if(next.map!==undefined&&next.map!==null){if(typeof next.map!=='object'||Array.isArray(next.map))throw new Error('map is an object, field ← column: {"name": "title"}.');
@@ -66,6 +65,14 @@ export async function run(db:Db,c:Caller,a:{id?:unknown;dry?:unknown;reason?:unk
      if(had.rows.length<500)break;off+=500-gone;}}
    result={ok:true,feed:f.id,from:f.from,...taken,...(f.removes===true?{removed}:{})};
   }else{
+  // A feed of a source asked per user that names no account is a pattern: every connected account gets a feed of its
+  // own ("<feed>.<user>"), made when it is missing, and running the pattern runs them all.
+  {const ps=await o.get(db,c,{class:'source',id:String(f.source)}) as Row|null;
+   if(ps&&ps.per_user===true&&!f.connection){const sp=await spread(db,c,f,{dry:a.dry===true});
+    result={ok:!sp.ran.some(r=>r.problem),feed:f.id,source:f.source,operation:f.operation,pattern:true,accounts:sp.accounts,made:sp.made,ran:sp.ran,created:sp.ran.reduce((n,r)=>n+(Number(r.created)||0),0),updated:sp.ran.reduce((n,r)=>n+(Number(r.updated)||0),0),same:sp.ran.reduce((n,r)=>n+(Number(r.same)||0),0),failed:[],
+     ...(sp.accounts?{}:{note:'No account is connected at "'+String(f.source)+'" yet: a user connects their own (connection.connect), and this feed then takes in what is theirs.'}),...(sp.ran.some(r=>r.problem)?{problem:sp.ran.filter(r=>r.problem).map(r=>r.feed+': '+r.problem).join('; ')}:{})};
+    if(!a.dry)await db.query(`insert into feed_runs(feed,at,ok,result,failures) values ($1,$2,$3,$4::jsonb,case when $3 then 0 else 1 end) on conflict (feed) do update set at=excluded.at, ok=excluded.ok, result=excluded.result, failures=case when excluded.ok then 0 else feed_runs.failures+1 end`,[String(f.id),started,result.ok===true,JSON.stringify(result)]);
+    return result;}}
   // through a feed the rows go into objects that are their owner's alone, and are not handed to the caller
   const got=await ask(db,c,{id:f.source,operation:f.operation,params:f.params,limit:1,...(f.connection?{connection:f.connection}:{})},{feed:true});const owner=(got as Row).readers as string[]|undefined;
   const src=await o.get(db,c,{class:'source',id:String(f.source)}) as Row|null;if(!src)throw new Error('The feed\'s source "'+String(f.source)+'" is not here any more: source.install({ids: ["'+String(f.source)+'"]}) brings a library source back.');
@@ -92,4 +99,25 @@ export async function runDue(db:Db,c:Caller,a:{limit?:unknown}={}):Promise<Row>{
 export async function state(db:Db,a:{id?:unknown}):Promise<Row>{
  const rows=(await db.query<Row>(`select feed, at, ok, failures, result from feed_runs${a.id?' where feed = $1':''} order by at desc limit 500`,a.id?[String(a.id)]:[])).rows;
  return {rows:rows.map(r=>({...r,at:r.at instanceof Date?r.at.toISOString():r.at}))};
+}
+
+// The feeds of the accounts of one pattern: made where missing (one a connection, without a timer of their own — the
+// pattern's timer runs them), then run. only: one connection (when a user has just connected).
+export async function spread(db:Db,c:Caller,f:Row,o2:{dry?:boolean;only?:string}={}):Promise<{accounts:number;made:string[];ran:Row[]}>{
+ const o=await import('./objects');
+ const conns=(await db.query<{id:string;data:Row}>(`select id, data from objects where kind='connection' and data->>'source'=$1 and data->>'status'='on' order by id`,[String(f.source)])).rows.filter(r=>!o2.only||r.id===o2.only);
+ const made:string[]=[],ran:Row[]=[];
+ for(const conn of conns){const id=String(f.id)+'.'+String(conn.data.user);
+  if(!(await db.query(`select 1 from objects where kind='feed' and id=$1`,[id])).rows.length){if(o2.dry)continue;
+   const {id:_i,version:_v,updated_at:_u,updated_by:_b,every:_e,note:_n,readers:_r,writers:_w,...rest}=f;void _i;void _v;void _u;void _b;void _e;void _n;void _r;void _w;
+   await o.create(db,c,{class:'feed',id,data:{...rest,connection:conn.id,note:'The account '+conn.id+' of the feed '+String(f.id)+'.'},reason:'the account '+conn.id+' is connected'});made.push(id);}
+  const r=await run(db,c,{id,dry:o2.dry});ran.push(r.ok?{feed:id,created:r.created,updated:r.updated,same:r.same}:{feed:id,problem:r.problem});}
+ return {accounts:conns.length,made,ran};
+}
+// When a user connects an account: every pattern of that source takes in what is theirs.
+export async function spreadFor(db:Db,c:Caller,source:string,connection:string):Promise<string[]>{
+ const o=await import('./objects');const out:string[]=[];
+ const pats=((await o.list(db,c,{class:'feed',where:{source},limit:200} as never)) as {rows:Row[]}).rows.filter(f=>!f.connection&&!f.from);
+ for(const f of pats){try{const sp=await spread(db,c,f,{only:connection});out.push(...sp.ran.map(r=>String(r.feed)));}catch{/* the pattern's own run tells it */}}
+ return out;
 }

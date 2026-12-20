@@ -80,7 +80,7 @@ Layer: data. How a class gets data: from a source — which operation is asked, 
 | `key` | text |  | The column that names each object; found by itself when one column is filled and different in every row. |
 | `match` | text |  | When the source names things otherwise: the field the key column is matched against (the objects must be there). |
 | `create` | flag |  | No: it only adds to objects that are there (another feed makes them). |
-| `connection` | ref → connection |  | For a source asked per user: whose account is asked. What it takes in is that user's alone to read, and each object is named after them. |
+| `connection` | ref → connection |  | For a source asked per user: whose account is asked. What it takes in is that user's alone to read, and each object is named after them. Left out, the feed is a pattern: every account connected at the source gets a feed of its own ("<feed>.<user>"), when it connects and whenever the pattern runs. |
 | `refs` | json |  | A ref the source gives by a code: {"country": {"by": "iso2"}} finds the country whose iso2 is the value. |
 | `every` | text |  | How often it runs: "30m", "6h", "1d"; left out, it runs by hand. |
 | `status` | text |  | on, or off: it does not run by itself (feed.run still runs it by hand). |

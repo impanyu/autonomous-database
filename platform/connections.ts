@@ -48,7 +48,8 @@ async function establish(db:Db,by:string,s:Row,user:string,settings:Row,secret:s
  if(cur)await o.update(db,w,{class:'connection',id,data,reason:'connected again'});else await o.create(db,w,{class:'connection',id,data,reason:'account connected',readers:[user],writers:[user]});
  await db.query('insert into secrets(id,sealed) values ($1,$2) on conflict (id) do update set sealed=excluded.sealed, at=now()',['connection:'+id,sealed]);
  // the classes here that are filled from this source get a feed for this account
- const feeds=(await (await import('./packs')).feedsOfAccounts(db,(await import('./layers')).callerFor('data',by),{connection:id})).feeds;
+ const dataCaller=(await import('./layers')).callerFor('data',by);const feeds=(await (await import('./packs')).feedsOfAccounts(db,dataCaller,{connection:id})).feeds;
+ feeds.push(...(await (await import('./feeds')).spreadFor(db,dataCaller,String(s.id),id)).filter(x=>!feeds.includes(x)));
  return {connected:shown({id,...data}),...(feeds.length?{feeds}:{}),note:'The key is kept sealed and is not shown again. Among the platform\'s users, what is asked through this connection is '+user+'\'s alone to read; those who run the platform can read what is kept in it.'};
 }
 // A connection is its user's: only they, or an administrator, use or end it. (A feed takes what comes through it into
