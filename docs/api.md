@@ -30,7 +30,7 @@ A request is at most 2 MB; a file at most `PLATFORM_FILE_MAX_MB` (64).
 | `list` | see below |
 | `create` | `id` (optional: one is given), `data: {field: value}`, `reason`; `items: [{id, data}]` makes several; `readers`, `writers` (who else, by user id) |
 | `update` | `id`, `data` (only the fields that change; `null` empties one), `reason`. Many at once: `where` (as in `list`; `{}` is every object) in place of `id`, up to 5,000 a call; `dry: true` only says which |
-| `delete` | `id`, `reason`. Many at once: `where` in place of `id`, `dry` |
+| `delete` | `id`, `reason`. Many at once: `where` in place of `id`, `dry`. An object that others point to (a `ref` field of theirs) stays until they point elsewhere |
 | `history` | `id`, `limit`: every version, with who, why, and each field's old and new value |
 | `restore` | `id`, and `version` or `at`; `dry: true` shows what would change; `reason` |
 | `import` | `file`, `key` (the column that names each object), `map: {field: "column"}`, `dry`, `reason` |

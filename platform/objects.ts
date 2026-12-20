@@ -768,6 +768,12 @@ export async function remove(db:EntityDb,c:Caller,a:{class?:string;id?:string;wh
  if(k.name==='user')await (await import('./access')).checkUser(db,id,null,cur);
  if(c.user&&(k.table||k.name==='class'||!(namesOf(cur.__writers)||[]).includes(c.user)))throw new Error('This '+k.name+' is not yours to delete.');
  mayWrite(c,k,st.layer?st.layer(cur):k.layer);await gate(db,k,'delete',id);
+ // An object others point to (a ref field of theirs names it) stays until they point elsewhere: nothing is left
+ // pointing at what is not there.
+ if(!k.table&&k.name!=='class'){const by=(await db.query<{by_kind:string;by_id:string;rel:string}>(`with recursive up(name,parent,n) as (select name,parent,0 from object_kinds where name=$1
+    union all select o.name,o.parent,up.n+1 from object_kinds o join up on o.name=up.parent where up.n<8)
+   select by_kind, by_id, rel from object_links where to_id=$2 and to_kind in (select name from up) and by_kind<>'link' and not (by_kind=$1 and by_id=$2) order by by_kind, by_id limit 4`,[k.name,id])).rows;
+  if(by.length)throw new Error('This '+k.name+' is pointed to by '+by.slice(0,3).map(r=>r.by_kind+' "'+r.by_id+'" ('+r.rel+')').join(', ')+(by.length>3?' and more':'')+': change or delete '+(by.length>1?'them':'it')+' first ('+by[0].by_kind+'.list({where: {'+by[0].rel+': "'+id+'"}}) finds them).');}
  const version=await nextVersion(db,k,id,cur);
  const changes:Row={};for(const f of writableFields(k))if(cur[f.key]!==undefined&&cur[f.key]!==null)changes[f.key]={from:cur[f.key]};
  await atomic(db,k,async q=>{await st.remove(q,id);await record(q,k,id,version,'delete',changes,c.by,reason,c.task);});await announce(db,k,id,'delete',c.by);
@@ -858,15 +864,16 @@ export async function undoTask(db:EntityDb,c:Caller,a:{id?:string;reason?:string
    (select max(l.version)::int from object_changes l where l.kind=c.kind and l.object_id=c.object_id and l.action<>'mark') latest, (array_agg(c.action order by c.version))[1] first
   from object_changes c where c.task=$1 and c.action<>'mark' group by 1,2 limit 5001`,[task])).rows;
  if(rows.length>5000)throw new Error('That task changed more than 5,000 objects: go back by class and moment instead (restore({at})).');
- const undone:Row[]=[],conflicts:Row[]=[],failed:Row[]=[];
- for(const r of rows){try{
+ const undone:Row[]=[],conflicts:Row[]=[];let failed:Row[]=[];
+ for(const round of [1,2]){const todo=round===1?rows:rows.filter(r=>failed.some(f=>f.class===r.kind&&f.id===r.object_id));if(round===2&&(!todo.length||a.dry))break;failed=[];
+ for(const r of todo){try{
   if(r.latest>r.mv){conflicts.push({class:r.kind,id:r.object_id,note:'changed again since (version '+r.latest+')'});continue;}
   const k=await need(db,r.kind);
   if(!a.dry){const why=reason+' (undo of task '+task+')';
    if(r.first==='create'){if(await storeOf(k).read(db,r.object_id))await remove(db,c,{class:r.kind,id:r.object_id,reason:why});}
    else await restore(db,c,{class:r.kind,id:r.object_id,version:r.v-1,reason:why});}
   undone.push({class:r.kind,id:r.object_id});
- }catch(e){failed.push({class:r.kind,id:r.object_id,error:String((e as Error).message)});}}
+ }catch(e){failed.push({class:r.kind,id:r.object_id,error:String((e as Error).message)});}}}
  return {task,...(a.dry?{dry:true}:{}),undone:undone.length,objects:undone.slice(0,100),conflicts:conflicts.slice(0,50),failed:failed.slice(0,50)};
 }
 

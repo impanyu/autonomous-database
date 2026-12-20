@@ -134,3 +134,13 @@ test('many objects are changed or removed by a condition; a class with objects c
  assert.equal((await call('part.list',{count:true})).total,4);
  await call('task.undo',{id:r.run,reason:'they were wanted'});assert.equal((await call('part.list',{count:true})).total,6);
 });
+
+test('an object others point to stays until they point elsewhere; a run that made both is still undone whole',async()=>{
+ await call('class.define',{reason:'to try',source:'class town {\n  @layer data\n  name: text\n}\nclass house {\n  @layer data\n  name: text\n  town: ref town\n}'});
+ const r=await http('/run',admin,{source:'town.create({id: "t1", data: {name: "T"}, reason: "a town"})\nhouse.create({id: "h1", data: {name: "H", town: "t1"}, reason: "a house"})\nhouse.create({id: "h2", data: {name: "H2", town: "t1"}, reason: "a house"})\nreturn 1'});assert.equal(r.ok,true);
+ await assert.rejects(call('town.delete',{id:'t1',reason:'gone'}),/pointed to by house "h1" \(town\), house "h2" \(town\): change or delete them first \(house\.list\(\{where: \{town: "t1"\}\}\)/);
+ const u=await call('task.undo',{id:r.run,reason:'not wanted'});assert.equal(u.undone,3);assert.deepEqual(u.failed,[]);
+ assert.equal(await call('town.get',{id:'t1'}),null);
+ await call('town.create',{id:'t2',data:{name:'T2'},reason:'a town'});await call('house.create',{id:'h3',data:{name:'H3',town:'t2'},reason:'a house'});
+ await call('house.update',{id:'h3',data:{town:null},reason:'moved out'});assert.deepEqual(await call('town.delete',{id:'t2',reason:'empty now'}),{id:'t2',deleted:true});
+});

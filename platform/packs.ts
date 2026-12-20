@@ -7,8 +7,9 @@ import type {Db,Row} from './db';import type {Caller} from './layers';
 const canon=(v:unknown):string=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,(x as Row)[k]])):x);
 export async function library(db:Db,c:Caller,a:{q?:unknown}={}):Promise<Row>{
  const packs=(await (await import('./application')).installed()).packs;const here=new Set((await db.query<{name:string}>('select name from object_kinds')).rows.map(r=>r.name));
+ const fed=new Set((await db.query<{id:string}>("select id from objects where kind='feed'")).rows.map(r=>r.id));
  const words=String(a.q||'').toLowerCase().split(/\s+/).filter(Boolean);
- const rows=Object.values(packs).map(p=>({id:p.id,title:p.title,means:p.means,sources:p.needs||[],with:p.with||[],feeds:(p.feeds||[]).length,installed:here.has(p.id)}))
+ const rows=Object.values(packs).map(p=>({id:p.id,title:p.title,means:p.means,sources:p.needs||[],with:p.with||[],feeds:(p.feeds||[]).length,...(here.has(p.id)&&(p.feeds||[]).length&&!(p.feeds||[]).some(f=>fed.has(String(f.id)))?{installed:false,note:'A class named "'+p.id+'" is here, and it is not this one: class.install({ids: ["'+p.id+'"]}) says what differs.'}:{installed:here.has(p.id)})}))
   .filter(p=>!words.length||words.every(w=>(p.id+' '+p.title+' '+p.means).toLowerCase().includes(w))).sort((x,y)=>x.id.localeCompare(y.id));
  return {total:rows.length,rows};
 }
