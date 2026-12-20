@@ -20,7 +20,7 @@ services:
     env_file: .env
     environment:
       PLATFORM_DB_URL: postgres://adb:${POSTGRES_PASSWORD}@db:5432/adb
-    ports: ["127.0.0.1:8080:8080"]     # this machine only; put a web server with https in front to open it up
+    ports: ["${PLATFORM_PUBLISH:-127.0.0.1:8080}:8080"]     # this machine only by default; put a web server with https in front to open it up
     volumes: [files:/data]
     restart: unless-stopped
 volumes: {dbdata: {}, files: {}}
