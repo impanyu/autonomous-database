@@ -1,0 +1,52 @@
+# Running it
+
+## With containers
+
+    cp .env.example .env        # fill in POSTGRES_PASSWORD and PLATFORM_SECRET_KEY (openssl rand -hex 32)
+    docker compose up -d
+    docker compose logs platform | grep -A1 "administrator's key"
+
+The first start makes the first administrator and prints the key **once**. Open `http://localhost:8080/` and enter
+it. The compose file publishes the port to this machine only; to open it to others, put a web server that speaks
+https in front of it (Caddy, nginx) and set `PLATFORM_URL` to that address.
+
+## Without containers
+
+Node 22 or later, and Postgres 15 or later with the `vector` extension available (the `pgvector/pgvector` image has
+it; search by meaning is the only thing that needs it).
+
+    npm ci && npm run build
+    PLATFORM_DB_URL=postgres://user:password@host:5432/dbname  PLATFORM_SECRET_KEY=…  node dist/serve.mjs
+
+Without `PLATFORM_DB_URL` it runs on a database in memory, to try it out: nothing is kept.
+
+## What is set where it is started
+
+| Name | For |
+|---|---|
+| `PLATFORM_DB_URL` | The Postgres it keeps everything in. The schema is made and brought up to date at start |
+| `PLATFORM_DB_POOL` | How many database connections it may hold |
+| `PLATFORM_HOST`, `PLATFORM_PORT` | Where it listens (default `127.0.0.1:8080`) |
+| `PLATFORM_URL` | The address people reach it at; needed for signing in at sources (OAuth returns to `/connect/back`) |
+| `PLATFORM_SECRET_KEY` | Seals the keys users give for their own accounts. Without it no account can be connected. **Keep it with the backups**: sealed keys cannot be read without it |
+| `PLATFORM_FILES_DIR` | A folder for files, or |
+| `PLATFORM_FILES_BUCKET`, `PLATFORM_FILES_REGION`, `PLATFORM_FILES_KEY_ID`, `PLATFORM_FILES_KEY_SECRET` | an object store with the S3 interface |
+| `PLATFORM_FILE_MAX_MB` | The largest file taken in |
+| `PLATFORM_JOBS` | `off`: this process runs no jobs (for a second process that only answers) |
+| `PLATFORM_JOB_TICK_MS` | How often due jobs are looked for |
+| `PLATFORM_AGENTS` | `on`: agents take the requests sent to them |
+| `PLATFORM_AGENT_TICK_MS`, `PLATFORM_AGENT_TURNS` | How often agents look for work; how many turns one piece of work may take |
+| `PLATFORM_FETCH_MAX_MB`, `PLATFORM_SOURCE_MAX_MB` | The largest answer taken from a source |
+| *the names of keys* | A model or a source names its key (`OPENAI_API_KEY`, `CENSUS_API_KEY`); the value is set here, under that name, and is never stored in the database |
+
+## Looking after it
+
+- **Health**: `GET /health` answers without a key.
+- **Backups**: everything is in the one Postgres database (`pg_dump`), plus the files folder or bucket, plus
+  `PLATFORM_SECRET_KEY`. Restore all three together.
+- **Upgrading**: stop, replace the build, start. The schema moves forward by itself in numbered steps, each applied
+  once. Take a backup first.
+- **Going back in time** inside the data needs no backup: every write is a version (`restore`, `task.undo`).
+- **Keys**: a user's key is shown once when made (console: Users → New key); only its hash is kept. A lost key is
+  replaced, not recovered. If the first administrator's key is lost before another administrator exists, there is no
+  way in but the database.
