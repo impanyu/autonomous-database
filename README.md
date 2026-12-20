@@ -21,6 +21,23 @@ Set where it is started, as needed: `PLATFORM_FILES_DIR` or `PLATFORM_FILES_BUCK
 `PLATFORM_SECRET_KEY` (to keep users' own keys, sealed), `PLATFORM_URL` (its public address, for signing in at
 sources), `PLATFORM_AGENTS=on` (agents take work; needs a model resource that serves "think").
 
+## First steps
+
+In the console, or from any program — every call is one method of one class, with the key as a bearer token:
+
+    curl -X POST localhost:8080/call -H "authorization: Bearer $KEY" -H 'content-type: application/json' \
+      -d '{"method":"class.install","args":{"ids":["volcano"]}}'      # a ready-made class, its source and its feed
+    … -d '{"method":"feed.run","args":{"id":"volcano-list"}}'          # fill it now (it also runs by itself)
+    … -d '{"method":"volcano.list","args":{"q":"fuji"}}'               # find by words
+
+- **Classes and objects** — `class.library` lists the ready-made classes; `class.define` makes your own.
+- **Sources** — `source.library({q})` finds among the studied sources; `source.install` brings one in.
+- **Your own accounts** — the console's *My accounts* connects a shop or payment account; what comes through it is
+  readable by its owner only.
+- **Agents** — start with `PLATFORM_AGENTS=on`, add a model in *Agents and models* (an OpenAI-compatible address,
+  the model's name, the *name* of its key), and send a layer a request in plain words. With agents off, everything
+  above works the same: the platform is a complete data system on its own.
+
     npm test          # the three suites
     npm run typecheck
 
