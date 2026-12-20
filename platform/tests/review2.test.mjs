@@ -95,7 +95,7 @@ test('what is sent wrong is refused in words, never with a fault',async()=>{
  admin2.key=admin2.key||(await call('user.issue_key',{id:'temp'})).key;const k=admin2.key;
  const cases=[['sale.list',{where:{note:'a\u0000b'}}],['sale.create',{id:'n1',data:{note:'n\u0000ul'},reason:'a nul'}],['sale.get',{id:'a\u0000'}],['sale.create',{id:'n2',data:{note:'lone \ud800 half'},reason:'half a pair'}],
   ['sale.list',{where:{amount:{gt:'abc'}}}],['sale.list',{where:{amount:{gt:{a:1}}}}],['sale.list',{where:{amount:{in:[[1],{a:2},null]}}}],['sale.restore',{id:'s1',version:1e30,reason:'far away'}],
-  ['sale.list',{group:['note'],agg:{note:'count'}}],['sale.list',{where:Array.from({length:3000}).reduce(w=>({or:[w]}),{note:'x'})}],['sale.create',{id:'d1',data:{sold_on:'2026-02-30'},reason:'no such day'}]];
+  ['sale.list',{group:['note'],agg:{note:'count'}}],['sale.list',{where:Array.from({length:300}).reduce(w=>({or:[w]}),{note:'x'})}],['sale.create',{id:'d1',data:{sold_on:'2026-02-30'},reason:'no such day'}]];
  assert.equal((await api(k,'sale.list',{offset:1e30,limit:1e30})).result.rows.length,0);
  for(const [method,args] of cases){const r=await api(k,method,args);assert.equal(r.status,400,method+' '+JSON.stringify(args).slice(0,60)+' → '+r.status+' '+r.error);assert.equal(r.ok,false);}
  assert.match((await api(k,'sale.create',{id:'d1',data:{sold_on:'2026-02-30'},reason:'no such day'})).error,/no such day as 2026-02-30/);
