@@ -29,6 +29,7 @@ export async function connect(db:Db,c:Caller,a:{source?:unknown;secret?:unknown;
  const w=await writer(c.by);const s=await o.get(db,w,{class:'source',id:String(a.source||'')}).catch(()=>null) as Row|null;
  if(!s)throw new Error('No source "'+String(a.source||'')+'". source.list({}) shows the sources here.');
  if(s.per_user!==true)throw new Error('The source "'+s.id+'" is not asked with a user\'s own account.');
+ if(String(s.status||'trial')==='off')throw new Error('The source "'+s.id+'" is not turned on: an administrator turns it on before accounts are connected.');
  if(s.sign_in&&(a.secret===undefined||a.secret===null||a.secret===''))throw new Error('The source "'+s.id+'" is connected by signing in there: connection.begin({source: "'+s.id+'"}) gives the address to visit.');
  const secret=String(a.secret??'');if(secret.length<8||secret.length>8000)throw new Error('secret is the key or token the source gave you for your account.');
  const settings=checkSettings(s,a.settings);

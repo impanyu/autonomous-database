@@ -130,7 +130,7 @@ test('a library brings sources written in code: installed on request, answered t
  await assert.rejects(()=>call(ina,'source.install',{ids:['nope']}),/The library has no source "nope"/);
  assert.deepEqual(await call(ina,'source.install',{ids:['depot']}),{created:1,updated:0,same:0});assert.deepEqual(await call(ina,'source.install',{ids:['depot']}),{created:0,updated:0,same:1});
  assert.equal((await call(dana,'source.library',{})).rows[0].installed,true);
- await call(ina,'source.update',{id:'warehouse',data:{status:'on'},reason:'back on'});const before=seen.length;
+ await call(boss,'source.update',{id:'warehouse',data:{status:'on'},reason:'back on'});const before=seen.length;
  const r=await call(dana,'source.ask',{id:'depot',operation:'low',params:{below:'50'}});
  assert.deepEqual(r.rows,[{code:'b1',title:'Hex bolt',left:35},{code:'n7',title:'Nut',left:3}]);assert.deepEqual(r.about,{source:'Depot stock'});assert.equal(r.licence,'CC0');
  assert.deepEqual(got.at(-1),{operation:'low',params:{below:50},key:'s3cret-value',other:undefined});                                      // a number as a number; its own key and no other

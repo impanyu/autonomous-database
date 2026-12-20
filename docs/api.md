@@ -174,7 +174,8 @@ What an operation answers is read as what it is:
 it starts), by a mark the answer gives (`{next: "meta.cursor", param: "cursor"}`), or by the address the answer gives
 (`{next: "links.next"}`, `{next: "header:Link"}`). `source.ask` asks as many pages as the rows wanted (`limit`); a feed
 asks them all (`max` pages at most; 100 unless said). An operation that posts (`post: {…}`, parameters `in: "body"`)
-and a source that is sent a key are described by an administrator.
+is described by an administrator. A source that is sent a key (the platform's or a user's) may be described by the
+way in, turned off; it is turned on by an administrator, who reads where the key would go.
 
 ## Tools that work things out
 
@@ -247,7 +248,9 @@ A source that holds users' own data is described with `per_user: true` and where
 user connects their own account (`connection.connect`, My accounts in the console); nobody else is given the key. A feed
 of such a source that names no connection is a pattern: every connected account gets a feed of its own
 (`<feed>.<user>`), when the user connects and whenever the pattern runs. What it takes in is that user's alone to read,
-so a page for members shows each member only their own.
+so a page for members shows each member only their own. A date field is grouped by its month or year
+(`{group: ["placed:month"], agg: {revenue: "sum:total"}}` gives `placed_month`), so each member's monthly sums are read
+from their own objects.
 
     source.create({id: "shop", reason: "…", data: {base: "https://{shop}.example.com/api", per_user: true,
       key_in: "header:Authorization Bearer", operations: {orders: {path: "/orders", rows: "orders"}}}})

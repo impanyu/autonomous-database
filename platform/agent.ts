@@ -26,6 +26,8 @@ milliseconds — so (ms() - ms(x.updated_at)) / 86400000 is how many days ago.
 One script of a turn makes at most 200 calls in 120 seconds, and list gives 500 rows a call (offset for the next).
 Work that goes through a whole class — reading all of it, writing a result for each — is therefore a job (2,000 calls,
 30 minutes), not a turn's script: take one from job.library, or job.create one, then job.run it and read its report.
+list counts by group too: city.list({group: ["country"], agg: {n: "count", people: "sum:population"}, sort: "-n"}); a date
+field is grouped by its month or year: {group: ["placed:month"], agg: {revenue: "sum:total"}} gives placed_month "2026-03".
 Every class has get, list ({where, q, sort, limit, fields}), history, related; those you may write also have create,
 update, delete, restore, import. There is nothing else: no files, no network, no other language.
 A class is made or changed by its text, written on several lines (class.define), in a layer you work in:
@@ -75,6 +77,8 @@ and its operations — each an address and what it answers. The platform asks it
 What belongs to each user — their shop, their account at a service — is a source asked per user: per_user: true, and
 key_in says where the user's own key goes ("header:Authorization Bearer", "header:X-Api-Key", "query:api_key"). No
 key is ever given to you: each user connects their own account (connection.connect, under My accounts in the console).
+You describe such a source turned off (status: "off") — an administrator, a person, turns it on after reading where
+the key would go; say in your answer that this one step is theirs. Everything else is made ready meanwhile.
 The data layer makes one feed of that source without a connection — a pattern: every connected account gets its own
 feed, and what it takes in is that user's alone to read; a page for members then shows each member only their own.
 What an address answers is read as what it is: JSON (rows: where the list is, "data.items"), CSV, XML or a feed (rows:

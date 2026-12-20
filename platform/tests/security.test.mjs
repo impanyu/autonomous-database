@@ -22,11 +22,17 @@ test('what the platform runs on is never a source\'s or a model\'s key; a source
  // one who works in the way in describes sources that need no key …
  await call(ina,'source.create',{id:'open',data:{base,operations:OPS},reason:'needs no key'});
  // … and not one that is sent a key, nor may they point a keyed one elsewhere or give an open one a key
- await assert.rejects(()=>call(ina,'source.create',{id:'keyed',data:{base,key_name:'SHOP_KEY',key_in:'header:X-Key',operations:OPS},reason:'try'}),/described by an administrator/);
- await assert.rejects(()=>call(ina,'source.update',{id:'open',data:{key_name:'SHOP_KEY',key_in:'header:X-Key'},reason:'try'}),/described by an administrator/);
+ await assert.rejects(()=>call(ina,'source.create',{id:'keyed',data:{base,key_name:'SHOP_KEY',key_in:'header:X-Key',operations:OPS},reason:'try'}),/turned on by an administrator/);
+ await assert.rejects(()=>call(ina,'source.update',{id:'open',data:{key_name:'SHOP_KEY',key_in:'header:X-Key'},reason:'try'}),/turned on by an administrator/);
  await call(boss,'source.create',{id:'keyed',data:{base,key_name:'SHOP_KEY',key_in:'header:X-Key',operations:OPS,pace_ms:0},reason:'the administrator says where the key goes'});
- await assert.rejects(()=>call(ina,'source.update',{id:'keyed',data:{base:elsewhere},reason:'point it elsewhere'}),/described by an administrator/);
+ await assert.rejects(()=>call(ina,'source.update',{id:'keyed',data:{base:elsewhere},reason:'point it elsewhere'}),/turned on by an administrator/);
  await call(ina,'source.update',{id:'keyed',data:{note:'looked at',pace_ms:0},reason:'its note is the way in\'s to keep'});
+ // the way in may describe a source that is sent a key — turned off; only an administrator turns it on, and until then nobody connects
+ await call(ina,'source.create',{id:'proposed',data:{base,per_user:true,key_in:'header:X-Key',status:'off',operations:OPS},reason:'users\' own shops, for an administrator to turn on'});
+ await assert.rejects(()=>call(ina,'source.update',{id:'proposed',data:{status:'on',licence:'the user\'s own data'},reason:'try'}),/turned on by an administrator/);
+ await assert.rejects(()=>call({writes:[],sees:['io_out'],by:'user:amy',user:'amy'},'connection.connect',{source:'proposed',secret:'a-test-token-0001'}),/not turned on/);
+ await call(boss,'source.update',{id:'proposed',data:{status:'on',licence:'the user\'s own data'},reason:'read where the key goes'});
+ await assert.rejects(()=>call(ina,'source.update',{id:'proposed',data:{base:elsewhere},reason:'point it elsewhere'}),/turned on by an administrator/);
  seen.length=0;await call(ina,'source.ask',{id:'keyed',operation:'orders'});assert.equal(seen.find(s=>s.key)?.key,'the-shop-key-value');assert.ok(!seen.some(s=>s.elsewhere));
 });
 

@@ -551,3 +551,11 @@ test('every class is a row of the class table: the platform\'s own, and a native
  await assert.rejects(o.callTool(db,manager,'class.delete',{id:'agent',reason:'gone'}),/one of the platform's own classes/);
  assert.throws(()=>application.install({operations:{'job.run':{layer:'work',title:'mine',run:async()=>1}}}),/one of the platform's own operations/);
 });
+test('a date field is grouped by its month or year',async()=>{
+ await o.callTool(db,layers.callerFor('work','user:admin'),'class.define',{reason:'to try',source:'class sale_day {\n  @layer data\n  placed: date\n  total: number\n}'});
+ await o.callTool(db,layers.callerFor('work','user:admin'),'sale_day.create',{reason:'sales',items:[['a','2026-01-05',10],['b','2026-01-20',5],['c','2026-03-02',7],['d','2025-12-31',1]].map(([id,placed,total])=>({id,data:{placed,total}}))});
+ const m=await o.callTool(db,layers.callerFor('io_out','user:otto'),'sale_day.list',{group:['placed:month'],agg:{revenue:'sum:total',n:'count'},sort:'placed_month'});
+ assert.deepEqual(m.rows,[{placed_month:'2025-12',revenue:1,n:1},{placed_month:'2026-01',revenue:15,n:2},{placed_month:'2026-03',revenue:7,n:1}]);
+ assert.deepEqual((await o.callTool(db,layers.callerFor('io_out','user:otto'),'sale_day.list',{group:['placed:year'],agg:{n:'count'},sort:'-n'})).rows,[{placed_year:'2026',n:3},{placed_year:'2025',n:1}]);
+ await assert.rejects(o.callTool(db,layers.callerFor('io_out','user:otto'),'sale_day.list',{group:['total:month']}),/only a date field is grouped by its month/);
+});

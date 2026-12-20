@@ -373,9 +373,12 @@ export async function list(db:EntityDb,c:Caller,a:ListArgs):Promise<unknown>{
  if(k.name==='message'&&unseen(c).length){x.params.push(c.by);const me=x.params.length;conds.push('(sender = $'+me+` or exists (select 1 from work_tasks t where t.messages @> to_jsonb(messages.id) and ${await queueSeen(x,c,'t.pool')}))`);}
  const where=conds.join(' and ');
  const names=(v:unknown,what:string):string[]=>{if(v===undefined||v===null)return [];if(!Array.isArray(v)||v.some(s=>typeof s!=='string'))throw new Error(what+' is a list of field names.');return v as string[];};
- const group=names(a.group,'group');
+ // A group is a field, or a date field by its month or year: "placed:month" gives the column placed_month ("2026-03").
+ const asked=names(a.group,'group');const group=asked.map(g=>g.replace(/:(month|year)$/,'_$1'));
  if(group.length||a.agg){
-  const sel:string[]=[];const gs=group.map(g=>{const s=fieldOf(x,g).sql;sel.push(`${s} as ${qi(g)}`);return s;});
+  const sel:string[]=[];const gs=asked.map((g,i)=>{const m=/^(.+):(month|year)$/.exec(g);if(!m){const s=fieldOf(x,g).sql;sel.push(`${s} as ${qi(g)}`);return s;}
+   const f=fieldOf(x,m[1]);if(f.f.type!=='date')throw new Error('"'+g+'": only a date field is grouped by its '+m[2]+'; "'+m[1]+'" is '+f.f.type+'.');
+   const s=`left((${f.sql})::text, ${m[2]==='month'?7:4})`;sel.push(`${s} as ${qi(group[i])}`);return s;});
   const agg=(a.agg&&typeof a.agg==='object'&&!Array.isArray(a.agg)?a.agg:{n:'count'}) as Record<string,unknown>;
   for(const [as,spec] of Object.entries(agg)){
    if(!NAME.test(as))throw new Error('agg names are lowercase words: {total: "sum:population"}.');

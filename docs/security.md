@@ -30,8 +30,10 @@ reads, and is taken back alone or with all the keys of its user. A suspended use
   value is set where the platform is started.
 - What the platform itself runs on — `PLATFORM_*`, the database address, the machine's settings — can never be named
   as a source's or a model's key.
-- A source that is sent a key (the platform's or a user's) is described by an administrator only: its address, its
-  key and how a user signs in.
+- A source that is sent a key (the platform's or a user's) is turned on by an administrator only, who reads its
+  address, where the key goes and how a user signs in. The way in (its staff, its agent) may describe one turned off;
+  it cannot turn it on, and a change to where the key goes turns it off again. Nobody connects an account to a source
+  that is off.
 - A user's own key for an account is sealed (AES-256-GCM under `PLATFORM_SECRET_KEY`), never returned, never written
   to a change record, and sent only to the address it was given for. If the source's address changes, the user
   connects again. Only the user or an administrator asks through a connection; a feed takes what comes through it
