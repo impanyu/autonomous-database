@@ -19,7 +19,16 @@ const LANGUAGE=`The platform's language, in short:
   return {done: 3}                                                    // what the run gives back
 Variables (let), if/else, for (x of list), while, try/catch, functions, return, print(…), stop("why", evidence).
 Every class has get, list ({where, q, sort, limit, fields}), history, related; those you may write also have create,
-update, delete, restore, import. There is nothing else: no files, no network, no other language.`;
+update, delete, restore, import. There is nothing else: no files, no network, no other language.
+A class is made or changed by its text, written on several lines (class.define), in a layer you work in:
+  class.define({reason: "holidays of each country", source: "class holiday {\n  @layer data\n  @means \"A public holiday of a country\"\n  name: text, required, searchable \"What it is called\"\n  on_day: date, indexed \"The day\"\n  country: ref country \"Whose holiday\"\n}"})
+Field types: text, number, date, flag, list, json, ref <class>. Marks: required, unique, indexed, searchable. A field's
+name is a lowercase word of two letters or more; say what each field means. Changing a class is defining it again
+with every field it keeps.
+A class gets data from a source through a feed, an object of class feed:
+  feed.create({id: "holiday-jp", data: {class: "holiday", source: "nager_date", operation: "holidays", params: {country: "JP", year: 2026}, key: "date", map: {on_day: "date"}, every: "30d"}, reason: "…"})
+  feed.run({id: "holiday-jp"})                                        // map is field ← column, where the names differ
+source.get("<id>") shows a source's operations, their parameters and what they give; source.ask tries one.`;
 export const agentsOn=()=>process.env.PLATFORM_AGENTS==='on';
 type Agent={id:string;works_in:Layer[];does:string;status?:string};
 async function agentOf(db:Db,id:string):Promise<Agent|null>{
@@ -72,6 +81,8 @@ export async function workOne(db:Db,agentId:string,o:{turns?:number}={}):Promise
     +(res.prints?.length?'\nPrinted:\n'+clip(res.prints.join('\n'),3000):'')+'\n</result>'});}
   outcome??={status:'returned',summary:'Not finished in '+maxTurns+' turns; given back.'};
  }catch(e){outcome={status:'failed',summary:String((e as Error).message).slice(0,1000)};}
+ // A model that did not answer is not the work's fault: the piece goes back to wait and is taken again, three times at most.
+ if(outcome.status==='failed'&&/^No model answered/.test(outcome.summary)&&task.attempts<3){await q.finish(db,task.id,'queued',{summary:outcome.summary,turns,runs,model,by:c.by});return {task:task.id,agent:a.id,status:'waiting',summary:outcome.summary,turns,runs,model};}
  await q.finish(db,task.id,outcome.status,{summary:outcome.summary,turns,runs,model,by:c.by});
  return {task:task.id,agent:a.id,status:outcome.status,summary:outcome.summary,turns,runs,model};
 }

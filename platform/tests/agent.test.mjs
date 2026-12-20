@@ -4,8 +4,8 @@ import test from 'node:test';import assert from 'node:assert/strict';import {cre
 const {at}=scratch('agent-test');
 const {openDb}=await at('open'),o=await at('objects'),layers=await at('layers'),agent=await at('agent');
 const db=await openDb({memory:true});
-const seen=[];let script=[];           // what the stand-in model says, turn by turn
-const server=createServer((req,res)=>{let b='';req.on('data',d=>b+=d);req.on('end',()=>{const body=JSON.parse(b||'{}');seen.push(body);const content=script.shift()??'DONE: nothing more';
+const seen=[];let script=[],down=false;           // what the stand-in model says, turn by turn
+const server=createServer((req,res)=>{let b='';req.on('data',d=>b+=d);req.on('end',()=>{const body=JSON.parse(b||'{}');seen.push(body);if(down){res.writeHead(503);return res.end('{}');}const content=script.shift()??'DONE: nothing more';
   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({choices:[{message:{content}}],usage:{prompt_tokens:900,completion_tokens:60}}));});});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
 test.after(async()=>{server.close();await db.close();});
@@ -45,6 +45,13 @@ test('an answer that is none of the three is asked again; work that does not end
  script=['Let me think about this.','```\nreturn city.list({}).total\n```','```\nreturn 1\n```','```\nreturn 2\n```'];
  const r=await agent.workOne(db,'data',{turns:4});assert.deepEqual([r.status,r.turns,r.runs],['returned',4,3]);assert.match(r.summary,/Not finished in 4 turns/);
  assert.match(seen.at(-3).messages.at(-1).content,/none of the three/);
+});
+test('a model that does not answer is not the work\'s fault: the piece waits and is taken again, three times at most',async()=>{
+ await ask({what:'Count the cities once more.'});down=true;
+ const one=await agent.workOne(db,'data');assert.equal(one.status,'waiting');assert.match(one.summary,/No model answered/);assert.equal((await tasks()).at(-1).status,'queued');
+ down=false;script=['DONE: counted.'];const two=await agent.workOne(db,'data');assert.equal(two.status,'done');
+ await ask({what:'And again.'});down=true;const r=await call(boss,'agent.work',{id:'data',limit:5});down=false;
+ assert.deepEqual(r.worked.map(w=>w.status),['waiting','waiting','failed']);
 });
 test('a paused agent takes nothing',async()=>{
  await ask({what:'Anything.'});await call(boss,'agent.update',{id:'data',data:{status:'paused'},reason:'rest'}).catch(async()=>call(boss,'agent.create',{id:'data',data:{works_in:['data'],status:'paused'},reason:'rest'}));

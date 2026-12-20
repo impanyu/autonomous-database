@@ -105,7 +105,7 @@ export async function extract(db:Db,c:Caller,a:{text?:unknown;fields?:unknown;ab
 // Think: a conversation continued by one answer. This is what an agent (agent.ts) decides with; a program may ask it
 // too, and then does what it will with the words.
 export async function think(db:Db,by:string,messages:{role:string;content:string}[]):Promise<{text:string;model:string}>{
- const r=await ask(db,'think',by,async m=>{
+ const r=await ask(db,'think',by,async m0=>{const m={...m0,settings:{...m0.settings,timeout_ms:m0.settings?.timeout_ms||300_000}};      // thinking takes longer than reading
   // (no temperature unless the resource sets one: models that reason refuse it)
   const st=(m.settings||{}) as Row;const res=await post(m,'/chat/completions',{model:m.settings?.model,...(st.temperature!==undefined?{temperature:Number(st.temperature)}:{}),...(st.reasoning_effort?{reasoning_effort:String(st.reasoning_effort)}:{}),messages});
   const out=String(((res.choices as Row[]|undefined)?.[0]?.message as Row|undefined)?.content||'');if(!out.trim())throw new Error('it answered nothing');
