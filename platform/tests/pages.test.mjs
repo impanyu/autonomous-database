@@ -42,3 +42,13 @@ test('a page is checked when it is saved; a page for staff or members shows noth
  await assert.rejects(page('bad6',{title:'x',blocks:[{title:'t',class:'nothing'}]}),/no class "nothing"/);
  await assert.rejects(page('bad7',{title:'x',blocks:[{title:'t',class:'drug'}]},clerk),/io_out/);
 });
+
+test('counts by group go on from an offset, and say where the next ones start',async()=>{
+ const boss=layers.callerFor('work','user:admin');
+ await o.callTool(db,boss,'class.define',{reason:'to try',source:'class tally {\n  @layer io_out\n  kind: text\n  n: number\n}'});
+ await o.callTool(db,boss,'tally.create',{reason:'rows',items:Array.from({length:230},(_,i)=>({id:'t'+i,data:{kind:'k'+String(i).padStart(3,'0'),n:i}}))});
+ await o.callTool(db,boss,'page.create',{id:'tallies',data:{title:'Tallies',audience:'staff',blocks:[{title:'By kind',class:'tally',group:['kind'],agg:{n:'count'},sort:'kind',limit:100}]},reason:'to try'});
+ const first=await o.callTool(db,boss,'page.show',{id:'tallies'});assert.equal(first.blocks[0].rows.length,100);assert.equal(first.blocks[0].more,'offset: 100');
+ const second=await o.callTool(db,boss,'page.show',{id:'tallies',block:0,offset:100});assert.equal(second.blocks[0].rows[0].kind,'k100');assert.equal(second.blocks[0].more,'offset: 200');
+ const last=await o.callTool(db,boss,'page.show',{id:'tallies',block:0,offset:200});assert.equal(last.blocks[0].rows.length,30);assert.equal(last.blocks[0].more,undefined);
+});

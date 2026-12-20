@@ -660,12 +660,14 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
     for(const [f,v] of Object.entries(a.filters as Row)){if(!allowed.includes(f))throw new Error('"'+String(title)+'" is not narrowed by "'+f+'"'+(allowed.length?'. It is narrowed by: '+allowed.join(', ')+'.':'.'));
      if(v===null||v===undefined||v==='')continue;if(typeof v==='object')throw new Error('"'+f+'" is narrowed by one value.');where[f]=v;}
     args.where=where;}
-   if(a.offset!==undefined&&!read.group)args.offset=a.offset;}
+   if(a.offset!==undefined)args.offset=a.offset;}      // counts by group go on from an offset as a list does
   const r=await list(db,reach,{...(args as ListArgs),limit:Math.min(200,Number(read.limit)||50),...(read.group?{}:{count:true})}) as Row;
+  // more: where the next rows start ("offset: 100"), when there are more — for a list and for counts by group alike
+  const at=Math.max(0,Math.floor(Number((args as Row).offset)||0)),had=(r.rows as Row[]).length;const next=r.more||(r.total!==undefined&&Number(r.total)>at+had)?'offset: '+(at+had):null;
   // A reader is shown the fields the block names, in that order — not the bookkeeping of the objects.
   const named=Array.isArray(read.fields)&&!read.group?(read.fields as string[]):null;
   const rows=named?(r.rows as Row[]).map(x=>Object.fromEntries(named.map(f=>[f,x[f]??null]))):r.rows;
-  out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(r.more?{more:r.more}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{})});}
+  out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{})});}
  return {id:p.id,title:p.title,means:p.means||'',audience,blocks:out};
 }
 async function checkAgent(db:EntityDb,id:string,a:Row,isNew:boolean):Promise<void>{
