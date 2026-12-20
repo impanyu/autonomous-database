@@ -413,7 +413,7 @@ job data.pallet_watch on changed where class = pallet { return args.message.targ
  queued.length=0;await o.act(db,data,{class:'crate',action:'ask',id:'hall'});
  assert.deepEqual(queued.map(q=>[q.pool,q.target,q.payload.please]),[['audit','request:hall','look at it']]);
  // The pallet has the crate's fields and methods, and its own; a method of the same name replaces the inherited one.
- const t=await o.describe(db,data,{name:'pallet'});assert.deepEqual(t.fields.map(f=>f.key),['id','weight','maker','item_id','tiers']);
+ const t=await o.describe(db,data,{name:'pallet'});assert.deepEqual(t.fields.map(f=>f.key),['id','weight','maker','item_id','tiers','approved']);   // what gates the class it extends gates it too
  assert.deepEqual(t.actions.map(a=>a.action),['add','scrap','ask','heaviest']);
  await assert.rejects(o.create(db,data,{class:'pallet',id:'t1',data:{tiers:10},reason:'no weight'}),/"weight" is required/);
  await o.create(db,data,{class:'pallet',items:[{id:'t1',data:{weight:100,tiers:10}},{id:'t2',data:{weight:200,tiers:20}}],reason:'two pallets'});
@@ -421,6 +421,9 @@ job data.pallet_watch on changed where class = pallet { return args.message.targ
  // An inherited method acts on the class it was called on.
  assert.deepEqual((await o.act(db,data,{class:'pallet',action:'heaviest',args:{n:1}})).map(r=>r.id),['t2']);
  assert.deepEqual((await o.act(db,data,{class:'crate',action:'heaviest',args:{n:5}})).map(r=>r.id),['hall']);
+ // What gates a crate gates a pallet, which is one: not scrapped until the audit layer has seen it.
+ await assert.rejects(o.act(db,data,{class:'pallet',action:'scrap',id:'t2'}),/"approved" is not true on pallet/);
+ await o.update(db,audit,{class:'pallet',id:'t2',data:{approved:true},reason:'seen by a reviewer'});
  await o.act(db,data,{class:'pallet',action:'scrap',id:'t2'});assert.equal(await o.get(db,data,{class:'pallet',id:'t2'}),null);
  await assert.rejects(o.act(db,data,{class:'crate',action:'scrap',id:'hall'}),/"approved" is not true/);
  // The same text again changes nothing; an edited text brings the class up to it.

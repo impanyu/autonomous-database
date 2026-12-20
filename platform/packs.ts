@@ -36,6 +36,13 @@ export async function install(db:Db,c:Caller,a:{ids?:unknown;all?:unknown;feeds?
  // The classes a class points to come first, and come along when they were not asked for.
  const order:string[]=[];const visit=(id:string,trail:string[]=[])=>{if(order.includes(id)||trail.includes(id))return;for(const w of packs[id].with||[])if(packs[w])visit(w,[...trail,id]);order.push(id);};asked.forEach(i=>visit(i));
  const reason=String(a.reason||'brought in from the class library');const status=a.feeds==='off'?'off':'on';const out:Row[]=[];
+ // Before anything is changed: a class of that name that is already here and is not the library's (it lacks fields
+ // the library's feeds fill) stops the whole install — nothing is brought in halfway.
+ if(a.renew!==true)for(const id of order){
+  if(!(await db.query('select 1 from object_kinds where name=$1',[id])).rows.length)continue;
+  const have=new Set(((await o.describe(db,c,{name:id})) as {fields:{key:string}[]}).fields.map(f=>f.key));
+  const lacks=[...new Set((packs[id].feeds||[]).flatMap(f=>Object.keys(((f as Row).map||{}) as Row)).filter(k=>!have.has(k)))];
+  if(lacks.length)throw new Error('There is already a class "'+id+'" here, and it is not the one of the library: it has no '+lacks.slice(0,8).join(', ')+'. Nothing was installed. Delete or rename yours, or take the definition of the library in its place with {renew: true}.');}
  for(const id of order){const p=packs[id];
   const sources=p.needs?.length?await (await import('./sources')).install(db,c,{ids:p.needs,reason}):{created:0,updated:0,same:0};
   const here=(await db.query('select 1 from object_kinds where name=$1',[id])).rows.length>0,renew=a.renew===true;

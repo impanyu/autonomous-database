@@ -1,0 +1,131 @@
+# The API and the language
+
+Everything is done through the same few doors, as the user whose key is sent
+(`Authorization: Bearer <key>`). Answers are JSON: `{"ok": true, …}` or `{"ok": false, "error": "what to do"}`.
+A refusal is HTTP 400 (401 without a valid key, 413 too large); a fault
+inside the platform is 500 and is written to its log.
+
+| Door | Body | Answers |
+|---|---|---|
+| `POST /call` | `{"method": "<class>.<method>", "args": {…}}` | `{"ok": true, "result": …}` |
+| `POST /run` | `{"source": "<a script>", "args": …}` | `{"ok": true, "result": <what the script returned>, "calls", "steps", "ms", "prints"}` |
+| `POST /files?name=sales.csv` | the file itself, as the body (not a form) | `{"ok": true, "file": {id, name, size, …}}` |
+| `GET /classes` (`?name=city`) | | the classes the caller reaches, with fields and methods |
+| `GET /me` | | who the caller is: `who`, `writes`, `reads`, `admin` |
+| `GET /health` | | `{"ok": true}`, without a key |
+| `GET /` | | the console |
+
+    curl -X POST $URL/call -H "authorization: Bearer $KEY" -H 'content-type: application/json' \
+      -d '{"method":"city.list","args":{"where":{"country":"FR"},"sort":"-population","limit":10}}'
+    curl -X POST "$URL/files?name=sales.csv" -H "authorization: Bearer $KEY" --data-binary @sales.csv
+    curl -X POST $URL/call … -d '{"method":"sale.import","args":{"file":"<the file id>","key":"order_no","reason":"December sales"}}'
+
+A request is at most 2 MB; a file at most `PLATFORM_FILE_MAX_MB` (64).
+
+## The methods every class has
+
+| Method | Arguments |
+|---|---|
+| `get` | `id`; `at` (a date, or `-30m`, `-2h`, `-7d`: as it was then). Answers the object, or `null` when there is none |
+| `list` | see below |
+| `create` | `id` (optional: one is given), `data: {field: value}`, `reason`; `items: [{id, data}]` makes several; `readers`, `writers` (who else, by user id) |
+| `update` | `id`, `data` (only the fields that change; `null` empties one), `reason` |
+| `delete` | `id`, `reason` |
+| `history` | `id`, `limit`: every version, with who, why, and each field's old and new value |
+| `restore` | `id`, and `version` or `at`; `dry: true` shows what would change; `reason` |
+| `import` | `file`, `key` (the column that names each object), `map: {field: "column"}`, `dry`, `reason` |
+| `related` | `id`, `rel`, `direction` (`out`, `in`, `both`), `depth`, `to` (a class), `limit` |
+
+An argument a method does not have is refused. Every write names its `reason` (at least three letters): it is
+kept with the change.
+
+### list
+
+| Argument | |
+|---|---|
+| `where` | `{field: value}`, or `{field: {op: value}}` with `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` (a list), `contains`, `prefix`, `empty` (true/false). Several fields are all required; `{"or": [{…}, {…}]}` gives alternatives. A date may be relative: `{"created_at": {"gt": "-7d"}}` |
+| `q` | Words to find, in the fields the class marks `searchable` |
+| `near` | A sentence: the nearest in meaning, in fields marked `semantic` (needs a model that embeds) |
+| `sort` | A field, or a list of them; `-field` for largest first |
+| `fields` | Only these fields |
+| `limit`, `offset` | At most 500 a call (default 50). The answer says `more: "offset: 50"` when there is a next page |
+| `count` | `true`: the answer also has `total`, the number that match |
+| `group`, `agg` | `{"group": ["country"], "agg": {"n": "count", "people": "sum:population"}}`; functions `count`, `sum`, `avg`, `min`, `max`. Sorted by its own columns (`"sort": "-n"`), paged with `limit`/`offset`, `more: true` when there is more |
+| `at` | The class as it was at a moment (not for members) |
+
+The answer is `{"rows": […]}`.
+
+## The language
+
+A script is a text in the platform's own small language, run as the caller. It can do one thing: call the methods of
+the classes the caller reaches. There are no files, no network, no modules and no other language in it.
+
+    let big = city.list({where: {population: {gt: 1000000}}, sort: "-population", limit: 5}).rows
+    for (const c of big) { print(c.name, c.population) }
+    return big.map(c => c.name)
+
+- **What it returns** is what `return` gives; a script without one returns nothing (`null`). `print(…)` lines come
+  back in `prints`.
+- **Written like JavaScript**: `let`/`const`, `if`/`else`, `for … of`, counting loops, `while`, functions and arrow
+  functions, template strings, `try`/`catch`, `?.`, `??`, list and object literals, the usual list methods
+  (`map`, `filter`, `find`, `some`, `every`, `reduce`, `includes`, `slice`, `join`, `sort`…).
+- **Calls**: `city.get({id: "paris"})`; `new city({id: "lyon", name: "Lyon"}, "why")` creates; on an object,
+  `c.raise(30)` calls a method of its class.
+- **Built in**: `len`, `range`, `keys`, `values`, `entries`, `str`, `num`, `int`, `round`, `floor`, `ceil`, `abs`,
+  `min`, `max`, `sum`, `contains`, `join`, `split`, `lower`, `upper`, `trim`, `slice`, `sort`, `unique`, `push`,
+  `type`, `isList`, `json`, `parse`, `now()` (this moment, ISO 8601), `today()`, `ms()` (milliseconds),
+  `print`, `stop("why", evidence)` (ends the run as stopped), `run("<job id>", args)` (runs a job's script).
+  The usual names are read as these: `Object.keys`, `Math.round`, `JSON.stringify`, `JSON.parse`, `console.log`,
+  `Number`, `String`, `parseInt`, `parseFloat`, `Array.isArray`, `Date.now`. There is no `Date`, `Math.random`,
+  `fetch` or `require`.
+- **In a method**: `this` is the object it was called on, `self` its class (the subclass, when called on one),
+  `super.<method>()` the method of the class it extends, and the parameters by name. **In a job**: `args.trigger`
+  (`timer`, `message`, `manual`) and `args.message`.
+- **Budget**: 2,000 calls, 200,000 steps and 30 minutes a run (a job may be given less). A run that passes it stops
+  and says so.
+- **Not a transaction**: each call is kept as it is made. A script that fails halfway leaves what it had written;
+  every write is a version, so `history` and `restore` take it back.
+
+## Classes, in the language
+
+    class building {
+      @layer data
+      @means "A building"
+      name:     text, required, searchable "What it is called"
+      height:   number "Metres"
+      city:     ref city
+      approved: flag, by audit, needed_for demolish "Audit has looked at it"
+      method raise(by) { self.update({id: this.id, data: {height: this.height + by}, reason: "raised"}) }
+      static method tallest(n) { return self.list({sort: "-height", limit: n}).rows }
+    }
+    class tower extends building {
+      floors: number
+    }
+
+Given to `class.define({source, reason})`, each field and method on a line of its own. Field types: `text`, `number`, `flag`, `date`, `list`, `json`,
+`ref <class>`. Marks: `required`, `unique`, `indexed`, `searchable`, `semantic`. A field `by <layer>` is a yes/no
+that only that layer sets, cleared whenever the object changes; `needed_for <method>` refuses the method until it
+is true — for the class and every class that extends it. With objects in a class, a field can be added; removing
+one or changing its type is refused. Names are lowercase words (`a-z`, digits, `_`).
+
+## Jobs
+
+`job.create({id: "<layer>.<name>", data: {layer, title, script, triggers}, reason})`. Triggers:
+`[{"every": "15m"}]` (a number and `m`, `h` or `d`; one minute at least), `[{"on": "city.changed"}]` (when an
+object of a class changes — or `job.done`, `job.failed`, `task.done`, `task.failed`), or `[]` for by hand
+(`job.run({id})`). The kinds of message are fixed; a layer asks another with a request
+(`emit request({to: "refine", about, body})`).
+
+## Who may do what
+
+| Role | Writes | Reads |
+|---|---|---|
+| `admin` | every layer | every layer |
+| `data`, `audit` | its own layer | every layer |
+| `io_in`, `refine`, `io_out` | its own layer | itself, `data`, `audit`, `work` |
+| `member` | objects it is named a writer of | what `io_out` offers; of objects that name their readers, those that name it |
+
+To give a member something to read: put it in a class of the `io_out` layer; to make an object one user's alone,
+create it with `readers: ["<user id>"]`. `user.create({id, data: {name, role}, reason})` adds a user,
+`user.issue_key({id})` gives a key (shown once), `user.revoke_keys({id})` takes all of that user's keys back. The
+platform always keeps one administrator who can come in.

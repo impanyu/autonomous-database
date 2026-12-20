@@ -250,7 +250,7 @@ export function addressOf(s:Source,name:string,params:Row):string{
 // Ask a source: one of its operations, with parameters. What comes back is rows with where they came from and under
 // what licence — nothing is stored by asking.
 export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;params?:unknown;limit?:unknown;connection?:unknown},inner:{feed?:boolean}={}):Promise<Row&{table:Table;total:number;licence:string;url:string;fetched_at:string}>{
- const {get}=await import('./objects');const s=await get(db,c,{class:'source',id:String(a.id||'')}) as unknown as Source;
+ const {get}=await import('./objects');const s=await get(db,c,{class:'source',id:String(a.id||'')}) as unknown as Source|null;if(!s)throw new Error('No source "'+String(a.id||'')+'" here. source.list({}) lists those installed; source.library({q: "…"}) finds more, and source.install({ids: ["…"]}) brings one in.');
  if(String(s.status||'trial')==='off')throw new Error('The source "'+s.id+'" is turned off.');
  const name=String(a.operation||'');const params=(a.params&&typeof a.params==='object'&&!Array.isArray(a.params)?a.params:{}) as Row;
  const limit=Math.min(500,Math.max(1,Math.floor(Number(a.limit)||50)));let table:Table,url:string,fetched_at:string,cached=false,about:Row={};
@@ -277,7 +277,7 @@ export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;param
 // Is the source still as it was described: its own check when it has one (a small real call and what it must give),
 // otherwise each operation that needs no parameter is asked once.
 export async function check(db:Db,c:Caller,a:{id?:unknown;connection?:unknown}):Promise<{source:string;ok:boolean;operations:Row[]}>{
- const {get}=await import('./objects');const s=await get(db,c,{class:'source',id:String(a.id||'')}) as unknown as Source;const out:Row[]=[];
+ const {get}=await import('./objects');const s=await get(db,c,{class:'source',id:String(a.id||'')}) as unknown as Source|null;if(!s)throw new Error('No source "'+String(a.id||'')+'" here. source.list({}) lists those installed; source.library({q: "…"}) finds more, and source.install({ids: ["…"]}) brings one in.');const out:Row[]=[];
  // one asked per user is checked through an account: {connection}
  if(s.per_user&&!a.connection)return {source:s.id,ok:true,operations:[{operation:s.check?.operation||'*',asked:false,why:'it is asked with a user\'s own account: check it through one, {id, connection}'}]};
  const via=a.connection?{connection:a.connection}:{};

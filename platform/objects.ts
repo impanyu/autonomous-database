@@ -51,10 +51,10 @@ const fl=(key:string,type:FieldType,means:string,more:Partial<Field>={}):Field=>
 // The classes the platform itself is made of. An application's own classes are installed (platform/application.ts).
 const PLATFORM:Record<string,Kind>={
  // The agents: who works in which layer and which messages wake them. An administrative class, kept by the manager.
- layer:{name:'layer',layer:'work',title:'Layer',means:'A layer of the platform: what it is for, what it writes, the agent that works in it. Every layer reads every layer. Kept by the platform.',origin:'platform',history:'none',writable:false,
+ layer:{name:'layer',layer:'work',title:'Layer',means:'A layer of the platform: what it is for, what it writes, the agent that works in it. The way in, the analysis and the way out (io_in, refine, io_out) read themselves, the data layer, and the audit and work layers — never each other; data, audit and work read every layer. Kept by the platform.',origin:'platform',history:'none',writable:false,
   fields:[fl('does','text','What the layer is for.'),fl('writes','text','What it may write: its own layer, or every layer.'),fl('agent','text','The agent that works in it.')]},
  agent:{name:'agent',layer:'work',title:'Agent',means:'An agent of the platform: the layers it works in, what it is there for, and the messages it listens to. A message it listens to is put in its queue when it is sent. Kept by the work (manager) layer.',origin:'platform',history:'full',writable:true,
-  fields:[fl('works_in','list','The layers it works in: it writes these and reads every layer.',{required:true}),fl('does','text','What it is there for.'),
+  fields:[fl('works_in','list','The layers it works in: it writes these, and reads what they reach.',{required:true}),fl('does','text','What it is there for.'),
    fl('listens','list','The messages it listens to, for example ["city.changed", "page.reviewed"]: named messages of classes its layers can read.'),fl('status','text','active or paused: a paused agent takes no work and gets no messages.'),fl('workers','number','How many pieces of work it does at the same time (1 to 4; default 1).')]},
  // The people and programs that use the platform from outside. Kept by the manager; a user's keys are not objects
  // (platform/access.ts keeps them, hashed).
@@ -148,13 +148,14 @@ async function need(db:EntityDb,name:unknown):Promise<Kind>{
 }
 // A layer reads what it reaches: itself and the data layer (layers.ts seenFrom).
 const sees=(c:Caller,layer:string)=>c.sees.includes(layer);
-const noReach=(layer:string,c:Caller)=>'The '+layer+' layer is not reached from '+(c.writes.join(' and ')||'outside')+': layers meet only in the data layer. Read what you need from the data layer, or ask that layer with a message.'; // the same words as app/jobs/programs.ts noReach
+const noReach=(layer:string,c:Caller)=>!c.writes.length?'the '+layer+' layer is not open to members: a member reads what the way out (the io_out layer) offers.':'The '+layer+' layer is not reached from '+c.writes.join(' and ')+': layers meet only in the data layer. Read what you need from the data layer, or ask that layer with a message.'; // the same words as app/jobs/programs.ts noReach
 function mayRead(c:Caller,k:Kind){if(!k.layerField&&!sees(c,k.layer))throw new Error('Class "'+k.name+'": '+noReach(k.layer,c));}
 // Another layer's things are read, not written: a method called from another layer runs without writing.
 function noWrite(c:Caller){if(c.readonly)throw new Error('This was called from the '+c.readonly+' layer, which reads this layer and does not write it: a method that writes is not called from another layer. Send a message and let this layer act on it.');}
 function mayWrite(c:Caller,k:Kind,layer:string){
  noWrite(c);
  if(!k.writable)throw new Error('Objects of class "'+k.name+'" are written by the platform\'s own programs'+(k.name==='change'?'':' and that class\'s own actions (class.get({id: "'+k.name+'"}) lists them)')+', not by create, update or delete.');
+ if(k.layerField&&!LAYERS.includes(layer as Layer))throw new Error('A '+k.name+' is named "<layer>.<name>", for example "data.restock": "'+layer+'" is not a layer ('+LAYERS.join(', ')+').');
  if(!c.writes.includes(layer))throw new Error('Class "'+k.name+'"'+(k.layerField?' object':'')+' belongs to the '+layer+' layer; you write '+c.writes.join(' and ')+'. Ask that layer with a message (message.send).');
 }
 
@@ -216,7 +217,12 @@ function cond(x:Ctx,where:unknown):string{
 }
 // A date may be said as a time ago: "-1d", "-6h", "-30m".
 function ago(v:unknown):string|null{const m=/^-(\d{1,4})(m|h|d)$/.exec(String(v??''));return m?new Date(Date.now()-Number(m[1])*({m:60_000,h:3600_000,d:86400_000})[m[2] as 'm'|'h'|'d']).toISOString():null;}
-function isoDate(v:unknown,key:string):string{const d=new Date(String(v));if(!v||Number.isNaN(d.getTime()))throw new Error('"'+key+'" is a date (for example 2026-01-31 or 2026-01-31T12:00:00Z).');return d.toISOString();}
+const ISO=/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+function isoDate(v:unknown,key:string):string{
+ const s=v instanceof Date?v.toISOString():String(v??'').trim();const m=ISO.exec(s);
+ const d=m?new Date(s.length===10?s+'T00:00:00Z':m[1]?s.replace(' ','T'):s.replace(' ','T')+'Z'):new Date(NaN);
+ if(Number.isNaN(d.getTime()))throw new Error('"'+key+'" is a date written year first: 2026-01-31 or 2026-01-31T12:00:00Z (without a zone it is read as UTC)'+(key==='at'?', or how long ago: -30m, -2h, -7d':'')+'.');
+ return d.toISOString();}
 async function ctxOf(db:EntityDb,k:Kind):Promise<Ctx&{from:string;base:string}>{
  const checked=await checkedFields(db,k);
  if(k.table){const cols=await columns(db,k.table.name);const params:unknown[]=[];
@@ -345,10 +351,14 @@ export async function list(db:EntityDb,c:Caller,a:ListArgs):Promise<unknown>{
    const f=fieldOf(x,field||'');if((fn==='sum'||fn==='avg')&&f.f.type!=='number')throw new Error(fn+' needs a number field; "'+field+'" is '+f.f.type+'.');
    sel.push(fn==='count'?`count(${f.sql})::int as ${qi(as)}`:fn==='sum'||fn==='avg'?`${fn}(${f.sql})::float8 as ${qi(as)}`:`${fn}(${f.sql}) as ${qi(as)}`);
   }
-  const lim=Math.min(500,Math.max(1,Number(a.limit)||100));
+  const lim=Math.min(500,Math.max(1,Number(a.limit)||100)),off=Math.max(0,Math.floor(Number(a.offset)||0));
+  // sorted by what the rows have: a group or one of the aggregates ("-n": most first); by the groups otherwise
+  const cols=[...group,...Object.keys(agg)];const order=(Array.isArray(a.sort)?a.sort:a.sort?[a.sort]:[]).map(s=>{const t=String(s),desc=t.startsWith('-'),name=desc?t.slice(1):t;
+   if(!cols.includes(name))throw new Error('A grouped list is sorted by its own columns ('+cols.join(', ')+'); "'+name+'" is not one.');return qi(name)+(desc?' desc nulls last':'');});
+  for(const g of group)if(!order.some(o=>o.startsWith(qi(g))))order.push(qi(g));
   if(c.seen&&!k.table)saw(c,(await db.query<Row>(`select distinct readers from objects where ${where} and readers is not null limit 500`,x.params)).rows);
-  const rows=(await db.query<Row>(`select ${sel.join(', ')} from ${x.from} where ${where}${gs.length?' group by '+gs.join(', ')+' order by '+gs.join(', '):''} limit ${lim}`,x.params)).rows;
-  return {rows:rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,iso(v)])))};
+  const rows=(await db.query<Row>(`select ${sel.join(', ')} from ${x.from} where ${where}${gs.length?' group by '+gs.join(', '):''}${order.length?' order by '+order.join(', '):''} limit ${lim+1} offset ${off}`,x.params)).rows;
+  return {rows:rows.slice(0,lim).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,iso(v)]))),...(rows.length>lim?{more:true}:{})};
  }
  const sort=names(typeof a.sort==='string'?[a.sort]:a.sort,'sort').map(s=>{const desc=s.startsWith('-');const f=fieldOf(x,desc?s.slice(1):s);
   if(f.f.type==='json'||f.f.type==='list')throw new Error('Cannot sort by "'+s+'" (a '+f.f.type+').');return f.sql+(desc?' desc nulls last':' asc nulls last');});
@@ -479,9 +489,15 @@ function checkedIn(fields:unknown,cls:string,taken:string[]=[]):Mark[]{
  if(out.length>20)throw new Error('A class has at most 20 fields filled in by other layers.');
  return out;
 }
-async function checkedFields(db:EntityDb,k:Kind):Promise<Mark[]>{return k.name==='class'?[]:readChecked(db,k.name);}
+// A class's checked fields: its own, and those of the class it extends (a tower is a building: what gates a building
+// gates a tower). Its own definition of a name wins.
+async function checkedFields(db:EntityDb,k:Kind,depth=0):Promise<Mark[]>{
+ if(k.name==='class')return [];const own=await readChecked(db,k.name);const p=k.parent&&depth<5?await kindOf(db,k.parent):null;if(!p)return own;
+ return [...(await checkedFields(db,p,depth+1)).filter(m=>!own.some(o=>o.name===m.name)),...own];
+}
 async function saveChecked(db:EntityDb,name:string,marks:Mark[],methods:Method[]):Promise<void>{
- await db.query('delete from object_marks where kind=$1 and not (mark = any($2::text[]))',[name,marks.map(m=>m.name)]);
+ const k=await kindOf(db,name);const kept=[...marks.map(m=>m.name),...(k?.parent?(await checkedFields(db,k)).map(m=>m.name):[])];
+ await db.query('delete from object_marks where kind=$1 and not (mark = any($2::text[]))',[name,kept]);
  await db.query(`insert into class_wiring(name,marks,methods) values ($1,$2::jsonb,$3::jsonb) on conflict (name) do update set marks=excluded.marks, methods=excluded.methods`,[name,JSON.stringify(marks),JSON.stringify(methods)]);
 }
 // A class's methods: scripts in the platform's language, checked like a job's script against what the class's layer may call.
@@ -577,7 +593,7 @@ async function maySend(db:EntityDb,c:Caller,t:string):Promise<void>{
  if(k)throw new Error('"'+t+'" is sent by the platform when an object of class "'+k.name+'" is written.');
  if((await fixedMessages())[t])throw new Error('"'+t+'" is sent by the platform.');
 }
-// Every layer reads every layer, so any layer may listen to any message that exists.
+// A layer may listen to any message that exists.
 async function mayListen(db:EntityDb,layer:string,t:string):Promise<void>{void layer;if(t.endsWith('.*'))return;await messageOf(db,t);}
 async function readChecked(db:EntityDb,name:string):Promise<Mark[]>{
  return (await db.query<{marks:Mark[]}>('select marks from class_wiring where name=$1',[name])).rows[0]?.marks||[];
@@ -613,7 +629,7 @@ async function nextVersion(db:EntityDb,k:Kind,id:string,cur:Row|null):Promise<nu
 async function announce(db:EntityDb,k:Kind,id:string,action:string,by:string,fields?:string[]){
  try{const {emit}=await import('./jobs');await emit(db,k.name+'.changed',{target:id,action,from:by,...(fields?{fields}:{})},40);}catch(e){console.error('[objects] message not sent',(e as Error).message);}
 }
-const reasonOf=(r:unknown)=>{const s=String(r||'').trim();if(s.length<3)throw new Error('Every change names its reason: reason: "why this change".');return s;};
+const reasonOf=(r:unknown)=>{const s=String(r||'').trim();if(s.length<3)throw new Error(s?'A reason says why, in at least three letters: reason: "why this change".':'Every change names its reason: reason: "why this change".');return s;};
 // The full new state of an object from a patch (null removes a field), checked against the class.
 async function merged(db:EntityDb,k:Kind,id:string,cur:Row|null,patch:Row):Promise<Row>{
  const fields=writableFields(k);const out:Row={};
@@ -664,6 +680,7 @@ async function put(db:EntityDb,c:Caller,k:Kind,id:string,patch:Row,reason:string
  if(k.name==='agent')await checkAgent(db,id,next,!cur);
  if(k.name==='admin_page')await checkAdminPage(db,next);
  if(k.name==='resource')await (await import('./resources')).checkResource(id,next,cur);
+ if(k.name==='user')await (await import('./access')).checkUser(db,id,next,cur);
  if(k.name==='link')await (await import('./find')).checkLink(db,next);
  if(k.name==='source')await (await import('./sources')).checkSource(id,next,cur,c);
  if(k.name==='connection')(await import('./connections')).checkConnection(c);
@@ -717,7 +734,9 @@ export async function save(db:EntityDb,c:Caller,a:{class?:string;id?:string;data
 export async function remove(db:EntityDb,c:Caller,a:{class?:string;id?:string;reason?:string}):Promise<unknown>{
  const k=await need(db,a.class);const reason=reasonOf(a.reason);const id=String(a.id||'');const st=storeOf(k);
  if(!k.writable)mayWrite(c,k,k.layer);
+ if(!id)throw new Error('Name the '+k.name+' to delete: {id: "…"}.');
  const cur=await st.read(db,id);if(!cur)throw new Error('No '+k.name+' "'+id+'".');
+ if(k.name==='user')await (await import('./access')).checkUser(db,id,null,cur);
  if(c.user&&(k.table||k.name==='class'||!(namesOf(cur.__writers)||[]).includes(c.user)))throw new Error('This '+k.name+' is not yours to delete.');
  mayWrite(c,k,st.layer?st.layer(cur):k.layer);await gate(db,k,'delete',id);
  const version=await nextVersion(db,k,id,cur);
@@ -881,6 +900,7 @@ export async function act(db:EntityDb,c:Caller,a:{class?:string;action?:string;i
  const m=(await methodsOf(db,k)).find(x=>x.name===action);
  if(!m)throw new Error('Class "'+k.name+'" has no action "'+action+'". class.get({id: "'+k.name+'"}) lists its actions.');
  if(c.user)throw new Error('Methods are not open to outside users yet.');
+ if(!m.static&&a.id&&!(await readOne(db,k,String(a.id))))throw new Error('No '+k.name+' "'+String(a.id)+'".');
  args=await gated(db,k,action,args,a.id);
  if(!m.static&&!a.id&&!Array.isArray(args.ids))throw new Error(k.name+'.'+action+' acts on one object: name its id.');
  const {run}=await import('./language/interpreter');
@@ -908,6 +928,18 @@ export async function act(db:EntityDb,c:Caller,a:{class?:string;action?:string;i
 // ───────────── one way to call everything ─────────────
 // A job script (and anything else) calls "<class>.<action>": a platform operation, a general action, or a job attached
 // to the class.
+// What each general method takes. An argument it does not have is refused, not passed over: a filter spelt wrongly
+// would otherwise read everything.
+const TAKES:Record<string,string[]>={get:['id','at'],list:['where','q','near','sort','limit','offset','fields','count','group','agg','at'],create:['id','data','items','reason','readers','writers'],
+ update:['id','data','reason','readers','writers'],delete:['id','reason'],history:['id','limit'],restore:['id','version','at','dry','reason'],import:['file','key','map','reason','dry'],related:['id','rel','direction','depth','to','limit']};
+const MEANT:Record<string,string>={filter:'where',filters:'where',query:'q',search:'q',order:'sort',order_by:'sort',orderBy:'sort',select:'fields',columns:'fields',page:'offset',skip:'offset',top:'limit',max:'limit',version:'at',group_by:'group',groupBy:'group',aggregate:'agg',values:'data',fields_values:'data',why:'reason'};
+function takes(tool:string,action:string,args:Row):void{
+ const ok=TAKES[action];if(!ok)return;
+ for(const key of Object.keys(args)){if(ok.includes(key)||key==='class')continue;const meant=MEANT[key];
+  throw new Error('"'+tool+'" takes '+ok.join(', ')+'; "'+key+'" is not one of them'+(meant&&ok.includes(meant)?' (did you mean "'+meant+'"?)':'')+'.');}
+ if(action==='list'||action==='history'||action==='related'){
+  for(const n of ['limit','offset'])if(args[n]!==undefined&&args[n]!==null&&!(Number.isInteger(Number(args[n]))&&Number(args[n])>=(n==='limit'?1:0)&&typeof args[n]!=='boolean'&&args[n]!==''))throw new Error(n+' is a whole number'+(n==='limit'?', 1 or more (500 at most a call; offset gives the next page)':', 0 or more')+'.');}
+}
 export async function callTool(db:EntityDb,c:Caller,tool:string,args:Row):Promise<unknown>{
  const {operations:OPS}=await installed();const op=OPS[tool];
  const cls=classOf(tool),action=actionOf(tool);
@@ -920,6 +952,7 @@ export async function callTool(db:EntityDb,c:Caller,tool:string,args:Row):Promis
  if(tool==='request.emit')return sendRequest(db,c,args);
  if(action==='emit'&&!op)throw new Error('emit sends a request to another layer: emit request({to, kind, about, body}). The other kinds of message are sent by the platform.');
  if(op){const k=await kindOf(db,cls);if(k)args=await gated(db,k,action,args,args.id===undefined||args.id===null?undefined:String(args.id));return op.run(db,args as never,c);}
+ takes(tool,action,args);
  switch(action){
   case 'get':return get(db,c,{...args,class:cls});
   case 'list':return list(db,c,{...args,class:cls});

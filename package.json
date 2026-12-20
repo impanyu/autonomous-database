@@ -5,7 +5,7 @@
  "type": "module",
  "private": true,
  "scripts": {
-  "build": "esbuild serve.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=dist/serve.mjs",
+  "build": "esbuild serve.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/serve.mjs",
   "start": "node dist/serve.mjs",
   "typecheck": "tsc --noEmit -p .",
   "test": "node --test platform/tests/*.test.mjs sources/tests/*.test.mjs classes/tests/*.test.mjs"

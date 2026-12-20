@@ -15,8 +15,9 @@ by the platform, not by anyone's good behaviour.
 | `audit` | Checks the other layers | itself, and the yes/no fields of other layers' objects that name it |
 | `work` | Administration: users, agents, jobs, resources, the order of work | every layer |
 
-`io_in`, `refine` and `io_out` read themselves and `data`, and not each other: what comes in must be stored in the
-data layer before it can go out or be worked on. `audit` and `work` read every layer.
+`io_in`, `refine` and `io_out` read themselves, `data`, and the two layers that are not on the path of the data
+(`audit` and `work`: checks, users, the work queue) — and never each other: what comes in must be stored in the data
+layer before it can go out or be worked on. `data`, `audit` and `work` read every layer.
 
 ## Classes and objects
 
@@ -72,13 +73,15 @@ reach; there are no files, no network and no other language in it.
 city.create({id: "paris", data: {name: "Paris"}, reason: "first"})
 let b = new building({id: "eiffel", name: "Eiffel Tower", height: 300, city: "paris"}, "first")
 b.raise(30)
-building.tallest(1)
+return building.tallest(1)
 ```
 
 The usual ways of writing are read: `let`/`const`, functions and arrow functions, `for … of`, counting loops,
 template strings, `try`/`catch`, `?.`. A run has a budget of steps, calls and time, and reports each call it made.
 
 One call needs no script: `POST /call` with `{"method": "building.get", "args": {"id": "eiffel"}}`.
+
+The doors, the arguments of `list`, and the language in full are in [api.md](api.md).
 
 ## Programs: methods and jobs
 

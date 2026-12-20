@@ -1,0 +1,75 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {scratch} from './_emit.mjs';
+// What a first-time user ran into (a review that followed the README as a newcomer), each kept right by a test: the
+// platform is never left without an administrator, a mistake is answered with what to do next, an argument that is
+// not one is refused rather than passed over, and rows that share a key are one object.
+const {at}=scratch('newcomer-test');
+const {openDb}=await at('open'),{serve}=await at('server'),access=await at('access'),o=await at('objects'),layers=await at('layers'),imp=await at('import'),lang=await at('language/interpreter');
+const db=await openDb({memory:true});const s=await serve(db,{});test.after(async()=>{await s.close();await db.close();});
+const http=async(path,key,body,headers={})=>{const r=await fetch('http://127.0.0.1:'+s.port+path,{method:body!==undefined?'POST':'GET',headers:{...(key?{authorization:'Bearer '+key}:{}),'content-type':'application/json',...headers},...(body!==undefined?{body:typeof body==='string'?body:JSON.stringify(body)}:{})});return {status:r.status,...await r.json()};};
+const admin=await access.firstAdmin(db);const boss=layers.callerFor('work','user:admin');const call=(t,a)=>o.callTool(db,boss,t,a);
+
+test('the last administrator is not demoted, suspended or deleted; a role and a status are ones the platform knows',async()=>{
+ await assert.rejects(call('user.update',{id:'admin',data:{role:'member'},reason:'step down'}),/only administrator/);
+ await assert.rejects(call('user.update',{id:'admin',data:{status:'suspended'},reason:'a rest'}),/only administrator/);
+ await assert.rejects(call('user.delete',{id:'admin',reason:'goodbye'}),/only administrator/);
+ await assert.rejects(call('user.create',{id:'vi',data:{name:'Vi',role:'viewer'},reason:'a new one'}),/role is admin, member, or the layer/);
+ await call('user.create',{id:'second',data:{name:'Second',role:'admin'},reason:'a second administrator'});
+ await assert.rejects(call('user.update',{id:'second',data:{status:'asleep'},reason:'odd'}),/status is active or suspended/);
+ await call('user.update',{id:'admin',data:{role:'data'},reason:'now there is another'});               // with another administrator it may
+ await assert.rejects(call('user.update',{id:'second',data:{status:'suspended'},reason:'the last one again'}),/only administrator/);
+ await call('user.update',{id:'admin',data:{role:'admin'},reason:'back'});
+});
+
+test('a mistake is answered with what to do next',async()=>{
+ assert.match((await http('/me','adp_not-a-key')).error,/not accepted: it is mistyped, was taken back/);assert.match((await http('/me')).error,/A key is needed/);
+ const bad=await http('/call',admin,'{"method": "user.list", ');assert.equal(bad.status,400);assert.match(bad.error,/not valid JSON/);
+ assert.match((await http('/call',admin,'[1]')).error,/is a JSON object, for example/);
+ const noSource=await http('/run',admin,{script:'return 1'});assert.equal(noSource.status,400);assert.match(noSource.error,/Send the script as \{"source"/);
+ const failing=await http('/run',admin,{source:'return user.lst({})'});assert.equal(failing.status,400);assert.equal(failing.ok,false);assert.match(failing.error,/"user" has: .*list/);assert.ok(failing.error.length<700);
+ assert.match(lang.unknownTool('nothing.list',['user.list','user.get','job.list']),/no class "nothing" you reach \(classes: user, job\)/);
+ const form=await http('/files?name=a.csv',admin,'--x\r\ncontent-disposition: form-data; name="file"\r\n\r\na,b\r\n--x--',{'content-type':'multipart/form-data; boundary=x'});
+ assert.equal(form.status,400);assert.match(form.error,/Send the file itself as the body/);
+ assert.match((await http('/nowhere',admin)).error,/POST \/files/);
+ await call('class.define',{reason:'to try',source:'class thing {\n  @layer data\n  @means "A thing"\n  name: text "Its name"\n  size: number "How big"\n}'});
+ await assert.rejects(call('thing.create',{id:'a',data:{name:'A'},reason:'x'}),/at least three letters/);
+ await assert.rejects(call('thing.create',{id:'a',data:{name:'A'}}),/Every change names its reason/);
+ await assert.rejects(call('thing.delete',{reason:'which one'}),/Name the thing to delete/);
+ await assert.rejects(call('feed.run',{id:'nope'}),/No feed "nope"/);
+ await assert.rejects(call('source.ask',{id:'nowhere',operation:'x'}),/No source "nowhere" here.*source\.install/);
+});
+
+test('an argument a method does not have is refused, not passed over; a grouped list is sorted by its own columns and paged',async()=>{
+ for(const [id,name,size] of [['a','red',1],['b','red',2],['c','red',3],['d','blue',5],['e','green',1],['f','green',1]])await call('thing.create',{id,data:{name,size},reason:'some things'});
+ await assert.rejects(call('thing.list',{filter:{name:'red'}}),/"thing.list" takes where, q, .*"filter" is not one of them \(did you mean "where"\?\)/);
+ await assert.rejects(call('thing.get',{id:'a',version:1}),/"version" is not one of them \(did you mean "at"\?\)/);
+ await assert.rejects(call('thing.list',{limit:'ten'}),/limit is a whole number, 1 or more/);await assert.rejects(call('thing.list',{limit:-5}),/limit is a whole number/);
+ await assert.rejects(call('thing.list',{offset:-1}),/offset is a whole number, 0 or more/);
+ assert.equal((await call('thing.list',{where:{name:'red'},limit:2})).rows.length,2);
+ const top=await call('thing.list',{group:['name'],agg:{n:'count',total:'sum:size'},sort:'-n',limit:2});
+ assert.deepEqual(top.rows.map(r=>[r.name,r.n]),[['red',3],['green',2]]);assert.equal(top.more,true);
+ assert.deepEqual((await call('thing.list',{group:['name'],agg:{n:'count'},sort:'-n',limit:2,offset:2})).rows.map(r=>r.name),['blue']);
+ assert.deepEqual((await call('thing.list',{group:['name'],agg:{total:'sum:size'},sort:['-total']})).rows.map(r=>r.name),['red','blue','green']);
+ assert.deepEqual((await call('thing.list',{group:['name']})).rows.map(r=>r.name),['blue','green','red']);
+ await assert.rejects(call('thing.list',{group:['name'],sort:'size'}),/sorted by its own columns \(name, n\)/);
+});
+
+test('rows that share a key are one object: the last is taken, the rest are counted, and a second run changes nothing',async()=>{
+ const table={columns:['day','what'],rows:[{day:'2026-01-01',what:'New Year'},{day:'2026-07-04',what:'Independence Day'},{day:'2026-01-01',what:'New Year (observed)'}]};
+ await call('class.define',{reason:'to try',source:'class holiday {\n  @layer data\n  @means "A holiday"\n  what: text "Its name"\n}'});
+ const take=dry=>imp.takeRows(db,boss,{class:'holiday',table,key:'day',reason:'a feed of holidays',origin:'test',numbered:'t',dry});
+ const dry=await take(true);assert.deepEqual([dry.created,dry.duplicates],[2,1]);
+ const first=await take(false);assert.deepEqual([first.created,first.updated,first.duplicates],[2,0,1]);assert.match(first.duplicates_note,/does not tell the rows apart/);
+ assert.equal((await call('holiday.get',{id:'2026-01-01'})).what,'New Year (observed)');
+ const again=await take(false);assert.deepEqual([again.created,again.updated,again.same],[0,0,2]);
+});
+
+test('a date is written year first and read as UTC; a method on an object that is not there says so; a job is named after its layer',async()=>{
+ await call('class.define',{reason:'to try',source:'class visit {\n  @layer data\n  @means "A visit"\n  on: date "When"\n  method note() { return this.on }\n}'});
+ await assert.rejects(call('visit.create',{id:'v0',data:{on:'03/04/2026'},reason:'which month'}),/a date written year first/);
+ await call('visit.create',{id:'v1',data:{on:'2026-03-04'},reason:'a day'});await call('visit.create',{id:'v2',data:{on:'2026-03-04 09:30'},reason:'a moment without a zone'});
+ await call('visit.create',{id:'v3',data:{on:'2026-03-04T09:30:00+02:00'},reason:'a moment with one'});
+ assert.deepEqual((await call('visit.list',{sort:'id'})).rows.map(r=>r.on),['2026-03-04T00:00:00.000Z','2026-03-04T09:30:00.000Z','2026-03-04T07:30:00.000Z']);
+ await assert.rejects(call('visit.get',{id:'v1',at:'yesterday'}),/or how long ago: -30m, -2h, -7d/);
+ await assert.rejects(o.act(db,boss,{class:'visit',action:'note',id:'zzz'}),/^Error: No visit "zzz"\.$/);
+ await assert.rejects(call('job.create',{id:'stockwatch',data:{title:'x',script:'return 1',triggers:[]},reason:'no layer in its name'}),/named "<layer>\.<name>".*"stockwatch" is not a layer/);
+});

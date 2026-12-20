@@ -79,10 +79,14 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
  // What is there already is read once for all the rows, not once a row: most rows of a source asked again are the same.
  const have=new Map<string,Row>();{const ids=[...new Set(table.rows.map((r,i)=>idFor(r,i)).filter(Boolean))];
   for(let n=0;n<ids.length;n+=5000)for(const r of (await db.query<{id:string;data:Row}>('select id, data from objects where kind=$1 and id=any($2)',[k.class,ids.slice(n,n+5000)])).rows)have.set(r.id,r.data||{});}
+ // Several rows with one key are one object: the last of them is taken (taking each in turn would write the object
+ // again on every run), and how many were passed over is said — the key is then not what tells the rows apart.
+ const lastOf=new Map<string,number>();table.rows.forEach((r,i)=>{const id=idFor(r,i);if(id)lastOf.set(id,i);});let duplicates=0;
  for(const [i,row] of table.rows.entries()){
   try{      // what belongs to a user is named after them and the source: two users' order 1001, or one user's in two shops, are different objects
    const id=idFor(row,i);
    if(!id){if(matched){unmatched++;continue;}throw new Error('the key column "'+key+'" is empty');}
+   if(lastOf.get(id)!==i){duplicates++;continue;}
    const data:Row={};for(const f of taken){
     const refs=refMaps.get(f.key);if(refs){const raw=row[from(f.key)];if(raw===undefined||raw===null||raw==='')continue;const to=refs.get(norm(raw));if(to)data[f.key]=to;else unresolved++;continue;}
     const v=valueAs(row[from(f.key)],f.type==='number'?'number':f.type==='flag'?'flag':f.type==='date'?'date':'text');
@@ -94,7 +98,7 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
     if(Object.keys(diff).length){if(!dry){await o.update(db,c,{class:k.class,id,data:diff,reason:why,...(a.readers?{readers:a.readers}:{})});have.set(id,{...cur,...diff});}updated++;}else same++;}
   }catch(e){if(failed.length<50)failed.push({row:i+1,error:String((e as Error).message)});else if(failed.length===50)failed.push({row:i+1,error:'… and more'});}
  }
- return {class:k.class,rows:table.rows.length,created,updated,same,failed,...(matched?{unmatched}:{}),...(a.create===false?{absent}:{}),...(refMaps.size?{unresolved}:{}),...(dry?{dry:true}:{}),fields_taken:taken.map(f=>f.key),...(left.length?{columns_left:left,columns_note:'These columns are not fields of '+k.class+': add the fields to the class, or name them with {map}.'}:{}),key:key||'(numbered by row)'};
+ return {class:k.class,rows:table.rows.length,created,updated,same,failed,...(matched?{unmatched}:{}),...(a.create===false?{absent}:{}),...(refMaps.size?{unresolved}:{}),...(duplicates?{duplicates,duplicates_note:duplicates+' rows have the same '+(key?'"'+key+'"':'key')+' as a later row and were passed over: that column does not tell the rows apart. Name a column that does (key), or leave them as one object each key.'}:{}),...(dry?{dry:true}:{}),fields_taken:taken.map(f=>f.key),...(left.length?{columns_left:left,columns_note:'These columns are not fields of '+k.class+': add the fields to the class, or name them with {map}.'}:{}),key:key||'(numbered by row)'};
 }
 
 // Take the rows of a file into a class.

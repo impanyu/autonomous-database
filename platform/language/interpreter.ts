@@ -210,7 +210,7 @@ export function check(src:string,tools:readonly string[]):{ok:boolean;problems:s
    if(path&&root==='super'&&!scope.has(root)){for(const a of n.args as Node[])walk(a,scope);return;}
    if(path&&!scope.has(root)&&ALSO[path]){for(const a of n.args as Node[])walk(a,scope);return;}
    if(path&&!scope.has(root)){
-    if(path.includes('.')){if(!tools.includes(path))problems.push('Line '+n.line+': "'+path+'" is not one of your tools'+(tools.length?' ('+tools.join(', ')+')':'')+'.');else used.add(path);}
+    if(path.includes('.')){if(!tools.includes(path))problems.push('Line '+n.line+': '+unknownTool(path,tools));else used.add(path);}
     else if(path==='run'){const a=(n.args as Node[])[0];if(a&&a.k==='lit'&&typeof a.value==='string')jobs.add(a.value);}
     else if(!BUILTINS.includes(path)&&!fns.has(path))problems.push('Line '+n.line+': "'+path+'" is not a function (built in: '+BUILTINS.join(', ')+').');
     for(const a of n.args as Node[])walk(a,scope);return;}
@@ -301,7 +301,7 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
  };
  // One tool call: counted against the budget and logged with its line.
  const call=async(tool:string,args:Value,line:number,via=''):Promise<Value>=>{
-  if(!host.tools.includes(tool)&&!tool.startsWith('super.'))throw new ScriptError('"'+tool+'" is not one of your tools.',line);
+  if(!host.tools.includes(tool)&&!tool.startsWith('super.'))throw new ScriptError(unknownTool(tool,host.tools),line);
   if(++state.calls>budget.maxCalls)throw new ScriptError('The run passed its budget of '+budget.maxCalls+' tool calls.',line);
   if(Date.now()-t0>budget.maxMs)throw new ScriptError('The run passed its time budget of '+Math.round(budget.maxMs/1000)+' seconds.',line);
   if(opts.signal?.aborted)throw new ScriptError('The run was cancelled.',line);
@@ -491,4 +491,12 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
    return result({error:{line:0,message:'"'+e.kind+'" outside a loop.'}});}
   const x=e as ScriptError;return result({error:{line:Number(x?.line||0),message:String(x?.message||e)}});
  }
+}
+
+// An unknown tool: what its class does have, or which classes there are — never the whole list.
+export function unknownTool(tool:string,tools:readonly string[]):string{
+ const cls=tool.split('.')[0];const own=tools.filter(t=>t.startsWith(cls+'.')).map(t=>t.slice(cls.length+1));
+ if(own.length)return '"'+tool+'" is not one of your tools. "'+cls+'" has: '+own.slice(0,40).join(', ')+'.';
+ const classes=[...new Set(tools.map(t=>t.split('.')[0]))];
+ return '"'+tool+'" is not one of your tools: there is no class "'+cls+'" you reach'+(classes.length?' (classes: '+classes.slice(0,40).join(', ')+(classes.length>40?', …':'')+')':'')+'.';
 }

@@ -5,7 +5,8 @@
 - **Administrators** (role `admin`, the `work` layer) are the root of trust: they add users, describe where keys go,
   turn agents on, and can read and write every layer.
 - **Staff of a layer** (a role that is a layer's name) and **agents** write their own layer and read what that layer
-  reaches. `io_in`, `refine` and `io_out` reach themselves and `data`, not each other.
+  reaches. `io_in`, `refine` and `io_out` reach themselves, `data`, `audit` and `work`, not each other; `data`, `audit` and
+  `work` reach every layer.
 - **Members** come in from outside. They read what `io_out` offers, and of the objects that name their readers, only
   those that name them — the object, its past and its relations alike. They do not run scripts.
 

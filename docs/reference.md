@@ -194,7 +194,7 @@ Layer: work. An agent of the platform: the layers it works in, what it is there 
 | Field | Type | Marks | Means |
 |---|---|---|---|
 | `id` | text |  | The object id (given at create, or assigned). |
-| `works_in` | list | required | The layers it works in: it writes these and reads every layer. |
+| `works_in` | list | required | The layers it works in: it writes these, and reads what they reach. |
 | `does` | text |  | What it is there for. |
 | `listens` | list |  | The messages it listens to, for example ["city.changed", "page.reviewed"]: named messages of classes its layers can read. |
 | `status` | text |  | active or paused: a paused agent takes no work and gets no messages. |
@@ -226,7 +226,7 @@ Layer: work. One change to one object: which fields, from what to what, who, why
 
 ### `layer` — Layer
 
-Layer: work. A layer of the platform: what it is for, what it writes, the agent that works in it. Every layer reads every layer. Kept by the platform.
+Layer: work. A layer of the platform: what it is for, what it writes, the agent that works in it. The way in, the analysis and the way out (io_in, refine, io_out) read themselves, the data layer, and the audit and work layers — never each other; data, audit and work read every layer. Kept by the platform.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|

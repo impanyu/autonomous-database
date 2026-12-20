@@ -17,13 +17,16 @@ Node 22 or later and a plain Postgres 15 or later: no extension is needed.
     npm ci && npm run build
     PLATFORM_DB_URL=postgres://user:password@host:5432/dbname  PLATFORM_SECRET_KEY=…  node dist/serve.mjs
 
-Without `PLATFORM_DB_URL` it runs on a database in memory, to try it out: nothing is kept.
+Without `PLATFORM_DB_URL` it runs on a database in memory, to try it out: nothing is kept — files included, unless
+`PLATFORM_FILES_DIR` names a folder. For one machine with no Postgres to run, `PLATFORM_DB_DIR=/path/to/folder` keeps
+the database in that folder (one process only; for more than light use, run Postgres).
 
 ## What is set where it is started
 
 | Name | For |
 |---|---|
 | `PLATFORM_DB_URL` | The Postgres it keeps everything in. The schema is made and brought up to date at start |
+| `PLATFORM_DB_DIR` | Instead of the above: a folder the database is kept in (one machine, one process) |
 | `PLATFORM_DB_POOL` | How many database connections it may hold |
 | `PLATFORM_HOST`, `PLATFORM_PORT` | Where it listens (default `127.0.0.1:8080`) |
 | `PLATFORM_URL` | The address people reach it at; needed for signing in at sources (OAuth returns to `/connect/back`) |
@@ -34,7 +37,9 @@ Without `PLATFORM_DB_URL` it runs on a database in memory, to try it out: nothin
 | `PLATFORM_FILES_BUCKET`, `PLATFORM_FILES_REGION`, `PLATFORM_FILES_KEY_ID`, `PLATFORM_FILES_KEY_SECRET` | an object store with the S3 interface |
 | `PLATFORM_FILE_MAX_MB` | The largest file taken in |
 | `PLATFORM_JOBS` | `off`: this process runs no jobs (for a second process that only answers) |
-| `PLATFORM_JOB_TICK_MS` | How often due jobs are looked for |
+| `PLATFORM_JOB_TICK_MS`, `JOB_CONCURRENCY` | How often due jobs are looked for; how many run at once in a process (16) |
+| `QUEUE_FULL` | How many pieces of work may wait in one queue before the platform's own low-priority messages are held back (400) |
+| `PLATFORM_INSTANCE` | A name for this process in the work it takes, when several run on one database |
 | `PLATFORM_AGENTS` | `on`: agents take the requests sent to them |
 | `PLATFORM_AGENT_TICK_MS`, `PLATFORM_AGENT_TURNS` | How often agents look for work; how many turns one piece of work may take |
 | `PLATFORM_FETCH_MAX_MB`, `PLATFORM_SOURCE_MAX_MB` | The largest answer taken from a source |
@@ -43,6 +48,9 @@ Without `PLATFORM_DB_URL` it runs on a database in memory, to try it out: nothin
 ## Looking after it
 
 - **Health**: `GET /health` answers without a key.
+- **A lost administrator key**: on the machine, with the same settings, `node dist/serve.mjs admin-key` prints a new
+  key for an administrator and ends (in a container: `docker compose run --rm platform node dist/serve.mjs admin-key`).
+  The old keys keep working until taken back (`user.revoke_keys`).
 - **Backups**: everything is in the one Postgres database (`pg_dump`), plus the files folder or bucket, plus
   `PLATFORM_SECRET_KEY`. Restore all three together.
 - **Upgrading**: stop, replace the build, start. The schema moves forward by itself in numbered steps, each applied

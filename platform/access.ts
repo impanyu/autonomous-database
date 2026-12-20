@@ -12,8 +12,19 @@ export function callerOfUser(u:{id:string;role:string}):Caller{
  if(LAYERS.includes(u.role as Layer)&&u.role!=='work')return callerFor(u.role as Layer,'user:'+u.id);
  return {writes:[],sees:['io_out'],by:'user:'+u.id,user:u.id};
 }
+// What a user may say of itself: a role and a status the platform knows — and the platform is never left without an
+// administrator who can come in (the last one is not demoted, suspended or deleted).
+const ROLE_SAYS='role is admin, member, or the layer the user works in (io_in, data, refine, io_out, audit).';
+const roleOk=(r:unknown)=>r==='admin'||r==='member'||(LAYERS.includes(r as Layer)&&r!=='work');
+export async function checkUser(db:Db,id:string,next:Row|null,cur:Row|null):Promise<void>{
+ if(next){if(!roleOk(next.role))throw new Error(ROLE_SAYS);
+  if(next.status!==undefined&&next.status!==null&&next.status!=='active'&&next.status!=='suspended')throw new Error('status is active or suspended.');}
+ const was=!!cur&&cur.role==='admin'&&cur.status!=='suspended',is=!!next&&next.role==='admin'&&next.status!=='suspended';
+ if(was&&!is){const others=(await db.query<{n:number}>(`select count(*)::int n from objects where kind='user' and id<>$1 and data->>'role'='admin' and coalesce(data->>'status','active')<>'suspended'`,[id])).rows[0].n;
+  if(!others)throw new Error('"'+id+'" is the only administrator: make another user an administrator first, or nobody could administer the platform.');}
+}
 export async function addUser(db:Db,by:Caller,u:{id:string;name:string;role:string}):Promise<Row>{
- if(u.role!=='admin'&&u.role!=='member'&&!(LAYERS.includes(u.role as Layer)&&u.role!=='work'))throw new Error('role is admin, member, or the layer the user works in (io_in, data, refine, io_out, audit).');
+ if(!roleOk(u.role))throw new Error(ROLE_SAYS);
  const {create}=await import('./objects');return await create(db,by,{class:'user',id:u.id,data:{name:u.name,role:u.role,status:'active'},reason:'user added'}) as Row;
 }
 // A new key for a user: returned once, never stored.
@@ -22,6 +33,13 @@ export async function issueKey(db:Db,by:Caller,userId:string,note=''):Promise<st
  const {get}=await import('./objects');const u=await get(db,by,{class:'user',id:userId}).catch(()=>null);if(!u)throw new Error('No user "'+userId+'".');
  const key='adp_'+randomBytes(32).toString('base64url');
  await db.query('insert into platform_keys(hash,user_id,note) values ($1,$2,$3)',[hashOf(key),userId,note.slice(0,200)]);return key;
+}
+// For whoever runs the machine, when the administrators' keys are lost: a new key for an administrator (the first
+// active one; one is made when there is none). Reached only from the command line, never over the network.
+export async function rescueKey(db:Db):Promise<{user:string;key:string}>{
+ const a=(await db.query<{id:string}>(`select id from objects where kind='user' and data->>'role'='admin' and coalesce(data->>'status','active')<>'suspended' order by id limit 1`)).rows[0];
+ const id=a?.id||'admin-'+Date.now().toString(36);if(!a)await addUser(db,SYSTEM,{id,name:'An administrator made from the command line',role:'admin'});
+ return {user:id,key:await issueKey(db,SYSTEM,id,'made from the command line')};
 }
 export async function revokeKeys(db:Db,by:Caller,userId:string):Promise<number>{
  if(!by.writes.includes('work'))throw new Error('Only the manager (an admin) takes keys back.');

@@ -33,12 +33,13 @@ export async function checkFeed(db:Db,c:Caller,next:Row):Promise<void>{
 }
 export async function run(db:Db,c:Caller,a:{id?:unknown;dry?:unknown;reason?:unknown}):Promise<Row>{
  const o=await import('./objects');const {ask}=await import('./sources');const {takeRows}=await import('./import');
- const f=await o.get(db,c,{class:'feed',id:String(a.id||'')}) as Row;
+ const f=await o.get(db,c,{class:'feed',id:String(a.id||'')}) as Row|null;if(!f)throw new Error('No feed "'+String(a.id||'')+'". feed.list({}) lists the feeds.');
  const started=new Date().toISOString();let result:Row;
  try{
   // through a feed the rows go into objects that are their owner's alone, and are not handed to the caller
   const got=await ask(db,c,{id:f.source,operation:f.operation,params:f.params,limit:1,...(f.connection?{connection:f.connection}:{})},{feed:true});const owner=(got as Row).readers as string[]|undefined;
-  const src=await o.get(db,c,{class:'source',id:String(f.source)}) as Row;const trial=String(src.status||'trial')==='trial';
+  const src=await o.get(db,c,{class:'source',id:String(f.source)}) as Row|null;if(!src)throw new Error('The feed\'s source "'+String(f.source)+'" is not here any more: source.install({ids: ["'+String(f.source)+'"]}) brings a library source back.');
+  const trial=String(src.status||'trial')==='trial';
   const table=trial&&got.table.rows.length>200?{...got.table,rows:got.table.rows.slice(0,200)}:got.table;
   const taken=await takeRows(db,c,{class:String(f.class),table,key:f.key||undefined,map:f.map||undefined,match:f.match||undefined,refs:f.refs||undefined,...(f.create===false?{create:false}:{}),...(owner?{readers:owner,prefix:owner[0]+':'+String(f.source)+':'}:{}),reason:String(a.reason||'fed from the source'),dry:a.dry===true,
    origin:'from the source '+f.source+', '+f.operation+'; feed '+f.id+(got.licence?'; licence: '+got.licence:''),numbered:String(f.source)+'.'+String(f.operation)});

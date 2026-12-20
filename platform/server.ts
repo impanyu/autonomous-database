@@ -14,8 +14,9 @@ const MAX_BODY=2_000_000;
 async function body(req:IncomingMessage):Promise<Record<string,unknown>>{
  const parts:Buffer[]=[];let n=0;for await(const c of req){n+=(c as Buffer).length;if(n>MAX_BODY)throw Object.assign(new Error('The request is larger than '+MAX_BODY+' bytes.'),{status:413});parts.push(c as Buffer);}
  if(!n)return {};
- try{const v=JSON.parse(Buffer.concat(parts).toString('utf8'));if(v&&typeof v==='object'&&!Array.isArray(v))return v;}catch{/* said below */}
- throw Object.assign(new Error('The request body is a JSON object.'),{status:400});
+ let v:unknown;try{v=JSON.parse(Buffer.concat(parts).toString('utf8'));}catch(e){throw Object.assign(new Error('The request body is not valid JSON ('+String((e as Error).message).slice(0,120)+'). Send a JSON object, for example {"method": "city.list", "args": {}}.'),{status:400});}
+ if(v&&typeof v==='object'&&!Array.isArray(v))return v as Record<string,unknown>;
+ throw Object.assign(new Error('The request body is a JSON object, for example {"method": "city.list", "args": {}}.'),{status:400});
 }
 export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):Promise<{server:Server;port:number;close:()=>Promise<void>}>{
  const server=createServer(async(req,res)=>{
@@ -28,13 +29,14 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/console'||url.pathname==='/connect/back')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});return res.end(CONSOLE_HTML);}
    const m=/^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization||''));
    const caller:Caller|null=m?await callerOfKey(db,m[1]):null;
-   if(!caller)return send(401,{ok:false,error:'A key is needed: Authorization: Bearer <key>.'});
+   if(!caller)return send(401,{ok:false,error:m?'This key is not accepted: it is mistyped, was taken back, or its user is suspended.':'A key is needed: Authorization: Bearer <key>.'});
    const o=await import('./objects');
    if(req.method==='GET'&&url.pathname==='/me')return send(200,{ok:true,who:caller.by,writes:caller.writes,reads:caller.sees,admin:caller.writes.includes('work')});
    if(req.method==='GET'&&url.pathname==='/classes'){const name=url.searchParams.get('name')||undefined;return send(200,{ok:true,...(await o.describe(db,caller,{name}) as object)});}
    // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
    if(req.method==='POST'&&url.pathname==='/files'){const chunks:Buffer[]=[];let size=0;const {maxFileBytes}=await import('./files');
     if(!caller.writes.includes('io_in')&&!caller.writes.includes('work')){req.resume();return send(403,{ok:false,error:'Files are taken in by the way in (the io_in layer).'});}
+    if(/^multipart\//i.test(String(req.headers['content-type']||''))){req.resume();return send(400,{ok:false,error:'Send the file itself as the body, with its name in the address: POST /files?name=sales.csv (curl --data-binary @sales.csv), not as a form.'});}
     for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}
     return send(200,{ok:true,file:await (await import('./import')).keep(db,caller,{name:url.searchParams.get('name')||'file',bytes:new Uint8Array(Buffer.concat(chunks))})});}
    if(req.method==='POST'&&url.pathname==='/call'){const b=await body(req);const method=String(b.method||'');
@@ -42,9 +44,10 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
     const args=(b.args&&typeof b.args==='object'&&!Array.isArray(b.args)?b.args:{}) as Record<string,unknown>;
     return send(200,{ok:true,result:(await o.callTool(db,caller,method,args))??null});}
    if(req.method==='POST'&&url.pathname==='/run'){const b=await body(req);
+    if(typeof b.source!=='string'||!b.source.trim())return send(400,{ok:false,error:'Send the script as {"source": "return city.list({})", "args": {…}}.'});
     const r=await shell(db,caller,String(b.source||''),{args:(b.args??null) as never});
-    return send(200,{ok:r.ok,...(r.ok?{result:r.returned??null}:{error:r.stopped?'Stopped: '+r.stopped.reason:'Line '+(r.error?.line??'?')+': '+(r.error?.message??'failed')}),calls:r.calls,steps:r.steps,ms:r.ms,prints:r.prints});}
-   return send(404,{ok:false,error:'There is POST /run, POST /call, GET /classes, GET /me, GET /health and the console at /.'});
+    return send(r.ok?200:400,{ok:r.ok,...(r.ok?{result:r.returned??null}:{error:r.stopped?'Stopped: '+r.stopped.reason:'Line '+(r.error?.line??'?')+': '+(r.error?.message??'failed')}),calls:r.calls,steps:r.steps,ms:r.ms,prints:r.prints});}
+   return send(404,{ok:false,error:'There is POST /call, POST /run, POST /files, GET /classes, GET /me, GET /health and the console at /.'});
   }catch(e){const er=e as Error&{status?:number;code?:unknown;severity?:unknown};
    // A refusal says why (the platform's own words). A fault inside — a bug, the database — is written down here and
    // not told to the caller.

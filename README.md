@@ -30,6 +30,7 @@ In the console, or from any program — every call is one method of one class, w
     … -d '{"method":"feed.run","args":{"id":"volcano-list"}}'          # fill it now (it also runs by itself)
     … -d '{"method":"volcano.list","args":{"q":"fuji"}}'               # find by words
 
+- **The API and the language** — [docs/api.md](docs/api.md): the doors, every argument of `list`, the language, roles.
 - **Classes and objects** — `class.library` lists the ready-made classes; `class.define` makes your own.
 - **Sources** — `source.library({q})` finds among the studied sources; `source.install` brings one in.
 - **Your own accounts** — the console's *My accounts* connects a shop or payment account; what comes through it is
