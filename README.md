@@ -31,6 +31,7 @@ In the console, or from any program — every call is one method of one class, w
     … -d '{"method":"volcano.list","args":{"q":"fuji"}}'               # find by words
 
 - **The API and the language** — [docs/api.md](docs/api.md): the doors, every argument of `list`, the language, roles.
+- **Agents from outside** — `POST /mcp` is a Model Context Protocol server: an agent with a key uses the platform as tools.
 - **Classes and objects** — `class.library` lists the ready-made classes; `class.define` makes your own.
 - **Sources** — `source.library({q})` finds among the studied sources; `source.install` brings one in.
 - **Your own accounts** — the console's *My accounts* connects a shop or payment account; what comes through it is

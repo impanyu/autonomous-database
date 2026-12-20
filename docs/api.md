@@ -10,6 +10,7 @@ inside the platform is 500 and is written to its log.
 | `POST /call` | `{"method": "<class>.<method>", "args": {…}}` | `{"ok": true, "result": …}` |
 | `POST /run` | `{"source": "<a script>", "args": …}` | `{"ok": true, "result": <what the script returned>, "calls", "steps", "ms", "prints", "run"}` |
 | `POST /files?name=sales.csv` | the file itself, as the body (not a form) | `{"ok": true, "file": {id, name, size, …}}` |
+| `POST /mcp` | a Model Context Protocol message | the same doors as tools, for an agent from outside (below) |
 | `GET /classes` (`?name=city`) | | the classes the caller reaches, with fields and methods |
 | `GET /me` | | who the caller is: `who`, `writes`, `reads`, `admin` |
 | `GET /health` | | `{"ok": true}`, without a key |
@@ -22,6 +23,16 @@ inside the platform is 500 and is written to its log.
 
 A request is at most 2 MB; a file at most `PLATFORM_FILE_MAX_MB` (64). A file that is a text (txt, md, csv, json, html,
 xml…) is found by what it says: `file.list({q: "dredging contract"})`.
+
+## For an agent from outside
+
+`POST /mcp` speaks the Model Context Protocol (streamable HTTP, one JSON answer a message), so an agent that takes
+MCP servers uses the platform directly, as the user whose key it sends:
+
+    claude mcp add --transport http mydata https://<your address>/mcp --header "Authorization: Bearer <key>"
+
+It offers three tools: `classes` (what the key reaches), `call` (one method) and `run` (a script; not for
+members). Give the agent a user of its own with the narrowest role — or a key that only reads.
 
 ## The methods every class has
 

@@ -176,3 +176,25 @@ test('a place is a field: objects are found within a distance of a point, neares
  await assert.rejects(near({lat:48,km:5}),/within is a point and a distance/);await assert.rejects(call('station.list',{sort:'at'}),/a list with within is nearest first/);
  await assert.rejects(call('station.list',{where:{at:{gt:1}}}),/tested with empty and within/);
 });
+
+test('an agent from outside uses the platform through /mcp, as the user of its key',async()=>{
+ const rpc=(key,method,params,id=1)=>http('/mcp',key,{jsonrpc:'2.0',id,method,...(params?{params}:{})});
+ const init=await rpc(admin,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'t',version:'0'}});
+ assert.equal(init.result.protocolVersion,'2025-06-18');assert.ok(init.result.capabilities.tools);assert.equal(init.result.serverInfo.name,'autonomous-database');
+ assert.equal((await rpc(admin,'initialize',{protocolVersion:'1999-01-01'})).result.protocolVersion,'2025-11-25');
+ const note=await fetch('http://127.0.0.1:'+s.port+'/mcp',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})});assert.equal(note.status,202);
+ assert.deepEqual((await rpc(admin,'tools/list')).result.tools.map(t=>t.name),['classes','call','run']);
+ const tool=(key,name,args)=>rpc(key,'tools/call',{name,arguments:args}).then(r=>({...r.result,json:(()=>{try{return JSON.parse(r.result.content[0].text)}catch{return null}})()}));
+ assert.ok((await tool(admin,'classes',{})).json.classes.some(c=>c.class==='thing'));
+ assert.equal((await tool(admin,'call',{method:'thing.get',args:{id:'a'}})).json.id,'a');
+ const ran=await tool(admin,'run',{source:'return len(thing.list({}).rows)'});assert.ok(ran.json.result>0);assert.match(ran.json.run,/^run_/);
+ const bad=await tool(admin,'call',{method:'thing.create',args:{id:'q',data:{name:'Q'}}});assert.equal(bad.isError,true);assert.match(bad.content[0].text,/Every change names its reason/);
+ assert.equal((await tool(admin,'run',{source:'return nothing.at.all()'})).isError,true);
+ assert.equal((await rpc(admin,'resources/list')).error.code,-32601);assert.equal((await rpc(admin,'tools/call',{name:'drop'})).error.code,-32602);
+ assert.equal((await http('/mcp','adp_wrong',{jsonrpc:'2.0',id:1,method:'tools/list'})).status,401);
+ // a member has no scripts; a key that only reads writes nothing here either
+ await call('user.create',{id:'mem',data:{name:'Mem',role:'member'},reason:'someone from outside'});const mem=(await call('user.issue_key',{id:'mem'})).key;
+ assert.deepEqual((await rpc(mem,'tools/list')).result.tools.map(t=>t.name),['classes','call']);
+ const ro=(await call('user.issue_key',{id:'second',read_only:true})).key;
+ assert.match((await tool(ro,'call',{method:'thing.delete',args:{id:'a',reason:'try it'}})).content[0].text,/This key only reads/);
+});

@@ -44,7 +44,8 @@ documented interface; requests to one source are paced.
 
 ## Coming in
 
-Every door but `/health` and the console page needs a key. Requests are capped (2 MB; files by
+Every door but `/health` and the console page needs a key; `/mcp` gives an agent from outside what the user of its key
+has, and no more. Requests are capped (2 MB; files by
 `PLATFORM_FILE_MAX_MB`). A script has a budget of steps, calls and time and can do nothing but call methods the
 caller may call. Names of classes and fields are checked when they are defined and values are always parameters.
 A refusal says why; a fault inside the platform is written to its log and not told to the caller.

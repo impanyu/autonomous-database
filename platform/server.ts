@@ -6,6 +6,7 @@ import type {Db} from './db';import type {Caller} from './layers';import {caller
 //   GET  /classes[?name=…]        what classes there are, or one class with its fields and methods
 //   POST /files?name=…            a file, sent as the body: kept by the way in (then file.inspect and <class>.import)
 //   GET  /me                      who the key stands for and which layers it works in
+//   POST /mcp                    the same as tools for an agent from outside (Model Context Protocol)
 // GET / is the console: a page for people (a shell, and forms over the same calls).
 // and GET /health, which needs no key. Answers are JSON: {ok, …} or {ok: false, error}.
 // With runJobs, the server also starts the jobs that are due (timers and messages), so a single process is a whole
@@ -50,7 +51,10 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
     const runId='run_'+randomBytes(9).toString('base64url');
     const r=await shell(db,caller,String(b.source||''),{args:(b.args??null) as never,task:runId});
     return send(r.ok?200:400,{ok:r.ok,...(r.ok?{result:r.returned??null}:{error:r.stopped?'Stopped: '+r.stopped.reason:'Line '+(r.error?.line??'?')+': '+(r.error?.message??'failed')}),calls:r.calls,steps:r.steps,ms:r.ms,prints:r.prints,run:runId});}
-   return send(404,{ok:false,error:'There is POST /call, POST /run, POST /files, GET /classes, GET /me, GET /health and the console at /.'});
+   // For an agent from outside: the same doors as tools (the Model Context Protocol; one message in, one answer out).
+   if(url.pathname==='/mcp'){if(req.method!=='POST'){res.writeHead(405,{allow:'POST'});return res.end();}
+    const r=await (await import('./mcp')).mcp(db,caller,await body(req));if(!r){res.writeHead(202);return res.end();}return send(200,r);}
+   return send(404,{ok:false,error:'There is POST /call, POST /run, POST /files, POST /mcp, GET /classes, GET /me, GET /health and the console at /.'});
   }catch(e){const er=e as Error&{status?:number;code?:unknown;severity?:unknown};
    // A refusal says why (the platform's own words). A fault inside — a bug, the database — is written down here and
    // not told to the caller.
