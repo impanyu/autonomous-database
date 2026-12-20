@@ -41,6 +41,9 @@ export async function related(db:Db,c:Caller,a:{class?:string;id?:unknown;rel?:u
  if(!seen.includes(kind))throw new Error('No class "'+kind+'" that you read.');
  const params:unknown[]=[kind,id,depth,seen];const relCond=rels?(params.push(rels),` and l.rel = any($${params.length}::text[])`):'';
  const dirs=dir==='both'?['out','in']:[dir];params.push(dirs);const dirN=params.length;
+ // A member is shown, and walks through, only what they may read: an object that is another user's is not on the way.
+ let mine='';if(c.user){params.push(c.user);mine=` and not exists (select 1 from objects o where o.kind=l.b_kind and o.id=l.b_id and o.readers is not null and not o.readers ? $${params.length}::text)`;
+  const own=(await db.query<{ok:boolean}>('select (readers is null or readers ? $3::text) ok from objects where kind=$1 and id=$2',[kind,id,c.user])).rows[0];if(!own||!own.ok)return {of:kind+':'+id,rows:[]};}
  const to=a.to===undefined||a.to===null?null:String(a.to);if(to)params.push(to);
  // Every relation read both ways, so a walk may go out along one and in along the next.
  const sql=`with recursive w(kind, id, rel, direction, depth, via, path) as (
@@ -49,9 +52,12 @@ export async function related(db:Db,c:Caller,a:{class?:string;id?:unknown;rel?:u
    select l.b_kind, l.b_id, l.rel, l.dir, w.depth+1, w.kind||':'||w.id, w.path||(l.b_kind||':'||l.b_id)
    from w join (select from_kind a_kind, from_id a_id, rel, 'out'::text dir, to_kind b_kind, to_id b_id from object_links
           union all select to_kind, to_id, rel, 'in'::text, from_kind, from_id from object_links) l on l.a_kind=w.kind and l.a_id=w.id
-   where w.depth < $3 and l.dir = any($${dirN}::text[]) and l.b_kind = any($4::text[]) and not (l.b_kind||':'||l.b_id) = any(w.path)${relCond})
+   where w.depth < $3 and l.dir = any($${dirN}::text[]) and l.b_kind = any($4::text[]) and not (l.b_kind||':'||l.b_id) = any(w.path)${relCond}${mine})
   select distinct on (kind, id) kind as class, id, rel, direction, depth, via from w where depth > 0${to?` and kind = $${params.length}`:''} order by kind, id, depth limit ${limit+1}`;
  const rows=(await db.query<Edge>(sql,params)).rows;
+ // a run that walks relations writes for no more people than may read what it found
+ if(c.seen&&rows.length){const priv=(await db.query<{readers:unknown}>('select distinct o.readers from objects o join unnest($1::text[],$2::text[]) as t(kind,id) on o.kind=t.kind and o.id=t.id where o.readers is not null',[rows.map(r=>r.class),rows.map(r=>r.id)])).rows;
+  for(const r of priv)if(Array.isArray(r.readers)){const names=r.readers.map(String);c.seen.readers=c.seen.readers===null?names:c.seen.readers.filter(x=>names.includes(x));}}
  rows.sort((x,y)=>x.depth-y.depth||x.class.localeCompare(y.class)||x.id.localeCompare(y.id));
  return {of:kind+':'+id,rows:rows.slice(0,limit),...(rows.length>limit?{more:true}:{})};
 }

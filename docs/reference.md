@@ -110,6 +110,7 @@ Layer: io_in. A user's own account at a source that is asked per user (their sho
 | `user` | text | required | Whose account it is. |
 | `settings` | json |  | Plain names of the account the address needs: {"shop": "my-shop"}. |
 | `status` | text |  | on, or off: ended. |
+| `origin` | text |  | The address the key was given for: it is sent nowhere else. |
 | `connected_at` | date |  | When the key was last given. |
 | `note` | text |  | What to know about it. |
 

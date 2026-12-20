@@ -33,6 +33,11 @@ const namesOf=(v:unknown):Names=>Array.isArray(v)?v.map(String):null;
 const meet=(a:Names,b:Names):Names=>a===null?b:b===null?a:a.filter(x=>b.includes(x));
 const within=(want:Names,have:Names)=>have===null||(want!==null&&want.every(x=>have.includes(x)));
 const saw=(c:Caller,rows:(Row|null)[])=>{if(c.seen)for(const r of rows)if(r&&Array.isArray(r.readers))c.seen.readers=meet(c.seen.readers,namesOf(r.readers));};
+// The classes a caller's layers reach, by name (change records and relations are of those classes only).
+const kindsSeen=async(db:EntityDb,c:Caller):Promise<string[]>=>(await db.query<{name:string;layer:string;layer_field:string|null}>('select name, layer, layer_field from object_kinds')).rows.filter(k=>k.layer_field||c.sees.includes(k.layer as never)).map(k=>k.name);
+// A write is the object and its change record — both or neither. (The message about it follows once they are kept.
+// A class or a job changes more than its own row, by its own steps, and is not wrapped here.)
+const atomic=<T>(db:EntityDb,k:Kind,fn:(q:EntityDb)=>Promise<T>):Promise<T>=>!k.table&&k.name!=='class'&&k.name!=='job'&&typeof (db as {tx?:unknown}).tx==='function'?(db as unknown as {tx:(f:(q:unknown)=>Promise<T>)=>Promise<T>}).tx(q=>fn(q as EntityDb)):fn(db);
 const mayUserRead=(c:Caller,r:Row)=>!c.user||!Array.isArray(r.readers)||r.readers.map(String).includes(c.user);
 function listOf(v:unknown,what:string):Names{
  if(v===null||v==='everyone')return null;
@@ -62,7 +67,7 @@ const PLATFORM:Record<string,Kind>={
    fl('pace_ms','number','The least time between two requests to it, in milliseconds (default 1000).'),fl('fresh_s','number','How long an answer is used again before asking anew, in seconds (default 300).'),
    fl('operations','json','{"<name>": {"path": "/things/{id}", "params": [{"name": "id", "required": true, "means": "…"}], "rows": "data.items", "format": "json|csv|jsonl", "means": "What it gives"}}'),fl('note','text','What to know about it.')]},
  connection:{name:'connection',layer:'io_in',title:'Connection',means:'A user\'s own account at a source that is asked per user (their shop, their drive): whose it is and since when. Its key is kept sealed and never shown. Made by connection.connect({source, secret}), ended by connection.disconnect({id}); what is asked through it is that user\'s alone to read.',origin:'platform',history:'full',writable:true,
-  fields:[fl('source','ref','The source the account is at.',{required:true,ref:'source'}),fl('user','text','Whose account it is.',{required:true}),fl('settings','json','Plain names of the account the address needs: {"shop": "my-shop"}.'),fl('status','text','on, or off: ended.'),fl('connected_at','date','When the key was last given.'),fl('note','text','What to know about it.')]},
+  fields:[fl('source','ref','The source the account is at.',{required:true,ref:'source'}),fl('user','text','Whose account it is.',{required:true}),fl('settings','json','Plain names of the account the address needs: {"shop": "my-shop"}.'),fl('status','text','on, or off: ended.'),fl('origin','text','The address the key was given for: it is sent nowhere else.'),fl('connected_at','date','When the key was last given.'),fl('note','text','What to know about it.')]},
  feed:{name:'feed',layer:'data',title:'Feed',means:'How a class gets data from a source: which operation is asked, with what parameters, which column is which field (map: field ← column), which column names the object (key), and how often. A class may have several feeds; running one makes the objects not there, changes those that differ and leaves the rest (feed.run), and every change says the source it came from.',origin:'platform',history:'full',writable:true,
   fields:[fl('class','text','The class it fills.',{required:true}),fl('source','ref','The source it asks.',{required:true,ref:'source'}),fl('operation','text','Which of the source\'s operations.',{required:true}),fl('params','json','The parameters it asks with: {"year": 2026}.'),
    fl('map','json','Field ← column, where the names differ: {"name": "title"}.'),fl('key','text','The column that names each object; found by itself when one column is filled and different in every row.'),fl('match','text','When the source names things otherwise: the field the key column is matched against (the objects must be there).'),fl('create','flag','No: it only adds to objects that are there (another feed makes them).'),fl('connection','ref','For a source asked per user: whose account is asked. What it takes in is that user\'s alone to read, and each object is named after them.',{ref:'connection'}),fl('refs','json','A ref the source gives by a code: {"country": {"by": "iso2"}} finds the country whose iso2 is the value.'),fl('every','text','How often it runs: "30m", "6h", "1d"; left out, it runs by hand.'),fl('status','text','on, or off: it does not run by itself (feed.run still runs it by hand).'),fl('note','text','What to know about it.')]},
@@ -267,6 +272,8 @@ export async function get(db:EntityDb,c:Caller,a:{class?:string;id?:string;at?:u
   const o=shape(k,r);delete o.version;delete o.updated_at;delete o.updated_by;return {...o,as_at:t};}
  if(k.name==='class')return describe(db,c,{name:id});
  const r=await readOne(db,k,id);if(!r||(k.layerField&&!sees(c,String((k.table?r:(r.data as Row)||{})[k.layerField]))))return null;
+ if(k.name==='change'){if(!(await kindsSeen(db,c)).includes(String(r.kind)))return null;
+  if(c.seen)saw(c,(await db.query<Row>('select readers from objects where kind=$1 and id=$2 and readers is not null',[String(r.kind),String(r.object_id)])).rows);}
  if(!mayUserRead(c,r))return null;saw(c,[r]);
  return {...shape(k,r),...((await checkedOf(db,k,[r])).get(idOf(k,r))||{})};
 }
@@ -323,6 +330,8 @@ export async function list(db:EntityDb,c:Caller,a:ListArgs):Promise<unknown>{
   if(!texts.length)throw new Error('Class "'+k.name+'" has no text field to search with q.');
   x.params.push('%'+String(a.q).trim().replace(/[\\%_]/g,m=>'\\'+m)+'%');const n=x.params.length;
   conds.push('('+[...(k.table?[]:['id']),...texts.map(f=>fieldOf(x,f.key).sql)].map(s=>`${s}::text ilike $${n}`).join(' or ')+')');}
+ // change records are of the classes the caller's layers reach, and of no others
+ if(k.name==='change'){x.params.push(await kindsSeen(db,c));conds.push(`kind = any($${x.params.length}::text[])`);}
  const where=conds.join(' and ');
  const names=(v:unknown,what:string):string[]=>{if(v===undefined||v===null)return [];if(!Array.isArray(v)||v.some(s=>typeof s!=='string'))throw new Error(what+' is a list of field names.');return v as string[];};
  const group=names(a.group,'group');
@@ -347,6 +356,7 @@ export async function list(db:EntityDb,c:Caller,a:ListArgs):Promise<unknown>{
  const only=names(a.fields,'fields');for(const f of only)if(f!=='id')fieldOf(x,f);
  const lim=Math.min(500,Math.max(1,Number(a.limit)||50)),offs=Math.max(0,Math.floor(Number(a.offset)||0));
  const raw=(await db.query<Row>(`select * from ${x.from} where ${where} order by ${order} limit ${lim} offset ${offs}`,x.params)).rows;const set=await checkedOf(db,k,raw);saw(c,raw);
+ if(k.name==='change'&&c.seen&&raw.length)saw(c,(await db.query<Row>(`select distinct o.readers from objects o join unnest($1::text[],$2::text[]) as t(kind,id) on o.kind=t.kind and o.id=t.id where o.readers is not null`,[raw.map(r=>String(r.kind)),raw.map(r=>String(r.object_id))])).rows);
  const rows=raw.map(r=>({...shape(k,r,only.length?only:undefined),...Object.fromEntries(Object.entries(set.get(idOf(k,r))||{}).filter(([f])=>!only.length||only.includes(f)))}));
  const out:Row={rows};if(nearNote)out.note=nearNote;if(asAt){out.as_at=asAt;for(const r of rows){delete r.version;delete r.updated_at;delete r.updated_by;}}if(rows.length===lim)out.more='offset: '+(offs+lim);
  if(a.count)out.total=Number((await db.query<{n:number}>(`select count(*)::int n from ${x.from} where ${where}`,x.params)).rows[0]?.n||0);
@@ -655,7 +665,7 @@ async function put(db:EntityDb,c:Caller,k:Kind,id:string,patch:Row,reason:string
  if(k.name==='admin_page')await checkAdminPage(db,next);
  if(k.name==='resource')await (await import('./resources')).checkResource(id,next,cur);
  if(k.name==='link')await (await import('./find')).checkLink(db,next);
- if(k.name==='source')await (await import('./sources')).checkSource(id,next);
+ if(k.name==='source')await (await import('./sources')).checkSource(id,next,cur,c);
  if(k.name==='connection')(await import('./connections')).checkConnection(c);
  if(k.name==='feed')await (await import('./feeds')).checkFeed(db,c,next);
  const changes:Row={};for(const f of writableFields(k))if(!same(cur?.[f.key],next[f.key]))changes[f.key]=cur?{from:cur[f.key]??null}:{};
@@ -665,9 +675,8 @@ async function put(db:EntityDb,c:Caller,k:Kind,id:string,patch:Row,reason:string
   if(!same(was.writers,acl.writers))changes['(writers)']={from:was.writers,to:acl.writers};}
  if(cur&&!Object.keys(changes).length)return {id,unchanged:true};
  const version=await nextVersion(db,k,id,cur);
- await st.save(db,id,next,cur,c.by,version,acl);
  const action=mode==='restore'?'restore':cur?'update':'create';
- await record(db,k,id,version,action,changes,c.by,reason,c.task);await announce(db,k,id,action,c.by,Object.keys(changes).filter(x=>!x.startsWith('(')));
+ await atomic(db,k,async q=>{await st.save(q,id,next,cur,c.by,version,acl);await record(q,k,id,version,action,changes,c.by,reason,c.task);});await announce(db,k,id,action,c.by,Object.keys(changes).filter(x=>!x.startsWith('(')));
  return {id,version,[cur?'changed':'created']:cur?Object.keys(changes):true,...(acl&&acl.readers!==null?{readers:acl.readers}:{})};
 }
 // One write: the object's own fields go through put (its layer writes them); a yes/no field of another layer is set by that layer.
@@ -711,9 +720,9 @@ export async function remove(db:EntityDb,c:Caller,a:{class?:string;id?:string;re
  const cur=await st.read(db,id);if(!cur)throw new Error('No '+k.name+' "'+id+'".');
  if(c.user&&(k.table||k.name==='class'||!(namesOf(cur.__writers)||[]).includes(c.user)))throw new Error('This '+k.name+' is not yours to delete.');
  mayWrite(c,k,st.layer?st.layer(cur):k.layer);await gate(db,k,'delete',id);
- const version=await nextVersion(db,k,id,cur);await st.remove(db,id);
+ const version=await nextVersion(db,k,id,cur);
  const changes:Row={};for(const f of writableFields(k))if(cur[f.key]!==undefined&&cur[f.key]!==null)changes[f.key]={from:cur[f.key]};
- await record(db,k,id,version,'delete',changes,c.by,reason,c.task);await announce(db,k,id,'delete',c.by);
+ await atomic(db,k,async q=>{await st.remove(q,id);await record(q,k,id,version,'delete',changes,c.by,reason,c.task);});await announce(db,k,id,'delete',c.by);
  return {id,deleted:true};
 }
 
@@ -721,6 +730,10 @@ export async function remove(db:EntityDb,c:Caller,a:{class?:string;id?:string;re
 export async function history(db:EntityDb,c:Caller,a:{class?:string;id?:string;limit?:number}):Promise<unknown>{
  const k=await need(db,a.class);mayRead(c,k);
  if(k.history==='none')return {history:'none',note:'Class "'+k.name+'" keeps no history.'};
+ // The past of an object is read by those who may read the object: a member who may not gets what a member gets for
+ // an object that is not there; a run that reads it writes for no more people than may read it.
+ if(!k.table){const now=await readOne(db,k,String(a.id||''));
+  if(c.user&&(!now||!mayUserRead(c,now)))return {class:k.name,id:a.id,kept:'every version',versions:[]};if(now)saw(c,[now]);}
  const rows=(await db.query<Row>(`select version, action, changes, by, reason, task, at from object_changes where kind=$1 and object_id=$2 order by version desc limit $3`,[k.name,String(a.id||''),Math.min(200,Math.max(1,Number(a.limit)||20))])).rows;
  const cut=(v:unknown)=>{const s=JSON.stringify(v??null);return s.length>600?s.slice(0,600)+'… ('+s.length+' characters)':v;};
  // A record holds what each field was before; what it became is the next record's "before", or what it is now.

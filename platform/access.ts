@@ -30,7 +30,7 @@ export async function revokeKeys(db:Db,by:Caller,userId:string):Promise<number>{
 // The caller a key stands for; null when the key is unknown, taken back, or its user is gone or suspended.
 export async function callerOfKey(db:Db,key:string):Promise<Caller|null>{
  if(typeof key!=='string'||!key.startsWith('adp_')||key.length>200)return null;
- const k=(await db.query<{user_id:string}>('update platform_keys set last_used_at=now() where hash=$1 and revoked_at is null returning user_id',[hashOf(key)])).rows[0];if(!k)return null;
+ const k=(await db.query<{user_id:string}>(`with k as (select hash, user_id from platform_keys where hash=$1 and revoked_at is null), u as (update platform_keys p set last_used_at=now() from k where p.hash=k.hash and (p.last_used_at is null or p.last_used_at < now() - interval '5 minutes')) select user_id from k`,[hashOf(key)])).rows[0];if(!k)return null;
  const u=(await db.query<{id:string;data:{role?:string;status?:string}}>(`select id, data from objects where kind='user' and id=$1`,[k.user_id])).rows[0];
  if(!u||u.data.status==='suspended')return null;return callerOfUser({id:u.id,role:String(u.data.role||'member')});
 }

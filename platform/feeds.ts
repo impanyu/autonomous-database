@@ -36,7 +36,8 @@ export async function run(db:Db,c:Caller,a:{id?:unknown;dry?:unknown;reason?:unk
  const f=await o.get(db,c,{class:'feed',id:String(a.id||'')}) as Row;
  const started=new Date().toISOString();let result:Row;
  try{
-  const got=await ask(db,c,{id:f.source,operation:f.operation,params:f.params,limit:1,...(f.connection?{connection:f.connection}:{})});const owner=(got as Row).readers as string[]|undefined;
+  // through a feed the rows go into objects that are their owner's alone, and are not handed to the caller
+  const got=await ask(db,c,{id:f.source,operation:f.operation,params:f.params,limit:1,...(f.connection?{connection:f.connection}:{})},{feed:true});const owner=(got as Row).readers as string[]|undefined;
   const src=await o.get(db,c,{class:'source',id:String(f.source)}) as Row;const trial=String(src.status||'trial')==='trial';
   const table=trial&&got.table.rows.length>200?{...got.table,rows:got.table.rows.slice(0,200)}:got.table;
   const taken=await takeRows(db,c,{class:String(f.class),table,key:f.key||undefined,map:f.map||undefined,match:f.match||undefined,refs:f.refs||undefined,...(f.create===false?{create:false}:{}),...(owner?{readers:owner,prefix:owner[0]+':'+String(f.source)+':'}:{}),reason:String(a.reason||'fed from the source'),dry:a.dry===true,

@@ -19,6 +19,8 @@ const inside=new WeakSet<Caller>();
 export function checkConnection(c:Caller):void{if(!inside.has(c))throw new Error('A connection is made by its user: connection.connect({source, secret}); and ended with connection.disconnect({id}).');}
 const personOf=(c:Caller):string=>c.user||(c.by.startsWith('user:')?c.by.slice(5):'');
 async function writer(by:string):Promise<Caller>{const c=(await import('./layers')).callerFor('io_in',by);inside.add(c);return c;}
+// The place a key is for: the source's address with the account's settings filled in — its origin only.
+const originOf=(base:unknown,settings:Row):string=>{try{return new URL(String(base).replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(settings[k]??''))).origin;}catch{return '';}};
 const shown=(r:Row):Row=>({id:r.id,source:r.source,user:r.user,settings:r.settings||{},status:r.status,connected_at:r.connected_at,note:r.note});
 export async function connect(db:Db,c:Caller,a:{source?:unknown;secret?:unknown;settings?:unknown;user?:unknown;note?:unknown}):Promise<Row>{
  const o=await import('./objects');const me=personOf(c);if(!me)throw new Error('Only a person connects an account: a program or an agent does not hold a user\'s key.');
@@ -41,7 +43,7 @@ function checkSettings(s:Row,given:unknown):Row{
 async function establish(db:Db,by:string,s:Row,user:string,settings:Row,secret:string,note?:unknown):Promise<Row>{
  const o=await import('./objects');const w=await writer(by);const a={note};
  const id=s.id+'.'+user;const sealed=await seal(secret);
- const data={source:s.id,user,settings,status:'on',connected_at:new Date().toISOString(),...(a.note?{note:String(a.note).slice(0,300)}:{})};
+ const data={source:s.id,user,settings,origin:originOf(s.base,settings),status:'on',connected_at:new Date().toISOString(),...(a.note?{note:String(a.note).slice(0,300)}:{})};
  const cur=await o.get(db,w,{class:'connection',id}).catch(()=>null);
  if(cur)await o.update(db,w,{class:'connection',id,data,reason:'connected again'});else await o.create(db,w,{class:'connection',id,data,reason:'account connected',readers:[user],writers:[user]});
  await db.query('insert into secrets(id,sealed) values ($1,$2) on conflict (id) do update set sealed=excluded.sealed, at=now()',['connection:'+id,sealed]);
@@ -49,9 +51,11 @@ async function establish(db:Db,by:string,s:Row,user:string,settings:Row,secret:s
  const feeds=(await (await import('./packs')).feedsOfAccounts(db,(await import('./layers')).callerFor('data',by),{connection:id})).feeds;
  return {connected:shown({id,...data}),...(feeds.length?{feeds}:{}),note:'The key is kept sealed and is not shown again. What is asked through this connection is '+user+'\'s alone to read.'};
 }
-async function mineOrThrow(db:Db,c:Caller,id:string):Promise<{w:Caller;row:Row}>{
+// A connection is its user's: only they, or an administrator, use or end it. (A feed takes what comes through it into
+// objects that are the user's alone to read — feed:true — without handing the rows to whoever runs the feed.)
+async function mineOrThrow(db:Db,c:Caller,id:string,feed=false):Promise<{w:Caller;row:Row}>{
  const o=await import('./objects');const w=await writer(c.by);const row=await o.get(db,w,{class:'connection',id}).catch(()=>null) as Row|null;const me=personOf(c);
- if(!row||(c.user&&row.user!==me))throw new Error('No connection "'+id+'" of yours.');
+ if(!row||!(feed&&!c.user||row.user===me&&me||c.writes.includes('work')))throw new Error('No connection "'+id+'" of yours.'+(row&&!c.user?' Another user\'s account is asked through a feed (its rows become that user\'s alone to read), not directly.':''));
  return {w,row};
 }
 export async function disconnect(db:Db,c:Caller,a:{id?:unknown}):Promise<Row>{
@@ -73,11 +77,13 @@ export async function mine(db:Db,c:Caller):Promise<Row>{
 // For the door only: the key of a connection, whose it is, and its settings.
 // (one at a time for each connection: a renewal gives a new token to renew with, and two at once would lose it)
 const turn=new Map<string,Promise<unknown>>();
-export function keyOf(db:Db,c:Caller,sourceId:string,id:string):Promise<{secret:string;user:string;settings:Row}>{
- const next=(turn.get(id)||Promise.resolve()).catch(()=>{}).then(()=>keyNow(db,c,sourceId,id));turn.set(id,next);void next.catch(()=>{}).then(()=>{if(turn.get(id)===next)turn.delete(id);});return next;
+export function keyOf(db:Db,c:Caller,sourceId:string,id:string,base:string,feed=false):Promise<{secret:string;user:string;settings:Row}>{
+ const next=(turn.get(id)||Promise.resolve()).catch(()=>{}).then(()=>keyNow(db,c,sourceId,id,base,feed));turn.set(id,next);void next.catch(()=>{}).then(()=>{if(turn.get(id)===next)turn.delete(id);});return next;
 }
-async function keyNow(db:Db,c:Caller,sourceId:string,id:string):Promise<{secret:string;user:string;settings:Row}>{
- const {row}=await mineOrThrow(db,c,id);
+async function keyNow(db:Db,c:Caller,sourceId:string,id:string,base:string,feed:boolean):Promise<{secret:string;user:string;settings:Row}>{
+ const {row}=await mineOrThrow(db,c,id,feed);
+ // the key goes only where it was given for: a source whose address has changed since is connected again by its user
+ if(row.origin&&originOf(base,(row.settings||{}) as Row)!==row.origin)throw new Error('The address of the source "'+sourceId+'" has changed since "'+id+'" was connected: the key was given for '+row.origin+' and is not sent elsewhere. Its user connects again.');
  if(row.source!==sourceId)throw new Error('The connection "'+id+'" is to the source "'+row.source+'", not "'+sourceId+'".');
  if(row.status!=='on')throw new Error('The connection "'+id+'" is ended: its user connects again with connection.connect({source, secret}).');
  const s=(await db.query<{sealed:string}>('select sealed from secrets where id=$1',['connection:'+id])).rows[0];if(!s)throw new Error('The connection "'+id+'" has no key: its user connects again.');
@@ -86,8 +92,13 @@ async function keyNow(db:Db,c:Caller,sourceId:string,id:string):Promise<{secret:
   if(t.expires_at&&t.expires_at-Date.now()<60_000){
    if(!t.refresh)throw new Error('The sign-in of "'+id+'" has run out: its user signs in again (connection.begin({source: "'+sourceId+'"})).');
    const src=(await db.query<{data:Row}>(`select data from objects where kind='source' and id=$1`,[sourceId])).rows[0]?.data||{};
-   const next=await tokens(src,{grant_type:'refresh_token',refresh_token:t.refresh});if(!next.refresh)next.refresh=t.refresh;
-   await db.query('update secrets set sealed=$2, at=now() where id=$1',['connection:'+id,await seal(JSON.stringify(next))]);secret=next.access;}
+   const si=src.sign_in as SignIn;const sub=(x:string)=>x.replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(((row.settings||{}) as Row)[k]??''));
+   // one renewal at a time, in every process: a renewal gives a new token to renew with, and two at once would lose it
+   secret=await db.tx(async q=>{await q.query('select pg_advisory_xact_lock(hashtext($1))',['connection:'+id]);
+    const again=JSON.parse(await unseal((await q.query<{sealed:string}>('select sealed from secrets where id=$1',['connection:'+id])).rows[0]?.sealed||s.sealed)) as Tokens;
+    if(again.expires_at&&again.expires_at-Date.now()>=60_000)return again.access;            // another process renewed it meanwhile
+    const next=await tokens({...src,sign_in:{...si,token:sub(si.token)}},{grant_type:'refresh_token',refresh_token:again.refresh||t.refresh!});if(!next.refresh)next.refresh=again.refresh||t.refresh;
+    await q.query('update secrets set sealed=$2, at=now() where id=$1',['connection:'+id,await seal(JSON.stringify(next))]);return next.access;});}
   else secret=t.access;}
  return {secret,user:String(row.user),settings:(row.settings||{}) as Row};
 }

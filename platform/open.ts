@@ -9,6 +9,8 @@ export async function openDb(o:{url?:string;memory?:boolean;dir?:string}={}):Pro
   const {default:pg}=await import('pg');const builtin=pg.types;
   const types={getTypeParser:((oid:number,format?:'text'|'binary')=>oid===NUMERIC||oid===INT8?toNumber:builtin.getTypeParser(oid,format as 'text')) as never};
   const pool=new pg.Pool({connectionString:url,max:Number(process.env.PLATFORM_DB_POOL)||10,idleTimeoutMillis:30_000,types});
+  // An idle connection the database dropped (a restart, a failover) is written down, and the next query takes a new one.
+  pool.on('error',e=>console.error('[platform] database',e.message));
   db={kind:'postgres',query:async<T=Row>(sql:string,params?:unknown[])=>({rows:(await pool.query(sql,params as never[])).rows as T[]}),
    tx:async<T>(fn:(q:Queryable)=>Promise<T>)=>{const c=await pool.connect();
     try{await c.query('begin');const r=await fn({query:async<U=Row>(sql:string,params?:unknown[])=>({rows:(await c.query(sql,params as never[])).rows as U[]})});await c.query('commit');return r;}

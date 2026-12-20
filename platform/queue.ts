@@ -46,6 +46,12 @@ export async function openWork(db:Queryable,targets:string[]):Promise<{status:'q
 }
 // The highest-priority queued task of a pool, leased to this process.
 export async function claim(db:Queryable,pool:Pool):Promise<Task|null>{
+ // Work whose worker went away (a restart, a crash) and whose lease has run out goes back to wait — or is dropped when
+ // the same thing was asked again meanwhile, or failed after three tries — so it does not block what waits behind it.
+ await db.query(`update work_tasks t set status=case when t.attempts>=3 then 'failed' when exists (select 1 from work_tasks w where w.pool=t.pool and w.kind=t.kind and w.target=t.target and w.status='queued') then 'cancelled' else 'queued' end,
+   worker=null, lease_until=null, finished_at=case when t.attempts>=3 or exists (select 1 from work_tasks w where w.pool=t.pool and w.kind=t.kind and w.target=t.target and w.status='queued') then now() else null end,
+   result=coalesce(t.result,'{}'::jsonb)||jsonb_build_object('note','its worker stopped before it ended')
+  where t.pool=$1 and t.status='running' and t.lease_until is not null and t.lease_until < now()`,[pool]);
  return (await db.query<Task>(`update work_tasks set status='running', started_at=now(), worker=$2, lease_until=now()+interval '5 minutes', attempts=attempts+1
   where id=(select t.id from work_tasks t where t.pool=$1 and t.status='queued'
     and not exists (select 1 from work_tasks x where x.pool=t.pool and x.kind=t.kind and x.target=t.target and x.status='running')

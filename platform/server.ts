@@ -38,6 +38,7 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    if(req.method==='GET'&&url.pathname==='/classes'){const name=url.searchParams.get('name')||undefined;return send(200,{ok:true,...(await o.describe(db,caller,{name}) as object)});}
    // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
    if(req.method==='POST'&&url.pathname==='/files'){const chunks:Buffer[]=[];let size=0;const {maxFileBytes}=await import('./files');
+    if(!caller.writes.includes('io_in')&&!caller.writes.includes('work')){req.resume();return send(403,{ok:false,error:'Files are taken in by the way in (the io_in layer).'});}
     for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}
     return send(200,{ok:true,file:await (await import('./import')).keep(db,caller,{name:url.searchParams.get('name')||'file',bytes:new Uint8Array(Buffer.concat(chunks))})});}
    if(req.method==='POST'&&url.pathname==='/call'){const b=await body(req);const method=String(b.method||'');
@@ -48,7 +49,12 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
     const r=await shell(db,caller,String(b.source||''),{args:(b.args??null) as never});
     return send(200,{ok:r.ok,...(r.ok?{result:r.returned??null}:{error:r.stopped?'Stopped: '+r.stopped.reason:'Line '+(r.error?.line??'?')+': '+(r.error?.message??'failed')}),calls:r.calls,steps:r.steps,ms:r.ms,prints:r.prints});}
    return send(404,{ok:false,error:'There is POST /run, POST /call, GET /classes, GET /me, GET /health and the console at /.'});
-  }catch(e){const status=Number((e as {status?:number}).status)||400;send(status,{ok:false,error:String((e as Error).message||e)});}
+  }catch(e){const er=e as Error&{status?:number;code?:unknown;severity?:unknown};
+   // A refusal says why (the platform's own words). A fault inside — a bug, the database — is written down here and
+   // not told to the caller.
+   const fault=!er.status&&(er instanceof TypeError||er instanceof RangeError||er instanceof ReferenceError||er instanceof SyntaxError||typeof er.severity==='string'||(typeof er.code==='string'&&/^(E[A-Z]+|[0-9A-Z]{5})$/.test(er.code)));
+   if(fault){console.error('[platform] fault',req.method,req.url?.split('?')[0],er.stack||er.message);if(!res.headersSent)send(500,{ok:false,error:'Something went wrong inside the platform; it has been written down for its administrators.'});else res.end();}
+   else if(!res.headersSent)send(Number(er.status)||400,{ok:false,error:String(er.message||e)});else res.end();}
  });
  // agents, when they are on: every so often each takes what waits in its queue
  let agents:ReturnType<typeof setInterval>|undefined,busy=false;

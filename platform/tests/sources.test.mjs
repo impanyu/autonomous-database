@@ -33,7 +33,7 @@ test('a source is described by the way in: its address, its licence, its operati
  await bad({base:'https://example.org',key_name:'my key'},/name of an environment variable/);
  await bad({base:'https://example.org',operations:{list:{path:'/a?b=1'}}},/holds no query/);
  await bad({base:'https://example.org',operations:{list:{path:'/a/{id}'}}},/names \{id\}, which is not among its params/);
- const r=await call(ina,'source.create',{id:'warehouse',data:{title:'Warehouse stock',base,operations:OPS,pace_ms:0,fresh_s:0,key_name:'TEST_SOURCE_KEY',key_in:'header:X-Api-Key'},reason:'the warehouse answers over the web'});
+ const r=await call(boss,'source.create',{id:'warehouse',data:{title:'Warehouse stock',base,operations:OPS,pace_ms:0,fresh_s:0,key_name:'TEST_SOURCE_KEY',key_in:'header:X-Api-Key'},reason:'the warehouse answers over the web'});
  assert.equal(r.created,true);
  await assert.rejects(()=>call(dana,'source.create',{id:'mine',data:{base:'https://example.org'},reason:'not my layer'}),/layer/);          // the data layer does not write the way in
 });

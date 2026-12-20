@@ -18,7 +18,7 @@ test.after(async()=>{server.close();await db.close();});
 
 test('a source asked per user names a setting of the account in its address; another source may not',async()=>{
  await assert.rejects(()=>call(ina,'source.create',{id:'plain',data:{base},reason:'a plain source'}),/Only a source asked per user/);
- await call(ina,'source.create',{id:'shop',data:{title:'Shop platform',base,per_user:true,key_in:'header:X-Shop-Token',licence:'the user\'s own data',status:'on',operations:{orders:{path:'/orders',rows:'orders'}}},reason:'a shop platform'});
+ await call(boss,'source.create',{id:'shop',data:{title:'Shop platform',base,per_user:true,key_in:'header:X-Shop-Token',licence:'the user\'s own data',status:'on',operations:{orders:{path:'/orders',rows:'orders'}}},reason:'a shop platform'});
  await assert.rejects(()=>call(ina,'source.ask',{id:'shop',operation:'orders'}),/asked with a user's own account/);
 });
 test('a person connects their own account; the key is sealed, never shown, and nobody writes a connection by hand',async()=>{
@@ -36,10 +36,10 @@ test('a person connects their own account; the key is sealed, never shown, and n
  await assert.rejects(()=>call(ina,'connection.update',{id:'shop.amy',data:{user:'eve'},reason:'take it'}),/made by its user/);
 });
 test('the source is asked with the user\'s key at the user\'s address, and the answer is not kept for anyone else',async()=>{
- const a=await call(ina,'source.ask',{id:'shop',operation:'orders',connection:'shop.amy'});assert.deepEqual([a.total,a.readers,a.rows[0].buyer],[2,['amy'],'Kim']);
- const b=await call(ina,'source.ask',{id:'shop',operation:'orders',connection:'shop.bob'});assert.deepEqual([b.total,b.readers,b.rows[0].buyer],[1,['bob'],'Max']);
+ const a=await call(boss,'source.ask',{id:'shop',operation:'orders',connection:'shop.amy'});assert.deepEqual([a.total,a.readers,a.rows[0].buyer],[2,['amy'],'Kim']);
+ const b=await call(boss,'source.ask',{id:'shop',operation:'orders',connection:'shop.bob'});assert.deepEqual([b.total,b.readers,b.rows[0].buyer],[1,['bob'],'Max']);
  assert.deepEqual(seen.slice(-2),[SHOPS['amy-shop'].token,SHOPS['bob-shop'].token]);
- await assert.rejects(()=>call(ina,'source.ask',{id:'shop',operation:'orders',connection:'shop.nobody'}),/No connection/);
+ await assert.rejects(()=>call(boss,'source.ask',{id:'shop',operation:'orders',connection:'shop.nobody'}),/No connection/);
 });
 test('a feed through a connection: the objects are the user\'s alone to read and named after them',async()=>{
  await call(dana,'class.define',{reason:'orders',source:'class order {\n  @layer data\n  number: number\n  total: number\n  buyer: text, searchable\n}'});
@@ -60,5 +60,5 @@ test('ending a connection throws the key away; what was taken in stays',async()=
  const r=await call(dana,'feed.run',{id:'orders-amy'});assert.equal(r.ok,false);assert.match(r.problem,/is ended/);
  assert.equal((await db.query(`select count(*)::int n from objects where kind='order' and id like 'amy:%'`)).rows[0].n,2);
  process.env.PLATFORM_SECRET_KEY='another-master-key-of-enough-length';
- await assert.rejects(()=>call(ina,'source.ask',{id:'shop',operation:'orders',connection:'shop.bob'}),/cannot be opened/);
+ await assert.rejects(()=>call(boss,'source.ask',{id:'shop',operation:'orders',connection:'shop.bob'}),/cannot be opened/);
 });

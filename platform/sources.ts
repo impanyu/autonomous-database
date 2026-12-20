@@ -27,7 +27,13 @@ const NAME=/^[a-z][a-z0-9_]{1,40}$/;
 // What may be said of a source. A source a library brought keeps the library's address and operations (its code
 // answers them): only its status, pace and note are changed here.
 const canon=(v:unknown):string=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,(x as Row)[k]])):x);
-export async function checkSource(id:string,next:Row):Promise<void>{
+// The name of a key is the name of something set where the platform is started. What the platform itself runs on
+// (its database, its own secret, the machine's settings) is never a source's or a model's key, whoever asks.
+export function keyNameProblem(name:unknown):string|null{const n=String(name);
+ if(!/^[A-Z][A-Z0-9_]{2,63}$/.test(n))return 'is the name of an environment variable, in capitals';
+ if(/^(PLATFORM_|PG|POSTGRES|DATABASE_|DB_|NODE_|NPM_|AWS_|GOOGLE_APPLICATION|SSH_|GIT_|HOME$|PATH$|USER$|SHELL$|PWD$|HOSTNAME$|TERM$|LANG$|TMPDIR$)/.test(n))return 'names something the platform itself runs on, which is never sent to a source or a model';
+ return null;}
+export async function checkSource(id:string,next:Row,cur:Row|null=null,c:Caller|null=null):Promise<void>{
  const {installed}=await import('./application');const lib=(await installed()).sources[id];
  const per=next.per_user===true;if(!per&&/[{}]/.test(String(next.base||'')))throw new Error('Only a source asked per user (per_user) names a setting of the account in its address.');
  let u:URL;try{u=new URL(String(next.base||'').replace(/\{[a-z][a-z0-9_]*\}/g,'x'));}catch{throw new Error('base is the address its operations start from, for example https://api.example.org/v1.');}
@@ -35,14 +41,19 @@ export async function checkSource(id:string,next:Row):Promise<void>{
  if(u.username||u.password||u.search||u.hash)throw new Error('base is an address only: no name, password, key or query in it (name the key with key_name).');
  const status=String(next.status||'trial');if(!['trial','on','off'].includes(status))throw new Error('status is trial, on or off.');
  if(status==='on'&&!String(next.licence||'').trim())throw new Error('A source is turned on only with its licence said (licence): under what terms its data may be used.');
- if(next.key_name!==undefined&&next.key_name!==null&&!/^[A-Z][A-Z0-9_]{2,63}$/.test(String(next.key_name)))throw new Error('key_name is the name of an environment variable, in capitals.');
+ if(next.key_name!==undefined&&next.key_name!==null&&keyNameProblem(next.key_name))throw new Error('key_name '+keyNameProblem(next.key_name)+'.');
  if(next.key_in!==undefined&&next.key_in!==null&&!/^(header:[A-Za-z][A-Za-z0-9-]{1,40}( Bearer)?|query:[A-Za-z_][A-Za-z0-9_]{0,40})$/.test(String(next.key_in)))throw new Error('key_in says where the key goes: "header:Authorization Bearer", "header:X-Api-Key" or "query:api_key".');
  if(next.sign_in!==undefined&&next.sign_in!==null){const si=next.sign_in as Row;const web=(v:unknown)=>{try{const w=new URL(String(v).replace(/\{[a-z][a-z0-9_]*\}/g,'x'));return w.protocol==='https:'||(local()&&['127.0.0.1','localhost'].includes(w.hostname));}catch{return false;}};
   if(!per)throw new Error('Only a source asked per user is signed in to.');
   if(typeof si!=='object'||Array.isArray(si)||!web(si.authorize)||!web(si.token))throw new Error('sign_in says where a user signs in: {"authorize": "https://…", "token": "https://…", "scopes": ["…"], "client_id": "NAME_OF_THE_KEY"}.');
-  for(const k of ['client_id','client_secret'])if((k==='client_id'||si[k]!==undefined)&&!/^[A-Z][A-Z0-9_]{2,63}$/.test(String(si[k])))throw new Error('sign_in.'+k+' is the name of a key kept where the platform is started, in capitals — never the value.');
+  for(const k of ['client_id','client_secret'])if((k==='client_id'||si[k]!==undefined)&&keyNameProblem(si[k]))throw new Error('sign_in.'+k+' is the name of a key kept where the platform is started — never the value; it '+keyNameProblem(si[k])+'.');
   if(si.scopes!==undefined&&(!Array.isArray(si.scopes)||si.scopes.some(x=>typeof x!=='string'||/\s/.test(x))))throw new Error('sign_in.scopes is a list of words.');}
  if(lib){for(const k of ['base','operations','licence','key_name','check','per_user','sign_in'])if(canon(next[k]??null)!==canon((lib.describe as Row)[k]??null))throw new Error('"'+id+'" is one of the library\'s sources: its '+k+' is the library\'s (source.install({ids: ["'+id+'"]}) brings it up to date). Its status, pace and note are yours to change.');return;}
+ // A source that is sent a key — the platform's or a user's — is described by an administrator: who decides where a
+ // key goes decides who gets it. (Others describe sources that need none, and ask the work layer for the rest.)
+ const keyed=(r:Row|null)=>!!r&&(!!r.key_name||r.per_user===true||!!r.sign_in);
+ if((keyed(next)||keyed(cur))&&c&&!c.writes.includes('work')&&['base','key_name','key_in','sign_in','per_user'].some(k=>canon(next[k]??null)!==canon(cur?.[k]??null)))
+  throw new Error('A source that is sent a key is described by an administrator: its address, its key and how a user signs in are set in the work layer. Send the work layer a request (emit request({to: "work", …})), or describe a source that needs no key.');
  const ops=next.operations;if(ops===undefined||ops===null)return;
  if(typeof ops!=='object'||Array.isArray(ops))throw new Error('operations is an object: {"<name>": {"path": "/things", "params": [{"name": "year"}], "rows": "data.items"}}.');
  for(const [name,raw] of Object.entries(ops as Record<string,Operation>)){
@@ -68,6 +79,29 @@ async function publicHost(u:URL):Promise<void>{
  try{found=await lookup(u.hostname,{all:true});}catch{throw new Error('The address '+u.hostname+' is not found.');}
  if(!found.length||found.some(a=>privateIp(a.address)))throw new Error('The address '+u.hostname+' is on this machine or a private network: only public addresses are fetched.');
 }
+// The request itself. The name is looked up once, by the connection, and every address it gives must be public: so the
+// address that was checked is the address connected to (a name that answers "public" to a check and "private" to the
+// connection gets nowhere). Answers are unpacked here (gzip, br, deflate) and given as a web Response.
+async function send(u:URL,init:{headers:Record<string,string>;method?:string;body?:string;signal:AbortSignal}):Promise<Response>{
+ const loop=local()&&['127.0.0.1','localhost'].includes(u.hostname);
+ const [{request},dns,zlib,{Readable}]=await Promise.all([u.protocol==='http:'?import('node:http'):import('node:https'),import('node:dns'),import('node:zlib'),import('node:stream')]);
+ const lookup=(host:string,opts:unknown,cb:(e:Error|null,a?:unknown,f?:number)=>void)=>{const o=(typeof opts==='object'&&opts?opts:{}) as {all?:boolean;family?:number};
+  dns.lookup(host,{all:true,...(o.family?{family:o.family}:{})},(e,found)=>{if(e)return cb(e);
+   if(!found.length||(!loop&&found.some(a=>privateIp(a.address))))return cb(new Error('The address '+host+' is on this machine or a private network: only public addresses are fetched.'));
+   if(o.all)cb(null,found);else cb(null,found[0].address,found[0].family);});};
+ return new Promise<Response>((resolve,reject)=>{
+  const req=request(u,{method:init.method||'GET',headers:{'accept-encoding':'gzip, br, deflate',...init.headers,...(init.body!==undefined?{'content-length':String(Buffer.byteLength(init.body))}:{})},signal:init.signal,lookup:lookup as never},res=>{
+   const status=res.statusCode||0;const headers=new Headers();for(const [k,v] of Object.entries(res.headers)){if(k==='content-encoding'||k==='content-length'||k==='transfer-encoding')continue;for(const x of Array.isArray(v)?v:[v])if(x!==undefined)headers.append(k,String(x));}
+   if(res.headers['content-length']&&!res.headers['content-encoding'])headers.set('content-length',String(res.headers['content-length']));
+   const enc=String(res.headers['content-encoding']||'').toLowerCase();
+   const unpack=enc==='gzip'||enc==='x-gzip'?zlib.createGunzip():enc==='br'?zlib.createBrotliDecompress():enc==='deflate'?zlib.createInflate():null;
+   const bare=status===204||status===205||status===304||status<200||init.method==='HEAD';
+   if(bare){res.resume();return resolve(new Response(null,{status:status<200?502:status,headers}));}
+   const body=unpack?res.pipe(unpack):res;if(unpack)res.on('error',e=>unpack.destroy(e));
+   resolve(new Response(Readable.toWeb(body) as never,{status,headers}));});
+  req.on('error',e=>reject(Object.assign(new TypeError('fetch failed'),{cause:e})));
+  if(init.body!==undefined)req.write(init.body);req.end();});
+}
 type Robots={at:number;rules:{allow:boolean;path:string}[]};
 const robots=new Map<string,Robots>();
 function parseRobots(text:string):Robots['rules']{
@@ -87,7 +121,10 @@ async function allowedByRobots(u:URL):Promise<boolean>{
  const origin=u.origin;let r=robots.get(origin);
  if(!r||Date.now()-r.at>3600_000){
   let rules:Robots['rules']=[];
-  try{const res=await fetch(origin+'/robots.txt',{headers:{'user-agent':AGENT},redirect:'follow',signal:AbortSignal.timeout(15_000)});
+  try{let at=new URL(origin+'/robots.txt'),res:Response|null=null;            // each place it is sent on to is checked like any address
+   for(let hop=0;hop<4;hop++){await publicHost(at);res=await send(at,{headers:{'user-agent':AGENT},signal:AbortSignal.timeout(15_000)});
+    const to=res.status>=300&&res.status<400?res.headers.get('location'):null;if(!to)break;await res.body?.cancel().catch(()=>{});at=new URL(to,at);res=null;}
+   if(!res)throw new Error('robots.txt is sent on too many times');
    if(res.status>=500)rules=[{allow:false,path:'/'}];            // the site cannot say: nothing is assumed
    else if(res.ok)rules=parseRobots((await res.text()).slice(0,500_000));}
   catch{rules=[];}
@@ -116,13 +153,13 @@ export async function fetchFrom(o:{url:string;paceKey?:string;paceMs?:number;fre
  const once=async():Promise<Fetched>=>{
   const headers:Record<string,string>={'user-agent':AGENT,accept:'application/json, text/csv;q=0.9, */*;q=0.5'};
   for(const [k,v] of Object.entries(o.headers||{}))headers[k.toLowerCase()]=String(v);
-  if(o.key){const value=o.key.value??process.env[o.key.name];if(!value)throw new Error('The key '+o.key.name+' is not set where the platform was started.');
+  if(o.key){if(o.key.value===undefined&&keyNameProblem(o.key.name))throw new Error('The key '+o.key.name+' '+keyNameProblem(o.key.name)+'.');const value=o.key.value??process.env[o.key.name];if(!value)throw new Error('The key '+o.key.name+' is not set where the platform was started.');
    const [where,name]=o.key.where.split(':');if(where==='query')u.searchParams.set(name,value);else{const [h,bearer]=name.split(' ');headers[h.toLowerCase()]=(bearer?'Bearer ':'')+value;}}
   let res:Response|null=null;
   for(let hop=0;hop<5;hop++){
    await publicHost(u);if(!o.studied&&!await allowedByRobots(u))throw new Error('The site\'s robots.txt does not allow fetching '+u.pathname+'.');
    if(o.post!==undefined&&!headers['content-type'])headers['content-type']='application/json';
-   res=await fetch(u,{headers,redirect:'manual',signal:AbortSignal.timeout(o.timeoutMs||60_000),...(o.post!==undefined?{method:'POST',body:o.post}:{})});
+   res=await send(u,{headers,signal:AbortSignal.timeout(o.timeoutMs||60_000),...(o.post!==undefined?{method:'POST',body:o.post}:{})});
    if(res.status>=300&&res.status<400&&res.headers.get('location')){const next=new URL(res.headers.get('location')!,u);if(next.origin!==u.origin){for(const h of Object.keys(headers))if(!['user-agent','accept','accept-language','range'].includes(h))delete headers[h];}u=next;res=null;continue;}
    break;}
   if(!res)throw new Error('Too many redirections.');
@@ -212,7 +249,7 @@ export function addressOf(s:Source,name:string,params:Row):string{
 }
 // Ask a source: one of its operations, with parameters. What comes back is rows with where they came from and under
 // what licence — nothing is stored by asking.
-export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;params?:unknown;limit?:unknown;connection?:unknown}):Promise<Row&{table:Table;total:number;licence:string;url:string;fetched_at:string}>{
+export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;params?:unknown;limit?:unknown;connection?:unknown},inner:{feed?:boolean}={}):Promise<Row&{table:Table;total:number;licence:string;url:string;fetched_at:string}>{
  const {get}=await import('./objects');const s=await get(db,c,{class:'source',id:String(a.id||'')}) as unknown as Source;
  if(String(s.status||'trial')==='off')throw new Error('The source "'+s.id+'" is turned off.');
  const name=String(a.operation||'');const params=(a.params&&typeof a.params==='object'&&!Array.isArray(a.params)?a.params:{}) as Row;
@@ -222,7 +259,7 @@ export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;param
  // whatever the caller writes after having read it is too.
  let mine:{secret:string;user:string;settings:Row}|null=null;
  if(s.per_user){if(!a.connection)throw new Error('The source "'+s.id+'" is asked with a user\'s own account: {connection: "<id>"} (connection.connect({source: "'+s.id+'", secret}) makes one; connection.mine({}) lists them).');
-  mine=await (await import('./connections')).keyOf(db,c,s.id,String(a.connection));
+  mine=await (await import('./connections')).keyOf(db,c,s.id,String(a.connection),String(s.base),inner.feed===true);
   if(c.seen)c.seen.readers=c.seen.readers===null?[mine.user]:c.seen.readers.filter(x=>x===mine!.user);
   s.base=String(s.base).replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(mine!.settings[k]??''));}
  else if(a.connection)throw new Error('The source "'+s.id+'" is not asked per user: leave connection out.');

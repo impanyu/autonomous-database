@@ -5,7 +5,7 @@ process.env.PLATFORM_LOCAL_SOURCES='on';process.env.PLATFORM_SECRET_KEY='a-test-
 const {at}=scratch('signin-test');
 const {openDb}=await at('open'),o=await at('objects'),layers=await at('layers'),conn=await at('connections');
 const db=await openDb({memory:true});
-const ina=layers.callerFor('io_in','user:ina');const amy={writes:[],sees:['io_out'],by:'user:amy',user:'amy'};
+const ina=layers.callerFor('io_in','user:ina'),boss=layers.callerFor('work','user:admin');const amy={writes:[],sees:['io_out'],by:'user:amy',user:'amy'};
 const call=(c,tool,args)=>o.callTool(db,c,tool,args);
 // A stand-in for a drive that people sign in to.
 const codes=new Map();let live='',refresh='',n=0,life=3600;const asked=[];
@@ -23,7 +23,7 @@ test.after(async()=>{server.close();await db.close();});
 const signIn={authorize:base+'/authorize',token:base+'/token',scopes:['files.read'],client_id:'DRIVE_CLIENT_ID',client_secret:'DRIVE_CLIENT_SECRET'};
 
 test('a source says where its users sign in — with the names of the platform\'s keys there, never their values',async()=>{
- const make=(id,data)=>call(ina,'source.create',{id,data:{base,licence:'the user\'s own files',status:'on',operations:{files:{path:'/files',rows:'files'}},...data},reason:'a drive'});
+ const make=(id,data)=>call(boss,'source.create',{id,data:{base,licence:'the user\'s own files',status:'on',operations:{files:{path:'/files',rows:'files'}},...data},reason:'a drive'});
  await assert.rejects(()=>make('bad1',{sign_in:signIn}),/Only a source asked per user is signed in to/);
  await assert.rejects(()=>make('bad2',{per_user:true,sign_in:{...signIn,client_id:'client-123'}}),/the name of a key .* never the value/);
  await assert.rejects(()=>make('bad3',{per_user:true,sign_in:{...signIn,token:'ftp://x'}}),/sign_in says where a user signs in/);
@@ -46,16 +46,16 @@ test('begin gives the address to visit; the source sends the person back with a 
  assert.equal((await db.query(`select count(*)::int n from secrets where id like 'signin:%'`)).rows[0].n,0);
 });
 test('the source is asked with the token; one that has run out is renewed first',async()=>{
- const a=await call(ina,'source.ask',{id:'drive',operation:'files',connection:'drive.amy'});assert.deepEqual([a.total,a.readers,live],[2,['amy'],'access-1']);
+ const a=await call(boss,'source.ask',{id:'drive',operation:'files',connection:'drive.amy'});assert.deepEqual([a.total,a.readers,live],[2,['amy'],'access-1']);
  // let the token run out: the stand-in now gives short ones, and the stored one is made old
  await db.query(`update secrets set sealed=$1 where id='connection:drive.amy'`,[await (async()=>{life=30;process.env.DRIVE_CLIENT_ID='client-123';
    const r=await call(amy,'connection.begin',{source:'drive'});const u=new URL(r.visit);codes.set('code-2',u.searchParams.get('code_challenge'));
    await conn.finish(db,{state:u.searchParams.get('state'),code:'code-2'});return (await db.query(`select sealed from secrets where id='connection:drive.amy'`)).rows[0].sealed;})()]);
  assert.equal(live,'access-2');                                                             // good for 30 seconds: as good as run out
- const b=await call(ina,'source.ask',{id:'drive',operation:'files',connection:'drive.amy'});assert.equal(b.total,2);
+ const b=await call(boss,'source.ask',{id:'drive',operation:'files',connection:'drive.amy'});assert.equal(b.total,2);
  assert.deepEqual([live,asked.at(-1).grant_type,asked.at(-1).refresh_token],['access-3','refresh_token','refresh-2']);
  refresh='taken-back';                                                                      // the user took the permission back at the source
- await assert.rejects(()=>call(ina,'source.ask',{id:'drive',operation:'files',connection:'drive.amy'}),/did not accept the sign-in/);
+ await assert.rejects(()=>call(boss,'source.ask',{id:'drive',operation:'files',connection:'drive.amy'}),/did not accept the sign-in/);
 });
 test('without the platform\'s registration at the source, or its own address, nobody is sent anywhere',async()=>{
  delete process.env.DRIVE_CLIENT_ID;await assert.rejects(()=>call(amy,'connection.begin',{source:'drive'}),/not registered at this source yet: DRIVE_CLIENT_ID/);

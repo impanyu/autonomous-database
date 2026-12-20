@@ -10,6 +10,7 @@ export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:
  const {create,get}=await import('./objects');
  const name=String(a.name||'').replace(/[\\/]/g,'_').replace(/[^\w.\- ()]/g,'_').slice(0,120)||'file';
  if(!a.bytes.byteLength)throw new Error('The file is empty.');
+ if(!c.writes.includes('io_in')&&!c.writes.includes('work'))throw new Error('Files are taken in by the way in (the io_in layer).');
  const stored=await (await fileStore()).put(a.bytes);const id=(idOf(name.replace(/\.[A-Za-z0-9]+$/,'')).replace(/^[^A-Za-z0-9]+/,'')||'file')+'-'+stored.key.slice(0,8);
  const had=await get(db,c,{class:'file',id}).catch(()=>null) as Row|null;if(had)return {...had,already:true};
  let format='',rows:number|undefined;try{const t=readTable(a.bytes,name);format=t.format;rows=t.rows.length;}catch{format='';}
