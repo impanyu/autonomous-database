@@ -84,9 +84,9 @@ function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;return}
 $('enter').addEventListener('click',function(){KEY=$('key').value.trim();sessionStorage.setItem('adp_key',KEY);$('key').value='';$('signerr').textContent='';start()});
 $('key').addEventListener('keydown',function(e){if(e.key==='Enter')$('enter').click()});
 $('leave').addEventListener('click',function(){KEY='';sessionStorage.removeItem('adp_key');ME=null;start()});
-var TABS=[['shell','Shell'],['classes','Classes and objects'],['files','Files'],['sources','Sources'],['accounts','My accounts'],['jobs','Jobs'],['activity','Activity'],['users','Users']];
-function nav(){var n=clear($('nav'));TABS.forEach(function(t){if(t[0]==='users'&&!ME.admin)return;if((t[0]==='shell'||t[0]==='files'||t[0]==='sources'||t[0]==='jobs')&&!ME.writes.length)return;n.appendChild(el('button',{text:t[1],class:TAB===t[0]?'on':null,on:{click:function(){go(t[0])}}}))})}
-function go(tab){TAB=tab;if(tab==='shell'&&!ME.writes.length)TAB='classes';nav();var m=clear($('main'));({shell:shellTab,files:filesTab,sources:sourcesTab,accounts:accountsTab,classes:classesTab,jobs:jobsTab,activity:activityTab,users:usersTab})[TAB](m)}
+var TABS=[['shell','Shell'],['classes','Classes and objects'],['files','Files'],['sources','Sources'],['accounts','My accounts'],['jobs','Jobs'],['agents','Agents and models'],['activity','Activity'],['users','Users']];
+function nav(){var n=clear($('nav'));TABS.forEach(function(t){if((t[0]==='users'||t[0]==='agents')&&!ME.admin)return;if((t[0]==='shell'||t[0]==='files'||t[0]==='sources'||t[0]==='jobs')&&!ME.writes.length)return;n.appendChild(el('button',{text:t[1],class:TAB===t[0]?'on':null,on:{click:function(){go(t[0])}}}))})}
+function go(tab){TAB=tab;if(tab==='shell'&&!ME.writes.length)TAB='classes';nav();var m=clear($('main'));({shell:shellTab,files:filesTab,sources:sourcesTab,accounts:accountsTab,classes:classesTab,jobs:jobsTab,agents:agentsTab,activity:activityTab,users:usersTab})[TAB](m)}
 
 // ── the shell ──
 var HIST=[];try{HIST=JSON.parse(localStorage.getItem('adp_hist')||'[]')}catch(e){}
@@ -313,6 +313,32 @@ function activityTab(m){m.appendChild(el('h2',{text:'Activity'}));
  sel.addEventListener('change',load);m.appendChild(el('div',{class:'row'},[sel,el('button',{class:'act',text:'Refresh',on:{click:load}}),why]));m.appendChild(out);load()}
 
 // ── users ──
+// ── agents and the models they think with ──
+function agentsTab(m){m.appendChild(el('h2',{text:'Agents and models'}));
+ m.appendChild(el('p',{class:'note',text:'Each layer has an agent that takes the requests sent to it and answers by writing scripts in the platform\'s language, run under its own name. An agent works only when a model serves "think" and the platform was started with agents on; without them the requests wait. A model\'s key is never kept here: only the name of the key, whose value is set where the platform is started.'}));
+ var models=el('div'),use=el('div'),work=el('div'),out=el('div');
+ function loadModels(){clear(models);call('resource.list',{where:{kind:'model'},limit:100,sort:'id'}).then(function(r){
+   models.appendChild(table((r.rows||[]).map(function(x){return {id:x.id,status:x.status,where:x.where,model:(x.settings||{}).model||'',serves:(x.serves||[]).join(', '),key:x.key_name||'',limit:show(x.limit)}}),['id','status','model','serves','where','key','limit'],function(x){
+     var on=x.status==='on'?'off':'on';clear(out);out.appendChild(said('resource.update({id: "'+x.id+'", data: {status: "'+on+'"}, reason})'));call('resource.update',{id:x.id,data:{status:on},reason:'turned '+on+' in the console'}).then(loadModels).catch(function(e){fail(out,e)})}));
+   models.appendChild(el('div',{class:'muted',text:'Click a model to turn it on or off.'}))}).catch(function(e){fail(models,e)});
+  clear(use);call('model.usage',{}).then(function(r){if((r.rows||[]).length){use.appendChild(el('h3',{text:'Use'}));use.appendChild(table(r.rows,['day','resource','purpose','by','calls','tokens_in','tokens_out']))}}).catch(function(){})}
+ var mid=el('input',{placeholder:'id (thinker)'}),mwhere=el('input',{class:'grow',placeholder:'address (https://api.openai.com/v1)'}),mmodel=el('input',{placeholder:'model name'}),mkey=el('input',{placeholder:'name of its key (OPENAI_API_KEY)'}),mcap=el('input',{placeholder:'calls a day',size:8}),
+  mserves=el('select',{},['think','extract','see','embed'].map(function(p){return el('option',{value:p,text:'serves '+p})}));
+ m.appendChild(el('h3',{text:'Models'}));m.appendChild(models);
+ m.appendChild(el('div',{class:'row'},[mid,mmodel,mwhere,mkey,mserves,mcap,el('button',{class:'act primary',text:'Add model',on:{click:function(){clear(out);
+   var d={kind:'model',status:'on',where:mwhere.value.trim(),key_name:mkey.value.trim(),settings:{model:mmodel.value.trim()},serves:[mserves.value]};var cap=Number(mcap.value);if(cap>0)d.limit={calls_per_day:cap};
+   out.appendChild(said('resource.create({id: "'+mid.value.trim()+'", data: …, reason})'));call('resource.create',{id:mid.value.trim(),data:d,reason:'model added in the console'}).then(function(){mid.value='';loadModels()}).catch(function(e){fail(out,e)})}}})]));
+ m.appendChild(use);
+ // a request to a layer's agent
+ var to=el('select',{},['data','io_in','refine','io_out','audit','work'].map(function(l){return el('option',{value:l,text:'to '+l})})),what=el('textarea',{rows:3,placeholder:'What you want done, in plain words. The agent of that layer takes it up.'});
+ m.appendChild(el('h3',{text:'Ask an agent'}));m.appendChild(what);
+ m.appendChild(el('div',{class:'row'},[to,el('button',{class:'act primary',text:'Send',on:{click:function(){clear(out);var w=what.value.trim();if(w.length<5){what.focus();return}
+   out.appendChild(said('message.send({to: "'+to.value+'", topic: "request", body: {what: …}})'));call('message.send',{to:to.value,topic:'request',body:{what:w}}).then(function(){what.value='';loadWork()}).catch(function(e){fail(out,e)})}}}),
+   el('button',{class:'act',text:'Refresh',on:{click:function(){loadWork();loadModels()}}})]));m.appendChild(out);
+ function loadWork(){clear(work);call('task.list',{limit:40,sort:'-created_at',fields:['pool','kind','status','payload','result','created_at']}).then(function(r){
+   var rows=(r.rows||[]).filter(function(t){return String(t.pool).indexOf('.')<0});
+   work.appendChild(table(rows.map(function(t){var p=t.payload||{},b=p.body||p,res=t.result||{};return {at:String(t.created_at||'').slice(0,19).replace('T',' '),agent:t.pool,status:t.status,asked:show(b.what||b.topic||t.kind),answer:show(res.summary||''),turns:res.turns==null?'':res.turns}}),['at','agent','status','asked','answer','turns'],function(row){clear(out);out.appendChild(el('pre',{text:row.asked+'\n\n'+row.answer}))}))}).catch(function(e){fail(work,e)})}
+ m.appendChild(el('h3',{text:'Work'}));m.appendChild(work);loadModels();loadWork()}
 function usersTab(m){m.appendChild(el('h2',{text:'Users'}));
  m.appendChild(el('p',{class:'note',text:'Who may use the platform. admin: every layer. A layer\'s name: works in that layer. member: comes in from outside and gets what it may read. A key is shown once, when it is made.'}));
  var out=el('div'),lst=el('div');var id=el('input',{placeholder:'id'}),name=el('input',{class:'grow',placeholder:'name'}),role=el('select',{},['member','admin','io_in','data','refine','io_out','audit'].map(function(r){return el('option',{value:r,text:r})}));
