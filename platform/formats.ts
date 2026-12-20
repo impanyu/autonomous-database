@@ -14,6 +14,7 @@ export function parseDelimited(src:string,sep:string):string[][]{
   if(ch===sep){row.push(cell);cell='';i++;continue;}
   if(ch==='\n'||ch==='\r'){if(ch==='\r'&&src[i+1]==='\n')i++;row.push(cell);cell='';if(row.length>1||row[0]!=='')out.push(row);row=[];i++;continue;}
   cell+=ch;i++;}
+ if(quoted)throw new Error('A quote (") is opened and never closed, in or after row '+(out.length+1)+': the rest of the file would be read as one cell.');
  row.push(cell);if(row.length>1||row[0]!=='')out.push(row);return out;
 }
 // The separator is the one that splits the first lines into the same number of fields, more than one.
@@ -39,7 +40,8 @@ const typeOf=(values:string[]):Column['type']=>{
 };
 export function valueAs(v:unknown,type:Column['type']):unknown{
  if(v===null||v===undefined)return undefined;if(typeof v!=='string')return v;const s=v.trim();if(s==='')return undefined;
- if(type==='number')return Number(s.replace(/,/g,''));if(type==='flag')return YES.includes(s.toLowerCase());return s;
+ // 1,234,567 is grouped by thousands; 5,5 is five and a half written with a comma; anything else must be a number as it stands.
+ if(type==='number')return NUM.test(s)?Number(s.replace(/,/g,'')):/^-?\d+,\d+$/.test(s)?Number(s.replace(',','.')):/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)?Number(s):s;if(type==='flag')return YES.includes(s.toLowerCase());return s;
 }
 export function readTable(bytes:Uint8Array,name=''):Table{
  const src=text(bytes),lead=src.trimStart()[0];

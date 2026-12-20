@@ -14,6 +14,7 @@ test('the last administrator is not demoted, suspended or deleted; a role and a 
  await assert.rejects(call('user.delete',{id:'admin',reason:'goodbye'}),/only administrator/);
  await assert.rejects(call('user.create',{id:'vi',data:{name:'Vi',role:'viewer'},reason:'a new one'}),/role is admin, member, or the layer/);
  await call('user.create',{id:'second',data:{name:'Second',role:'admin'},reason:'a second administrator'});
+ await assert.rejects(call('user.update',{id:'admin',data:{role:'data'},reason:'the other has no key yet'}),/only administrator who can come in/);await call('user.issue_key',{id:'second'});
  await assert.rejects(call('user.update',{id:'second',data:{status:'asleep'},reason:'odd'}),/status is active or suspended/);
  await call('user.update',{id:'admin',data:{role:'data'},reason:'now there is another'});               // with another administrator it may
  await assert.rejects(call('user.update',{id:'second',data:{status:'suspended'},reason:'the last one again'}),/only administrator/);
@@ -156,8 +157,8 @@ test('a file that is a text is found by what it says; a list does not carry its 
  assert.equal((await call('file.list',{q:'walrus'})).rows.length,0);assert.equal((await call('file.list',{q:'zebra'})).rows.length,0);
  assert.deepEqual((await call('file.list',{q:'minutes'})).rows.map(r=>r.id),[a.id]);                    // by its name too
  const listed=(await call('file.list',{})).rows;assert.ok(listed.length>=3&&listed.every(r=>r.words===undefined));
- assert.match((await call('file.get',{id:a.id})).words,/^board minutes the harbour dredging contract was approved fees stay$/);
- assert.equal((await call('file.get',{id:c.id})).words,undefined);
+ assert.match((await call('file.get',{id:a.id})).words,/^minutes md board the harbour dredging contract was approved fees stay$/);
+ assert.equal((await call('file.get',{id:c.id})).words,'photo bin');assert.equal((await call('file.get',{id:c.id})).format,undefined);assert.deepEqual((await call('file.list',{q:'minutes.md'})).rows.map(r=>r.id),[a.id]);
  assert.ok((await call('file.list',{fields:['words'],where:{name:'minutes.md'}})).rows[0].words.includes('harbour'));
 });
 

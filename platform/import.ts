@@ -24,8 +24,11 @@ export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:
  if(!c.writes.includes('io_in')&&!c.writes.includes('work'))throw new Error('Files are taken in by the way in (the io_in layer).');
  const stored=await (await fileStore()).put(a.bytes);const id=(idOf(name.replace(/\.[A-Za-z0-9]+$/,'')).replace(/^[^A-Za-z0-9]+/,'')||'file')+'-'+stored.key.slice(0,8);
  const had=await get(db,c,{class:'file',id}).catch(()=>null) as Row|null;if(had)return {...had,already:true};
- let format='',rows:number|undefined;try{const t=readTable(a.bytes,name);format=t.format;rows=t.rows.length;}catch{format='';}
- const words=wordsOf(a.bytes,name);
+ const said=wordsOf(a.bytes,name);
+ // It holds a table when it is named as one (csv, tsv, json, jsonl) or is a text of rows with more than one column.
+ let format='',rows:number|undefined;try{if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||said){const t=readTable(a.bytes,name);if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||(t.columns.length>1&&t.rows.length>0&&!/\.(html?|xml|md|markdown)$/i.test(name))){format=t.format;rows=t.rows.length;}}}catch{format='';}
+ // found by what it says, and by the words of its name
+ const words=[...new Set([...name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean),...said.split(' ').filter(Boolean)])].join(' ');
  await create(db,c,{class:'file',id,data:{name,key:stored.key,size:stored.size,...(format?{format,rows}:{}),...(words?{words}:{}),...(a.note?{note:String(a.note).slice(0,500)}:{})},reason:'file received'});
  return await get(db,c,{class:'file',id}) as Row;
 }

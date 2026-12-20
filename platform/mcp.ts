@@ -3,7 +3,7 @@ import type {Db} from './db';import type {Caller} from './layers';import {shell}
 // The platform as a set of tools for an agent from outside (the Model Context Protocol, over POST /mcp): the same
 // three things the other doors offer — what classes there are, one method of one class, a script — as the user whose
 // key is sent. It gives an agent nothing a person with that key does not have.
-const VERSIONS=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
+const VERSIONS=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];   // (several messages in one request are taken, as the earlier versions allow)
 type Msg={jsonrpc?:unknown;id?:unknown;method?:unknown;params?:unknown};
 const TOOLS=(scripts:boolean)=>[
  {name:'classes',description:'What classes this key reaches, each with its layer and what it means; with name, one class in full: its fields, its methods and how each is called. Start here.',
@@ -18,7 +18,8 @@ const text=(v:unknown,isError=false)=>({content:[{type:'text',text:typeof v==='s
 export async function mcp(db:Db,caller:Caller,m:Msg):Promise<Record<string,unknown>|null>{
  const id=m.id,answer=(result:unknown)=>({jsonrpc:'2.0',id,result}),refuse=(code:number,message:string)=>({jsonrpc:'2.0',id:id??null,error:{code,message}});
  if(m.jsonrpc!=='2.0'||typeof m.method!=='string')return refuse(-32600,'This door speaks the Model Context Protocol: JSON-RPC 2.0 messages such as {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}.');
- if(id===undefined||id===null)return null;
+ if(id===undefined)return null;                                          // a notification: nothing is answered
+ if(id===null)return refuse(-32600,'A request has an id that is a text or a number; a message without one is a notification.');
  const p=(m.params&&typeof m.params==='object'&&!Array.isArray(m.params)?m.params:{}) as Record<string,unknown>;
  const scripts=caller.writes.length>0;
  switch(m.method){

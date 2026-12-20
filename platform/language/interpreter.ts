@@ -41,6 +41,7 @@ export type Host={
  // The names of a method's parameters, in order (for arguments given by position); null when it has none declared.
  params?(tool:string):Promise<string[]|null>|string[]|null;
 };
+const MAX_MADE=5_000_000;
 export const DEFAULT_BUDGET:Budget={maxCalls:2000,maxSteps:200_000,maxMs:30*60_000};
 
 const KEYWORDS=new Set(['new','const','var','function','throw','finally','typeof','await','undefined','let','if','else','for','of','while','break','continue','try','catch','return','fn','true','false','null']);
@@ -371,7 +372,18 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
   if(typeof o==='number'&&nm==='toFixed')return o.toFixed(Math.max(0,Math.min(20,Number(a[0])||0)));
   if(o&&typeof o==='object'){const g=Object.prototype.hasOwnProperty.call(o,nm)?(o as {[k:string]:Value})[nm]:null;if((g as unknown) instanceof Closure)return callFn(g as unknown as Closure,a,line);}
   throw new ScriptError('"'+nm+'" is called on a '+typeOf(o)+' that is not an object of a class: methods are called on what <class>.get, list, create or new give back (a function is called as '+nm+'(value)).',line);};
+ // What a run makes — lists and texts — is weighed as it is made: a large one costs steps, and all of them together
+ // may not pass what one run may hold. And a long run lets the others be answered in between.
+ let made=0,evals=0,breath=Date.now();
  const evalNode=async(n:Node,sc:Scope):Promise<Value>=>{
+  const v=await evalRaw(n,sc);
+  if(n.k==='call'||n.k==='bin'||n.k==='list'||n.k==='new'){const size=Array.isArray(v)?v.length:typeof v==='string'?v.length>>4:0;
+   if(size>64){made+=size;state.steps+=size>>6;if(made>MAX_MADE)throw new ScriptError('The run made more than one run may hold in lists and texts ('+MAX_MADE.toLocaleString('en')+' items in all): work on less at a time.',n.line);
+    if(state.steps>budget.maxSteps)throw new ScriptError('The run passed its budget of '+budget.maxSteps+' steps (large lists and texts count by their size).',n.line);}}
+  if((++evals&63)===0&&Date.now()-breath>30){await new Promise<void>(r=>setImmediate(r));breath=Date.now();}
+  return v;
+ };
+ const evalRaw=async(n:Node,sc:Scope):Promise<Value>=>{
   tick(n.line);
   switch(n.k){
    case 'lit':return n.value as Value;

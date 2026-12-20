@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';import {createServer,type IncomingMessage,type Server} from 'node:http';
-import type {Db} from './db';import type {Caller} from './layers';import {callerOfKey} from './access';import {CONSOLE_HTML} from './console';import {shell} from './shell';
+import type {Db} from './db';import {authored} from './db';import type {Caller} from './layers';import {callerOfKey} from './access';import {CONSOLE_HTML} from './console';import {shell} from './shell';
 // The platform as a service of its own, over HTTP. Three things can be asked, each as the user the key stands for:
 //   POST /run   {source, args?}   a text in the platform's language (the shell): define classes, make objects, anything
 //   POST /call  {method, args?}   one method of one class: "city.list", "account.deposit"
@@ -12,16 +12,18 @@ import type {Db} from './db';import type {Caller} from './layers';import {caller
 // With runJobs, the server also starts the jobs that are due (timers and messages), so a single process is a whole
 // platform; several processes may do so against one database (a job is run by one of them at a time).
 const MAX_BODY=2_000_000;
-async function body(req:IncomingMessage):Promise<Record<string,unknown>>{
+async function body(req:IncomingMessage,any?:false):Promise<Record<string,unknown>>;
+async function body(req:IncomingMessage,any:true):Promise<unknown>;
+async function body(req:IncomingMessage,any=false):Promise<unknown>{
  const parts:Buffer[]=[];let n=0;for await(const c of req){n+=(c as Buffer).length;if(n>MAX_BODY)throw Object.assign(new Error('The request is larger than '+MAX_BODY+' bytes.'),{status:413});parts.push(c as Buffer);}
  if(!n)return {};
- let v:unknown;try{v=JSON.parse(Buffer.concat(parts).toString('utf8'));}catch(e){throw Object.assign(new Error('The request body is not valid JSON ('+String((e as Error).message).slice(0,120)+'). Send a JSON object, for example {"method": "city.list", "args": {}}.'),{status:400});}
- if(v&&typeof v==='object'&&!Array.isArray(v))return v as Record<string,unknown>;
+ let v:unknown;try{v=JSON.parse(Buffer.concat(parts).toString('utf8').replace(/^\uFEFF/,''));}catch(e){throw Object.assign(new Error('The request body is not valid JSON ('+String((e as Error).message).slice(0,120)+'). Send a JSON object, for example {"method": "city.list", "args": {}}.'),{status:400});}
+ if(any||(v&&typeof v==='object'&&!Array.isArray(v)))return v;
  throw Object.assign(new Error('The request body is a JSON object, for example {"method": "city.list", "args": {}}.'),{status:400});
 }
 export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):Promise<{server:Server;port:number;close:()=>Promise<void>}>{
  const server=createServer(async(req,res)=>{
-  const send=(status:number,v:unknown)=>{const s=JSON.stringify(v);res.writeHead(status,{'content-type':'application/json; charset=utf-8','content-length':Buffer.byteLength(s),'cache-control':'no-store'});res.end(s);};
+  const send=(status:number,v:unknown,more:Record<string,string>={})=>{const s=JSON.stringify(v);res.writeHead(status,{'content-type':'application/json; charset=utf-8','content-length':Buffer.byteLength(s),'cache-control':'no-store',...more});res.end(s);};
   try{
    const url=new URL(req.url||'/','http://x');
    if(req.method==='GET'&&url.pathname==='/health')return send(200,{ok:true});
@@ -30,10 +32,11 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/console'||url.pathname==='/connect/back')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});return res.end(CONSOLE_HTML);}
    const m=/^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization||''));
    const caller:Caller|null=m?await callerOfKey(db,m[1]):null;
-   if(!caller)return send(401,{ok:false,error:m?'This key is not accepted: it is mistyped, was taken back, or its user is suspended.':'A key is needed: Authorization: Bearer <key>.'});
+   if(!caller)return send(401,{ok:false,error:m?'This key is not accepted: it is mistyped, was taken back, has ended, or its user is suspended or gone.':'A key is needed: Authorization: Bearer <key>.'},{'www-authenticate':'Bearer'});
    const o=await import('./objects');
    if(req.method==='GET'&&url.pathname==='/me')return send(200,{ok:true,who:caller.by,writes:caller.writes,reads:caller.sees,admin:caller.writes.includes('work'),...(caller.readonly?{read_only:true}:{})});
-   if(req.method==='GET'&&url.pathname==='/classes'){const name=url.searchParams.get('name')||undefined;return send(200,{ok:true,...(await o.describe(db,caller,{name}) as object)});}
+   if(req.method==='GET'&&url.pathname==='/classes'){const name=url.searchParams.get('name')||undefined;
+    if(name!==undefined&&!/^[a-z][a-z0-9_]{0,39}$/.test(name))return send(400,{ok:false,error:'name is the name of a class, for example ?name=city.'});return send(200,{ok:true,...(await o.describe(db,caller,{name}) as object)});}
    // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
    if(req.method==='POST'&&url.pathname==='/files'){const chunks:Buffer[]=[];let size=0;const {maxFileBytes}=await import('./files');
     if(caller.readonly){req.resume();return send(403,{ok:false,error:'This key only reads: it takes in no file.'});}
@@ -44,7 +47,9 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    if(req.method==='POST'&&url.pathname==='/call'){const b=await body(req);const method=String(b.method||'');
     if(!/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/.test(method))return send(400,{ok:false,error:'method is "<class>.<method>", for example "city.list".'});
     const args=(b.args&&typeof b.args==='object'&&!Array.isArray(b.args)?b.args:{}) as Record<string,unknown>;
-    return send(200,{ok:true,result:(await o.callTool(db,caller,method,args))??null});}
+    // A call is a piece of work too: what it changed carries its name (task.undo takes an import or a change of many back).
+    const runId='run_'+randomBytes(9).toString('base64url');
+    return send(200,{ok:true,result:(await authored({by:caller.by,task:runId},()=>o.callTool(db,{...caller,task:runId},method,args)))??null,run:runId});}
    if(req.method==='POST'&&url.pathname==='/run'){const b=await body(req);
     if(typeof b.source!=='string'||!b.source.trim())return send(400,{ok:false,error:'Send the script as {"source": "return city.list({})", "args": {…}}.'});
     // A run is one piece of work: what it changed carries its name, so task.undo({id: <run>}) takes all of it back.
@@ -53,7 +58,12 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
     return send(r.ok?200:400,{ok:r.ok,...(r.ok?{result:r.returned??null}:{error:r.stopped?'Stopped: '+r.stopped.reason:'Line '+(r.error?.line??'?')+': '+(r.error?.message??'failed')}),calls:r.calls,steps:r.steps,ms:r.ms,prints:r.prints,run:runId});}
    // For an agent from outside: the same doors as tools (the Model Context Protocol; one message in, one answer out).
    if(url.pathname==='/mcp'){if(req.method!=='POST'){res.writeHead(405,{allow:'POST'});return res.end();}
-    const r=await (await import('./mcp')).mcp(db,caller,await body(req));if(!r){res.writeHead(202);return res.end();}return send(200,r);}
+    const {mcp}=await import('./mcp');let msg:unknown;
+    try{msg=await body(req,true);}catch(e){if((e as {status?:number}).status===413)throw e;return send(400,{jsonrpc:'2.0',id:null,error:{code:-32700,message:String((e as Error).message)}});}
+    if(Array.isArray(msg)){if(!msg.length||msg.length>50)return send(400,{jsonrpc:'2.0',id:null,error:{code:-32600,message:'A batch holds 1 to 50 messages.'}});
+     const out=[];for(const one of msg){const r=await mcp(db,caller,(one&&typeof one==='object'?one:{}) as never);if(r)out.push(r);}
+     if(!out.length){res.writeHead(202);return res.end();}return send(200,out);}
+    const r=await mcp(db,caller,msg as never);if(!r){res.writeHead(202);return res.end();}return send(200,r);}
    return send(404,{ok:false,error:'There is POST /call, POST /run, POST /files, POST /mcp, GET /classes, GET /me, GET /health and the console at /.'});
   }catch(e){const er=e as Error&{status?:number;code?:unknown;severity?:unknown};
    // A refusal says why (the platform's own words). A fault inside — a bug, the database — is written down here and

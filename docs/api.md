@@ -7,7 +7,7 @@ inside the platform is 500 and is written to its log.
 
 | Door | Body | Answers |
 |---|---|---|
-| `POST /call` | `{"method": "<class>.<method>", "args": {…}}` | `{"ok": true, "result": …}` |
+| `POST /call` | `{"method": "<class>.<method>", "args": {…}}` | `{"ok": true, "result": …, "run"}` |
 | `POST /run` | `{"source": "<a script>", "args": …}` | `{"ok": true, "result": <what the script returned>, "calls", "steps", "ms", "prints", "run"}` |
 | `POST /files?name=sales.csv` | the file itself, as the body (not a form) | `{"ok": true, "file": {id, name, size, …}}` |
 | `POST /mcp` | a Model Context Protocol message | the same doors as tools, for an agent from outside (below) |
@@ -48,8 +48,11 @@ members). Give the agent a user of its own with the narrowest role — or a key 
 | `import` | `file`, `key` (the column that names each object), `map: {field: "column"}`, `dry`, `reason` |
 | `related` | `id`, `rel`, `direction` (`out`, `in`, `both`), `depth`, `to` (a class), `limit` |
 
-An argument a method does not have is refused. Every write names its `reason` (at least three letters): it is
-kept with the change.
+An argument a method does not have is refused, and a yes/no argument (`dry`, `count`, `read_only`…) is `true` or
+`false` and nothing else — a dry run asked for with `"yes"` is refused, never run for real. `dry: true` works on one
+object as on many. Every write names its `reason` (at least three letters): it is kept with the change. Every answer
+of `/call` and `/run` names its `run`: `task.undo({id: "<run>", reason})` takes back what that call or script changed
+(5,000 objects a call; it says when there is more).
 
 ### list
 
@@ -95,8 +98,8 @@ the classes the caller reaches. There are no files, no network, no modules and n
   (`timer`, `message`, `manual`) and `args.message`.
 - **What a run reaches is settled when it starts**: a class defined by a run is called from the next run, not from
   the same one.
-- **Budget**: 2,000 calls, 200,000 steps and 30 minutes a run (a job may be given less). A run that passes it stops
-  and says so.
+- **Budget**: 2,000 calls, 200,000 steps and 30 minutes a run (a job may be given less); large lists and texts cost
+  steps by their size, and all that a run makes may hold 5,000,000 items. A run that passes it stops and says so.
 - **One piece of work, not a transaction**: each call is kept as it is made, so a script that fails halfway leaves
   what it had written. Every answer names its `run`; `task.undo({id: "<run>", reason})` takes back everything that
   run changed (`dry: true` shows what would go back).
@@ -122,7 +125,7 @@ Given to `class.define({source, reason})`, each field and method on a line of it
 that only that layer sets, cleared whenever the object changes; `needed_for <method>` refuses the method until it
 is true — for the class and every class that extends it. A class with objects changes where its objects allow it: a field is added at
 any time; it is removed, or changes its type, once no object holds a value in it (`update({where: {f: {empty:
-false}}, data: {f: null}, reason})` empties it); it becomes required once every object has one. Names are lowercase words (`a-z`, digits, `_`).
+false}}, data: {f: null}, reason})` empties it); it becomes required once every object has one. Names are lowercase words (`a-z`, digits, `_`, up to 40 letters). A text holds up to 20,000 characters.
 
 ## Jobs
 
@@ -142,7 +145,10 @@ object of a class changes — or `job.done`, `job.failed`, `task.done`, `task.fa
 | `member` | objects it is named a writer of | what `io_out` offers; of objects that name their readers, those that name it |
 
 To give a member something to read: put it in a class of the `io_out` layer; to make an object one user's alone,
-create it with `readers: ["<user id>"]`. `user.create({id, data: {name, role}, reason})` adds a user,
+create it with `readers: ["<user id>"]`; to let a member change an object, name them in its `writers` (`readers` and
+`writers` are about members: the staff of a layer and administrators read and write the layer's objects as before).
+A layer's queue — its jobs' runs, its agents' work, the messages behind them — is read by that layer, by `data`,
+`audit` and administrators, and by whoever asked for the work. `user.create({id, data: {name, role}, reason})` adds a user,
 `user.issue_key({id, note, expires, read_only})` gives a key (shown once): `note` says what it is for, `expires`
 (`"30d"`, `"12h"` or a date) ends it by itself, and `read_only: true` makes a key that reads what the user reads and
 changes nothing — for a dashboard or a report. `user.keys({id})` lists a user's keys by name (`k_…`, never the key),

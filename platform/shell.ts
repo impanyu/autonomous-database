@@ -11,7 +11,10 @@ export async function shell(db:Db,caller:Caller,source:string,o:{args?:Value;bud
  // One caller for the whole run: it remembers what the run has read, which bounds who may read what it writes.
  const c:Caller={...caller,seen:caller.seen??{readers:null},...(o.task?{task:o.task}:{})};
  const plain=(v:unknown):Value=>v===undefined?null:JSON.parse(JSON.stringify(v));
- return authored({by:caller.by,...(o.task?{task:o.task}:{})},()=>run(source,{tools,
+ const done=await authored({by:caller.by,...(o.task?{task:o.task}:{})},()=>run(source,{tools,
   call:async(tool,args)=>plain(await callTool(db,c,tool,(args&&typeof args==='object'&&!Array.isArray(args)?args:{}) as Record<string,unknown>)),
   job:async id=>(await getJob(db,id))?.script??null,params:tool=>methodParams(db,tool)},{args:o.args??null,budget:o.budget}));
+ // What a run returns is sent as JSON: a value that holds itself cannot be.
+ if(done.ok){try{JSON.stringify(done.returned);}catch{return {...done,ok:false,returned:undefined,error:{line:0,message:'What the script returns holds itself: return a plain value.'}} as RunResult;}}
+ return done;
 }

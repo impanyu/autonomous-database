@@ -18,12 +18,18 @@ export function callerOfUser(u:{id:string;role:string}):Caller{
 // administrator who can come in (the last one is not demoted, suspended or deleted).
 const ROLE_SAYS='role is admin, member, or the layer the user works in (io_in, data, refine, io_out, audit).';
 const roleOk=(r:unknown)=>r==='admin'||r==='member'||(LAYERS.includes(r as Layer)&&r!=='work');
+// The administrators who can come in — active, with a key in use — leaving out one user, or one key.
+const LIVE=`k.revoked_at is null and (k.expires_at is null or k.expires_at > now()) and not k.read_only`;
+async function adminsLeft(db:Db,withoutUser:string,withoutKey=''):Promise<number>{
+ return (await db.query<{n:number}>(`select count(distinct o.id)::int n from objects o join platform_keys k on k.user_id=o.id and ${LIVE}
+   where o.kind='user' and o.data->>'role'='admin' and coalesce(o.data->>'status','active')<>'suspended' and o.id<>$1 and coalesce(k.id,'')<>$2`,[withoutUser,withoutKey])).rows[0].n;
+}
+const LAST='would leave no administrator with a key: give another administrator a key first (or make a new key for this one, then take the old one back).';
 export async function checkUser(db:Db,id:string,next:Row|null,cur:Row|null):Promise<void>{
  if(next){if(!roleOk(next.role))throw new Error(ROLE_SAYS);
   if(next.status!==undefined&&next.status!==null&&next.status!=='active'&&next.status!=='suspended')throw new Error('status is active or suspended.');}
  const was=!!cur&&cur.role==='admin'&&cur.status!=='suspended',is=!!next&&next.role==='admin'&&next.status!=='suspended';
- if(was&&!is){const others=(await db.query<{n:number}>(`select count(*)::int n from objects where kind='user' and id<>$1 and data->>'role'='admin' and coalesce(data->>'status','active')<>'suspended'`,[id])).rows[0].n;
-  if(!others)throw new Error('"'+id+'" is the only administrator: make another user an administrator first, or nobody could administer the platform.');}
+ if(was&&!is&&!await adminsLeft(db,id))throw new Error('"'+id+'" is the only administrator who can come in: make another user an administrator and give them a key first, or nobody could administer the platform.');
 }
 export async function addUser(db:Db,by:Caller,u:{id:string;name:string;role:string}):Promise<Row>{
  if(!roleOk(u.role))throw new Error(ROLE_SAYS);
@@ -41,6 +47,7 @@ function endOf(v:unknown):string|null{
 export async function newKey(db:Db,by:Caller,userId:string,o:KeyOptions={}):Promise<{key:string;id:string;expires_at:string|null;read_only:boolean}>{
  if(!by.writes.includes('work')||by.readonly)throw new Error('Only the manager (an admin) gives out keys.');
  const {get}=await import('./objects');const u=await get(db,by,{class:'user',id:userId}).catch(()=>null);if(!u)throw new Error('No user "'+userId+'".');
+ if(o.readOnly!==undefined&&typeof o.readOnly!=='boolean')throw new Error('read_only is true or false.');
  const key='adp_'+randomBytes(32).toString('base64url'),hash=hashOf(key),id='k_'+hash.slice(0,10),expires_at=endOf(o.expires),read_only=o.readOnly===true;
  await db.query('insert into platform_keys(hash,user_id,note,id,expires_at,read_only) values ($1,$2,$3,$4,$5,$6)',[hash,userId,String(o.note||'').slice(0,200),id,expires_at,read_only]);
  return {key,id,expires_at,read_only};
@@ -56,6 +63,7 @@ export async function keysOf(db:Db,by:Caller,userId:string):Promise<{rows:Row[]}
 export async function revokeKey(db:Db,by:Caller,userId:string,keyId:string):Promise<{revoked:number}>{
  if(!by.writes.includes('work')||by.readonly)throw new Error('Only the manager (an admin) takes keys back.');
  if(!/^k_[0-9a-f]{10}$/.test(keyId))throw new Error('Name the key by its name, k_… (user.keys({id}) lists them) — never by the key itself.');
+ if(!await adminsLeft(db,'',keyId))throw new Error('Taking this key back '+LAST);
  const n=(await db.query('update platform_keys set revoked_at=now() where user_id=$1 and id=$2 and revoked_at is null returning 1',[userId,keyId])).rows.length;
  if(!n&&!(await db.query('select 1 from platform_keys where user_id=$1 and id=$2',[userId,keyId])).rows.length)throw new Error('User "'+userId+'" has no key "'+keyId+'".');
  return {revoked:n};
@@ -69,6 +77,7 @@ export async function rescueKey(db:Db):Promise<{user:string;key:string}>{
 }
 export async function revokeKeys(db:Db,by:Caller,userId:string):Promise<number>{
  if(!by.writes.includes('work')||by.readonly)throw new Error('Only the manager (an admin) takes keys back.');
+ if(!await adminsLeft(db,userId))throw new Error('Taking these keys back '+LAST);
  return (await db.query('update platform_keys set revoked_at=now() where user_id=$1 and revoked_at is null returning 1',[userId])).rows.length;
 }
 // The caller a key stands for; null when the key is unknown, taken back, or its user is gone or suspended.

@@ -7,6 +7,9 @@
 - **Staff of a layer** (a role that is a layer's name) and **agents** write their own layer and read what that layer
   reaches. `io_in`, `refine` and `io_out` reach themselves, `data`, `audit` and `work`, not each other; `data`, `audit` and
   `work` reach every layer.
+- The work of a layer — its queue and the messages behind it — is read by that layer, `data`, `audit` and
+  administrators, and by whoever asked for it: `io_in`, `refine` and `io_out` do not read each other through the work
+  layer, and a job listens only to classes its layer reaches.
 - **Members** come in from outside. They read what `io_out` offers, and of the objects that name their readers, only
   those that name them — the object, its past and its relations alike. They do not run scripts.
 
@@ -46,7 +49,7 @@ documented interface; requests to one source are paced.
 
 Every door but `/health` and the console page needs a key; `/mcp` gives an agent from outside what the user of its key
 has, and no more. Requests are capped (2 MB; files by
-`PLATFORM_FILE_MAX_MB`). A script has a budget of steps, calls and time and can do nothing but call methods the
+`PLATFORM_FILE_MAX_MB`). A script has a budget of steps, calls, time and of what it may hold, lets other requests through while it runs, and can do nothing but call methods the
 caller may call. Names of classes and fields are checked when they are defined and values are always parameters.
 A refusal says why; a fault inside the platform is written to its log and not told to the caller.
 
