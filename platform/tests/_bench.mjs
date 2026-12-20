@@ -1,0 +1,13 @@
+import {scratch} from './_emit.mjs';
+process.env.PLATFORM_SECRET_KEY='a-test-master-key-of-enough-length';
+const {at}=scratch('bench');const {openDb}=await at('open'),o=await at('objects'),layers=await at('layers'),app=await at('application');
+const db=await openDb({memory:true});const boss=layers.callerFor('work','user:admin');const call=async(t,a)=>{const r=await o.callTool(db,boss,t,a);if(r&&r.ok===false)throw new Error(t+': '+JSON.stringify(r).slice(0,400));return r&&'result' in r?r.result:r};
+const NUM=Number(process.argv[2]||5000);let rows=Array.from({length:NUM},(_,i)=>({no:i,name:'thing number '+i,size:i%977,seen:'2026-01-'+String(1+i%28).padStart(2,'0')}));
+app.install({sources:{bulk:{describe:{title:'Bulk',publisher:'Bulk',base:'https://example.org',licence:'CC0',operations:{all:{native:true,means:'all',params:[]}}},run:async()=>({rows})}},packs:{}});
+await call('source.install',{ids:['bulk']});
+await call('class.define',{reason:'bench',source:'class thing {\n  @layer data\n  @means "A thing to count"\n  name: text, searchable "Its name here"\n  size: number, indexed "Its size here"\n  seen: date "When it was seen"\n}'});
+await call('feed.create',{id:'things',data:{class:'thing',source:'bulk',operation:'all',key:'no'},reason:'bench'});
+let t=Date.now();let r=await call('feed.run',{id:'things'});console.log('first load',NUM,'rows:',Date.now()-t,'ms',JSON.stringify(r).slice(0,160));
+t=Date.now();r=await call('feed.run',{id:'things'});console.log('same again:',Date.now()-t,'ms');
+rows=rows.map((x,i)=>i%10?x:{...x,size:x.size+1});t=Date.now();r=await call('feed.run',{id:'things'});console.log('a tenth changed:',Date.now()-t,'ms',JSON.stringify(r).slice(0,160));
+await db.close();

@@ -72,20 +72,24 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
  for(const [f,spec] of Object.entries(refSpec)){const fd=fields.find(x=>x.key===f);if(!fd||fd.type!=='ref'||!fd.ref)throw new Error('refs names "'+f+'", which is not a ref field of '+k.class+'.');
   refMaps.set(f,await lookup(fd.ref,String(spec?.by||'id')));}
  let unmatched=0,absent=0,unresolved=0;
+ const pre=a.prefix||'';        // what belongs to a user is named after them and the source: two users' order 1001, or one user's in two shops, are different objects
+ const idFor=(row:Row,i:number):string=>matched&&key?matched.get(norm(row[key]))||'':key?(idOf(row[key])?pre+idOf(row[key]):''):pre+a.numbered+':'+(i+1);
+ // What is there already is read once for all the rows, not once a row: most rows of a source asked again are the same.
+ const have=new Map<string,Row>();{const ids=[...new Set(table.rows.map((r,i)=>idFor(r,i)).filter(Boolean))];
+  for(let n=0;n<ids.length;n+=5000)for(const r of (await db.query<{id:string;data:Row}>('select id, data from objects where kind=$1 and id=any($2)',[k.class,ids.slice(n,n+5000)])).rows)have.set(r.id,r.data||{});}
  for(const [i,row] of table.rows.entries()){
-  try{
-   const pre=a.prefix||'';      // what belongs to a user is named after them and the source: two users' order 1001, or one user's in two shops, are different objects
-   const id=matched&&key?matched.get(norm(row[key]))||'':key?(idOf(row[key])?pre+idOf(row[key]):''):pre+a.numbered+':'+(i+1);
+  try{      // what belongs to a user is named after them and the source: two users' order 1001, or one user's in two shops, are different objects
+   const id=idFor(row,i);
    if(!id){if(matched){unmatched++;continue;}throw new Error('the key column "'+key+'" is empty');}
    const data:Row={};for(const f of taken){
     const refs=refMaps.get(f.key);if(refs){const raw=row[from(f.key)];if(raw===undefined||raw===null||raw==='')continue;const to=refs.get(norm(raw));if(to)data[f.key]=to;else unresolved++;continue;}
     const v=valueAs(row[from(f.key)],f.type==='number'?'number':f.type==='flag'?'flag':f.type==='date'?'date':'text');
     if(v!==undefined){if(f.type==='number'&&!Number.isFinite(v as number))throw new Error('"'+String(row[from(f.key)])+'" is not a number ('+f.key+')');data[f.key]=v;}}
-   const cur=await o.get(db,c,{class:k.class,id}).catch(()=>null) as Row|null;
-   if(!cur){if(a.create===false){absent++;continue;}if(!dry)await o.create(db,c,{class:k.class,id,data,reason:why,...(a.readers?{readers:a.readers}:{})});created++;}
+   const cur=have.get(id)||null;
+   if(!cur){if(a.create===false){absent++;continue;}if(!dry){await o.create(db,c,{class:k.class,id,data,reason:why,...(a.readers?{readers:a.readers}:{})});have.set(id,data);}created++;}
    else{const diff:Row={};for(const f of taken){const v=data[f.key];if(v===undefined)continue;const was=cur[f.key];
      const equal=f.type==='date'?was!==undefined&&was!==null&&Date.parse(String(was))===Date.parse(String(v)):JSON.stringify(was)===JSON.stringify(v);if(!equal)diff[f.key]=v;}
-    if(Object.keys(diff).length){if(!dry)await o.update(db,c,{class:k.class,id,data:diff,reason:why,...(a.readers?{readers:a.readers}:{})});updated++;}else same++;}
+    if(Object.keys(diff).length){if(!dry){await o.update(db,c,{class:k.class,id,data:diff,reason:why,...(a.readers?{readers:a.readers}:{})});have.set(id,{...cur,...diff});}updated++;}else same++;}
   }catch(e){if(failed.length<50)failed.push({row:i+1,error:String((e as Error).message)});else if(failed.length===50)failed.push({row:i+1,error:'… and more'});}
  }
  return {class:k.class,rows:table.rows.length,created,updated,same,failed,...(matched?{unmatched}:{}),...(a.create===false?{absent}:{}),...(refMaps.size?{unresolved}:{}),...(dry?{dry:true}:{}),fields_taken:taken.map(f=>f.key),...(left.length?{columns_left:left,columns_note:'These columns are not fields of '+k.class+': add the fields to the class, or name them with {map}.'}:{}),key:key||'(numbered by row)'};
