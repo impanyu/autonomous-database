@@ -33,10 +33,10 @@ return {id:'jpl_sbdb',name:'JPL Small-Body Database',description:'Asteroids and 
 })();
 
 export const earthquakes:ProviderDef=(()=>{
-const {int,str,opt}=A;
+const {int,num,str,opt}=A;
 const tool=(name:string,description:string,args:Record<string,Arg>,run:ToolDef['run']):ToolDef=>({name,description,args,run});
 return {id:'earthquakes',name:'USGS earthquake catalog',description:'Every recorded earthquake worldwide (USGS ComCat, FDSN): magnitude, place, time, depth, deaths-related alert level, tsunami flag.',tools:[
- tool('events','Earthquakes in a period above a magnitude, largest first.',{from:str('Start date YYYY-MM-DD.',10,/^\d{4}-\d\d-\d\d$/),to:opt(str('End date.',10,/^\d{4}-\d\d-\d\d$/)),minMagnitude:opt(int('Minimum magnitude (default 6).',0,10)),count:opt(int('How many (default 500, up to 20,000).',1,20000))},
+ tool('events','Earthquakes in a period above a magnitude, largest first.',{from:str('Start date YYYY-MM-DD.',10,/^\d{4}-\d\d-\d\d$/),to:opt(str('End date.',10,/^\d{4}-\d\d-\d\d$/)),minMagnitude:opt(num('Minimum magnitude, for example 4.5 (default 6).',0,10)),count:opt(int('How many (default 500, up to 20,000).',1,20000))},
   async(a,{http})=>{const p=new URLSearchParams({format:'geojson',starttime:a.from,minmagnitude:String(a.minMagnitude??6),orderby:'magnitude',limit:String(a.count||500)});if(a.to)p.set('endtime',a.to);
    const r=await http.json('https://earthquake.usgs.gov/fdsnws/event/1/query?'+p,{cacheMs:12*3600_000,timeoutMs:90_000}) as any;
    return {source:'USGS ComCat',rows:(r.features||[]).map((f:any)=>({id:f.id,magnitude:f.properties.mag,magType:f.properties.magType,place:f.properties.place,time:new Date(f.properties.time).toISOString(),depthKm:f.geometry?.coordinates?.[2],lat:f.geometry?.coordinates?.[1],lon:f.geometry?.coordinates?.[0],alert:f.properties.alert,tsunami:f.properties.tsunami===1,felt:f.properties.felt,url:f.properties.url}))};}),

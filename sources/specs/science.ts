@@ -20,7 +20,7 @@ export const jplSbdbSpec:SourceSpec={
 export const earthquakesSpec:SourceSpec={
  id:'earthquakes',name:'USGS earthquake catalog',publisher:'US Geological Survey (ANSS Comprehensive Catalog)',firstHand:true,homepage:'https://earthquake.usgs.gov',docs:'https://earthquake.usgs.gov/fdsnws/event/1/',
  terms:{...pd,attribution:'USGS'},access:{auth:'none',rateLimit:'20,000 events a call.'},updates:'Minutes after each event; reviewed later.',coverage:'Worldwide (M4.5+ complete since ~1973; strong historical events earlier).',
- operations:{events:{means:'Earthquakes in a period above a magnitude, largest first.',params:{from:{type:'string',means:'Start date.',required:true},to:{type:'string',means:'End date.'},minMagnitude:{type:'integer',means:'Minimum magnitude.'},count:{type:'integer',means:'How many.'}},
+ operations:{events:{means:'Earthquakes in a period above a magnitude, largest first.',params:{from:{type:'string',means:'Start date.',required:true},to:{type:'string',means:'End date.'},minMagnitude:{type:'number',means:'Minimum magnitude, for example 4.5.'},count:{type:'integer',means:'How many.'}},
   returns:{shape:'records',fields:[{name:'magnitude',means:'Magnitude',type:'number'},{name:'place',means:'Place',type:'string'},{name:'time',means:'Time (UTC)',type:'date'},{name:'depthKm',means:'Depth',unit:'km',type:'number'},{name:'alert',means:'PAGER alert level',type:'string'}]},
   examples:[{args:{from:'1900-01-01',minMagnitude:8},finds:'The largest earthquakes since 1900.'}]}},
  check:{operation:'events',args:{from:'2020-01-01',minMagnitude:7,count:10},expect:{minRows:10,fields:['magnitude','place','time']}},
