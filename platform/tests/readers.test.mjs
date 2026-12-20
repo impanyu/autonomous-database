@@ -91,6 +91,7 @@ const asked=[];const server=createServer((req,res)=>{const u=new URL(req.url,'ht
   if(u.pathname==='/files/all.zip')return send('application/zip',zip([['ports.csv','port,teu\nRotterdam,13400000\n']]));
   const all=Array.from({length:23},(_,i)=>({id:'v'+(i+1),n:i+1}));
   if(u.pathname==='/numbered'){const p=Number(u.searchParams.get('page')||1);return send('application/json',JSON.stringify({items:all.slice((p-1)*10,p*10)}));}
+  if(u.pathname==='/strict'){const f=Number(u.searchParams.get('skip')||0);if(f>=20){res.writeHead(404,{'content-type':'application/json'});return res.end('{"error":"No matches found"}');}return send('application/json',JSON.stringify(all.slice(0,20).slice(f,f+10)));}
   if(u.pathname==='/offset'){const f=Number(u.searchParams.get('skip')||0);return send('application/json',JSON.stringify(all.slice(f,f+10)));}
   if(u.pathname==='/marked'){const f=Number(u.searchParams.get('after')||0);return send('application/json',JSON.stringify({items:all.slice(f,f+10),meta:{cursor:f+10<all.length?String(f+10):null}}));}
   if(u.pathname==='/linked'){const f=Number(u.searchParams.get('from')||0);return send('application/json',JSON.stringify({items:all.slice(f,f+10),links:{next:f+10<all.length?'/linked?from='+(f+10):null}}));}
@@ -106,7 +107,7 @@ test('a source that is only described reads pages, feeds, workbooks, zips and PD
  await call('source.create',{id:'harbour',data:{title:'Harbour board',base,licence:'CC0',status:'on',pace_ms:0,fresh_s:0,operations:{
   ports:{path:'/list',table:'container',means:'Container traffic by port'},links:{path:'/list',read:'links'},words:{path:'/list',read:'text'},news:{path:'/news'},
   book:{path:'/files/ports.xlsx',sheet:2},report:{path:'/files/report'},packed:{path:'/files/all.zip'},
-  numbered:{path:'/numbered',rows:'items',pages:{param:'page'}},offset:{path:'/offset',pages:{param:'skip',by:10}},marked:{path:'/marked',rows:'items',pages:{next:'meta.cursor',param:'after'}},
+  numbered:{path:'/numbered',rows:'items',pages:{param:'page'}},offset:{path:'/offset',pages:{param:'skip',by:10}},strict:{path:'/strict',pages:{param:'skip',by:10}},marked:{path:'/marked',rows:'items',pages:{next:'meta.cursor',param:'after'}},
   linked:{path:'/linked',rows:'items',pages:{next:'links.next'}},headed:{path:'/headed',pages:{next:'header:Link'}},away:{path:'/away',rows:'items',pages:{next:'links.next'}},same:{path:'/same',rows:'items',pages:{param:'page'}},
   two:{path:'/numbered',rows:'items',pages:{param:'page',max:2}},
   search:{path:'/search',post:{kind:'vessel'},rows:'hits',params:[{name:'most',in:'body',type:'integer',required:true}]}}},reason:'to try'});
@@ -115,6 +116,8 @@ test('a source that is only described reads pages, feeds, workbooks, zips and PD
  assert.equal((await ask('links')).rows[0].href,base+'/files/ports.xlsx');assert.equal((await ask('words')).rows[1].text,'Ports of the region');
  assert.deepEqual((await ask('news')).rows.map(x=>x.dc_creator),['Ina','Otto']);assert.deepEqual((await ask('book')).rows.map(x=>x.opened),['2024-01-01','1970-01-01']);
  assert.equal((await ask('report')).rows[2].text,'Tug\t412');assert.deepEqual((await ask('packed')).rows,[{port:'Rotterdam',teu:'13400000'}]);
+ // asked by an offset, a page shorter than the step is the last (nothing more is asked); a source that answers 404 past its last page ends there
+ {asked.length=0;await ask('offset');assert.deepEqual(asked.filter(x=>x.path.startsWith('/offset')).length,3);const got=await ask('strict');assert.equal(got.total,20);}
  for(const op of ['numbered','offset','marked','linked','headed']){const got=await ask(op);assert.equal(got.total,23,op);assert.deepEqual(got.rows.map(x=>x.n),Array.from({length:23},(_,i)=>i+1),op);assert.equal(got.about,undefined,op);}
  asked.length=0;const some=await ask('numbered',{limit:10});assert.equal(some.total,10);assert.deepEqual(some.about,{more:true});assert.equal(asked.filter(a=>a.path.startsWith('/numbered')).length,1);       // no more pages than the rows wanted
  const two=await ask('two');assert.equal(two.total,20);assert.deepEqual(two.about,{more:true});

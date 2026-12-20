@@ -305,11 +305,14 @@ export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;param
   const start=pg?.param&&!pg.next?Number(new URL(at).searchParams.get(pg.param))||from:0;
   table={format:'json',columns:[],rows:[]};fetched_at='';let first='';
   for(let page=0;page<most;page++){
-   const got=await fetchPage(at);const t=await tableOf(got.bytes,op,got.type,at);
+   // past the last page some sources answer 404 (nothing there) instead of an empty page: that ends the pages
+   let got;try{got=await fetchPage(at);}catch(e){if(page&&/\b404\b/.test(String((e as Error).message)))break;throw e;}
+   const t=await tableOf(got.bytes,op,got.type,at);
    if(!page){table=t;fetched_at=got.fetched_at;cached=got.cached;}
    else{const head=JSON.stringify(t.rows[0]??null);if(!t.rows.length||head===first)break;for(const k of t.columns)if(!table.columns.includes(k))table.columns.push(k);table.rows.push(...t.rows);}
    first=JSON.stringify(t.rows[0]??null);
    if(!pg||!t.rows.length)break;
+   if(!pg.next&&pg.by!==undefined&&pg.by>1&&t.rows.length<pg.by)break;      // asked by an offset: a page shorter than the step is the last
    if(table.rows.length>=want||page+1>=most){about={...about,more:true};break;}
    if(pg.next){const mark=nextOf(got,pg);if(!mark)break;
     if(pg.param){const u=new URL(at);u.searchParams.set(pg.param,mark);at=u.toString();}
