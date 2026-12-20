@@ -12,8 +12,7 @@ https in front of it (Caddy, nginx) and set `PLATFORM_URL` to that address.
 
 ## Without containers
 
-Node 22 or later, and Postgres 15 or later with the `vector` extension available (the `pgvector/pgvector` image has
-it; search by meaning is the only thing that needs it).
+Node 22 or later and a plain Postgres 15 or later: no extension is needed.
 
     npm ci && npm run build
     PLATFORM_DB_URL=postgres://user:password@host:5432/dbname  PLATFORM_SECRET_KEY=…  node dist/serve.mjs
