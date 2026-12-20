@@ -23,3 +23,7 @@ sources), `PLATFORM_AGENTS=on` (agents take work; needs a model resource that se
 
     npm test          # the three suites
     npm run typecheck
+
+## Licence
+
+Apache License 2.0 — see `LICENSE`. Each source in the library keeps its own terms, written in its description: the licence here covers the code, not the data a source gives.
