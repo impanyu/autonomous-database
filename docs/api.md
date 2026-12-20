@@ -75,6 +75,9 @@ of `/call` and `/run` names its `run`: `task.undo({id: "<run>", reason})` takes 
 
 The answer is `{"rows": […]}`.
 
+Rows a caller holds are taken the same way as a file's: `city.import({rows: [{id: "osaka", population: 2700000}], key: "id", reason})`
+makes what is not there, changes what differs and leaves what is the same.
+
 ## The language
 
 A script is a text in the platform's own small language, run as the caller. It can do one thing: call the methods of

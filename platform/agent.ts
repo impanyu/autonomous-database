@@ -17,7 +17,13 @@ const LANGUAGE=`The platform's language, in short:
   for (r of rows) { if (r.population == null) { continue }; print(r.id) }
   try { source.ask({id: "worldbank", operation: "indicator", params: {indicator: "SP.POP.TOTL"}}) } catch (e) { print(e) }
   return {done: 3}                                                    // what the run gives back
+Many at once, never one call a row:
+  city.create({items: [{id: "osaka", data: {name: "Osaka"}}, …], reason: "…"})        // up to 500 new objects in one call
+  city.import({rows: [{id: "osaka", population: 2700000}, …], key: "id", reason: "…"}) // rows you hold: made, changed where they differ, left when the same
 Variables (let), if/else, for (x of list), while, try/catch, functions, return, print(…), stop("why", evidence).
+One script of a turn makes at most 200 calls in 120 seconds, and list gives 500 rows a call (offset for the next).
+Work that goes through a whole class — reading all of it, writing a result for each — is therefore a job (2,000 calls,
+30 minutes), not a turn's script: take one from job.library, or job.create one, then job.run it and read its report.
 Every class has get, list ({where, q, sort, limit, fields}), history, related; those you may write also have create,
 update, delete, restore, import. There is nothing else: no files, no network, no other language.
 A class is made or changed by its text, written on several lines (class.define), in a layer you work in:
@@ -37,7 +43,8 @@ A job is a script of your layer that runs by itself:
 triggers [{on: "port.changed"}] runs it when objects of a class change; [] is by hand: job.run({id: "…"}).
 job.library({}) offers jobs made ready for work done again and again (duplicates, outliers, summaries, trends, matching
 two classes, checks of completeness and freshness); job.install({id: "refine.duplicates", params: {class: "port", by: ["name"]}})
-makes one. Look there before writing a job, and read one (job.library({id: "…"})) to see how a job is written.
+makes one — it is run with job.run({id: "refine.duplicates_port"}) and writes what it finds as objects of finding.
+Look there before working anything out by hand, and read one (job.library({id: "…"})) to see how a job is written.
 You write only in your own layers. What another layer must do is asked of it — one request for one piece of work,
 saying exactly what is wanted and how it will be seen to be done:
   emit request({to: "io_in", about: "port", body: {what: "Describe a source that gives the container ports of the world with their yearly traffic", done: "source.ask gives rows with a name, a country and a number of containers"}})

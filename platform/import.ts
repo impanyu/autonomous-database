@@ -64,6 +64,8 @@ export async function inspect(db:Db,c:Caller,a:{id?:unknown;class?:unknown;how?:
 // Take the rows of a file into a class: a row whose object is not there is made, one that is there is changed where
 // it differs, one that is the same is left. Only columns the class has as fields are taken (or as {map} says);
 // values are read as the field's type. Running it again with the same file changes nothing.
+// A value as it is compared: the database keeps the parts of an object in its own order, so the order is not a difference.
+const canon=(v:unknown):string=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,(x as Record<string,unknown>)[k]])):x);
 // Rows into a class — the one way in for a table, whether it came as a file or from a source: a row whose object is not
 // there is made, one that is there is changed where it differs, one that is the same is left. Only columns the class has
 // as fields are taken (or as {map} says, field ← column); values are read as the field's type. The same rows again
@@ -119,7 +121,7 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
    const cur=have.get(id)||null;
    if(!cur){if(a.create===false){absent++;continue;}if(!dry){await o.create(db,c,{class:k.class,id,data,reason:why,...(a.readers?{readers:a.readers}:{})});have.set(id,data);}created++;}
    else{const diff:Row={};for(const f of taken){const v=data[f.key];if(v===undefined)continue;const was=cur[f.key];
-     const equal=f.type==='date'?was!==undefined&&was!==null&&Date.parse(String(was))===Date.parse(String(v)):JSON.stringify(was)===JSON.stringify(v);if(!equal)diff[f.key]=v;}
+     const equal=f.type==='date'?was!==undefined&&was!==null&&Date.parse(String(was))===Date.parse(String(v)):canon(was)===canon(v);if(!equal)diff[f.key]=v;}
     if(Object.keys(diff).length){if(!dry){await o.update(db,c,{class:k.class,id,data:diff,reason:why,...(a.readers?{readers:a.readers}:{})});have.set(id,{...cur,...diff});}updated++;}else same++;}
   }catch(e){if(failed.length<50)failed.push({row:i+1,error:String((e as Error).message)});else if(failed.length===50)failed.push({row:i+1,error:'… and more'});}
  }
@@ -127,7 +129,15 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
 }
 
 // Take the rows of a file into a class.
-export async function importRows(db:Db,c:Caller,a:{class?:string;file?:unknown;key?:unknown;map?:unknown;reason?:unknown;dry?:unknown;how?:unknown}):Promise<unknown>{
+export async function importRows(db:Db,c:Caller,a:{class?:string;file?:unknown;rows?:unknown;key?:unknown;map?:unknown;reason?:unknown;dry?:unknown;how?:unknown}):Promise<unknown>{
+ // Rows the caller holds (worked out by a script, given by a tool) are taken the same way as a file's.
+ if(a.rows!==undefined&&a.rows!==null){
+  if(a.file!==undefined&&a.file!==null)throw new Error('import takes a file or rows, not both.');
+  if(!Array.isArray(a.rows)||a.rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw new Error('rows is a list of objects: [{id: "…", <field>: …}, …].');
+  const rows=a.rows as Record<string,unknown>[];const columns=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  if(!rows.length)return {created:0,updated:0,same:0,rows:0};
+  return takeRows(db,c,{class:a.class,table:{format:'json',columns,rows:rows.map(r=>Object.fromEntries(columns.map(k=>[k,r[k]??null])))},key:a.key??(columns.includes('id')?'id':undefined),map:a.map,reason:a.reason,dry:a.dry,origin:'rows given by '+c.by,numbered:'rows'});
+ }
  const {file,table}=await tableOf(db,c,a.file,a.how);
  return {file:file.id,...await takeRows(db,c,{class:a.class,table,key:a.key,map:a.map,reason:a.reason,dry:a.dry,origin:'from the file '+file.id,numbered:String(file.id)})};
 }

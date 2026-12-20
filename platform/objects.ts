@@ -1064,7 +1064,7 @@ export async function act(db:EntityDb,c:Caller,a:{class?:string;action?:string;i
 // What each general method takes. An argument it does not have is refused, not passed over: a filter spelt wrongly
 // would otherwise read everything.
 const TAKES:Record<string,string[]>={get:['id','at'],list:['where','q','near','sort','limit','offset','fields','count','group','agg','at'],create:['id','data','items','reason','readers','writers'],
- update:['id','where','data','reason','readers','writers','dry'],delete:['id','where','reason','dry'],history:['id','limit'],restore:['id','version','at','dry','reason'],import:['file','key','map','reason','dry','how'],related:['id','rel','direction','depth','to','limit']};
+ update:['id','where','data','reason','readers','writers','dry'],delete:['id','where','reason','dry'],history:['id','limit'],restore:['id','version','at','dry','reason'],import:['file','rows','key','map','reason','dry','how'],related:['id','rel','direction','depth','to','limit']};
 const MEANT:Record<string,string>={filter:'where',filters:'where',query:'q',search:'q',order:'sort',order_by:'sort',orderBy:'sort',select:'fields',columns:'fields',page:'offset',skip:'offset',top:'limit',max:'limit',version:'at',group_by:'group',groupBy:'group',aggregate:'agg',values:'data',fields_values:'data',why:'reason'};
 // Yes/no arguments: anything but true or false is refused, so that a dry run asked for with "yes" is never a real one.
 const FLAGS=['dry','read_only','count','all','renew'];
