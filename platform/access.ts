@@ -5,6 +5,8 @@ import type {Db,Row} from './db';import {callerFor,LAYERS,type Caller,type Layer
 //   admin: every layer (as the manager).   a layer's name: that layer.   member: from outside — it calls the methods
 //   open to it and gets the objects it may read (each object says who may read and write it).
 // Only a key's hash is stored, and it is shown once, when it is made.
+// A key that only reads: its caller reads what its user reads and changes nothing.
+export const KEY_READS='a key that only reads';
 const hashOf=(key:string)=>createHash('sha256').update(key).digest('hex');
 const SYSTEM:Caller={...callerFor('work','platform'),by:'platform'};
 export function callerOfUser(u:{id:string;role:string}):Caller{
@@ -27,12 +29,36 @@ export async function addUser(db:Db,by:Caller,u:{id:string;name:string;role:stri
  if(!roleOk(u.role))throw new Error(ROLE_SAYS);
  const {create}=await import('./objects');return await create(db,by,{class:'user',id:u.id,data:{name:u.name,role:u.role,status:'active'},reason:'user added'}) as Row;
 }
-// A new key for a user: returned once, never stored.
-export async function issueKey(db:Db,by:Caller,userId:string,note=''):Promise<string>{
- if(!by.writes.includes('work'))throw new Error('Only the manager (an admin) gives out keys.');
+// A new key for a user: returned once, never stored. It has a name of its own (k_…, not secret) by which it is listed
+// and taken back; it may end by itself (expires: "30d", "12h", or a date) and may be one that only reads.
+export type KeyOptions={note?:string;expires?:unknown;readOnly?:boolean};
+function endOf(v:unknown):string|null{
+ if(v===undefined||v===null||v==='')return null;const m=/^(\d{1,4})\s*(h|d)$/.exec(String(v).trim());
+ const d=m?new Date(Date.now()+Number(m[1])*(m[2]==='h'?3600_000:86400_000)):/^\d{4}-\d{2}-\d{2}/.test(String(v))?new Date(String(v).length===10?String(v)+'T00:00:00Z':String(v)):new Date(NaN);
+ if(Number.isNaN(d.getTime())||d.getTime()<=Date.now())throw new Error('expires is how long the key lasts ("12h", "30d") or a date still to come (2027-01-31).');
+ return d.toISOString();
+}
+export async function newKey(db:Db,by:Caller,userId:string,o:KeyOptions={}):Promise<{key:string;id:string;expires_at:string|null;read_only:boolean}>{
+ if(!by.writes.includes('work')||by.readonly)throw new Error('Only the manager (an admin) gives out keys.');
  const {get}=await import('./objects');const u=await get(db,by,{class:'user',id:userId}).catch(()=>null);if(!u)throw new Error('No user "'+userId+'".');
- const key='adp_'+randomBytes(32).toString('base64url');
- await db.query('insert into platform_keys(hash,user_id,note) values ($1,$2,$3)',[hashOf(key),userId,note.slice(0,200)]);return key;
+ const key='adp_'+randomBytes(32).toString('base64url'),hash=hashOf(key),id='k_'+hash.slice(0,10),expires_at=endOf(o.expires),read_only=o.readOnly===true;
+ await db.query('insert into platform_keys(hash,user_id,note,id,expires_at,read_only) values ($1,$2,$3,$4,$5,$6)',[hash,userId,String(o.note||'').slice(0,200),id,expires_at,read_only]);
+ return {key,id,expires_at,read_only};
+}
+export async function issueKey(db:Db,by:Caller,userId:string,note=''):Promise<string>{return (await newKey(db,by,userId,{note})).key;}
+// The keys of a user, by name: never the keys themselves.
+export async function keysOf(db:Db,by:Caller,userId:string):Promise<{rows:Row[]}>{
+ if(!by.writes.includes('work'))throw new Error('Only the manager (an admin) lists keys.');
+ return {rows:(await db.query<Row>(`select id as key, note, read_only, made_at, last_used_at, expires_at, revoked_at,
+   case when revoked_at is not null then 'taken back' when expires_at is not null and expires_at<=now() then 'ended' else 'in use' end as status
+   from platform_keys where user_id=$1 order by made_at desc`,[userId])).rows};
+}
+export async function revokeKey(db:Db,by:Caller,userId:string,keyId:string):Promise<{revoked:number}>{
+ if(!by.writes.includes('work')||by.readonly)throw new Error('Only the manager (an admin) takes keys back.');
+ if(!/^k_[0-9a-f]{10}$/.test(keyId))throw new Error('Name the key by its name, k_… (user.keys({id}) lists them) — never by the key itself.');
+ const n=(await db.query('update platform_keys set revoked_at=now() where user_id=$1 and id=$2 and revoked_at is null returning 1',[userId,keyId])).rows.length;
+ if(!n&&!(await db.query('select 1 from platform_keys where user_id=$1 and id=$2',[userId,keyId])).rows.length)throw new Error('User "'+userId+'" has no key "'+keyId+'".');
+ return {revoked:n};
 }
 // For whoever runs the machine, when the administrators' keys are lost: a new key for an administrator (the first
 // active one; one is made when there is none). Reached only from the command line, never over the network.
@@ -42,15 +68,15 @@ export async function rescueKey(db:Db):Promise<{user:string;key:string}>{
  return {user:id,key:await issueKey(db,SYSTEM,id,'made from the command line')};
 }
 export async function revokeKeys(db:Db,by:Caller,userId:string):Promise<number>{
- if(!by.writes.includes('work'))throw new Error('Only the manager (an admin) takes keys back.');
+ if(!by.writes.includes('work')||by.readonly)throw new Error('Only the manager (an admin) takes keys back.');
  return (await db.query('update platform_keys set revoked_at=now() where user_id=$1 and revoked_at is null returning 1',[userId])).rows.length;
 }
 // The caller a key stands for; null when the key is unknown, taken back, or its user is gone or suspended.
 export async function callerOfKey(db:Db,key:string):Promise<Caller|null>{
  if(typeof key!=='string'||!key.startsWith('adp_')||key.length>200)return null;
- const k=(await db.query<{user_id:string}>(`with k as (select hash, user_id from platform_keys where hash=$1 and revoked_at is null), u as (update platform_keys p set last_used_at=now() from k where p.hash=k.hash and (p.last_used_at is null or p.last_used_at < now() - interval '5 minutes')) select user_id from k`,[hashOf(key)])).rows[0];if(!k)return null;
+ const k=(await db.query<{user_id:string;read_only:boolean}>(`with k as (select hash, user_id, read_only from platform_keys where hash=$1 and revoked_at is null and (expires_at is null or expires_at > now())), u as (update platform_keys p set last_used_at=now() from k where p.hash=k.hash and (p.last_used_at is null or p.last_used_at < now() - interval '5 minutes')) select user_id, read_only from k`,[hashOf(key)])).rows[0];if(!k)return null;
  const u=(await db.query<{id:string;data:{role?:string;status?:string}}>(`select id, data from objects where kind='user' and id=$1`,[k.user_id])).rows[0];
- if(!u||u.data.status==='suspended')return null;return callerOfUser({id:u.id,role:String(u.data.role||'member')});
+ if(!u||u.data.status==='suspended')return null;const c=callerOfUser({id:u.id,role:String(u.data.role||'member')});return k.read_only?{...c,readonly:KEY_READS}:c;
 }
 // A platform with no user yet gets its first administrator, and that administrator's key (shown this once).
 export async function firstAdmin(db:Db):Promise<string|null>{

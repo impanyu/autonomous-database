@@ -31,10 +31,11 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    const caller:Caller|null=m?await callerOfKey(db,m[1]):null;
    if(!caller)return send(401,{ok:false,error:m?'This key is not accepted: it is mistyped, was taken back, or its user is suspended.':'A key is needed: Authorization: Bearer <key>.'});
    const o=await import('./objects');
-   if(req.method==='GET'&&url.pathname==='/me')return send(200,{ok:true,who:caller.by,writes:caller.writes,reads:caller.sees,admin:caller.writes.includes('work')});
+   if(req.method==='GET'&&url.pathname==='/me')return send(200,{ok:true,who:caller.by,writes:caller.writes,reads:caller.sees,admin:caller.writes.includes('work'),...(caller.readonly?{read_only:true}:{})});
    if(req.method==='GET'&&url.pathname==='/classes'){const name=url.searchParams.get('name')||undefined;return send(200,{ok:true,...(await o.describe(db,caller,{name}) as object)});}
    // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
    if(req.method==='POST'&&url.pathname==='/files'){const chunks:Buffer[]=[];let size=0;const {maxFileBytes}=await import('./files');
+    if(caller.readonly){req.resume();return send(403,{ok:false,error:'This key only reads: it takes in no file.'});}
     if(!caller.writes.includes('io_in')&&!caller.writes.includes('work')){req.resume();return send(403,{ok:false,error:'Files are taken in by the way in (the io_in layer).'});}
     if(/^multipart\//i.test(String(req.headers['content-type']||''))){req.resume();return send(400,{ok:false,error:'Send the file itself as the body, with its name in the address: POST /files?name=sales.csv (curl --data-binary @sales.csv), not as a form.'});}
     for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}

@@ -73,3 +73,29 @@ test('a date is written year first and read as UTC; a method on an object that i
  await assert.rejects(o.act(db,boss,{class:'visit',action:'note',id:'zzz'}),/^Error: No visit "zzz"\.$/);
  await assert.rejects(call('job.create',{id:'stockwatch',data:{title:'x',script:'return 1',triggers:[]},reason:'no layer in its name'}),/named "<layer>\.<name>".*"stockwatch" is not a layer/);
 });
+
+test('a key has a name: it is listed, taken back alone, may end by itself, and may be one that only reads',async()=>{
+ await call('user.create',{id:'kay',data:{name:'Kay',role:'data'},reason:'someone of the data layer'});
+ const a=await call('user.issue_key',{id:'kay',note:'laptop'}),b=await call('user.issue_key',{id:'kay',note:'dashboard',read_only:true,expires:'30d'});
+ assert.match(a.id,/^k_[0-9a-f]{10}$/);assert.equal(b.read_only,true);assert.ok(Date.parse(b.expires_at)>Date.now()+29*86400_000);
+ await assert.rejects(call('user.issue_key',{id:'kay',expires:'2020-01-01'}),/a date still to come/);
+ const listed=(await call('user.keys',{id:'kay'})).rows;assert.deepEqual(listed.map(k=>[k.note,k.status,k.read_only]).sort(),[['dashboard','in use',true],['laptop','in use',false]]);
+ assert.ok(!JSON.stringify(listed).includes('adp_'));
+ // the key that only reads: reads, and runs a script that reads; changes nothing
+ assert.equal((await http('/me',b.key)).read_only,true);
+ assert.equal((await http('/call',b.key,{method:'thing.list',args:{limit:1}})).ok,true);
+ assert.equal((await http('/run',b.key,{source:'return len(thing.list({}).rows)'})).ok,true);
+ assert.equal((await http('/call',b.key,{method:'feed.state',args:{}})).ok,true);
+ for(const body of [{method:'thing.create',args:{id:'z',data:{name:'Z'},reason:'try it'}},{method:'thing.delete',args:{id:'a',reason:'try it'}},{method:'class.define',args:{source:'class q {\n  @layer data\n  n: text\n}',reason:'try it'}},{method:'job.run',args:{id:'data.x'}}])
+  assert.match((await http('/call',b.key,body)).error,/This key only reads/);
+ assert.match((await http('/run',b.key,{source:'thing.update({id: "a", data: {size: 9}, reason: "try it"})'})).error,/This key only reads/);
+ assert.equal((await http('/files?name=a.csv',b.key,'a,b')).status,403);
+ assert.equal((await http('/call',a.key,{method:'thing.update',args:{id:'a',data:{size:2},reason:'the other key writes'}})).ok,true);
+ // one key taken back: the other goes on
+ await assert.rejects(call('user.revoke_key',{id:'kay',key:a.key}),/never by the key itself/);await assert.rejects(call('user.revoke_key',{id:'kay',key:'k_0000000000'}),/has no key/);
+ assert.deepEqual(await call('user.revoke_key',{id:'kay',key:a.id}),{revoked:1});
+ assert.equal((await http('/me',a.key)).status,401);assert.equal((await http('/me',b.key)).status,200);
+ // a key that has ended is not accepted
+ await db.query("update platform_keys set expires_at=now()-interval '1 minute' where id=$1",[b.id]);
+ assert.equal((await http('/me',b.key)).status,401);assert.equal((await call('user.keys',{id:'kay'})).rows.find(k=>k.key===b.id).status,'ended');
+});

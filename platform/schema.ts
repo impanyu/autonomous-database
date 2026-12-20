@@ -108,6 +108,13 @@ end $f$`,
  {version:6,name:'sealed keys of users\' own accounts',statements:[
   `create table if not exists secrets(id text primary key, sealed text not null, at timestamptz not null default now())`,
  ]},
+ {version:7,name:'a key has a name of its own, may end by itself, and may be one that only reads',statements:[
+  'alter table platform_keys add column if not exists id text',
+  'alter table platform_keys add column if not exists expires_at timestamptz',
+  'alter table platform_keys add column if not exists read_only boolean not null default false',
+  `update platform_keys set id='k_'||substr(hash,1,10) where id is null`,
+  'create unique index if not exists platform_keys_id on platform_keys(id)',
+ ]},
 ];
 export async function migratePlatform(db:Db):Promise<{applied:number[];version:number}>{
  await db.query('create table if not exists platform_schema(version integer primary key, name text not null, applied_at timestamptz not null default now())');

@@ -19,7 +19,7 @@ import {installed,operationsFor} from './application';import {callerFor} from '.
 // change; when. From these: an object's history, a class as it was at any moment (get and list with at), and going
 // back — one object to a version or a moment, a whole class to a moment, everything one task changed.
 export {LAYERS,type Layer,type Caller} from './layers';export type {FieldType,Field,History,Kind} from './classes';
-import {LAYERS,type Layer,type Caller} from './layers';import type {FieldType,Field,History,Kind} from './classes';
+import {LAYERS,type Layer,type Caller} from './layers';import {KEY_READS} from './access';import type {FieldType,Field,History,Kind} from './classes';
 const TYPES:FieldType[]=['text','number','date','flag','list','json','ref'];
 // Who is acting: the layers it writes, the layers it reads, and its name for the change record.
 // user: the call is made for an outside user, at the platform's exit: it reads what that user may read and changes
@@ -151,7 +151,7 @@ const sees=(c:Caller,layer:string)=>c.sees.includes(layer);
 const noReach=(layer:string,c:Caller)=>!c.writes.length?'the '+layer+' layer is not open to members: a member reads what the way out (the io_out layer) offers.':'The '+layer+' layer is not reached from '+c.writes.join(' and ')+': layers meet only in the data layer. Read what you need from the data layer, or ask that layer with a message.'; // the same words as app/jobs/programs.ts noReach
 function mayRead(c:Caller,k:Kind){if(!k.layerField&&!sees(c,k.layer))throw new Error('Class "'+k.name+'": '+noReach(k.layer,c));}
 // Another layer's things are read, not written: a method called from another layer runs without writing.
-function noWrite(c:Caller){if(c.readonly)throw new Error('This was called from the '+c.readonly+' layer, which reads this layer and does not write it: a method that writes is not called from another layer. Send a message and let this layer act on it.');}
+function noWrite(c:Caller){if(c.readonly===KEY_READS)throw new Error('This key only reads: it changes nothing. Use a key of the same user that is not read-only.');if(c.readonly)throw new Error('This was called from the '+c.readonly+' layer, which reads this layer and does not write it: a method that writes is not called from another layer. Send a message and let this layer act on it.');}
 function mayWrite(c:Caller,k:Kind,layer:string){
  noWrite(c);
  if(!k.writable)throw new Error('Objects of class "'+k.name+'" are written by the platform\'s own programs'+(k.name==='change'?'':' and that class\'s own actions (class.get({id: "'+k.name+'"}) lists them)')+', not by create, update or delete.');
@@ -943,7 +943,7 @@ function takes(tool:string,action:string,args:Row):void{
 export async function callTool(db:EntityDb,c:Caller,tool:string,args:Row):Promise<unknown>{
  const {operations:OPS}=await installed();const op=OPS[tool];
  const cls=classOf(tool),action=actionOf(tool);
- if(c.readonly&&(op||action==='emit'))noWrite(c);
+ if(c.readonly&&((op&&!(c.readonly===KEY_READS&&op.reads))||action==='emit'))noWrite(c);
  // Rights are checked when the call is made, whoever makes it: an operation belongs to a layer.
  // (one that is a person's own business — their own accounts — is reached by whoever they are)
  if(op&&!op.personal&&!sees(c,op.layer))throw new Error('"'+tool+'": '+noReach(op.layer,c));

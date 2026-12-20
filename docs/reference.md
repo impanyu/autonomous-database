@@ -317,7 +317,9 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 
 | Action | Does | On |
 |---|---|---|
-| `user.issue_key` | Make a new key for a user ({id}): returned once, only its hash is kept | one object ({id}) |
+| `user.issue_key` | Make a new key for a user ({id}): returned once, only its hash is kept. note says what it is for; expires ("30d", "12h", or a date) ends it by itself; read_only: true makes a key that reads what the user reads and changes nothing | one object ({id}) |
+| `user.keys` | The keys of a user ({id}), by name: what each is for, when it was made and last used, when it ends, whether it only reads — never the key itself | one object ({id}) |
+| `user.revoke_key` | Take back one key of a user ({id}), by its name ({key: "k_…"}) | one object ({id}) |
 | `user.revoke_keys` | Take back every key of a user ({id}) | one object ({id}) |
 
 ## Jobs the platform starts with

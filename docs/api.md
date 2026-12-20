@@ -127,5 +127,8 @@ object of a class changes — or `job.done`, `job.failed`, `task.done`, `task.fa
 
 To give a member something to read: put it in a class of the `io_out` layer; to make an object one user's alone,
 create it with `readers: ["<user id>"]`. `user.create({id, data: {name, role}, reason})` adds a user,
-`user.issue_key({id})` gives a key (shown once), `user.revoke_keys({id})` takes all of that user's keys back. The
-platform always keeps one administrator who can come in.
+`user.issue_key({id, note, expires, read_only})` gives a key (shown once): `note` says what it is for, `expires`
+(`"30d"`, `"12h"` or a date) ends it by itself, and `read_only: true` makes a key that reads what the user reads and
+changes nothing — for a dashboard or a report. `user.keys({id})` lists a user's keys by name (`k_…`, never the key),
+`user.revoke_key({id, key: "k_…"})` takes one back, `user.revoke_keys({id})` all of them. The platform always keeps
+one administrator who can come in.

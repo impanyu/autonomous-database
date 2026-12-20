@@ -17,8 +17,9 @@ than the object was; only an object's owner widens who may read it.
 
 ## Keys of users
 
-A key is 256 random bits, shown once. Only its SHA-256 is kept; a key is replaced, never recovered. Keys can be taken
-back one user at a time, and a suspended user's keys stop working.
+A key is 256 random bits, shown once. Only its SHA-256 is kept; a key is replaced, never recovered. Each key has a
+name (`k_…`), a note of what it is for and the time it was last used; it can be given an end, can be one that only
+reads, and is taken back alone or with all the keys of its user. A suspended user's keys stop working.
 
 ## Secrets
 
