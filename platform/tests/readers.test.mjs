@@ -67,6 +67,8 @@ test('the reader says what the bytes are and reads them as rows',async()=>{
  assert.deepEqual((await r.read(enc('{"data":{"items":[{"a":1}]}}'),'x.json',{rows:'data.items'})).rows,[{a:1}]);
  await assert.rejects(r.read(new Uint8Array([0xd0,0xcf,0x11,0xe0,1,2]),'old.xls'),/old Office kind/);await assert.rejects(r.read(report,'x.pdf',{read:'table'}),/read as its words/);
  await assert.rejects(r.read(enc('a,b'),'x',{format:'parquet'}),/format is one of/);
+ assert.deepEqual((await r.read(enc('Ingredient~Form~No\nBUDESONIDE~CAPSULE~001\nALBUMIN~INJECTABLE~007\n'),'products.txt',{separator:'~'})).rows,[{ingredient:'BUDESONIDE',form:'CAPSULE',no:'001'},{ingredient:'ALBUMIN',form:'INJECTABLE',no:'007'}]);
+ await assert.rejects(r.read(enc('a,b'),'x.csv',{separator:'ab'}),/separator is the one character/);
 });
 
 test('a file that is sent: a workbook is a table, a PDF and a Word file are found by what they say, a part is named with how',async()=>{

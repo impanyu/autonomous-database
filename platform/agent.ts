@@ -56,7 +56,8 @@ and its operations — each an address and what it answers. The platform asks it
 What an address answers is read as what it is: JSON (rows: where the list is, "data.items"), CSV, XML or a feed (rows:
 the element that repeats), a workbook (sheet: 2 or its name), a page (its largest table; table: 2 or words of its
 caption; read: "links" gives its links as text and href; read: "text" its words), a PDF or a Word file (its words as
-rows of page, line, text — a wide gap in a line is a tab), a zip (entry: the file inside). pages says how the next
+rows of page, line, text — a wide gap in a line is a tab), a zip (entry: the file inside); lines whose fields are
+apart by another character say it (separator: "~"). pages says how the next
 page is asked: {param: "page"}, {param: "offset", by: 100}, {next: "meta.cursor", param: "cursor"}, {next: "links.next"}
 or {next: "header:Link"}. path holds no query: what would follow "?" is given as params.
 A file someone sent is read the same way: file.list({q: "…"}), file.inspect({id}) shows its rows and a class written

@@ -19,7 +19,7 @@ export type Param={name:string;in?:'path'|'query'|'body';type?:string;required?:
 // {param: "offset", by: 100}), by a mark the answer gives ({next: "meta.cursor", param: "cursor"}), or by the address the
 // answer gives ({next: "links.next"}, or {next: "header:Link"}). post: the parameters are sent as JSON, with these beside.
 export type Pages={param?:string;from?:number;by?:number;next?:string;max?:number};
-export type Operation={path?:string;native?:boolean;means?:string;params?:Param[];rows?:string;format?:string;read?:string;table?:number|string;sheet?:string|number;entry?:string;pages?:Pages;post?:Row;returns?:unknown;examples?:unknown;pitfalls?:unknown};
+export type Operation={path?:string;native?:boolean;means?:string;params?:Param[];rows?:string;format?:string;read?:string;table?:number|string;sheet?:string|number;entry?:string;separator?:string;pages?:Pages;post?:Row;returns?:unknown;examples?:unknown;pitfalls?:unknown};
 export type Source={id:string;title?:string;base:string;licence?:string;terms?:string;status?:string;per_user?:boolean;key_name?:string;key_in?:string;pace_ms?:number;fresh_s?:number;operations?:Record<string,Operation>;check?:{operation:string;args?:Row;expect?:{minRows?:number;fields?:string[]}}};
 export class FetchError extends Error{
  constructor(public status:number,public host:string,public detail=''){super('The source answered '+status+(status===429?' (too many requests)':status===401||status===403?' (not allowed: a key may be needed)':'')+(detail?': '+detail:'')+'.');this.name='FetchError';}
@@ -72,6 +72,7 @@ export async function checkSource(id:string,next:Row,cur:Row|null=null,c:Caller|
   if(raw.format!==undefined&&!(KINDS as readonly string[]).includes(String(raw.format)))throw new Error('Operation "'+name+'": format says what is answered when the source does not say it itself: '+KINDS.join(', ')+'.');
   if(raw.read!==undefined&&!(READS as readonly string[]).includes(String(raw.read)))throw new Error('Operation "'+name+'": read is what is read out of a page or a document: '+READS.join(', ')+'.');
   for(const k of ['table','sheet'] as const)if(raw[k]!==undefined&&!((typeof raw[k]==='number'&&Number.isInteger(raw[k])&&(raw[k] as number)>=1)||(typeof raw[k]==='string'&&(raw[k] as string).trim()!==''&&(raw[k] as string).length<=80)))throw new Error('Operation "'+name+'": '+k+' is a number from 1, or words of its name.');
+  if(raw.separator!==undefined&&!(raw.separator==='tab'||(typeof raw.separator==='string'&&raw.separator.length===1&&!/[\w\s"]/.test(raw.separator))))throw new Error('Operation "'+name+'": separator is the one character between the fields of a line ("~", "|"), or "tab".');
   if(raw.entry!==undefined&&(typeof raw.entry!=='string'||!raw.entry.trim()||raw.entry.length>200))throw new Error('Operation "'+name+'": entry is the name of the file meant inside a zip.');
   if(raw.pages!==undefined){const pg=raw.pages as Row;const word=/^[A-Za-z_][A-Za-z0-9_.\-\[\]]{0,40}$/;
    if(!pg||typeof pg!=='object'||Array.isArray(pg)||Object.keys(pg).some(k=>!['param','from','by','next','max'].includes(k))||(pg.param===undefined&&pg.next===undefined)
@@ -225,7 +226,7 @@ export function exitsFor(lib:import('./application').NativeSource,keys:string[],
 }
 // The rows in an answer: read as what it is, the part the operation names.
 const tableOf=(bytes:Uint8Array,op:Operation,type:string,url:string):Promise<Table>=>
- readAs(bytes,decodeURIComponent(new URL(url).pathname.split('/').pop()||''),{format:op.format,read:op.read,table:op.table,sheet:op.sheet,entry:op.entry,rows:op.rows,url},type);
+ readAs(bytes,decodeURIComponent(new URL(url).pathname.split('/').pop()||''),{format:op.format,read:op.read,table:op.table,sheet:op.sheet,entry:op.entry,rows:op.rows,separator:op.separator,url},type);
 // Where the next page is, as the answer says it: a mark or an address in the JSON, or the Link header.
 function nextOf(got:Fetched,pg:Pages):string{
  if(pg.next==='header:Link'){for(const part of String(got.headers.link||'').split(/,(?=\s*<)/)){const m=part.match(/<([^>]*)>\s*;[^,]*\brel\s*=\s*"?([^";,]*)/);if(m&&/\bnext\b/i.test(m[2]))return m[1];}return '';}

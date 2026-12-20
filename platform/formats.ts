@@ -20,7 +20,7 @@ export function parseDelimited(src:string,sep:string):string[][]{
 // The separator is the one that splits the first lines into the same number of fields, more than one.
 export function separatorOf(src:string):string{
  const head=src.slice(0,20_000);let best=',',score=0;
- for(const sep of [',',';','\t','|']){const rows=parseDelimited(head,sep).slice(0,20);if(rows.length<1)continue;
+ for(const sep of [',',';','\t','|','~']){const rows=parseDelimited(head,sep).slice(0,20);if(rows.length<1)continue;
   const w=rows[0].length;if(w<2)continue;const same=rows.filter(r=>r.length===w).length/rows.length;const s=same*w;if(s>score){score=s;best=sep;}}
  return best;
 }
@@ -43,14 +43,14 @@ export function valueAs(v:unknown,type:Column['type']):unknown{
  // 1,234,567 is grouped by thousands; 5,5 is five and a half written with a comma; anything else must be a number as it stands.
  if(type==='number')return NUM.test(s)?Number(s.replace(/,/g,'')):/^-?\d+,\d+$/.test(s)?Number(s.replace(',','.')):/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)?Number(s):s;if(type==='flag')return YES.includes(s.toLowerCase());return s;
 }
-export function readTable(bytes:Uint8Array,name=''):Table{
+export function readTable(bytes:Uint8Array,name='',sep?:string):Table{
  const src=text(bytes),lead=src.trimStart()[0];
  if(lead==='['||(lead==='{'&&!/\.(jsonl|ndjson)$/i.test(name)&&!/^\s*\{[^\n]*\}\s*\n\s*\{/.test(src))){
   let v:unknown;try{v=JSON.parse(src);}catch(e){throw new Error('The file looks like JSON but cannot be read: '+(e as Error).message);}
   if(v&&typeof v==='object'&&!Array.isArray(v)){const lists=Object.values(v as object).filter(x=>Array.isArray(x)&&x.length&&typeof x[0]==='object');if(lists.length!==1)throw new Error('The JSON file is one object, not a list of rows, and does not hold exactly one list of rows.');v=lists[0];}
   return fromObjects(v as unknown[],'json');}
  if(lead==='{'){const rows=src.split(/\r?\n/).filter(l=>l.trim()).map((l,i)=>{try{return JSON.parse(l);}catch{throw new Error('Line '+(i+1)+' is not JSON.');}});return fromObjects(rows,'jsonl');}
- const separator=separatorOf(src),cells=parseDelimited(src,separator);if(cells.length<1)throw new Error('The file is empty.');
+ const separator=sep||separatorOf(src),cells=parseDelimited(src,separator);if(cells.length<1)throw new Error('The file is empty.');
  // The first line is a header unless it holds a number: a header names, it does not count.
  const first=cells[0],header=!first.some(c=>NUM.test(c.trim()))&&first.some(c=>c.trim()!=='');
  const columns=keysOf(header?first:first.map(()=>'')),body=header?cells.slice(1):cells;

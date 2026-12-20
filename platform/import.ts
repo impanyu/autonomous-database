@@ -46,7 +46,7 @@ async function tableOf(db:Db,c:Caller,fileId:unknown,how:unknown=undefined){
  const bytes=await (await fileStore()).get(String(f.key));
  if(!bytes)throw new Error('The bytes of the file "'+f.id+'" are not in the file store.');
  if(how!==undefined&&how!==null&&(typeof how!=='object'||Array.isArray(how)))throw new Error('how is an object: {sheet: "2024"}, {table: 2}, {entry: "data.csv"}, {read: "text"}.');
- const h=(how||{}) as Row;const extra=Object.keys(h).filter(k=>!['format','read','table','sheet','entry','rows'].includes(k));if(extra.length)throw new Error('how has format, read, table, sheet, entry and rows; "'+extra[0]+'" is not one of them.');
+ const h=(how||{}) as Row;const extra=Object.keys(h).filter(k=>!['format','read','table','sheet','entry','rows','separator'].includes(k));if(extra.length)throw new Error('how has format, read, table, sheet, entry, rows and separator; "'+extra[0]+'" is not one of them.');
  const table=await (await import('./readers')).read(bytes,String(f.name),h as never);return {file:f,table,columns:columnsOf(table)};
 }
 const fieldLine=(c:Column,key:string|null)=>'  '+c.key+': '+c.type+(c.key!==key&&c.filled>0&&c.filled===c.distinct&&c.type==='text'?'':'');

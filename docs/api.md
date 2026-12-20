@@ -155,7 +155,7 @@ What an operation answers is read as what it is:
 | It answers | It is read as | The part meant |
 |---|---|---|
 | JSON, JSON lines | the list of rows | `rows: "data.items"` — where the list is |
-| CSV, TSV | the table | |
+| CSV, TSV, any text of lines with fields apart | the table | `separator: "~"` — when it is none of `,` `;` `|` tab |
 | XML (a feed, a site map, any XML) | the element that repeats, one row each | `rows: "item"` — the element |
 | a workbook (.xlsx) | a sheet, from its header row down | `sheet: 2` or `sheet: "2026"` |
 | a page (HTML) | its largest table | `table: 2` or `table: "words of its caption"`; `read: "links"` its links (text, href); `read: "text"` its words, line by line |

@@ -14,7 +14,7 @@ type Row=Record<string,unknown>;
 export const KINDS=['csv','json','jsonl','xml','xlsx','html','pdf','docx','text','zip'] as const;
 export const READS=['table','text','links'] as const;
 // How to read: what it is (found out when left out), what to read out of it, and which part.
-export type How={format?:string;read?:string;table?:number|string;sheet?:string|number;entry?:string;rows?:string;url?:string};
+export type How={format?:string;read?:string;table?:number|string;sheet?:string|number;entry?:string;rows?:string;separator?:string;url?:string};
 const dec=(b:Uint8Array):string=>{let t:string;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b);}catch{t=new TextDecoder('latin1').decode(b);}return t.charCodeAt(0)===0xFEFF?t.slice(1):t;};
 const enc=(s:string):Uint8Array=>new TextEncoder().encode(s);
 // (a row that lacks what another has holds nothing there, so every row has every column)
@@ -228,11 +228,13 @@ export async function read(bytes:Uint8Array,name='',how:How={},type='',depth=0):
  const src=dec(bytes);
  if(kind==='html')return html(src,how);
  if(how.read==='links')throw new Error('Links are read out of a page (html).');
- if(kind==='text'||how.read==='text'){const rows=src.split(/\r?\n/).map(l=>l.trimEnd()).filter(l=>l.trim()!=='').map((text,i)=>({line:i+1,text}));return {format:'text' as Table['format'],columns:['line','text'],rows};}
+ if((kind==='text'&&!how.separator)||how.read==='text'){const rows=src.split(/\r?\n/).map(l=>l.trimEnd()).filter(l=>l.trim()!=='').map((text,i)=>({line:i+1,text}));return {format:'text' as Table['format'],columns:['line','text'],rows};}
  if(kind==='xml')return ofObjects(xmlRows(src,how.rows),'xml');
  if(how.rows&&kind==='json'){let v:unknown;try{v=JSON.parse(src);}catch{throw new Error('The answer is not JSON.');}
   for(const k of how.rows.split('.')){if(!v||typeof v!=='object')throw new Error('There is no "'+how.rows+'" in it.');v=(v as Row)[k];}
   if(!Array.isArray(v))throw new Error('"'+how.rows+'" in it is not a list.');return readTable(enc(JSON.stringify(v)),'rows.json');}
+ if(how.separator!==undefined&&(typeof how.separator!=='string'||!(how.separator==='tab'||(how.separator.length===1&&!/[\w\s"]/.test(how.separator)))))throw new Error('separator is the one character between the fields of a line (",", ";", "|", "~"), or "tab".');
+ if(how.separator&&(kind==='csv'||kind==='text'))return readTable(bytes,'rows.csv',how.separator==='tab'?'\t':how.separator);
  return readTable(bytes,kind==='csv'?(/\.(tsv|tab)$/i.test(name)?name:'rows.csv'):kind==='jsonl'?'rows.jsonl':'rows.json');
 }
 // The words of a file, for finding it by what it says: of every kind that has words.
