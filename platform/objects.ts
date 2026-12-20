@@ -20,7 +20,7 @@ import {installed,operationsFor} from './application';import {callerFor} from '.
 // back — one object to a version or a moment, a whole class to a moment, everything one task changed.
 export {LAYERS,type Layer,type Caller} from './layers';export type {FieldType,Field,History,Kind} from './classes';
 import {LAYERS,type Layer,type Caller} from './layers';import {KEY_READS} from './access';import type {FieldType,Field,History,Kind} from './classes';
-const TYPES:FieldType[]=['text','number','date','flag','list','json','ref'];
+const TYPES:FieldType[]=['text','number','date','flag','list','json','ref','place'];
 // Who is acting: the layers it writes, the layers it reads, and its name for the change record.
 // user: the call is made for an outside user, at the platform's exit: it reads what that user may read and changes
 // what that user may write. seen: what this run has read so far — whatever it writes is readable by no more than that.
@@ -77,7 +77,8 @@ const PLATFORM:Record<string,Kind>={
   fields:[fl('from','text','The object it starts from, "<class>:<id>".',{required:true}),fl('to','text','The object it points to, "<class>:<id>".',{required:true}),fl('rel','text','How they are related, a lowercase word: fits, supplied_by, same_as …'),fl('note','text','Why, or where it is said.')]},
  // A file someone sent (platform/import.ts): its bytes are in the file store, this object names them.
  file:{name:'file',layer:'io_in',title:'File',means:'A file that came in: its name, the key of its bytes in the file store, its size, and what kind of table it holds if any. The way in keeps it; the data layer decides what it becomes (file.inspect, then <class>.import).',origin:'platform',history:'full',writable:true,
-  fields:[fl('name','text','The file\'s name as it was sent.',{required:true}),fl('key','text','The key of its bytes in the file store (the hash of its content).',{required:true}),fl('size','number','Its size in bytes.'),fl('format','text','csv, json or jsonl when it holds a table.'),fl('rows','number','How many rows it holds, when it holds a table.'),fl('note','text','What it is, in a few words.')]},
+  fields:[fl('name','text','The file\'s name as it was sent.',{required:true,searchable:true}),fl('key','text','The key of its bytes in the file store (the hash of its content).',{required:true}),fl('size','number','Its size in bytes.'),fl('format','text','csv, json or jsonl when it holds a table.'),fl('rows','number','How many rows it holds, when it holds a table.'),fl('note','text','What it is, in a few words.',{searchable:true}),
+   fl('words','text','The different words of its content, when it is a text (txt, md, csv, json, html, xml…; the first 20,000): what file.list({q: "…"}) finds it by. Left out of list unless named in fields.',{searchable:true,long:true})]},
  // What the platform runs on (platform/resources.ts): the database, the file store, the models, the connections to outside.
  resource:{name:'resource',layer:'work',title:'Resource',means:'Something the platform runs on: a database, a file store, a model, a connection to outside — what it is, where it is, what it can do, how full it is, and whether it is used. The platform writes down what it actually runs on and reads it again on a timer; an administrator decides status, limit and note. A resource never holds a secret: it names the key it needs. Kept by the work (manager) layer.',origin:'platform',history:'full',writable:true,
   fields:[fl('kind','text','database, files, model or connection.',{required:true}),fl('provider','text','What provides it, for example PostgreSQL or a folder on a disk.'),fl('where','text','Where it is — the place only, never a name and password.'),
@@ -170,7 +171,7 @@ async function columns(db:EntityDb,table:string){
 const CASTS=new Set(['text','uuid','int2','int4','int8','float4','float8','numeric','bool','timestamptz','timestamp','date']);
 // The fields of a generic object that are columns of their own.
 const OWN:Field[]=[fl('id','text','The object id.'),fl('version','number','Its version.'),fl('created_at','date','When created.'),fl('updated_at','date','Last change.'),fl('updated_by','text','Who changed it last.')];
-type Ctx={k:Kind;cols:Map<string,string>|null;params:unknown[];checked?:Mark[]};
+type Ctx={k:Kind;cols:Map<string,string>|null;params:unknown[];checked?:Mark[];nearest?:string};
 function fieldOf(x:Ctx,key:string):{f:Field;sql:string;cast:string}{
  const k=x.k;
  // A yes/no field another layer fills in: true while it was set on the object as it is now.
@@ -188,10 +189,15 @@ function fieldOf(x:Ctx,key:string):{f:Field;sql:string;cast:string}{
  const f=k.fields.find(f=>f.key===key);if(!f)throw new Error('Class "'+k.name+'" has no field "'+key+'". Its fields: id, '+k.fields.map(f=>f.key).join(', ')+'.');
  const j=`data->'${key}'`,t=`data->>'${key}'`;
  return f.type==='number'?{f,sql:`(case when jsonb_typeof(${j})='number' then (${t})::float8 end)`,cast:'float8'}:f.type==='flag'?{f,sql:`(case when jsonb_typeof(${j})='boolean' then (${t})::boolean end)`,cast:'bool'}
-  :f.type==='list'||f.type==='json'?{f,sql:j,cast:''}:{f,sql:t,cast:'text'};
+  :f.type==='list'||f.type==='json'||f.type==='place'?{f,sql:j,cast:''}:{f,sql:t,cast:'text'};
 }
 export const GENERAL=['get','list','create','update','delete','history','restore','import','related'];
 const OPS_=['eq','ne','gt','gte','lt','lte','in','contains','prefix','empty'];
+// A place: {lat, lon} in degrees (or "lat,lon", as a file or a source gives it).
+function placeOf(v:unknown):{lat:number;lon:number}|null{
+ const m=typeof v==='string'?/^\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(v):null;const o=(m?{lat:Number(m[1]),lon:Number(m[2])}:v&&typeof v==='object'&&!Array.isArray(v)?v:{}) as Row;
+ const lat=o.lat,lon=o.lon??o.lng;if(typeof lat!=='number'||typeof lon!=='number'||!(lat>=-90&&lat<=90&&lon>=-180&&lon<=180))return null;return {lat,lon};
+}
 function cond(x:Ctx,where:unknown):string{
  if(where===undefined||where===null)return 'true';
  if(typeof where!=='object'||Array.isArray(where))throw new Error('where is an object: {field: value} or {field: {gt: 5}}; operators: '+OPS_.join(', ')+'; {or: [{…}, {…}]} for alternatives.');
@@ -201,10 +207,15 @@ function cond(x:Ctx,where:unknown):string{
   const {f,sql,cast}=fieldOf(x,key);
   const ops:Row=raw!==null&&typeof raw==='object'&&!Array.isArray(raw)?raw as Row:{eq:raw};
   for(const [op,v] of Object.entries(ops)){
-   const complex=f.type==='json'||f.type==='list';
+   const complex=f.type==='json'||f.type==='list'||f.type==='place';
    if(op==='empty'){const e=complex&&!x.k.table?`(${sql} is null or ${sql} in ('null'::jsonb,'[]'::jsonb,'{}'::jsonb))`:cast==='text'||!cast?`(${sql} is null or ${sql}::text = '')`:`${sql} is null`;parts.push(v?e:'not '+e);continue;}
    if(op==='contains'&&f.type==='list'&&!x.k.table){parts.push(`${sql} @> ${p(JSON.stringify([v]))}::jsonb`);continue;}
-   if(complex)throw new Error('Field "'+key+'" is a '+f.type+': it can be tested with empty'+(f.type==='list'&&!x.k.table?' and contains':'')+' only.');
+   // A place is found by how far it is: within {lat, lon, km} of a point (the great-circle distance); nearest first.
+   if(op==='within'&&f.type==='place'&&!x.k.table){const w=(v&&typeof v==='object'?v:{}) as Row;const at=placeOf(w),km=Number(w.km);
+    if(!at||!(km>0&&km<=20038))throw new Error('within is a point and a distance: {'+key+': {within: {lat: 48.85, lon: 2.35, km: 10}}}.');
+    const la=p(at.lat),lo=p(at.lon),d=`(12742*asin(sqrt(power(sin(radians(((${sql}->>'lat')::float8-${la}::float8)/2)),2)+cos(radians(${la}::float8))*cos(radians((${sql}->>'lat')::float8))*power(sin(radians(((${sql}->>'lon')::float8-${lo}::float8)/2)),2))))`;
+    parts.push(`(jsonb_typeof(${sql})='object' and ${d} <= ${p(km)}::float8)`);x.nearest??=d;continue;}
+   if(complex)throw new Error('Field "'+key+'" is a '+f.type+': it can be tested with empty'+(f.type==='list'&&!x.k.table?' and contains':f.type==='place'?' and within ({lat, lon, km})':'')+' only.');
    const val=(v:unknown)=>cast?`${p(f.type==='date'?ago(v)??(x.k.table?v:isoDate(v,key)):v)}::${cast}`:`${p(String(v))}::text`;const lhs=cast?sql:sql+'::text';
    if(op==='eq'||op==='ne'){parts.push(v===null?`${sql} is ${op==='eq'?'':'not '}null`:op==='eq'?`${lhs} = ${val(v)}`:`${lhs} is distinct from ${val(v)}`);continue;}
    if(op==='in'){if(!Array.isArray(v)||!v.length||v.length>500)throw new Error('in takes a list of 1 to 500 values.');parts.push(`${lhs} in (${v.map(val).join(', ')})`);continue;}
@@ -232,10 +243,11 @@ async function ctxOf(db:EntityDb,k:Kind):Promise<Ctx&{from:string;base:string}>{
 }
 const idOf=(k:Kind,r:Row)=>k.table?k.table.key.map(c=>String(r[c]??'')).join('|'):String(r.id);
 const iso=(v:unknown)=>v instanceof Date?v.toISOString():v;
-function shape(k:Kind,r:Row,only?:string[]):Row{
+// brief: a list leaves out the fields that are long by nature (the words of a file) unless they are asked for by name.
+function shape(k:Kind,r:Row,only?:string[],brief=false):Row{
  if(k.table){const o:Row={id:idOf(k,r)};for(const f of k.fields){const c=f.column||f.key;if(c in r&&(!only||only.includes(f.key)))o[f.key]=iso(r[c]);}return o;}
  const data=(r.data as Row)||{};const o:Row={id:r.id,version:r.version,updated_at:iso(r.updated_at),updated_by:r.updated_by,...(Array.isArray(r.readers)?{readers:r.readers}:{}),...(Array.isArray(r.writers)&&r.writers.length?{writers:r.writers}:{})};
- for(const f of k.fields)if(f.key in data&&(!only||only.includes(f.key)))o[f.key]=data[f.key];
+ for(const f of k.fields)if(f.key in data&&(only?only.includes(f.key):!(f.long&&brief)))o[f.key]=data[f.key];
  return o;
 }
 function keyCond(x:Ctx,id:string):string{
@@ -361,13 +373,13 @@ export async function list(db:EntityDb,c:Caller,a:ListArgs):Promise<unknown>{
   return {rows:rows.slice(0,lim).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,iso(v)]))),...(rows.length>lim?{more:true}:{})};
  }
  const sort=names(typeof a.sort==='string'?[a.sort]:a.sort,'sort').map(s=>{const desc=s.startsWith('-');const f=fieldOf(x,desc?s.slice(1):s);
-  if(f.f.type==='json'||f.f.type==='list')throw new Error('Cannot sort by "'+s+'" (a '+f.f.type+').');return f.sql+(desc?' desc nulls last':' asc nulls last');});
- const order=sort.length?sort.join(', '):rank?rank+', updated_at desc':k.table?k.table.key.map(qi).join(', '):'updated_at desc';
+  if(f.f.type==='json'||f.f.type==='list'||f.f.type==='place')throw new Error('Cannot sort by "'+s+'" (a '+f.f.type+')'+(f.f.type==='place'?': a list with within is nearest first.':'.'));return f.sql+(desc?' desc nulls last':' asc nulls last');});
+ const order=sort.length?sort.join(', '):x.nearest?x.nearest+', id':rank?rank+', updated_at desc':k.table?k.table.key.map(qi).join(', '):'updated_at desc';
  const only=names(a.fields,'fields');for(const f of only)if(f!=='id')fieldOf(x,f);
  const lim=Math.min(500,Math.max(1,Number(a.limit)||50)),offs=Math.max(0,Math.floor(Number(a.offset)||0));
  const raw=(await db.query<Row>(`select * from ${x.from} where ${where} order by ${order} limit ${lim} offset ${offs}`,x.params)).rows;const set=await checkedOf(db,k,raw);saw(c,raw);
  if(k.name==='change'&&c.seen&&raw.length)saw(c,(await db.query<Row>(`select distinct o.readers from objects o join unnest($1::text[],$2::text[]) as t(kind,id) on o.kind=t.kind and o.id=t.id where o.readers is not null`,[raw.map(r=>String(r.kind)),raw.map(r=>String(r.object_id))])).rows);
- const rows=raw.map(r=>({...shape(k,r,only.length?only:undefined),...Object.fromEntries(Object.entries(set.get(idOf(k,r))||{}).filter(([f])=>!only.length||only.includes(f)))}));
+ const rows=raw.map(r=>({...shape(k,r,only.length?only:undefined,true),...Object.fromEntries(Object.entries(set.get(idOf(k,r))||{}).filter(([f])=>!only.length||only.includes(f)))}));
  const out:Row={rows};if(nearNote)out.note=nearNote;if(asAt){out.as_at=asAt;for(const r of rows){delete r.version;delete r.updated_at;delete r.updated_by;}}if(rows.length===lim)out.more='offset: '+(offs+lim);
  if(a.count)out.total=Number((await db.query<{n:number}>(`select count(*)::int n from ${x.from} where ${where}`,x.params)).rows[0]?.n||0);
  return out;
@@ -421,8 +433,8 @@ const classStore:Store={
    if(pk?.fields.some(f=>f.key===key))throw new Error('Field "'+key+'" comes from "'+parent+'", the class this one extends; leave it out.');
    if(!TYPES.includes(type))throw new Error('Field "'+key+'": type is one of '+TYPES.join(', ')+'.');
    if(type==='ref'){const to=String(raw.ref||'');if(to!==id&&!await kindOf(db,to))throw new Error('Field "'+key+'" is a ref: name the class it points to with ref (no class "'+to+'").');}
-   if(raw.unique&&(type==='json'||type==='list'))throw new Error('Field "'+key+'": a '+type+' cannot be unique.');
-   if(raw.indexed&&(type==='json'||type==='list'))throw new Error('Field "'+key+'": a '+type+' cannot be indexed (indexed is for what is filtered and sorted by).');
+   if(raw.unique&&(type==='json'||type==='list'||type==='place'))throw new Error('Field "'+key+'": a '+type+' cannot be unique.');
+   if(raw.indexed&&(type==='json'||type==='list'||type==='place'))throw new Error('Field "'+key+'": a '+type+' cannot be indexed (indexed is for what is filtered and sorted by).');
    if((raw.searchable||raw.semantic)&&type!=='text'&&type!=='list')throw new Error('Field "'+key+'": searchable and semantic are for texts (and lists of words).');
    clean.push({key,type,means:String(raw.means||'').slice(0,500),...(raw.required?{required:true}:{}),...(raw.unique?{unique:true}:{}),...(raw.indexed?{indexed:true}:{}),...(raw.searchable?{searchable:true}:{}),...(raw.semantic?{semantic:true}:{}),...(type==='ref'?{ref:String(raw.ref)}:{})});
   }
@@ -610,8 +622,9 @@ const writableFields=(k:Kind)=>k.name==='job'?k.fields.filter(f=>JOB_FIELDS.incl
 async function value(db:EntityDb,k:Kind,f:Field,v:unknown):Promise<unknown>{
  const bad=(what:string)=>new Error('"'+f.key+'" of class "'+k.name+'" is '+what+'.');
  switch(f.type){
-  case 'text':if(typeof v!=='string')throw bad('text');if(v.length>20000)throw bad('text of at most 20,000 characters');return v;
+  case 'text':if(typeof v!=='string')throw bad('text');if(v.length>(f.long?250_000:20000))throw bad('text of at most 20,000 characters');return v;
   case 'number':if(typeof v!=='number'||!Number.isFinite(v))throw bad('a number');return v;
+  case 'place':{const at=placeOf(v);if(!at)throw bad('a place: {lat: 48.85, lon: 2.35} (degrees; lat −90 to 90, lon −180 to 180)');return at;}
   case 'flag':if(typeof v!=='boolean')throw bad('true or false');return v;
   case 'date':return isoDate(v,f.key);
   case 'list':if(!Array.isArray(v)||v.length>1000||v.some(x=>x!==null&&typeof x==='object'))throw bad('a list of up to 1,000 texts or numbers');return v;

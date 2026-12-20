@@ -129,12 +129,13 @@ Layer: io_in. A file that came in: its name, the key of its bytes in the file st
 | Field | Type | Marks | Means |
 |---|---|---|---|
 | `id` | text |  | The object id (given at create, or assigned). |
-| `name` | text | required | The file's name as it was sent. |
+| `name` | text | required, searchable | The file's name as it was sent. |
 | `key` | text | required | The key of its bytes in the file store (the hash of its content). |
 | `size` | number |  | Its size in bytes. |
 | `format` | text |  | csv, json or jsonl when it holds a table. |
 | `rows` | number |  | How many rows it holds, when it holds a table. |
-| `note` | text |  | What it is, in a few words. |
+| `note` | text | searchable | What it is, in a few words. |
+| `words` | text | searchable | The different words of its content, when it is a text (txt, md, csv, json, html, xml…; the first 20,000): what file.list({q: "…"}) finds it by. Left out of list unless named in fields. |
 
 | Action | Does | On |
 |---|---|---|

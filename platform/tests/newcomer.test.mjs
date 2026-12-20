@@ -144,3 +144,35 @@ test('an object others point to stays until they point elsewhere; a run that mad
  await call('town.create',{id:'t2',data:{name:'T2'},reason:'a town'});await call('house.create',{id:'h3',data:{name:'H3',town:'t2'},reason:'a house'});
  await call('house.update',{id:'h3',data:{town:null},reason:'moved out'});assert.deepEqual(await call('town.delete',{id:'t2',reason:'empty now'}),{id:'t2',deleted:true});
 });
+
+test('a file that is a text is found by what it says; a list does not carry its words',async()=>{
+ const enc=s=>new TextEncoder().encode(s);
+ const a=await imp.keep(db,boss,{name:'minutes.md',bytes:enc('# Board minutes\nThe harbour dredging contract was approved. Harbour fees stay.')});
+ const b=await imp.keep(db,boss,{name:'page.html',bytes:enc('<html><style>.zebra{}</style><body><p>Lighthouse repairs</p><script>var walrus=1</script></body></html>')});
+ const c=await imp.keep(db,boss,{name:'photo.bin',bytes:new Uint8Array([0,1,2,3,0,255,254])});
+ assert.deepEqual((await call('file.list',{q:'dredging'})).rows.map(r=>r.id),[a.id]);
+ assert.deepEqual((await call('file.list',{q:'lighthouse'})).rows.map(r=>r.id),[b.id]);
+ assert.equal((await call('file.list',{q:'walrus'})).rows.length,0);assert.equal((await call('file.list',{q:'zebra'})).rows.length,0);
+ assert.deepEqual((await call('file.list',{q:'minutes'})).rows.map(r=>r.id),[a.id]);                    // by its name too
+ const listed=(await call('file.list',{})).rows;assert.ok(listed.length>=3&&listed.every(r=>r.words===undefined));
+ assert.match((await call('file.get',{id:a.id})).words,/^board minutes the harbour dredging contract was approved fees stay$/);
+ assert.equal((await call('file.get',{id:c.id})).words,undefined);
+ assert.ok((await call('file.list',{fields:['words'],where:{name:'minutes.md'}})).rows[0].words.includes('harbour'));
+});
+
+test('a place is a field: objects are found within a distance of a point, nearest first',async()=>{
+ await call('class.define',{reason:'to try',source:'class station {\n  @layer data\n  name: text\n  at: place "Where it is"\n}'});
+ await call('station.create',{items:[{id:'paris',data:{name:'Paris',at:{lat:48.8566,lon:2.3522}}},{id:'versailles',data:{name:'Versailles',at:'48.8049, 2.1204'}},{id:'lyon',data:{name:'Lyon',at:{lat:45.764,lon:4.8357}}},
+  {id:'suva',data:{name:'Suva',at:{lat:-18.1416,lon:178.4419}}},{id:'apia',data:{name:'Apia',at:{lat:-13.8333,lon:-171.75}}},{id:'nowhere',data:{name:'Nowhere'}}],reason:'some stations'});
+ assert.deepEqual((await call('station.get',{id:'versailles'})).at,{lat:48.8049,lon:2.1204});
+ await assert.rejects(call('station.create',{id:'bad',data:{name:'x',at:{lat:120,lon:0}},reason:'off the map'}),/is a place: \{lat: 48\.85, lon: 2\.35\}/);
+ const near=p=>call('station.list',{where:{at:{within:p}}}).then(r=>r.rows.map(x=>x.id));
+ assert.deepEqual(await near({lat:48.80,lon:2.13,km:30}),['versailles','paris']);                       // nearest first
+ assert.deepEqual(await near({lat:48.8566,lon:2.3522,km:5}),['paris']);
+ assert.deepEqual(await near({lat:48.8566,lon:2.3522,km:500}),['paris','versailles','lyon']);
+ assert.deepEqual(await near({lat:-16,lon:-178,km:1000}),['suva','apia']);                               // across the date line
+ assert.deepEqual((await call('station.list',{where:{at:{within:{lat:48.85,lon:2.35,km:500}},name:{prefix:'L'}}})).rows.map(x=>x.id),['lyon']);
+ assert.deepEqual((await call('station.list',{where:{at:{empty:true}}})).rows.map(x=>x.id),['nowhere']);
+ await assert.rejects(near({lat:48,km:5}),/within is a point and a distance/);await assert.rejects(call('station.list',{sort:'at'}),/a list with within is nearest first/);
+ await assert.rejects(call('station.list',{where:{at:{gt:1}}}),/tested with empty and within/);
+});

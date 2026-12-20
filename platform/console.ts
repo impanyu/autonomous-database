@@ -117,7 +117,7 @@ function shellTab(m){
 
 // ── classes and objects ──
 function loadClasses(){return ask('/classes').then(function(j){if(!j.ok)throw new Error(j.error);CLASSES=j.classes;return j})}
-var TYPES=['text','number','date','flag','list','json','ref'];
+var TYPES=['text','number','date','flag','list','json','ref','place'];
 function classesTab(m){
  m.appendChild(el('h2',{text:'Classes and objects'}));
  var left=el('div'),right=el('div');m.appendChild(el('div',{class:'cols'},[left,right]));

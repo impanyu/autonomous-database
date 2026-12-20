@@ -6,6 +6,17 @@ import type {Db,Row} from './db';import type {Caller} from './layers';import {fi
 // write, and every object it makes says in its change record which file it came from.
 const idOf=(v:unknown):string=>String(v??'').trim().replace(/\s+/g,'_').replace(/[^A-Za-z0-9._:-]/g,'-').slice(0,120);
 // Keep a file someone sent: its bytes go to the file store, an object of class "file" names them.
+// The different words of a file that is a text, for finding it by what it says. A file that is not a text (an image,
+// an archive, a document format that is not plain text) has none.
+const TEXTS=/\.(txt|md|markdown|csv|tsv|json|jsonl|ndjson|html?|xml|ya?ml|log|rst|tex|srt|vtt|ini|toml|sql)$/i;
+export function wordsOf(bytes:Uint8Array,name:string):string{
+ const head=bytes.subarray(0,5*1024*1024);if(!TEXTS.test(name)&&head.subarray(0,4096).some(b=>b===0))return '';
+ let text:string;try{text=new TextDecoder('utf-8',{fatal:!TEXTS.test(name)}).decode(head);}catch{return '';}
+ if(/\.(html?|xml)$/i.test(name))text=text.replace(/<(script|style)[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ');
+ const seen=new Set<string>();let size=0;
+ for(const m of text.matchAll(/[\p{L}\p{N}]{2,40}/gu)){const w=m[0].toLowerCase();if(seen.has(w))continue;seen.add(w);size+=w.length+1;if(seen.size>=20000||size>200_000)break;}
+ return [...seen].join(' ');
+}
 export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:string}):Promise<Row>{
  const {create,get}=await import('./objects');
  const name=String(a.name||'').replace(/[\\/]/g,'_').replace(/[^\w.\- ()]/g,'_').slice(0,120)||'file';
@@ -14,7 +25,8 @@ export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:
  const stored=await (await fileStore()).put(a.bytes);const id=(idOf(name.replace(/\.[A-Za-z0-9]+$/,'')).replace(/^[^A-Za-z0-9]+/,'')||'file')+'-'+stored.key.slice(0,8);
  const had=await get(db,c,{class:'file',id}).catch(()=>null) as Row|null;if(had)return {...had,already:true};
  let format='',rows:number|undefined;try{const t=readTable(a.bytes,name);format=t.format;rows=t.rows.length;}catch{format='';}
- await create(db,c,{class:'file',id,data:{name,key:stored.key,size:stored.size,...(format?{format,rows}:{}),...(a.note?{note:String(a.note).slice(0,500)}:{})},reason:'file received'});
+ const words=wordsOf(a.bytes,name);
+ await create(db,c,{class:'file',id,data:{name,key:stored.key,size:stored.size,...(format?{format,rows}:{}),...(words?{words}:{}),...(a.note?{note:String(a.note).slice(0,500)}:{})},reason:'file received'});
  return await get(db,c,{class:'file',id}) as Row;
 }
 async function tableOf(db:Db,c:Caller,fileId:unknown){

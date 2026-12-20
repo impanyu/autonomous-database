@@ -20,7 +20,8 @@ inside the platform is 500 and is written to its log.
     curl -X POST "$URL/files?name=sales.csv" -H "authorization: Bearer $KEY" --data-binary @sales.csv
     curl -X POST $URL/call … -d '{"method":"sale.import","args":{"file":"<the file id>","key":"order_no","reason":"December sales"}}'
 
-A request is at most 2 MB; a file at most `PLATFORM_FILE_MAX_MB` (64).
+A request is at most 2 MB; a file at most `PLATFORM_FILE_MAX_MB` (64). A file that is a text (txt, md, csv, json, html,
+xml…) is found by what it says: `file.list({q: "dredging contract"})`.
 
 ## The methods every class has
 
@@ -43,7 +44,7 @@ kept with the change.
 
 | Argument | |
 |---|---|
-| `where` | `{field: value}`, or `{field: {op: value}}` with `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` (a list), `contains`, `prefix`, `empty` (true/false). Several fields are all required; `{"or": [{…}, {…}]}` gives alternatives. A date may be relative: `{"created_at": {"gt": "-7d"}}` |
+| `where` | `{field: value}`, or `{field: {op: value}}` with `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` (a list), `contains`, `prefix`, `empty` (true/false); on a `place`, `within: {lat, lon, km}` — the objects within that distance of the point, nearest first. Several fields are all required; `{"or": [{…}, {…}]}` gives alternatives. A date may be relative: `{"created_at": {"gt": "-7d"}}` |
 | `q` | Words to find, in the fields the class marks `searchable` |
 | `near` | A sentence: the nearest in meaning, in fields marked `semantic` (needs a model that embeds) |
 | `sort` | A field, or a list of them; `-field` for largest first |
@@ -106,7 +107,7 @@ the classes the caller reaches. There are no files, no network, no modules and n
     }
 
 Given to `class.define({source, reason})`, each field and method on a line of its own. Field types: `text`, `number`, `flag`, `date`, `list`, `json`,
-`ref <class>`. Marks: `required`, `unique`, `indexed`, `searchable`, `semantic`. A field `by <layer>` is a yes/no
+`ref <class>`, `place` (`{lat, lon}` in degrees; `"48.85, 2.35"` is read too). Marks: `required`, `unique`, `indexed`, `searchable`, `semantic`. A field `by <layer>` is a yes/no
 that only that layer sets, cleared whenever the object changes; `needed_for <method>` refuses the method until it
 is true — for the class and every class that extends it. A class with objects changes where its objects allow it: a field is added at
 any time; it is removed, or changes its type, once no object holds a value in it (`update({where: {f: {empty:

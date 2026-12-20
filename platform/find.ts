@@ -13,7 +13,7 @@ export async function fieldsOf(db:Db,kind:string):Promise<Field[]>{
 // objects is read again when what is kept changed.
 export async function fieldsChanged(db:Db,kind:string,before:Field[],after:Field[]):Promise<void>{
  if(!NAME.test(kind))return;
- const wants=(f:Field)=>!!(f.indexed||f.unique)&&f.type!=='json'&&f.type!=='list';
+ const wants=(f:Field)=>!!(f.indexed||f.unique)&&f.type!=='json'&&f.type!=='list'&&f.type!=='place';
  for(const f of before)if(wants(f)&&!after.some(a=>a.key===f.key&&wants(a))&&NAME.test(f.key))await db.query(`drop index if exists "${indexName(kind,f.key)}"`);
  for(const f of after)if(wants(f)&&!before.some(b=>b.key===f.key&&wants(b))&&NAME.test(f.key)){
   const expr=f.type==='number'?`((case when jsonb_typeof(data->'${f.key}')='number' then (data->>'${f.key}')::float8 end))`:`((data->>'${f.key}'))`;

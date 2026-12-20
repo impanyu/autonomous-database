@@ -26,7 +26,7 @@ write its layer, `create`, `update`, `delete`, `restore`, `import`. Every write 
 version: who, why, when, and what each changed field was before. `get` and `list` take `at` to read the past;
 `restore` puts an object, or a whole class, back; `task.undo` takes back everything one piece of work changed.
 
-Field types: `text`, `number`, `date`, `flag`, `list`, `json`, `ref <class>`. Marks: `required`, `unique`,
+Field types: `text`, `number`, `date`, `flag`, `list`, `json`, `ref <class>`, `place` (found by distance). Marks: `required`, `unique`,
 `indexed`, `searchable` (found by words), `semantic` (found by meaning, when a model serves `embed`).
 
 A gate is a field: a yes/no field filled by another layer (`by audit`), cleared whenever the object changes, which
