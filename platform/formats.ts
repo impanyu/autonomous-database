@@ -1,7 +1,7 @@
 // Reading tables out of files, by program: delimited text (CSV and its relatives), JSON, and JSON lines. What a
 // program can tell for certain it tells itself — the separator, the header, the type of each column — and no model
 // is asked. Dependency-free.
-export type Table={format:'csv'|'json'|'jsonl';separator?:string;columns:string[];rows:Record<string,unknown>[]};
+export type Table={format:'csv'|'json'|'jsonl'|'xml'|'xlsx'|'html'|'pdf'|'docx'|'text';separator?:string;columns:string[];rows:Record<string,unknown>[]};
 export type Column={key:string;name:string;type:'text'|'number'|'date'|'flag';filled:number;distinct:number;sample:unknown[]};
 const text=(bytes:Uint8Array):string=>{const t=new TextDecoder('utf-8').decode(bytes);return t.charCodeAt(0)===0xFEFF?t.slice(1):t;};
 

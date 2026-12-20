@@ -1,4 +1,4 @@
-import type {Db,Row} from './db';import type {Caller} from './layers';import {readTable,columnsOf,type Table} from './formats';
+import type {Db,Row} from './db';import type {Caller} from './layers';import {readTable,columnsOf,type Table} from './formats';import {read as readAs,KINDS,READS} from './readers';
 // Sources: where data comes from outside. A source is an object of the way in (class "source"): where it is, under
 // what licence its data may be used, and its operations — each a described way of asking it for a table (a path,
 // its parameters, where the rows are in the answer). A source knows how to be asked and nothing else: what its
@@ -11,10 +11,15 @@ import type {Db,Row} from './db';import type {Caller} from './layers';import {re
 //   - one request at a time per source, no faster than the source's pace;
 //   - an answer has a largest size; an answer already had is not asked for again while it is fresh;
 //   - a key the source needs is named by the source and read from where the process was started — never stored.
-export type Param={name:string;in?:'path'|'query';type?:string;required?:boolean;default?:string|number;values?:string[];example?:string;means?:string};
+export type Param={name:string;in?:'path'|'query'|'body';type?:string;required?:boolean;default?:string|number;values?:string[];example?:string;means?:string};
 // An operation is asked over the web as it is described (path, rows) or, in a source a library brought, answered by
 // the library's code (native).
-export type Operation={path?:string;native?:boolean;means?:string;params?:Param[];rows?:string;format?:'json'|'csv'|'jsonl';returns?:unknown;examples?:unknown;pitfalls?:unknown};
+// What is answered is read as what it is (./readers.ts): format says it when the source does not; table, sheet, entry,
+// rows and read name the part that is meant. pages says how the next page is asked: by a number ({param: "page"}, or
+// {param: "offset", by: 100}), by a mark the answer gives ({next: "meta.cursor", param: "cursor"}), or by the address the
+// answer gives ({next: "links.next"}, or {next: "header:Link"}). post: the parameters are sent as JSON, with these beside.
+export type Pages={param?:string;from?:number;by?:number;next?:string;max?:number};
+export type Operation={path?:string;native?:boolean;means?:string;params?:Param[];rows?:string;format?:string;read?:string;table?:number|string;sheet?:string|number;entry?:string;pages?:Pages;post?:Row;returns?:unknown;examples?:unknown;pitfalls?:unknown};
 export type Source={id:string;title?:string;base:string;licence?:string;terms?:string;status?:string;per_user?:boolean;key_name?:string;key_in?:string;pace_ms?:number;fresh_s?:number;operations?:Record<string,Operation>;check?:{operation:string;args?:Row;expect?:{minRows?:number;fields?:string[]}}};
 export class FetchError extends Error{
  constructor(public status:number,public host:string,public detail=''){super('The source answered '+status+(status===429?' (too many requests)':status===401||status===403?' (not allowed: a key may be needed)':'')+(detail?': '+detail:'')+'.');this.name='FetchError';}
@@ -22,7 +27,7 @@ export class FetchError extends Error{
 const AGENT='autonomous-data-platform/0.1 (data platform; obeys robots.txt)';
 const MAX=()=>(Number(process.env.PLATFORM_FETCH_MAX_MB)||20)*1024*1024;
 const local=()=>process.env.PLATFORM_LOCAL_SOURCES==='on';       // for trying things out against this machine
-const NAME=/^[a-z][a-z0-9_]{1,40}$/;
+const NAME=/^[a-z][a-z0-9_]{0,40}$/;
 
 // What may be said of a source. A source a library brought keeps the library's address and operations (its code
 // answers them): only its status, pace and note are changed here.
@@ -55,13 +60,27 @@ export async function checkSource(id:string,next:Row,cur:Row|null=null,c:Caller|
  if((keyed(next)||keyed(cur))&&c&&!c.writes.includes('work')&&['base','key_name','key_in','sign_in','per_user'].some(k=>canon(next[k]??null)!==canon(cur?.[k]??null)))
   throw new Error('A source that is sent a key is described by an administrator: its address, its key and how a user signs in are set in the work layer. Send the work layer a request (emit request({to: "work", …})), or describe a source that needs no key.');
  const ops=next.operations;if(ops===undefined||ops===null)return;
+ // An operation that posts sends something out, and what is posted may change things where it arrives: it is described
+ // by an administrator, as a source that is sent a key is.
+ const posts=(r:Row|null)=>canon(Object.fromEntries(Object.entries((r?.operations||{}) as Record<string,Operation>).filter(([,op])=>op&&op.post!==undefined)));
+ if(c&&!c.writes.includes('work')&&posts(next)!==posts(cur)&&posts(next)!=='{}')throw new Error('An operation that posts is described by an administrator (the work layer): what is posted goes out, and may change things where it arrives. Send the work layer a request (emit request({to: "work", …})), or describe it as an address that is only read.');
  if(typeof ops!=='object'||Array.isArray(ops))throw new Error('operations is an object: {"<name>": {"path": "/things", "params": [{"name": "year"}], "rows": "data.items"}}.');
  for(const [name,raw] of Object.entries(ops as Record<string,Operation>)){
   if(!NAME.test(name))throw new Error('Operation "'+name+'": a name is a lowercase word.');
   if(raw&&raw.native)throw new Error('Operation "'+name+'": only a source a library brought is answered by code. Say how it is asked: {"path": "/things", "rows": "data.items"}.');
   if(!raw||typeof raw.path!=='string'||!raw.path.startsWith('/')||/[?#\s]|\.\.|\/\//.test(raw.path))throw new Error('Operation "'+name+'": path starts with / and holds no query (give those as params), for example "/v1/countries/{code}".');
-  if(raw.format!==undefined&&!['json','csv','jsonl'].includes(raw.format))throw new Error('Operation "'+name+'": format is json, csv or jsonl.');
-  if(raw.rows!==undefined&&!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){0,5}$/.test(String(raw.rows)))throw new Error('Operation "'+name+'": rows is where the list of rows is in the answer, for example "data.items".');
+  if(raw.format!==undefined&&!(KINDS as readonly string[]).includes(String(raw.format)))throw new Error('Operation "'+name+'": format says what is answered when the source does not say it itself: '+KINDS.join(', ')+'.');
+  if(raw.read!==undefined&&!(READS as readonly string[]).includes(String(raw.read)))throw new Error('Operation "'+name+'": read is what is read out of a page or a document: '+READS.join(', ')+'.');
+  for(const k of ['table','sheet'] as const)if(raw[k]!==undefined&&!((typeof raw[k]==='number'&&Number.isInteger(raw[k])&&(raw[k] as number)>=1)||(typeof raw[k]==='string'&&(raw[k] as string).trim()!==''&&(raw[k] as string).length<=80)))throw new Error('Operation "'+name+'": '+k+' is a number from 1, or words of its name.');
+  if(raw.entry!==undefined&&(typeof raw.entry!=='string'||!raw.entry.trim()||raw.entry.length>200))throw new Error('Operation "'+name+'": entry is the name of the file meant inside a zip.');
+  if(raw.pages!==undefined){const pg=raw.pages as Row;const word=/^[A-Za-z_][A-Za-z0-9_.\-\[\]]{0,40}$/;
+   if(!pg||typeof pg!=='object'||Array.isArray(pg)||Object.keys(pg).some(k=>!['param','from','by','next','max'].includes(k))||(pg.param===undefined&&pg.next===undefined)
+    ||(pg.param!==undefined&&!word.test(String(pg.param)))||(pg.next!==undefined&&!/^(header:Link|[A-Za-z0-9_@]+(\.[A-Za-z0-9_@]+){0,5})$/.test(String(pg.next)))
+    ||['from','by','max'].some(k=>pg[k]!==undefined&&!(typeof pg[k]==='number'&&Number.isInteger(pg[k])&&(pg[k] as number)>=0&&(pg[k] as number)<=1_000_000))||pg.by===0||pg.max===0||(pg.next!==undefined&&(pg.from!==undefined||pg.by!==undefined)))
+    throw new Error('Operation "'+name+'": pages says how the next page is asked — by a number {"param": "page"} or {"param": "offset", "by": 100} (from: where it starts), by a mark in the answer {"next": "meta.cursor", "param": "cursor"}, or by the address the answer gives {"next": "links.next"} or {"next": "header:Link"}; max: the most pages.');}
+  if(raw.post!==undefined&&(!raw.post||typeof raw.post!=='object'||Array.isArray(raw.post)||JSON.stringify(raw.post).length>8000))throw new Error('Operation "'+name+'": post is what is sent beside the parameters, as JSON: {} or {"query": "…"}.');
+  if(!raw.post&&(raw.params||[]).some(p=>p&&p.in==='body'))throw new Error('Operation "'+name+'": a parameter goes in the body only of an operation that posts ("post": {}).');
+  if(raw.rows!==undefined&&!/^[A-Za-z0-9_:\-]+(\.[A-Za-z0-9_:\-]+){0,5}$/.test(String(raw.rows)))throw new Error('Operation "'+name+'": rows is where the list of rows is in the answer, for example "data.items".');
   const inPath=[...raw.path.matchAll(/\{([a-z][a-z0-9_]*)\}/g)].map(m=>m[1]);const ps=raw.params||[];
   if(!Array.isArray(ps)||ps.some(p=>!p||!/^[A-Za-z_][A-Za-z0-9_.\-]{0,40}$/.test(String(p.name))))throw new Error('Operation "'+name+'": params is a list of {name, in?: "path"|"query", required?, default?, means?}.');
   for(const p of inPath)if(!ps.some(x=>x.name===p))throw new Error('Operation "'+name+'": the path names {'+p+'}, which is not among its params.');
@@ -142,11 +161,11 @@ async function paced<T>(key:string,ms:number,fn:()=>Promise<T>):Promise<T>{
 // studied: a source a library brought, whose publisher's terms for programs were read when it was written — the
 // rules for crawling pages (robots.txt) are not what governs its documented interface.
 export type Fetched={bytes:Uint8Array;type:string;status:number;headers:Record<string,string>;url:string;fetched_at:string;cached:boolean};
-export async function fetchFrom(o:{url:string;paceKey?:string;paceMs?:number;freshS?:number;key?:{name:string;where:string;value?:string};own?:boolean;headers?:Record<string,string>;studied?:boolean;timeoutMs?:number;retries?:number;maxBytes?:number;post?:string;toFile?:string}):Promise<Fetched>{
+export async function fetchFrom(o:{url:string;paceKey?:string;paceMs?:number;freshS?:number;key?:{name:string;where:string;value?:string};own?:boolean;headers?:Record<string,string>;studied?:boolean;timeoutMs?:number;retries?:number;maxBytes?:number;post?:string;toFile?:string;described?:boolean}):Promise<Fetched>{
  let u=new URL(o.url);const shown=u.toString()+(o.headers?.Range?' '+o.headers.Range:''),max=o.maxBytes||MAX();
  // post: a question sent as a body (some publishers answer queries only so); toFile: a large file written straight to disk.
- // Both are for a library's code only, and neither is remembered.
- if((o.post!==undefined||o.toFile)&&!o.studied)throw new Error('Only a source a library brought sends a body or takes a file to disk.');
+ // Both are for a library's code, and a body also for an operation an administrator described as one that posts; neither is remembered.
+ if((o.toFile||(o.post!==undefined&&!o.described))&&!o.studied)throw new Error('Only a source a library brought sends a body or takes a file to disk.');
  const plain=o.post===undefined&&!o.toFile;
  const own=o.own===true||o.key?.value!==undefined;                              // a user's own key: the answer is theirs and is not remembered for anyone else
  const fresh=plain&&!own?had.get(shown):undefined;if(fresh&&Date.now()-fresh.at<(o.freshS??300)*1000)return {...fresh.got,cached:true};
@@ -204,13 +223,15 @@ export function exitsFor(lib:import('./application').NativeSource,keys:string[],
    download:async(url,path,o={})=>{await fetchFrom({url,studied:true,own:mine,toFile:path,headers:o.headers,timeoutMs:o.timeoutMs||20*60_000,retries:0,paceMs:lib.paces?.[new URL(url).hostname]??lib.paces?.['*']??100,maxBytes:(o.maxMB||1500)*1024*1024});},
    json:async(url,o)=>{const t=await text(url,{...o,headers:{accept:'application/json',...(o?.headers||{})}});if(!t.trim())return null;try{return JSON.parse(t);}catch{throw new Error('Invalid JSON from '+new URL(url).hostname+'.');}}}};
 }
-// The rows in an answer: the list named by the operation, or the answer itself when it is a table.
-function tableOf(bytes:Uint8Array,op:Operation,type:string):Table{
- const format=op.format||(/csv|tab-separated/.test(type)?'csv':undefined);
- if(op.rows&&format!=='csv'){let v:unknown;try{v=JSON.parse(new TextDecoder().decode(bytes));}catch{throw new Error('The answer is not JSON.');}
-  for(const k of op.rows.split('.')){if(!v||typeof v!=='object')throw new Error('The answer has no "'+op.rows+'".');v=(v as Row)[k];}
-  if(!Array.isArray(v))throw new Error('"'+op.rows+'" in the answer is not a list.');return readTable(new TextEncoder().encode(JSON.stringify(v)),'rows.json');}
- return readTable(bytes,format==='csv'?'rows.csv':format==='jsonl'?'rows.jsonl':'rows.json');
+// The rows in an answer: read as what it is, the part the operation names.
+const tableOf=(bytes:Uint8Array,op:Operation,type:string,url:string):Promise<Table>=>
+ readAs(bytes,decodeURIComponent(new URL(url).pathname.split('/').pop()||''),{format:op.format,read:op.read,table:op.table,sheet:op.sheet,entry:op.entry,rows:op.rows,url},type);
+// Where the next page is, as the answer says it: a mark or an address in the JSON, or the Link header.
+function nextOf(got:Fetched,pg:Pages):string{
+ if(pg.next==='header:Link'){for(const part of String(got.headers.link||'').split(/,(?=\s*<)/)){const m=part.match(/<([^>]*)>\s*;[^,]*\brel\s*=\s*"?([^";,]*)/);if(m&&/\bnext\b/i.test(m[2]))return m[1];}return '';}
+ let v:unknown;try{v=JSON.parse(new TextDecoder().decode(got.bytes));}catch{return '';}
+ for(const k of String(pg.next).split('.')){if(!v||typeof v!=='object')return '';v=(v as Row)[k];}
+ return typeof v==='string'||typeof v==='number'?String(v):'';
 }
 // What a library's code gave, as a table: its rows, or the one thing it describes as a single row.
 function tableFrom(result:unknown):{table:Table;about:Row}{
@@ -244,7 +265,7 @@ function given(s:Source,name:string,params:Row):{op:Operation;values:Row}{
 }
 export function addressOf(s:Source,name:string,params:Row):string{
  const {op,values}=given(s,name,params);let path=String(op.path||'');const u=new URL(s.base.replace(/\/+$/,''));
- for(const [k,v] of Object.entries(values)){if(path.includes('{'+k+'}'))path=path.split('{'+k+'}').join(encodeURIComponent(String(v)));else u.searchParams.set(k,Array.isArray(v)?v.join(','):String(v));}
+ for(const [k,v] of Object.entries(values)){if(path.includes('{'+k+'}'))path=path.split('{'+k+'}').join(encodeURIComponent(String(v)));else if(op.post&&(op.params||[]).some(p=>p.name===k&&p.in==='body'))continue;else u.searchParams.set(k,Array.isArray(v)?v.join(','):String(v));}
  u.pathname=u.pathname.replace(/\/+$/,'')+path;return u.toString();
 }
 // Ask a source: one of its operations, with parameters. What comes back is rows with where they came from and under
@@ -268,9 +289,28 @@ export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;param
   const lib=(await (await import('./application')).installed()).sources[s.id];if(!lib)throw new Error('The source "'+s.id+'" is answered by a library\'s code, and that library is not installed here.');
   const got=tableFrom(await lib.run(name,values,exitsFor(lib,s.key_name?[s.key_name]:[],mine?{[keyName]:mine.secret}:{},mine?Object.fromEntries(Object.entries(mine.settings).map(([k,v])=>[k,String(v)])):{})));table=got.table;about=got.about;url=s.base;fetched_at=new Date().toISOString();
  }else{
-  url=addressOf(s,name,params);
-  const got=await fetchFrom({url,paceKey:'source:'+s.id,paceMs:s.pace_ms,freshS:mine?0:s.fresh_s,...(mine?{key:{name:keyName,where:s.key_in||'header:Authorization Bearer',value:mine.secret}}:s.key_name?{key:{name:s.key_name,where:s.key_in||'header:Authorization Bearer'}}:{})});
-  table=tableOf(got.bytes,op,got.type);fetched_at=got.fetched_at;cached=got.cached;}
+  url=addressOf(s,name,params);const origin=new URL(url).origin;
+  const body=op.post?JSON.stringify({...op.post,...Object.fromEntries(Object.entries(values).filter(([k])=>(op.params||[]).some(p=>p.name===k&&p.in==='body')))}):undefined;
+  const fetchPage=(at:string)=>fetchFrom({url:at,paceKey:'source:'+s.id,paceMs:s.pace_ms,freshS:mine?0:s.fresh_s,...(body!==undefined?{post:body,described:true}:{}),...(mine?{key:{name:keyName,where:s.key_in||'header:Authorization Bearer',value:mine.secret}}:s.key_name?{key:{name:s.key_name,where:s.key_in||'header:Authorization Bearer'}}:{})});
+  // Page after page, as the operation says the next one is asked, until there is enough, a page comes back empty or
+  // the same, or the most pages are had. (Asked from a script: as many as the rows wanted; by a feed: all, to a ceiling.)
+  const pg=op.pages,want=inner.feed?200_000:limit,most=pg?Math.min(500,pg.max||(inner.feed?100:10)):1;
+  const by=pg?.by??1,from=pg?.from??(pg?.by===undefined?1:0);let at=url;
+  if(pg?.param&&!pg.next&&params[pg.param]===undefined){const u=new URL(url);u.searchParams.set(pg.param,String(from));at=u.toString();}
+  const start=pg?.param&&!pg.next?Number(new URL(at).searchParams.get(pg.param))||from:0;
+  table={format:'json',columns:[],rows:[]};fetched_at='';let first='';
+  for(let page=0;page<most;page++){
+   const got=await fetchPage(at);const t=await tableOf(got.bytes,op,got.type,at);
+   if(!page){table=t;fetched_at=got.fetched_at;cached=got.cached;}
+   else{const head=JSON.stringify(t.rows[0]??null);if(!t.rows.length||head===first)break;for(const k of t.columns)if(!table.columns.includes(k))table.columns.push(k);table.rows.push(...t.rows);}
+   first=JSON.stringify(t.rows[0]??null);
+   if(!pg||!t.rows.length)break;
+   if(table.rows.length>=want||page+1>=most){about={...about,more:true};break;}
+   if(pg.next){const mark=nextOf(got,pg);if(!mark)break;
+    if(pg.param){const u=new URL(at);u.searchParams.set(pg.param,mark);at=u.toString();}
+    else{let u:URL;try{u=new URL(mark,at);}catch{break;}if(u.origin!==origin)throw new Error('The next page is at another address ('+u.hostname+') than the source\'s own: it is not followed.');at=u.toString();}}
+   else{const u=new URL(at);u.searchParams.set(pg.param!,String(start+(page+1)*by));at=u.toString();}}
+  for(const r of table.rows)for(const k of table.columns)if(!(k in r))r[k]=null;}
  const out:Row={source:s.id,operation:name,licence:String(s.licence||''),...(mine?{connection:String(a.connection),readers:[mine.user]}:{}),url,fetched_at,cached,...(Object.keys(about).length?{about}:{}),columns:columnsOf(table).map(col=>({key:col.key,type:col.type,filled:col.filled})),total:table.rows.length,rows:table.rows.slice(0,limit)};
  return Object.defineProperty(out,'table',{value:table,enumerable:false}) as never;
 }

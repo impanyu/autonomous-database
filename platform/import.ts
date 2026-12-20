@@ -13,6 +13,9 @@ export function wordsOf(bytes:Uint8Array,name:string):string{
  const head=bytes.subarray(0,5*1024*1024);if(!TEXTS.test(name)&&head.subarray(0,4096).some(b=>b===0))return '';
  let text:string;try{text=new TextDecoder('utf-8',{fatal:!TEXTS.test(name)}).decode(head);}catch{return '';}
  if(/\.(html?|xml)$/i.test(name))text=text.replace(/<(script|style)[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ');
+ return distinct(text);
+}
+function distinct(text:string):string{
  const seen=new Set<string>();let size=0;
  for(const m of text.matchAll(/[\p{L}\p{N}]{2,40}/gu)){const w=m[0].toLowerCase();if(seen.has(w))continue;seen.add(w);size+=w.length+1;if(seen.size>=20000||size>200_000)break;}
  return [...seen].join(' ');
@@ -24,32 +27,39 @@ export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:
  if(!c.writes.includes('io_in')&&!c.writes.includes('work'))throw new Error('Files are taken in by the way in (the io_in layer).');
  const stored=await (await fileStore()).put(a.bytes);const id=(idOf(name.replace(/\.[A-Za-z0-9]+$/,'')).replace(/^[^A-Za-z0-9]+/,'')||'file')+'-'+stored.key.slice(0,8);
  const had=await get(db,c,{class:'file',id}).catch(()=>null) as Row|null;if(had)return {...had,already:true};
- const said=wordsOf(a.bytes,name);
+ // (a PDF and a Word file say something too: their words are read out of them)
+ const readers=await import('./readers'),kind=readers.kindOf(a.bytes,name);
+ const said=wordsOf(a.bytes,name)||(kind==='pdf'||kind==='zip'?distinct(await readers.wordsIn(a.bytes,name)):'');
  // It holds a table when it is named as one (csv, tsv, json, jsonl) or is a text of rows with more than one column.
- let format='',rows:number|undefined;try{if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||said){const t=readTable(a.bytes,name);if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||(t.columns.length>1&&t.rows.length>0&&!/\.(html?|xml|md|markdown)$/i.test(name))){format=t.format;rows=t.rows.length;}}}catch{format='';}
+ let format='',rows:number|undefined;try{if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||said){const t=readTable(a.bytes,name);if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||(t.columns.length>1&&t.rows.length>0&&!/\.(html?|xml|md|markdown)$/i.test(name))){format=t.format;rows=t.rows.length;}}
+  else if(kind==='zip'){const t=await readers.read(a.bytes,name);if(['csv','json','jsonl','xlsx','xml'].includes(t.format)&&t.columns.length>0){format=t.format;rows=t.rows.length;}}}catch{format='';}
  // found by what it says, and by the words of its name
  const words=[...new Set([...name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean),...said.split(' ').filter(Boolean)])].join(' ');
  await create(db,c,{class:'file',id,data:{name,key:stored.key,size:stored.size,...(format?{format,rows}:{}),...(words?{words}:{}),...(a.note?{note:String(a.note).slice(0,500)}:{})},reason:'file received'});
  return await get(db,c,{class:'file',id}) as Row;
 }
-async function tableOf(db:Db,c:Caller,fileId:unknown){
+// {how} says which part of a file is meant when it holds more than one, in the words a source's operation uses:
+// {sheet} of a workbook, {table} of a page or a Word file, {entry} of a zip, {rows} of an XML or JSON file, {read: "text"|"links"}.
+async function tableOf(db:Db,c:Caller,fileId:unknown,how:unknown=undefined){
  const {get}=await import('./objects');if(!fileId)throw new Error('Name the file: {file: "<its id>"} (file.list shows them).');
  const f=await get(db,c,{class:'file',id:String(fileId)}) as Row|null;if(!f)throw new Error('No file "'+String(fileId)+'". file.list({}) shows the files.');
  const bytes=await (await fileStore()).get(String(f.key));
  if(!bytes)throw new Error('The bytes of the file "'+f.id+'" are not in the file store.');
- const table=readTable(bytes,String(f.name));return {file:f,table,columns:columnsOf(table)};
+ if(how!==undefined&&how!==null&&(typeof how!=='object'||Array.isArray(how)))throw new Error('how is an object: {sheet: "2024"}, {table: 2}, {entry: "data.csv"}, {read: "text"}.');
+ const h=(how||{}) as Row;const extra=Object.keys(h).filter(k=>!['format','read','table','sheet','entry','rows'].includes(k));if(extra.length)throw new Error('how has format, read, table, sheet, entry and rows; "'+extra[0]+'" is not one of them.');
+ const table=await (await import('./readers')).read(bytes,String(f.name),h as never);return {file:f,table,columns:columnsOf(table)};
 }
 const fieldLine=(c:Column,key:string|null)=>'  '+c.key+': '+c.type+(c.key!==key&&c.filled>0&&c.filled===c.distinct&&c.type==='text'?'':'');
 // What a file holds: its columns with their types, the column that names each row, and a class definition written
 // from them — a starting point, to be read and changed before it is defined.
-export async function inspect(db:Db,c:Caller,a:{id?:unknown;class?:unknown}):Promise<unknown>{
- const {file,table,columns}=await tableOf(db,c,a.id);const key=keyColumn(table,columns);
+export async function inspect(db:Db,c:Caller,a:{id?:unknown;class?:unknown;how?:unknown}):Promise<unknown>{
+ const {file,table,columns}=await tableOf(db,c,a.id,a.how);const key=keyColumn(table,columns);
  const cls=String(a.class||'').trim()||idOf(String(file.name).replace(/\.[A-Za-z0-9]+$/,'')).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').replace(/^(\d)/,'c_$1')||'thing';
  const fields=columns.filter(col=>col.key!=='id');
  const definition='class '+cls+' {\n  @layer data\n  @means "Rows of the file '+String(file.name).replace(/"/g,'')+'"\n'+fields.map(col=>fieldLine(col,key)).join('\n')+'\n}';
  return {file:file.id,format:table.format,...(table.separator?{separator:table.separator==='\t'?'tab':table.separator}:{}),rows:table.rows.length,columns,
   key:key,key_note:key?'"'+key+'" is filled and different in every row: it names the objects.':'No column is filled and different in every row: the objects are numbered, or name the column with {key}.',
-  definition,next:'Read the definition, change what is not right, then: class.define({source: <the definition>, reason}) and '+cls+'.import({file: "'+file.id+'", reason'+(key?'':', key: "<a column>"')+'}).',sample:table.rows.slice(0,3)};
+  definition,next:'Read the definition, change what is not right, then: class.define({source: <the definition>, reason}) and '+cls+'.import({file: "'+file.id+'", reason'+(a.how?', how: '+JSON.stringify(a.how):'')+(key?'':', key: "<a column>"')+'}).',sample:table.rows.slice(0,3)};
 }
 // Take the rows of a file into a class: a row whose object is not there is made, one that is there is changed where
 // it differs, one that is the same is left. Only columns the class has as fields are taken (or as {map} says);
@@ -117,7 +127,7 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
 }
 
 // Take the rows of a file into a class.
-export async function importRows(db:Db,c:Caller,a:{class?:string;file?:unknown;key?:unknown;map?:unknown;reason?:unknown;dry?:unknown}):Promise<unknown>{
- const {file,table}=await tableOf(db,c,a.file);
+export async function importRows(db:Db,c:Caller,a:{class?:string;file?:unknown;key?:unknown;map?:unknown;reason?:unknown;dry?:unknown;how?:unknown}):Promise<unknown>{
+ const {file,table}=await tableOf(db,c,a.file,a.how);
  return {file:file.id,...await takeRows(db,c,{class:a.class,table,key:a.key,map:a.map,reason:a.reason,dry:a.dry,origin:'from the file '+file.id,numbered:String(file.id)})};
 }

@@ -21,8 +21,13 @@ inside the platform is 500 and is written to its log.
     curl -X POST "$URL/files?name=sales.csv" -H "authorization: Bearer $KEY" --data-binary @sales.csv
     curl -X POST $URL/call … -d '{"method":"sale.import","args":{"file":"<the file id>","key":"order_no","reason":"December sales"}}'
 
-A request is at most 2 MB; a file at most `PLATFORM_FILE_MAX_MB` (64). A file that is a text (txt, md, csv, json, html,
-xml…) is found by what it says: `file.list({q: "dredging contract"})`.
+A request is at most 2 MB; a file at most `PLATFORM_FILE_MAX_MB` (64). A file that says something (txt, md, csv, json, html,
+xml, a PDF, a Word file…) is found by what it says: `file.list({q: "dredging contract"})`.
+
+What a file holds is read by the platform, whatever it is: `file.inspect({id})` gives its rows and columns, and
+`<class>.import({file, reason})` takes them into a class. A file with more than one part is told which is meant with
+`how` — the same words a source's operation uses (below): `{how: {sheet: "2024"}}`, `{how: {table: 2}}`,
+`{how: {entry: "data.csv"}}`, `{how: {read: "text"}}`.
 
 ## For an agent from outside
 
@@ -126,6 +131,47 @@ that only that layer sets, cleared whenever the object changes; `needed_for <met
 is true — for the class and every class that extends it. A class with objects changes where its objects allow it: a field is added at
 any time; it is removed, or changes its type, once no object holds a value in it (`update({where: {f: {empty:
 false}}, data: {f: null}, reason})` empties it); it becomes required once every object has one. Names are lowercase words (`a-z`, digits, `_`, up to 40 letters). A text holds up to 20,000 characters.
+
+## Sources, described
+
+A source is an object of the class `source`: where it is (`base`), under what licence, and its **operations** — each
+an address and what it answers. Nothing is programmed: an operation is described, and the platform asks it, reads
+the answer and gives rows. `source.ask({id, operation, params})` asks once; a `feed` (of the data layer) takes the
+rows into a class on a schedule.
+
+    source.create({id: "harbour", reason: "the port authority's open data", data: {
+      base: "https://data.harbour.example", licence: "CC BY 4.0",
+      operations: {
+        ports:   {path: "/ports", table: "Container traffic", means: "Traffic by port, from the table of the page"},
+        calls:   {path: "/api/calls", rows: "data.items", params: [{name: "year", type: "integer"}],
+                  pages: {next: "meta.cursor", param: "cursor"}},
+        tariffs: {path: "/files/tariffs.xlsx", sheet: "2026"},
+        report:  {path: "/files/annual-report.pdf"},
+        notices: {path: "/notices.rss"},
+        files:   {path: "/downloads", read: "links"}}}})
+
+What an operation answers is read as what it is:
+
+| It answers | It is read as | The part meant |
+|---|---|---|
+| JSON, JSON lines | the list of rows | `rows: "data.items"` — where the list is |
+| CSV, TSV | the table | |
+| XML (a feed, a site map, any XML) | the element that repeats, one row each | `rows: "item"` — the element |
+| a workbook (.xlsx) | a sheet, from its header row down | `sheet: 2` or `sheet: "2026"` |
+| a page (HTML) | its largest table | `table: 2` or `table: "words of its caption"`; `read: "links"` its links (text, href); `read: "text"` its words, line by line |
+| a PDF | its words: `{page, line, text}`, a wide gap in a line as a tab | |
+| a Word file (.docx) | its words: `{line, text, heading}` | `table: 1` — a table of it |
+| a zip, a .gz | what is inside, read in turn | `entry: "data.csv"` — the file meant |
+
+`format` says what it is when the source does not (`csv`, `json`, `jsonl`, `xml`, `xlsx`, `html`, `pdf`, `docx`,
+`text`, `zip`). Words that come out as lines (a PDF, a page's text) are made into fields by a script — `split`, or
+`model.extract({text, …})` for what only reading can tell.
+
+`pages` says how the next page is asked: by a number (`{param: "page"}`; `{param: "offset", by: 100}`; `from` where
+it starts), by a mark the answer gives (`{next: "meta.cursor", param: "cursor"}`), or by the address the answer gives
+(`{next: "links.next"}`, `{next: "header:Link"}`). `source.ask` asks as many pages as the rows wanted (`limit`); a feed
+asks them all (`max` pages at most; 100 unless said). An operation that posts (`post: {…}`, parameters `in: "body"`)
+and a source that is sent a key are described by an administrator.
 
 ## Jobs
 

@@ -139,7 +139,7 @@ Layer: io_in. A file that came in: its name, the key of its bytes in the file st
 
 | Action | Does | On |
 |---|---|---|
-| `file.inspect` | What a file holds ({id}): its columns with their types, the column that names each row, and a class definition written from them to read and change; then <class>.import({file, reason}) takes the rows in | one object ({id}) |
+| `file.inspect` | What a file holds ({id}; {how: {sheet\|table\|entry\|rows\|read}} names a part of a workbook, a page, a Word file, a zip): its columns with their types, the column that names each row, and a class definition written from them to read and change; then <class>.import({file, reason}) takes the rows in | one object ({id}) |
 
 ### `source` — Source
 
@@ -166,7 +166,7 @@ Layer: io_in. A place outside that data is asked from: its address, the licence 
 | `key_in` | text |  | Where the key goes: "header:Authorization Bearer", "header:X-Api-Key", "query:api_key". |
 | `pace_ms` | number |  | The least time between two requests to it, in milliseconds (default 1000). |
 | `fresh_s` | number |  | How long an answer is used again before asking anew, in seconds (default 300). |
-| `operations` | json |  | {"<name>": {"path": "/things/{id}", "params": [{"name": "id", "required": true, "means": "…"}], "rows": "data.items", "format": "json\|csv\|jsonl", "means": "What it gives"}} |
+| `operations` | json |  | {"<name>": {"path": "/things/{id}", "params": [{"name": "id", "required": true, "means": "…"}], "rows": "data.items", "means": "What it gives"}} — what is answered is read as it is (JSON, CSV, XML, a page, a workbook, a PDF, a Word file, a zip); say which part with "table", "sheet", "entry", "read": "text"\|"links", and how the next page is asked with "pages" |
 | `note` | text |  | What to know about it. |
 
 | Action | Does | On |
