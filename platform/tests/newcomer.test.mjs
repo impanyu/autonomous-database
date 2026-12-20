@@ -142,6 +142,7 @@ test('an object others point to stays until they point elsewhere; a run that mad
  const u=await call('task.undo',{id:r.run,reason:'not wanted'});assert.equal(u.undone,3);assert.deepEqual(u.failed,[]);
  assert.equal(await call('town.get',{id:'t1'}),null);
  await call('town.create',{id:'t2',data:{name:'T2'},reason:'a town'});await call('house.create',{id:'h3',data:{name:'H3',town:'t2'},reason:'a house'});
+ await call('class.define',{reason:'to try',source:'class postcard {\n  @layer io_out\n  of: ref town\n}'});await call('postcard.create',{id:'pc',data:{of:'t2'},reason:'made from the town'});
  await call('house.update',{id:'h3',data:{town:null},reason:'moved out'});assert.deepEqual(await call('town.delete',{id:'t2',reason:'empty now'}),{id:'t2',deleted:true});
 });
 

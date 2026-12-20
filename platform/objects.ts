@@ -781,11 +781,12 @@ export async function remove(db:EntityDb,c:Caller,a:{class?:string;id?:string;wh
  if(k.name==='user')await (await import('./access')).checkUser(db,id,null,cur);
  if(c.user&&(k.table||k.name==='class'||!(namesOf(cur.__writers)||[]).includes(c.user)))throw new Error('This '+k.name+' is not yours to delete.');
  mayWrite(c,k,st.layer?st.layer(cur):k.layer);await gate(db,k,'delete',id);
- // An object others point to (a ref field of theirs names it) stays until they point elsewhere: nothing is left
- // pointing at what is not there.
+ // An object that others of its own layer point to (a ref field of theirs names it) stays until they point elsewhere:
+ // a layer leaves nothing of its own pointing at what is not there. What another layer made from it does not hold
+ // it back — that layer hears of the delete (<class>.changed) and follows.
  if(!k.table&&k.name!=='class'){const by=(await db.query<{by_kind:string;by_id:string;rel:string}>(`with recursive up(name,parent,n) as (select name,parent,0 from object_kinds where name=$1
     union all select o.name,o.parent,up.n+1 from object_kinds o join up on o.name=up.parent where up.n<8)
-   select by_kind, by_id, rel from object_links where to_id=$2 and to_kind in (select name from up) and by_kind<>'link' and not (by_kind=$1 and by_id=$2) order by by_kind, by_id limit 4`,[k.name,id])).rows;
+   select by_kind, by_id, rel from object_links where to_id=$2 and to_kind in (select name from up) and by_kind<>'link' and not (by_kind=$1 and by_id=$2) and by_kind in (select name from object_kinds where layer=$3) order by by_kind, by_id limit 4`,[k.name,id,k.layer])).rows;
   if(by.length)throw new Error('This '+k.name+' is pointed to by '+by.slice(0,3).map(r=>r.by_kind+' "'+r.by_id+'" ('+r.rel+')').join(', ')+(by.length>3?' and more':'')+': change or delete '+(by.length>1?'them':'it')+' first ('+by[0].by_kind+'.list({where: {'+by[0].rel+': "'+id+'"}}) finds them).');}
  const version=await nextVersion(db,k,id,cur);
  const changes:Row={};for(const f of writableFields(k))if(cur[f.key]!==undefined&&cur[f.key]!==null)changes[f.key]={from:cur[f.key]};
