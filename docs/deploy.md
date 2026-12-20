@@ -27,6 +27,8 @@ Without `PLATFORM_DB_URL` it runs on a database in memory, to try it out: nothin
 | `PLATFORM_DB_POOL` | How many database connections it may hold |
 | `PLATFORM_HOST`, `PLATFORM_PORT` | Where it listens (default `127.0.0.1:8080`) |
 | `PLATFORM_URL` | The address people reach it at; needed for signing in at sources (OAuth returns to `/connect/back`) |
+| `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET` | To let users connect their Dropbox: the key and secret of an app you create at dropbox.com/developers/apps (scopes `files.metadata.read`, `files.content.read`; redirect address `<PLATFORM_URL>/connect/back`) |
+| `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` | To let users connect their Google Drive: an OAuth client (Web application) of a Google Cloud project with the Drive API enabled and the same redirect address |
 | `PLATFORM_SECRET_KEY` | Seals the keys users give for their own accounts. Without it no account can be connected. **Keep it with the backups**: sealed keys cannot be read without it |
 | `PLATFORM_FILES_DIR` | A folder for files, or |
 | `PLATFORM_FILES_BUCKET`, `PLATFORM_FILES_REGION`, `PLATFORM_FILES_KEY_ID`, `PLATFORM_FILES_KEY_SECRET` | an object store with the S3 interface |

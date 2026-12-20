@@ -27,7 +27,7 @@ test('the three are described as asked per user: the key they are handed, an add
  assert.deepEqual(Object.keys(all.shopify.describe.operations).sort(),['customers','inventory_levels','orders','products']);
  assert.deepEqual(Object.keys(all.woocommerce.describe.operations).sort(),['customers','orders','products']);
  // nothing else became per user, and a setting in an address is for those only
- assert.deepEqual(Object.entries(all).filter(([,s])=>s.describe.per_user!==undefined).map(([id])=>id).sort(),['shopify','stripe','woocommerce']);
+ assert.deepEqual(Object.entries(all).filter(([,s])=>s.describe.per_user!==undefined).map(([id])=>id).sort(),['dropbox','google_drive','shopify','stripe','woocommerce']);
  assert.equal(Object.values(all).filter(s=>/[{}]/.test(String(s.describe.base))).length,2);
  assert.equal(all.stripe.paces['api.stripe.com'],100);
  const s=LIBRARY_SPECS.find(x=>x.id==='stripe');
@@ -272,4 +272,51 @@ test('woocommerce: no key, a key that is not key:secret, no site and a refused k
  const html=wooExits(async()=>({status:200,url:'',headers:{},bytes:new TextEncoder().encode('<html>Maintenance</html>')}));
  await assert.rejects(()=>run('woocommerce','products',{},html),/did not answer in JSON/);
  await assert.rejects(()=>run('woocommerce','orders',{status:'shipped'},wooExits(async()=>answer([],0,0))),/status/);
+});
+
+// ── Cloud storage: signed in to, not keyed; files listed in pages; a data file read into rows ──
+const csv=text=>({status:200,headers:{},bytes:new TextEncoder().encode(text),url:''});
+test('dropbox and google drive are connected by signing in, and say where and with which permissions',()=>{
+ for(const [id,key,cid,host] of [['dropbox','DROPBOX_ACCESS_TOKEN','DROPBOX_CLIENT_ID','www.dropbox.com'],['google_drive','GOOGLE_DRIVE_ACCESS_TOKEN','GOOGLE_DRIVE_CLIENT_ID','accounts.google.com']]){
+  const d=all[id].describe;assert.equal(d.per_user,true);assert.equal(d.key_name,key);assert.equal(d.sign_in.client_id,cid);assert.equal(new URL(d.sign_in.authorize).host,host);
+  assert.ok(d.sign_in.token.startsWith('https://')&&d.sign_in.scopes.length&&d.sign_in.client_secret&&d.sign_in.extra);assert.deepEqual(Object.keys(d.operations).sort(),['files','table']);}
+ const s=LIBRARY_SPECS.find(x=>x.id==='dropbox');
+ assert.deepEqual(specProblems({...s,access:{...s.access,perUser:false,keyEnv:'X'}}),['only a per-user source is signed in to']);
+});
+test('dropbox: a folder is listed by cursor with the token as Bearer; a file is read through a temporary link, without the token',async()=>{
+ const entry=(i,tag='file')=>({'.tag':tag,id:'id:fake'+i,name:'f'+i+'.csv',path_display:'/Reports/f'+i+'.csv',...(tag==='file'?{size:10+i,server_modified:'2026-12-01T00:00:00Z',client_modified:'2026-11-30T00:00:00Z',content_hash:'h'+i,rev:'r'+i,is_downloadable:true}:{})});
+ const x=exitsOf({key:'sl.fake-token',keyName:'DROPBOX_ACCESS_TOKEN',
+  post:async(url,body)=>url.endsWith('/files/list_folder')?{entries:[entry(1,'folder'),entry(2)],cursor:'c1',has_more:true}:url.endsWith('/files/list_folder/continue')?{entries:[entry(3)],cursor:'c2',has_more:body.cursor==='c1'&&false}
+   :url.endsWith('/files/get_temporary_link')?{metadata:{name:'sales.csv',path_display:'/Reports/sales.csv',size:30,server_modified:'2026-12-02T00:00:00Z'},link:'https://uc.dl.dropboxusercontent.com/cd/0/get/fake'}:null,
+  raw:async()=>csv('day,amount\n2026-12-01,10\n2026-12-02,12\n')});
+ const r=await run('dropbox','files',{folder:'Reports/',recursive:true},x);
+ assert.deepEqual(r.rows.map(f=>[f.kind,f.id,f.size]),[['folder','id:fake1',null],['file','id:fake2',12],['file','id:fake3',13]]);
+ assert.deepEqual(x.calls.map(c=>c.url.split('/2/')[1]),['files/list_folder','files/list_folder/continue']);
+ assert.deepEqual(x.calls[0].body,{path:'/Reports',recursive:true,limit:1000,include_deleted:false});assert.deepEqual(x.calls[1].body,{cursor:'c1'});
+ assert.ok(x.calls.every(c=>c.o.headers.Authorization==='Bearer sl.fake-token'));
+ const t=await run('dropbox','table',{path:'/Reports/sales.csv',count:1},x);
+ assert.equal(t.rows.length,1);assert.deepEqual(Object.keys(t.rows[0]),['day','amount']);assert.equal(String(t.rows[0].amount),'10');
+ const got=x.calls.at(-1);assert.equal(got.how,'raw');assert.equal(got.url,'https://uc.dl.dropboxusercontent.com/cd/0/get/fake');assert.deepEqual(got.o.headers,{});assert.equal(got.o.noCache,true);
+ await assert.rejects(()=>run('dropbox','files',{},exitsOf({keyName:'DROPBOX_ACCESS_TOKEN',post:async()=>({})})),/through a connection/);
+ await assert.rejects(()=>run('dropbox','files',{},exitsOf({key:'k',keyName:'DROPBOX_ACCESS_TOKEN',post:async()=>{throw refusal(401,'api.dropboxapi.com','expired_access_token');}})),/signs in again/);
+ const big=exitsOf({key:'k',keyName:'DROPBOX_ACCESS_TOKEN',post:async()=>({metadata:{name:'big.csv',size:26*1024*1024},link:'https://x.dl.dropboxusercontent.com/f'})});
+ await assert.rejects(()=>run('dropbox','table',{path:'/big.csv'},big),/larger than 25 MB/);assert.equal(big.calls.length,1);
+});
+test('google drive: files are listed by page token, the bin left out; a data file is read as it is and a Google Sheet as a workbook; other documents are refused',async()=>{
+ const file=(i,mimeType='text/csv')=>({id:'fakefileid'+String(i).padStart(4,'0'),name:'f'+i,mimeType,size:'12',modifiedTime:'2026-12-01T00:00:00Z',createdTime:'2026-11-01T00:00:00Z',parents:['folderid0001'],owners:[{emailAddress:'owner@example.com'}],shared:false,webViewLink:'https://drive.google.com/file/d/x/view'});
+ const x=exitsOf({key:'ya29.fake',keyName:'GOOGLE_DRIVE_ACCESS_TOKEN',
+  json:async url=>{const u=new URL(url);if(u.pathname.endsWith('/files'))return u.searchParams.get('pageToken')?{files:[file(3)]}:{files:[file(1,'application/vnd.google-apps.folder'),file(2)],nextPageToken:'p2'};
+   const id=u.pathname.split('/').pop();return id.endsWith('0009')?file(9,'application/vnd.google-apps.document'):id.endsWith('0008')?{...file(8,'application/vnd.google-apps.spreadsheet'),size:undefined}:file(2);},
+  raw:async()=>csv('day,amount\n2026-12-01,10\n')});
+ const r=await run('google_drive','files',{folder:'root',name:"it's"},x);
+ assert.deepEqual(r.rows.map(f=>[f.kind,f.size,f.owner,f.folder_id]),[['folder',12,'owner@example.com','folderid0001'],['file',12,'owner@example.com','folderid0001'],['file',12,'owner@example.com','folderid0001']]);
+ assert.equal(q(x.calls[0].url).get('q'),"trashed = false and 'root' in parents and name contains 'it\\'s'");assert.equal(q(x.calls[1].url).get('pageToken'),'p2');
+ assert.ok(x.calls.every(c=>c.o.headers.Authorization==='Bearer ya29.fake'&&c.o.noCache===true));
+ const t=await run('google_drive','table',{id:'fakefileid0002'},x);assert.deepEqual(Object.keys(t.rows[0]),['day','amount']);
+ assert.equal(q(x.calls.at(-1).url).get('alt'),'media');assert.equal(x.calls.at(-1).o.headers.Authorization,'Bearer ya29.fake');
+ await assert.rejects(()=>run('google_drive','table',{id:'fakefileid0009'},x),/has no rows to read/);
+ await run('google_drive','table',{id:'fakefileid0008'},x).catch(()=>{});                 // the stand-in's bytes are not a workbook; where it asked is what is checked
+ const ex=x.calls.at(-1);assert.ok(new URL(ex.url).pathname.endsWith('/fakefileid0008/export'));assert.equal(q(ex.url).get('mimeType'),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ await assert.rejects(()=>run('google_drive','files',{},exitsOf({keyName:'GOOGLE_DRIVE_ACCESS_TOKEN',json:async()=>({})})),/through a connection/);
+ await assert.rejects(()=>run('google_drive','table',{id:'fakefileid0002'},exitsOf({key:'k',keyName:'GOOGLE_DRIVE_ACCESS_TOKEN',json:async()=>{throw refusal(404,'www.googleapis.com','notFound');}})),/no file with that id/);
 });

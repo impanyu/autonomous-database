@@ -17,7 +17,7 @@ const address=(s:SourceSpec):string=>{
 };
 // What the platform's source object says of it.
 export function describe(s:SourceSpec):Row{
- return {title:s.name,publisher:s.publisher,base:s.base||address(s),...(s.access.perUser?{per_user:true}:{}),...(s.docs?{docs:s.docs}:{}),licence:s.terms.licence,terms:s.terms.use+(s.terms.attribution?' Attribution: '+s.terms.attribution+'.':''),
+ return {title:s.name,publisher:s.publisher,base:s.base||address(s),...(s.access.perUser?{per_user:true}:{}),...(s.access.signIn?{sign_in:{authorize:s.access.signIn.authorize,token:s.access.signIn.token,...(s.access.signIn.scopes?{scopes:s.access.signIn.scopes}:{}),client_id:s.access.signIn.clientIdEnv,...(s.access.signIn.clientSecretEnv?{client_secret:s.access.signIn.clientSecretEnv}:{}),...(s.access.signIn.extra?{extra:s.access.signIn.extra}:{})}}:{}),...(s.docs?{docs:s.docs}:{}),licence:s.terms.licence,terms:s.terms.use+(s.terms.attribution?' Attribution: '+s.terms.attribution+'.':''),
   first_hand:s.firstHand,...(s.copyOf?{copy_of:s.copyOf}:{}),coverage:s.coverage,updates:s.updates,...(s.access.keyEnv?{key_name:s.access.keyEnv}:{}),
   ...(s.access.rateLimit||s.access.notes?{note:[s.access.rateLimit,s.access.notes].filter(Boolean).join(' ')}:{}),
   operations:Object.fromEntries(Object.entries(s.operations).map(([name,o])=>[name,{native:true,means:o.means,

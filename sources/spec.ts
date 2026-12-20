@@ -29,7 +29,10 @@ export type SourceSpec={
  // perUser: the source holds what belongs to a user (their shop, their payments) and is asked with that user's own key,
  // through a connection (platform/connections.ts): the code is handed that key under keyEnv, and the plain settings of
  // the account the user gave (ToolCtx.settings).
- access:{auth:'none'|'key';keyEnv?:string;perUser?:boolean;rateLimit?:string;notes?:string};
+ // signIn: a per-user source connected by signing in there (OAuth 2) rather than by pasting a key: where, with which
+ // permissions, and the names under which the operator keeps the platform's own registration at the publisher.
+ access:{auth:'none'|'key';keyEnv?:string;perUser?:boolean;rateLimit?:string;notes?:string;
+  signIn?:{authorize:string;token:string;scopes?:string[];clientIdEnv:string;clientSecretEnv?:string;extra?:Record<string,string>}};
  // The address its operations start from, when it is not the home page. A per-user source may name settings of the
  // account in it ("https://{shop}.myshopify.com"): a connection must then give each of them.
  base?:string;
@@ -47,6 +50,8 @@ export function specProblems(s:SourceSpec):string[]{
  if(!s.publisher)p.push('publisher');if(!s.terms?.licence)p.push('licence');if(!s.updates)p.push('updates');if(!s.coverage)p.push('coverage');
  if(!s.firstHand&&!s.copyOf)p.push('a copy must name the source it copies');
  if(s.access?.perUser&&!s.access.keyEnv)p.push('a per-user source names the key it is handed (keyEnv)');
+ if(s.access?.signIn&&!s.access.perUser)p.push('only a per-user source is signed in to');
+ if(s.access?.signIn&&!(/^https:\/\//.test(s.access.signIn.authorize)&&/^https:\/\//.test(s.access.signIn.token)&&s.access.signIn.clientIdEnv))p.push('signIn names two https addresses and the client id\'s name');
  if(s.base!==undefined&&!/^https:\/\/[^?#@\s]+$/.test(s.base))p.push('base is an https address with no query');
  if(!s.access?.perUser&&/[{}]/.test(s.base||''))p.push('only a per-user source names a setting in its address');
  const ops=Object.entries(s.operations||{});if(!ops.length)p.push('operations');
