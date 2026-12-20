@@ -636,7 +636,9 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
 // gives words to search and values to narrow by, where a block allows it — never the class, the fields or the rule.
 const PAGE_REACH=['io_out','data'];
 export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknown;q?:unknown;filters?:unknown;offset?:unknown}):Promise<Row>{
- if(!c.by.startsWith('user:'))throw new Error('A page is opened by a person; a program reads the classes themselves.');
+ // A page is opened by a person — or tried by those who make and check pages (the way out, the auditor, the manager),
+ // who see it as its readers would: the same blocks, the same reach.
+ if(!c.by.startsWith('user:')&&!['io_out','audit','work'].some(l=>c.writes.includes(l)))throw new Error('A page is opened by a person, or tried by the way out, the auditor or the manager; another program reads the classes themselves.');
  const admin=c.writes.includes('work'),staff=c.writes.length>0,sys:Caller={writes:[],sees:[...LAYERS],by:'page'};
  const may=(p:Row)=>{const au=String(p.audience||'administrators');return admin||(au==='staff'&&staff)||au==='members';};
  if(a.id===undefined||a.id===null||a.id===''){const all=(await list(db,sys,{class:'page',limit:500} as ListArgs) as {rows:Row[]}).rows.filter(may);

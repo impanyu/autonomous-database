@@ -29,6 +29,9 @@ test('the way out makes a page; who may open it is its audience; a reader search
  await assert.rejects(call('page.show',{id:'lookup',q:'x'},member),/name it with block/);await assert.rejects(call('page.show',{id:'lookup',block:0,filters:{form:{ne:'tablet'}}},member),/narrowed by one value/);
  // a program reads the classes themselves
  await assert.rejects(call('page.show',{id:'lookup'},layers.callerFor('io_in','agent:io_in')),/opened by a person/);
+ // those who make and check pages try them as a reader would see them
+ const tried=await call('page.show',{id:'lookup',block:0,q:'humira'},layers.callerFor('io_out','agent:io_out'));assert.deepEqual(tried.blocks[0].rows.map(r=>r.name),['Humira']);
+ await assert.rejects(call('page.show',{id:'queue'},layers.callerFor('io_out','agent:io_out')),/no page "queue" for you/);assert.equal((await call('page.show',{id:'desk'},layers.callerFor('audit','agent:audit'))).blocks.length,1);
 });
 test('a page is checked when it is saved; a page for staff or members shows nothing administrative, and only the way out makes one',async()=>{
  await assert.rejects(page('bad1',{title:'x',audience:'members',blocks:[{title:'Tasks',class:'task'}]}),/"task" is of the work layer\. A page for members shows classes of the data layer and of the way out/);

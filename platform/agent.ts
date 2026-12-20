@@ -85,7 +85,8 @@ const WAY_OUT=`What people are shown is a page (the io_out layer): blocks, each 
 audience is administrators, staff (everyone who works in a layer) or members (everyone signed in). search: true lets the
 reader type words (the class needs a searchable field: ask the data layer for one); filters are fields the reader
 narrows by. A page for staff or members shows classes of the data layer and of io_out. Each block is tried when the
-page is saved; people open it under Pages in the console.`;
+page is saved; people open it under Pages in the console. Try it as a reader would see it:
+  page.show({id: "drug_lookup", block: 0, q: "aspirin", filters: {form: "tablet"}})`;
 // What is worked out by program, for every agent.
 const TOOLS_NOTE=`Working-out is done by tools, not by you: calc.* (stats, outliers, trend, correlate, group, join, pivot, unpivot,
 convert, duplicates) and text.* (normalize, similar, parse) take rows you already hold and give plain values:
