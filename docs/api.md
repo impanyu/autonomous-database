@@ -236,6 +236,17 @@ object of a class changes — or `job.done`, `job.failed`, `task.done`, `task.fa
 (`job.run({id})`). The kinds of message are fixed; a layer asks another with a request
 (`emit request({to: "refine", about, body})`).
 
+### What is worked out enters the data layer through a feed
+
+The way out does not read the refinery. A feed of the data layer takes from a class of the refinery as it would from a
+source, and pages show the data layer's class:
+
+    feed.create({id: "port-trends", reason: "trends to show", data: {class: "port_trend", from: "finding",
+      where: {kind: "trend"}, map: {port: "subject", slope: "detail.slope"}, removes: true, every: "1d"}})
+
+The fields of the refinery's objects are the columns; a part of a json field is named `detail.slope`. `removes: true`
+deletes objects that are no longer among what it takes. Who may read what was taken limits who may read what is made.
+
 ### Jobs made ready
 
 `job.library({})` lists pipelines for work a layer does again and again; `job.library({id})` shows one with what it is

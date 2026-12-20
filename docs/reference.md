@@ -64,14 +64,17 @@ Layer: each object names its layer (layer). An asynchronous program of a layer: 
 
 ### `feed` — Feed
 
-Layer: data. How a class gets data from a source: which operation is asked, with what parameters, which column is which field (map: field ← column), which column names the object (key), and how often. A class may have several feeds; running one makes the objects not there, changes those that differ and leaves the rest (feed.run), and every change says the source it came from.
+Layer: data. How a class gets data: from a source — which operation is asked, with what parameters — or from what the refinery worked out (from: a class of the refine layer); which column is which field (map: field ← column), which column names the object (key), and how often. What comes in from outside and what is worked out both enter the data layer this one way, and only from the data layer is anything shown. A class may have several feeds; running one makes the objects not there, changes those that differ and leaves the rest (feed.run), and every change says the source it came from.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|
 | `id` | text |  | The object id (given at create, or assigned). |
 | `class` | text | required | The class it fills. |
-| `source` | ref → source | required | The source it asks. |
-| `operation` | text | required | Which of the source's operations. |
+| `source` | ref → source |  | The source it asks. |
+| `operation` | text |  | Which of the source's operations. |
+| `from` | text |  | Instead of a source: the class of the refinery whose objects it takes (their fields are the columns; a part of a json field is named "detail.slope"). |
+| `where` | json |  | With from: which of its objects, as list takes it: {"kind": "trend"}. |
+| `removes` | flag |  | With from: yes — objects of the class that are no longer among what it takes are deleted (for a class this feed alone fills). |
 | `params` | json |  | The parameters it asks with: {"year": 2026}. |
 | `map` | json |  | Field ← column, where the names differ: {"name": "title"}. |
 | `key` | text |  | The column that names each object; found by itself when one column is filled and different in every row. |

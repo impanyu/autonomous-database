@@ -4,7 +4,7 @@ import type {Db,Row} from './db';import type {Caller} from './layers';import {fi
 // writes the definition for a person or an agent to read and change), and the class takes the rows in
 // (<class>.import). Nothing goes from the way in straight to anywhere else: the import is the data layer's own
 // write, and every object it makes says in its change record which file it came from.
-const idOf=(v:unknown):string=>String(v??'').trim().replace(/\s+/g,'_').replace(/[^A-Za-z0-9._:-]/g,'-').slice(0,120);
+export const idOf=(v:unknown):string=>String(v??'').trim().replace(/\s+/g,'_').replace(/[^A-Za-z0-9._:-]/g,'-').slice(0,120);
 // Keep a file someone sent: its bytes go to the file store, an object of class "file" names them.
 // The different words of a file that is a text, for finding it by what it says. A file that is not a text (an image,
 // an archive, a document format that is not plain text) has none.

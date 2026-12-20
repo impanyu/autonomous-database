@@ -48,3 +48,22 @@ test('the auditor\'s patterns end as a failed check when the bar is not met',asy
  await call('job.install',{id:'audit.completeness',name:'names_filled',params:{class:'maker',fields:['name']}},audit);assert.deepEqual((await run('audit.names_filled',audit)).returned,{objects:8,shares:{name:1}});
  await call('job.install',{id:'audit.freshness',params:{class:'maker',days:1}},audit);const f=await run('audit.freshness_maker',audit);assert.equal(f.error,undefined,JSON.stringify(f).slice(0,600));assert.equal(f.returned.objects,8);assert.ok(f.returned.days_ago<1);
 });
+test('what the refinery worked out enters the data layer through a feed, and only from there is it shown',async()=>{
+ const out=layers.callerFor('io_out','user:otto'),clerk=layers.callerFor('io_in','user:ina');
+ // the way out does not read the refinery
+ await assert.rejects(call('finding.list',{},out),/not reached from io_out/);
+ await call('class.define',{reason:'trends to show',source:'class output_trend {\n  @layer data\n  @means "How a maker\'s output moves"\n  says: text, searchable\n  maker: text, indexed\n  slope: number\n  points: number\n}'});
+ await assert.rejects(call('feed.create',{id:'trends',data:{class:'output_trend',from:'maker'},reason:'to show trends'},data),/from names a class of the refine layer/);
+ await assert.rejects(call('feed.create',{id:'trends',data:{class:'output_trend'},reason:'to show trends'},data),/name one of the two/);
+ await assert.rejects(call('feed.create',{id:'trends',data:{class:'output_trend',from:'finding',where:{colour:1}},reason:'to show trends'},data),/where cannot be read/);
+ await call('feed.create',{id:'trends',data:{class:'output_trend',from:'finding',where:{kind:'trend'},map:{slope:'detail.slope',points:'detail.n',maker:'subject'},removes:true},reason:'to show trends'},data);
+ const r=await call('feed.run',{id:'trends'},data);assert.equal(r.ok,true,JSON.stringify(r).slice(0,500));assert.equal(r.created,2);assert.equal(r.removed,0);
+ const got=await call('output_trend.get',{id:'trend.output.units.m1'},out);assert.equal(got.slope,5);assert.equal(got.points,4);assert.match(got.says,/changes by 5/);
+ assert.equal((await call('feed.run',{id:'trends'},data)).same,2);
+ // a series that is no longer found leaves the data layer too
+ await call('output.delete',{where:{maker:'m3'},reason:'withdrawn'});await run('refine.trend_output',refine);
+ const again=await call('feed.run',{id:'trends'},data);assert.equal(again.removed,1);assert.equal((await call('output_trend.list',{},out)).rows.length,1);
+ // and a page for staff shows it
+ await call('page.create',{id:'trends',data:{title:'Output trends',audience:'staff',blocks:[{title:'Trends',class:'output_trend',fields:['says','slope'],search:true}]},reason:'staff look trends up'},out);
+ const p=await call('page.show',{id:'trends',block:0,q:'m1'},clerk);assert.equal(p.blocks[0].rows[0].slope,5);
+});

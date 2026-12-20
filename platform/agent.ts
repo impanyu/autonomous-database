@@ -34,6 +34,10 @@ with every field it keeps.
 A class gets data from a source through a feed, an object of class feed:
   feed.create({id: "holiday-jp", data: {class: "holiday", source: "nager_date", operation: "holidays", params: {country: "JP", year: 2026}, key: "date", map: {on_day: "date"}, every: "30d"}, reason: "…"})
   feed.run({id: "holiday-jp"})                                        // map is field ← column, where the names differ
+What the refinery works out (objects of its own classes, such as finding) is not read by the way out: it enters the
+data layer the same way, through a feed of the data layer that takes from the refinery's class —
+  feed.create({id: "port-trends", data: {class: "port_trend", from: "finding", where: {kind: "trend"}, map: {port: "subject", slope: "detail.slope"}, removes: true, every: "1d"}, reason: "…"})
+— and pages show the data layer's class. So: refine works out, data takes it in (a class and a feed), io_out shows it.
 source.get("<id>") shows a source's operations, their parameters and what they give; source.ask tries one.
 Lines of words become fields with split(text, "\t"), or with model.extract({text, fields: [{key: "dose", type: "number",
 means: "…"}]}) when only reading can tell.

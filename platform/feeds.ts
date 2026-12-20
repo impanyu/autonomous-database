@@ -15,16 +15,30 @@ export async function checkFeed(db:Db,c:Caller,next:Row):Promise<void>{
  const k=await o.describe(db,c,{name:String(next.class||'')}).catch(()=>null) as {class:string;layer:string;by:string;fields:{key:string;type?:string}[]}|null;
  if(!k)throw new Error('class names the class this feed fills (no class "'+String(next.class||'')+'").');
  if(k.layer!=='data'&&k.layer!=='refine')throw new Error('A feed fills a class of the data layer; "'+k.class+'" is of the '+k.layer+' layer.');
- const s=await o.get(db,c,{class:'source',id:String(next.source||'')}).catch(()=>null) as Row|null;
- if(!s)throw new Error('source names the source it asks (no source "'+String(next.source||'')+'"; source.list({}) lists them).');
- const ops=(s.operations||{}) as Record<string,{params?:{name:string}[]}>;const op=ops[String(next.operation||'')];
- if(!op)throw new Error('operation is one of the source\'s operations: '+(Object.keys(ops).sort().join(', ')||'(it has none yet)')+'.');
- if(next.params!==undefined&&next.params!==null){if(typeof next.params!=='object'||Array.isArray(next.params))throw new Error('params is an object: {"year": 2026}.');
-  for(const p of Object.keys(next.params as Row))if(!(op.params||[]).some(x=>x.name===p))throw new Error('The operation has no parameter "'+p+'". Its parameters: '+((op.params||[]).map(x=>x.name).join(', ')||'(none)')+'.');}
+ const from=next.from!==undefined&&next.from!==null&&String(next.from)!=='';
+ if(from===(next.source!==undefined&&next.source!==null&&String(next.source)!==''))throw new Error('A feed takes from a source ({source, operation}) or from what the refinery worked out ({from: "<class>"}): name one of the two.');
+ if(from){
+  const fk=await o.describe(db,c,{name:String(next.from)}).catch(()=>null) as {class:string;layer:string}|null;
+  if(!fk)throw new Error('from names a class of the refinery (no class "'+String(next.from)+'").');
+  if(fk.layer!=='refine')throw new Error('from names a class of the refine layer — what was worked out; "'+fk.class+'" is of the '+fk.layer+' layer.');
+  if(k.layer!=='data')throw new Error('What the refinery worked out is fed into a class of the data layer; "'+k.class+'" is of the '+k.layer+' layer.');
+  for(const x of ['operation','params','connection'])if(next[x]!==undefined&&next[x]!==null&&next[x]!=='')throw new Error(x+' belongs to a feed from a source; this one takes from the class "'+fk.class+'".');
+  if(next.where!==undefined&&next.where!==null){if(typeof next.where!=='object'||Array.isArray(next.where))throw new Error('where is an object, as list takes it: {"kind": "trend"}.');
+   try{await o.list(db,c,{class:fk.class,where:next.where as Row,limit:1} as never);}catch(e){throw new Error('where cannot be read: '+(e as Error).message);}}
+  if(next.removes===true&&next.match)throw new Error('removes is for a feed that names its objects itself (no match).');
+ }else{
+  for(const x of ['where','removes'])if(next[x]!==undefined&&next[x]!==null&&next[x]!==false)throw new Error(x+' belongs to a feed from a class of the refinery ({from}).');
+  const s=await o.get(db,c,{class:'source',id:String(next.source||'')}).catch(()=>null) as Row|null;
+  if(!s)throw new Error('source names the source it asks (no source "'+String(next.source||'')+'"; source.list({}) lists them).');
+  const ops=(s.operations||{}) as Record<string,{params?:{name:string}[]}>;const op=ops[String(next.operation||'')];
+  if(!op)throw new Error('operation is one of the source\'s operations: '+(Object.keys(ops).sort().join(', ')||'(it has none yet)')+'.');
+  if(next.params!==undefined&&next.params!==null){if(typeof next.params!=='object'||Array.isArray(next.params))throw new Error('params is an object: {"year": 2026}.');
+   for(const p of Object.keys(next.params as Row))if(!(op.params||[]).some(x=>x.name===p))throw new Error('The operation has no parameter "'+p+'". Its parameters: '+((op.params||[]).map(x=>x.name).join(', ')||'(none)')+'.');}
+  if((s as Row).per_user===true&&!next.connection)throw new Error('The source "'+String(next.source)+'" is asked per user: name whose account with connection (connection.mine({}) lists them).');
+  if((s as Row).per_user!==true&&next.connection)throw new Error('The source "'+String(next.source)+'" is not asked per user: leave connection out.');
+ }
  if(next.map!==undefined&&next.map!==null){if(typeof next.map!=='object'||Array.isArray(next.map))throw new Error('map is an object, field ← column: {"name": "title"}.');
   for(const f of Object.keys(next.map as Row))if(!k.fields.some(x=>x.key===f))throw new Error('map names "'+f+'", which is not a field of '+k.class+'.');}
- if((s as Row).per_user===true&&!next.connection)throw new Error('The source "'+String(next.source)+'" is asked per user: name whose account with connection (connection.mine({}) lists them).');
- if((s as Row).per_user!==true&&next.connection)throw new Error('The source "'+String(next.source)+'" is not asked per user: leave connection out.');
  if(next.match!==undefined&&next.match!==null&&String(next.match)!==''&&!k.fields.some(x=>x.key===String(next.match)))throw new Error('match names the field the key column is matched against; "'+String(next.match)+'" is not a field of '+k.class+'.');
  if(next.refs!==undefined&&next.refs!==null){if(typeof next.refs!=='object'||Array.isArray(next.refs))throw new Error('refs is an object: {"country": {"by": "iso2"}} — the ref field, and the field of the class it points to that the source gives.');
   for(const f of Object.keys(next.refs as Row))if(!(k.fields as {key:string;type?:string}[]).some(x=>x.key===f&&x.type==='ref'))throw new Error('refs names "'+f+'", which is not a ref field of '+k.class+'.');}
@@ -32,10 +46,26 @@ export async function checkFeed(db:Db,c:Caller,next:Row):Promise<void>{
  if(next.status!==undefined&&next.status!==null&&!['on','off'].includes(String(next.status)))throw new Error('status is on or off.');
 }
 export async function run(db:Db,c:Caller,a:{id?:unknown;dry?:unknown;reason?:unknown}):Promise<Row>{
- const o=await import('./objects');const {ask}=await import('./sources');const {takeRows}=await import('./import');
+ const o=await import('./objects');const {ask}=await import('./sources');const {takeRows,idOf}=await import('./import');
  const f=await o.get(db,c,{class:'feed',id:String(a.id||'')}) as Row|null;if(!f)throw new Error('No feed "'+String(a.id||'')+'". feed.list({}) lists the feeds.');
  const started=new Date().toISOString();let result:Row;
  try{
+  if(f.from){
+   // What the refinery worked out comes in like a source's rows. Who may read what was read limits who may read what is made of it.
+   const cc:Caller={...c,seen:c.seen??{readers:null}};const rows:Row[]=[];
+   for(let off=0;off<50_000;off+=500){const got=await o.list(db,cc,{class:String(f.from),...(f.where?{where:f.where as Row}:{}),sort:'id',limit:500,offset:off} as never) as {rows:Row[]};rows.push(...got.rows);if(got.rows.length<500)break;}
+   const flat=rows.map(r=>{const out:Row={};for(const [k2,v] of Object.entries(r)){if(['version','updated_at','updated_by','readers','writers'].includes(k2))continue;out[k2]=v;
+     if(v&&typeof v==='object'&&!Array.isArray(v))for(const [k3,x] of Object.entries(v as Row))out[k2+'.'+k3]=x;}return out;});
+   const columns=[...new Set(flat.flatMap(r=>Object.keys(r)))];const key=String(f.key||'id');
+   const taken=rows.length?await takeRows(db,cc,{class:String(f.class),table:{format:'json',columns,rows:flat.map(r=>Object.fromEntries(columns.map(k2=>[k2,r[k2]??null])))},key,map:f.map||undefined,match:f.match||undefined,refs:f.refs||undefined,...(f.create===false?{create:false}:{}),
+    reason:String(a.reason||'fed from what the refinery worked out'),dry:a.dry===true,origin:'from the class '+f.from+'; feed '+f.id,numbered:String(f.from)}):{class:f.class,rows:0,created:0,updated:0,same:0,failed:[]};
+   let removed=0;
+   if(f.removes===true&&!f.match){const keep=new Set(flat.map(r=>idOf(r[key])));
+    for(let off=0;off<200_000;){const had=await o.list(db,cc,{class:String(f.class),fields:[],sort:'id',limit:500,offset:off} as never) as {rows:Row[]};let gone=0;
+     for(const x of had.rows)if(!keep.has(String(x.id))){if(a.dry!==true){await o.remove(db,cc,{class:String(f.class),id:String(x.id),reason:'no longer among what the feed '+f.id+' takes from '+f.from});gone++;}removed++;}
+     if(had.rows.length<500)break;off+=500-gone;}}
+   result={ok:true,feed:f.id,from:f.from,...taken,...(f.removes===true?{removed}:{})};
+  }else{
   // through a feed the rows go into objects that are their owner's alone, and are not handed to the caller
   const got=await ask(db,c,{id:f.source,operation:f.operation,params:f.params,limit:1,...(f.connection?{connection:f.connection}:{})},{feed:true});const owner=(got as Row).readers as string[]|undefined;
   const src=await o.get(db,c,{class:'source',id:String(f.source)}) as Row|null;if(!src)throw new Error('The feed\'s source "'+String(f.source)+'" is not here any more: source.install({ids: ["'+String(f.source)+'"]}) brings a library source back.');
@@ -44,7 +74,8 @@ export async function run(db:Db,c:Caller,a:{id?:unknown;dry?:unknown;reason?:unk
   const taken=await takeRows(db,c,{class:String(f.class),table,key:f.key||undefined,map:f.map||undefined,match:f.match||undefined,refs:f.refs||undefined,...(f.create===false?{create:false}:{}),...(owner?{readers:owner,prefix:owner[0]+':'+String(f.source)+':'}:{}),reason:String(a.reason||'fed from the source'),dry:a.dry===true,
    origin:'from the source '+f.source+', '+f.operation+'; feed '+f.id+(got.licence?'; licence: '+got.licence:''),numbered:String(f.source)+'.'+String(f.operation)});
   result={ok:true,feed:f.id,source:f.source,operation:f.operation,url:got.url,fetched_at:got.fetched_at,licence:got.licence,...taken,...(trial&&got.table.rows.length>200?{trial:'The source is on trial: 200 of '+got.table.rows.length+' rows were taken. Turn the source on to take them all.'}:{})};
- }catch(e){result={ok:false,feed:f.id,source:f.source,operation:f.operation,problem:String((e as Error).message)};}
+  }
+ }catch(e){result={ok:false,feed:f.id,...(f.from?{from:f.from}:{source:f.source,operation:f.operation}),problem:String((e as Error).message)};}
  if(!a.dry)await db.query(`insert into feed_runs(feed,at,ok,result,failures) values ($1,$2,$3,$4::jsonb,case when $3 then 0 else 1 end) on conflict (feed) do update set at=excluded.at, ok=excluded.ok, result=excluded.result, failures=case when excluded.ok then 0 else feed_runs.failures+1 end`,[String(f.id),started,result.ok===true,JSON.stringify(result)]);
  return result;
 }
