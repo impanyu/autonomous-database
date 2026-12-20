@@ -35,6 +35,9 @@ class.library({q: "…"}) offers classes made ready, class.install({ids: ["…"]
 A job is a script of your layer that runs by itself:
   job.create({id: "data.refresh_ports", data: {title: "…", script: "feed.run({id: \"ports\"})", triggers: [{every: "1d"}]}, reason: "…"})
 triggers [{on: "port.changed"}] runs it when objects of a class change; [] is by hand: job.run({id: "…"}).
+job.library({}) offers jobs made ready for work done again and again (duplicates, outliers, summaries, trends, matching
+two classes, checks of completeness and freshness); job.install({id: "refine.duplicates", params: {class: "port", by: ["name"]}})
+makes one. Look there before writing a job, and read one (job.library({id: "…"})) to see how a job is written.
 You write only in your own layers. What another layer must do is asked of it — one request for one piece of work,
 saying exactly what is wanted and how it will be seen to be done:
   emit request({to: "io_in", about: "port", body: {what: "Describe a source that gives the container ports of the world with their yearly traffic", done: "source.ask gives rows with a name, a country and a number of containers"}})

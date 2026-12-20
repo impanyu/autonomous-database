@@ -58,6 +58,8 @@ Layer: each object names its layer (layer). An asynchronous program of a layer: 
 
 | Action | Does | On |
 |---|---|---|
+| `job.library` | The jobs the library offers ready-made, each a pipeline for work a layer does again and again ({q} finds by words; {id} shows one with what it is told and its script), and which are here | one object ({id}) or the whole class |
+| `job.install` | Make a job of a pattern of the library ({id, params: {…}}): an ordinary job of its layer, with what it is told written at its top; {name} names it, {every: "1d" \| "off"} says when it runs | one object ({id}) |
 | `job.run` | Run a job of your layer now ({id, args?}) and return its report | one object ({id}) |
 
 ### `feed` — Feed

@@ -219,6 +219,27 @@ object of a class changes — or `job.done`, `job.failed`, `task.done`, `task.fa
 (`job.run({id})`). The kinds of message are fixed; a layer asks another with a request
 (`emit request({to: "refine", about, body})`).
 
+### Jobs made ready
+
+`job.library({})` lists pipelines for work a layer does again and again; `job.library({id})` shows one with what it is
+told and its script; `job.install({id, params})` makes an ordinary job of it, with what it is told written at its top.
+
+| Pattern | What it does |
+|---|---|
+| `refine.duplicates` | objects of a class that look like the same thing written twice |
+| `refine.outliers` | numbers that stand far from the rest |
+| `refine.summary` | a number summed up for each group |
+| `refine.trend` | how a number moves over time, for each series |
+| `refine.match` | the same things found in two classes that name them differently |
+| `audit.completeness` | how much of a class is filled in; a failed check under the bar |
+| `audit.freshness` | whether a class still changes; a failed check when it went quiet |
+
+The refinery's patterns write a `finding` (kind, about, subject, says, detail), change it on a later run and take away
+what is no longer found.
+
+    job.install({id: "refine.duplicates", params: {class: "port", by: ["name", "country"], least: 0.9}})
+    job.run({id: "refine.duplicates_port"})
+
 ## Who may do what
 
 | Role | Writes | Reads |
