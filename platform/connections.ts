@@ -9,9 +9,9 @@ async function master():Promise<Buffer>{
  const k=process.env.PLATFORM_SECRET_KEY||'';if(k.length<24)throw new Error('The platform keeps no keys of users until PLATFORM_SECRET_KEY (24 characters or more) is set where it is started.');
  const {createHash}=await import('node:crypto');return createHash('sha256').update('adp-connections:'+k).digest();
 }
-async function seal(text:string):Promise<string>{const {createCipheriv,randomBytes}=await import('node:crypto');const iv=randomBytes(12);const c=createCipheriv('aes-256-gcm',await master(),iv);
+export async function seal(text:string):Promise<string>{const {createCipheriv,randomBytes}=await import('node:crypto');const iv=randomBytes(12);const c=createCipheriv('aes-256-gcm',await master(),iv);
  const body=Buffer.concat([c.update(text,'utf8'),c.final()]);return [iv,c.getAuthTag(),body].map(b=>b.toString('base64')).join('.');}
-async function unseal(sealed:string):Promise<string>{const {createDecipheriv}=await import('node:crypto');const [iv,tag,body]=sealed.split('.').map(x=>Buffer.from(x,'base64'));
+export async function unseal(sealed:string):Promise<string>{const {createDecipheriv}=await import('node:crypto');const [iv,tag,body]=sealed.split('.').map(x=>Buffer.from(x,'base64'));
  const d=createDecipheriv('aes-256-gcm',await master(),iv);d.setAuthTag(tag);
  try{return Buffer.concat([d.update(body),d.final()]).toString('utf8');}catch{throw new Error('A stored key cannot be opened: PLATFORM_SECRET_KEY is not the one it was sealed under.');}}
 // Only this file writes connections: the object says whose account, and that a key is kept.

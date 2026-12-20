@@ -324,6 +324,7 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 | `id` | text |  | The object id (given at create, or assigned). |
 | `name` | text | required | Who it is. |
 | `role` | text | required | admin, member, or the layer it works in. |
+| `email` | text |  | The address the person signs in with at the organization's sign-in, when there is one. |
 | `status` | text |  | active or suspended: a suspended user is refused. |
 
 | Action | Does | On |

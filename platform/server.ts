@@ -30,6 +30,13 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    // The console: one page for people, which does everything through the three calls below, as the user whose key it is given.
    // (/connect/back is where a source sends a person back after they signed in there: the console completes it, as them)
    if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/console'||url.pathname==='/connect/back')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});return res.end(CONSOLE_HTML);}
+   // Coming in through the organization's sign-in, where one is set up (signin.ts): there and back, ending in a key.
+   if(req.method==='GET'&&url.pathname==='/signin/how')return send(200,{ok:true,...(await import('./signin')).how()});
+   if(req.method==='GET'&&url.pathname==='/signin'){res.writeHead(302,{location:await (await import('./signin')).begin(db),'cache-control':'no-store'});return res.end();}
+   if(req.method==='GET'&&url.pathname==='/signin/back'){const si=await import('./signin');const page=(status:number,html:string)=>{res.writeHead(status,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});res.end(html);};
+    try{return page(200,si.landing((await si.finish(db,{state:url.searchParams.get('state'),code:url.searchParams.get('code')})).key));}
+    catch(e){const er=e as Error&{status?:number;severity?:unknown};if(er instanceof TypeError||typeof er.severity==='string')throw e;
+     return page(Number(er.status)||400,'<!doctype html><meta charset="utf-8"><title>Not signed in</title><body style="font-family:system-ui;max-width:460px;margin:12vh auto;padding:0 16px"><h2>Not signed in</h2><p>'+String(er.message).replace(/[&<>]/g,ch=>'&#'+ch.charCodeAt(0)+';')+'</p><p><a href="/">Back</a></p>');}}
    const m=/^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization||''));
    const caller:Caller|null=m?await callerOfKey(db,m[1]):null;
    if(!caller)return send(401,{ok:false,error:m?'This key is not accepted: it is mistyped, was taken back, has ended, or its user is suspended or gone.':'A key is needed: Authorization: Bearer <key>.'},{'www-authenticate':'Bearer'});

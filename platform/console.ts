@@ -43,8 +43,9 @@ label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
 </style></head><body>
 <div id="signin" hidden>
  <h2>Platform console</h2>
- <p class="note">Enter your key. It stays in this tab only and is sent with each call to this server.</p>
- <div class="row"><input id="key" class="grow" type="password" placeholder="adp_…" autocomplete="off"><button class="act primary" id="enter">Enter</button></div>
+ <div id="bykey"><p class="note">Enter your key. It stays in this tab only and is sent with each call to this server.</p>
+ <div class="row"><input id="key" class="grow" type="password" placeholder="adp_…" autocomplete="off"><button class="act primary" id="enter">Enter</button></div></div>
+ <div id="bysso" hidden><p class="note">People come in here through their organization's sign-in.</p><a class="act primary" id="sso" href="/signin" style="display:inline-block;text-decoration:none">Sign in</a></div>
  <div id="signerr" class="bad"></div>
 </div>
 <div id="app" hidden>
@@ -77,7 +78,9 @@ function reasonBox(){return el('input',{class:'grow',placeholder:'Why (every cha
 function needReason(inp){var v=inp.value.trim();if(v.length<3){inp.focus();throw new Error('Say why: every change names its reason.')}return v}
 
 // ── signing in ──
-function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;return}
+function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;
+  // where the organization's sign-in is set up, it is the one way in for people (programs keep their keys)
+  fetch('/signin/how').then(function(r){return r.json()}).then(function(j){if(j&&j.sign_in){$('bykey').hidden=true;$('bysso').hidden=false;$('sso').textContent='Sign in with '+j.sign_in.name}}).catch(function(){});return}
  ask('/me').then(function(j){if(!j.ok){KEY='';sessionStorage.removeItem('adp_key');$('signerr').textContent=j.error||'That key is not accepted.';return start()}
   ME=j;$('signin').hidden=true;$('app').hidden=false;$('who').textContent=j.who+' · '+(j.admin?'administrator':j.writes.length?'works in '+j.writes.join(', '):'member');nav();
   // sent back from a source after signing in there: complete it as the one who is signed in here

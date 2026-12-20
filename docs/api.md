@@ -14,6 +14,7 @@ inside the platform is 500 and is written to its log.
 | `GET /classes` (`?name=city`) | | the classes the caller reaches, with fields and methods |
 | `GET /me` | | who the caller is: `who`, `writes`, `reads`, `admin` |
 | `GET /health` | | `{"ok": true}`, without a key |
+| `GET /signin` | | where an organization's sign-in is set up: sends a person there; they come back to `/signin/back` and into the console with a key of their own user that ends after twelve hours. `GET /signin/how` says whether one is set up. Without a key |
 | `GET /` | | the console |
 
     curl -X POST $URL/call -H "authorization: Bearer $KEY" -H 'content-type: application/json' \

@@ -58,6 +58,12 @@ A refusal says why; a fault inside the platform is written to its log and not to
 The console is one page that builds its content as text, never as markup, under a content security policy that
 allows only itself; it keeps the key in the tab only.
 
+Where an organization's sign-in is set up (`PLATFORM_SIGNIN_…`, see the deployment guide), people come in through it:
+the provider's signed answer is checked against its published keys (that it is from the provider, for this platform,
+still good, and the answer to this very visit), and the person gets an ordinary key of their own user that ends after
+twelve hours — the doors still know keys only. Who is an administrator is said where the platform is started, never
+by the provider. The key is handed to the console inside a page, never in an address.
+
 ## Running it safely
 
 - Serve it behind https. The compose file publishes the port to the machine only.

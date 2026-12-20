@@ -30,6 +30,9 @@ the database in that folder (one process only; for more than light use, run Post
 | `PLATFORM_DB_POOL` | How many database connections it may hold |
 | `PLATFORM_HOST`, `PLATFORM_PORT` | Where it listens (default `127.0.0.1:8080`) |
 | `PLATFORM_URL` | The address people reach it at; needed for signing in at sources (OAuth returns to `/connect/back`) |
+| `PLATFORM_SIGNIN_ISSUER`, `PLATFORM_SIGNIN_CLIENT_ID` | To let people come in through your organization's own sign-in (OpenID Connect: a university's, a company's, Google's…): the provider's address and what you registered the platform as there (redirect address `<PLATFORM_URL>/signin/back`; `PLATFORM_SIGNIN_CLIENT_SECRET` if it gave one). The console then shows that sign-in instead of the key box; programs keep their keys |
+| `PLATFORM_SIGNIN_ADMINS` | The addresses (emails) of the people who are administrators when they sign in, separated by commas. Anyone else who signs in is a member |
+| `PLATFORM_SIGNIN_DOMAINS`, `PLATFORM_SIGNIN_NAME` | Optional: only addresses at these domains come in; what the button says |
 | `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET` | To let users connect their Dropbox: the key and secret of an app you create at dropbox.com/developers/apps (scopes `files.metadata.read`, `files.content.read`; redirect address `<PLATFORM_URL>/connect/back`) |
 | `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` | To let users connect their Google Drive: an OAuth client (Web application) of a Google Cloud project with the Drive API enabled and the same redirect address |
 | `PLATFORM_SECRET_KEY` | Seals the keys users give for their own accounts. Without it no account can be connected. **Keep it with the backups**: sealed keys cannot be read without it |
