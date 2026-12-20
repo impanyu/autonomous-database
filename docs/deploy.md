@@ -57,5 +57,5 @@ the database in that folder (one process only; for more than light use, run Post
   once. Take a backup first.
 - **Going back in time** inside the data needs no backup: every write is a version (`restore`, `task.undo`).
 - **Keys**: a user's key is shown once when made (console: Users → New key); only its hash is kept. A lost key is
-  replaced, not recovered. If the first administrator's key is lost before another administrator exists, there is no
-  way in but the database.
+  replaced, not recovered. If an administrator's key is lost, whoever runs the machine makes a new one
+  (`node dist/serve.mjs admin-key`, above).

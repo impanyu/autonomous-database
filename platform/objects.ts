@@ -387,7 +387,7 @@ export async function list(db:EntityDb,c:Caller,a:ListArgs):Promise<unknown>{
    if(fn==='count'&&!field){sel.push(`count(*)::int as ${qi(as)}`);continue;}
    const f=fieldOf(x,field||'');if((fn==='sum'||fn==='avg')&&f.f.type!=='number')throw new Error(fn+' needs a number field; "'+field+'" is '+f.f.type+'.');
    if((fn==='min'||fn==='max')&&(f.f.type==='json'||f.f.type==='list'||f.f.type==='place'))throw new Error(fn+' is of a text, a number or a date; "'+field+'" is a '+f.f.type+'.');
-   sel.push(fn==='count'?`count(${f.sql})::int as ${qi(as)}`:fn==='sum'||fn==='avg'?`${fn}(${f.sql})::float8 as ${qi(as)}`:`${fn}(${f.sql}) as ${qi(as)}`);
+   sel.push(fn==='count'?`count(${f.sql})::int as ${qi(as)}`:fn==='sum'||fn==='avg'?`round(${fn}(${f.sql})::numeric, 9)::float8 as ${qi(as)}`:`${fn}(${f.sql}) as ${qi(as)}`);
   }
   const lim=Math.min(500,Math.max(1,Number(a.limit)||100)),off=Math.min(2_000_000_000,Math.max(0,Math.floor(Number(a.offset)||0)));
   // sorted by what the rows have: a group or one of the aggregates ("-n": most first); by the groups otherwise
