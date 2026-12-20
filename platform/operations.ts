@@ -66,6 +66,8 @@ export const PLATFORM_OPERATIONS:Record<string,Operation>={
  // Models as tools: one question, an answer in a fixed form; they decide nothing and change nothing (platform/models.ts).
  'model.extract':{layer:'work',open:true,args:'{text, fields: [{key, type?, means?}], about?}',title:'Read a text and give the values of named fields found in it ({text, fields}): only those fields come back, each held to its type, with the model that gave them; what the text does not say is listed as missing',
   run:async(db,a,by)=>(await import('./models')).extract(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.classify':{layer:'work',open:true,args:'{texts, kinds: [{key, means?}], about?}',title:'Sort texts into kinds named beforehand ({texts: [up to 100], kinds}): for each text one of the kinds or null, with the model that sorted them',
+  run:async(db,a,by)=>(await import('./models')).classify(db,by||{writes:[],sees:[],by:'?'},a as never)},
  'model.embed':{layer:'work',open:true,args:'{texts}',title:'Numbers that stand for the meaning of each text ({texts}), for finding what is near in meaning',
   run:async(db,a,by)=>(await import('./models')).embed(db,by||{writes:[],sees:[],by:'?'},a as never)},
  'model.served':{reads:true,layer:'work',open:true,title:'Which purposes (extract, see, embed, think) have a model now',run:async db=>(await import('./models')).served(db)},

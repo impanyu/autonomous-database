@@ -36,6 +36,17 @@ test('words and amounts: normalize, similar, duplicates, parse, convert',async()
  assert.equal((await t('calc.convert',{value:10,from:'mi',to:'km'})).value,16.09344);assert.deepEqual((await t('calc.convert',{values:[32,212],from:'F',to:'C'})).values,[0,100]);
  await assert.rejects(t('calc.convert',{value:1,from:'kg',to:'km'}),/converts within one kind/);await assert.rejects(t('calc.convert',{value:1,from:'furlong',to:'km'}),/not a unit known here/);
 });
+test('places and periods',async()=>{
+ const tokyo={lat:35.6762,lon:139.6503},osaka={lat:34.6937,lon:135.5023};
+ const d=(await t('geo.distance',{from:tokyo,to:osaka})).km;assert.ok(d>390&&d<400,String(d));
+ const near=await t('geo.distance',{rows:[{id:'a',lat:35.0,lon:135.76},{id:'b',lat:null,lon:1}],lat:'lat',lon:'lon',to:osaka});assert.ok(near.rows[0].km<50);assert.equal(near.rows[1].km,null);
+ const n=await t('geo.nearest',{left:[{id:'kyoto',la:35.0116,lo:135.7681},{id:'sapporo',la:43.06,lo:141.35}],right:[{city:'tokyo',lat:35.6762,lon:139.6503},{city:'osaka',lat:34.6937,lon:135.5023}],lat:{left:'la',right:'lat'},lon:{left:'lo',right:'lon'},within:300});
+ assert.deepEqual(n.pairs.map(p=>[p.left.id,p.right.city]),[['kyoto','osaka']]);assert.equal(n.unmatched,1);
+ await assert.rejects(t('geo.distance',{from:{lat:95,lon:0},to:osaka}),/from is a place/);
+ const p=await t('calc.periods',{rows:[{d:'2024-01-10',v:5},{d:'2024-02-01',v:5},{d:'2024-05-01',v:30},{d:'2025-01-01',v:60},{d:'?',v:1}],date:'d',value:'v',every:'quarter'});
+ assert.deepEqual(p.rows,[{period:'2024-Q1',value:10,change:null,change_share:null},{period:'2024-Q2',value:30,change:20,change_share:2},{period:'2025-Q1',value:60,change:30,change_share:1}]);assert.equal(p.unread,1);
+ const y=await t('calc.periods',{rows:[{c:'x',year:2020,v:1},{c:'x',year:2021,v:3},{c:'y',year:2020,v:7}],date:'year',value:'v',by:'c'});assert.deepEqual(y.rows.map(r=>[r.c,r.period,r.change]),[['x','2020',null],['x','2021',2],['y','2020',null]]);
+});
 test('any caller may use them, in a script too; what is given wrong is refused in words',async()=>{
  const member={writes:[],sees:['io_out'],by:'user:mona',user:'mona'};assert.equal((await t('calc.stats',{values:[1,2,3]},member)).mean,2);
  const {shell}=await at('shell');

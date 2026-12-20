@@ -191,9 +191,14 @@ holds (from `list`, `source.ask`, a file) and give plain values; they read and w
 | `calc.pivot`, `calc.unpivot` | long rows made wide, wide rows made long |
 | `calc.convert` | an amount in another unit of its kind |
 | `calc.duplicates` | rows that look like the same thing written twice |
+| `calc.periods` | a number over time by month, quarter or year, with its change |
+| `geo.distance`, `geo.nearest` | km between places; for each row the nearest rows of another list |
 | `text.normalize` | names as they are compared (case, accents, punctuation) |
 | `text.similar` | for each text of one list, the most alike of another, with a score |
 | `text.parse` | what a text says as a number, a share, money or a day |
+
+`model.classify({texts, kinds: [{key, means}]})` sorts texts into kinds named beforehand (a model reads them; each text
+gets one of the kinds or none).
 
     let r = sale.list({limit: 5000})
     let by = calc.group({rows: r.rows, by: ["region"], agg: {total: "sum:amount", mid: "median:amount"}})
@@ -254,6 +259,9 @@ told and its script; `job.install({id, params})` makes an ordinary job of it, wi
 
 | Pattern | What it does |
 |---|---|
+| `io_in.source_watch` | whether a source still answers as it did; a failed check when it does not |
+| `data.refresh` | a class brought up to date from all its feeds |
+| `io_out.page_check` | whether a page still shows something in every block |
 | `refine.duplicates` | objects of a class that look like the same thing written twice |
 | `refine.outliers` | numbers that stand far from the rest |
 | `refine.summary` | a number summed up for each group |

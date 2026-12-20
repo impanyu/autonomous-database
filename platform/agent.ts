@@ -45,8 +45,8 @@ class.library({q: "…"}) offers classes made ready, class.install({ids: ["…"]
 A job is a script of your layer that runs by itself:
   job.create({id: "data.refresh_ports", data: {title: "…", script: "feed.run({id: \"ports\"})", triggers: [{every: "1d"}]}, reason: "…"})
 triggers [{on: "port.changed"}] runs it when objects of a class change; [] is by hand: job.run({id: "…"}).
-job.library({}) offers jobs made ready for work done again and again (duplicates, outliers, summaries, trends, matching
-two classes, checks of completeness and freshness); job.install({id: "refine.duplicates", params: {class: "port", by: ["name"]}})
+job.library({}) offers jobs made ready for work done again and again (keeping a class up to date from its feeds, watching
+a source, duplicates, outliers, summaries, trends, matching two classes, checks of completeness, freshness and pages); job.install({id: "refine.duplicates", params: {class: "port", by: ["name"]}})
 makes one — it is run with job.run({id: "refine.duplicates_port"}) and writes what it finds as objects of finding.
 Look there before working anything out by hand, and read one (job.library({id: "…"})) to see how a job is written.
 You write only in your own layers. What another layer must do is asked of it — one request for one piece of work,
@@ -89,7 +89,8 @@ page is saved; people open it under Pages in the console. Try it as a reader wou
   page.show({id: "drug_lookup", block: 0, q: "aspirin", filters: {form: "tablet"}})`;
 // What is worked out by program, for every agent.
 const TOOLS_NOTE=`Working-out is done by tools, not by you: calc.* (stats, outliers, trend, correlate, group, join, pivot, unpivot,
-convert, duplicates) and text.* (normalize, similar, parse) take rows you already hold and give plain values:
+convert, duplicates, periods), text.* (normalize, similar, parse) and geo.* (distance, nearest) take rows you already
+hold and give plain values; model.classify({texts, kinds: [{key, means}]}) sorts texts into kinds you name:
   let r = sale.list({limit: 5000})
   let by = calc.group({rows: r.rows, by: ["region"], agg: {total: "sum:amount", mid: "median:amount"}})
   let same = text.similar({left: a_names, right: b_names, least: 0.85})

@@ -106,6 +106,9 @@ function parseAs(v:unknown,as:string):unknown{
  return round(n);
 }
 
+// A place on the earth: degrees north and east. The distance is along the great circle.
+const place=(v:unknown,name:string):[number,number]=>{const p=v as Row|null;const la=numOf(p?.lat),lo=numOf(p?.lon);if(la===null||lo===null||Math.abs(la)>90||Math.abs(lo)>180)fail(name+' is a place: {lat: 35.68, lon: 139.69} (degrees north and east).');return [la as number,lo as number];};
+const km=(la1:number,lo1:number,la2:number,lo2:number):number=>{const r=Math.PI/180,h=Math.sin((la2-la1)*r/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2;return Math.round(2*6371.0088*Math.asin(Math.min(1,Math.sqrt(h)))*10)/10;};
 export type Tool={title:string;args:string;run:(a:Row)=>unknown};
 export const TOOLS:Record<string,Tool>={
  'calc.stats':{args:'{values?, rows?, field?, by?}',title:'What a list of numbers is like: how many, their sum, mean, median, least, most, spread (stdev) and quartiles; with {by: ["country"]}, the same for each group of rows',
@@ -172,6 +175,26 @@ export const TOOLS:Record<string,Tool>={
     const merged=new Map<number,{key:string;is:number[];score:number}>();groups.forEach((g,i)=>{const root=find(i);const m=merged.get(root);if(m){m.is.push(...g.is);}else merged.set(root,{key:g.key,is:[...g.is],score:score[root]});});groups=[...merged.values()];}
    const out=groups.filter(g=>g.is.length>1).sort((x,y)=>y.is.length-x.is.length).slice(0,2000).map(g=>({score:g.score,rows:g.is.map(i=>rows[i])}));
    return {groups:out,rows_in_groups:out.reduce((s,g)=>s+g.rows.length,0),checked:rows.length};}},
+ 'calc.periods':{args:'{rows, date, value, every?, agg?, by?}',title:'A number over time, gathered into periods ({every}: "month", "quarter" or "year" — year unless said; {agg}: sum, avg, count, min, max, last — sum unless said): one row a period with its value, its change from the period before and that change as a share; with {by}, for each group',
+  run:a=>{const rows=rowsOf(a),fd=field(a,'date'),fv=field(a,'value'),every=String(a.every||'year'),fn=String(a.agg||'sum');if(!['month','quarter','year'].includes(every))fail('every is "month", "quarter" or "year".');if(!['sum','avg','count','min','max','last'].includes(fn))fail('agg is sum, avg, count, min, max or last.');
+   const by=a.by===undefined?[]:fields(a,'by');const period=(v:unknown):string|null=>{const s=typeof v==='number'&&v>1000&&v<3000?String(v)+'-01-01':String(v??'');const m=/^(\d{4})(?:-(\d{2}))?/.exec(s);if(!m)return null;const mo=Number(m[2]||1);return every==='year'?m[1]:every==='quarter'?m[1]+'-Q'+Math.ceil(mo/3):m[1]+'-'+String(mo).padStart(2,'0');};
+   const out:Row[]=[];let unread=0;
+   for(const [,rs] of by.length?grouped(rows,by):new Map([['',rows]])){const per=new Map<string,Row[]>();for(const r of rs){const p=period(r[fd]);if(!p){unread++;continue;}const g=per.get(p);if(g)g.push(r);else per.set(p,[r]);}
+    let before:number|null=null;for(const p of [...per.keys()].sort()){const v=aggregate(per.get(p)!,fn==='count'?'count':fn+':'+fv) as number|null;
+     out.push({...Object.fromEntries(by.map(k=>[k,rs[0][k]??null])),period:p,value:v,change:v!==null&&before!==null?round(v-before):null,change_share:v!==null&&before?round((v-before)/Math.abs(before),4):null});before=v;}}
+   return {rows:out,...(unread?{unread}:{})};}},
+ 'geo.distance':{args:'{from?, to, rows?, lat?, lon?}',title:'How far apart two places are over the earth\'s surface, in km: {from: {lat, lon}, to: {lat, lon}}; or, for rows that hold a latitude and a longitude ({rows, lat: "lat", lon: "lon", to: {lat, lon}}), each row with its km from the place',
+  run:a=>{const to=place(a.to,'to');if(a.rows!==undefined){const fl=field(a,'lat'),fo=field(a,'lon');return {rows:rowsOf(a).map(r=>{const la=numOf(r[fl]),lo=numOf(r[fo]);return {...r,km:la===null||lo===null?null:km(la,lo,to[0],to[1])};})};}
+   const from=place(a.from,'from');return {km:km(from[0],from[1],to[0],to[1])};}},
+ 'geo.nearest':{args:'{left, right, lat, lon, within?, top?}',title:'For each row of one list, the rows of another nearest to it over the earth\'s surface ({lat, lon}: the fields that hold the place in both, or {lat: {left, right}, lon: {left, right}}); within: km beyond which nothing is near; top: how many for each (1). Gives pairs of left, right and km',
+  run:a=>{const L=rowsOf(a,'left'),R=rowsOf(a,'right');if(L.length*R.length>4_000_000)fail('That is '+L.length+' × '+R.length+' comparisons; 4 million at most: give fewer at a time.');
+   const side=(v:unknown,s:'left'|'right',n:string):string=>typeof v==='string'&&v?v:v&&typeof v==='object'&&typeof (v as Row)[s]==='string'?String((v as Row)[s]):fail(n+' is the field that holds it: "'+n+'", or {left: "…", right: "…"}.');
+   const lla=side(a.lat,'left','lat'),llo=side(a.lon,'left','lon'),rla=side(a.lat,'right','lat'),rlo=side(a.lon,'right','lon');const within=numOf(a.within)??Infinity,top=Math.min(10,Math.max(1,Math.floor(numOf(a.top)??1)));
+   const rp=R.map(r=>[numOf(r[rla]),numOf(r[rlo])] as [number|null,number|null]);const pairs:Row[]=[];let none=0;
+   for(const l of L){const la=numOf(l[lla]),lo=numOf(l[llo]);if(la===null||lo===null){none++;continue;}const found:[number,number][]=[];
+    for(let i=0;i<rp.length;i++){const [ra,ro]=rp[i];if(ra===null||ro===null)continue;const d=km(la,lo,ra,ro);if(d<=within)found.push([d,i]);}
+    if(!found.length){none++;continue;}found.sort((x,y)=>x[0]-y[0]);for(const [d,i] of found.slice(0,top))pairs.push({left:l,right:R[i],km:d});}
+   return {pairs,unmatched:none};}},
  'text.parse':{args:'{values?, rows?, field?, as}',title:'What texts say, read as: "number" ("1,234.5", "3.2 million"), "percent" ("45%"), "money" ("€1.2bn" → {amount, currency}), or "date" ("12 March 2024", "Mar 2024", "2024" → 2024-03-12, the first day when only a month or a year is said). What does not plainly say one gives null — a day written 3/4/2024 is not guessed',
   run:a=>{const as=String(a.as||'');if(!['number','percent','money','date'].includes(as))fail('as is "number", "percent", "money" or "date".');const out=valuesOf(a).map(v=>parseAs(v,as));return {values:out,unread:out.filter((v,i)=>v===null&&(valuesOf(a)[i]??'')!=='').length};}},
 };

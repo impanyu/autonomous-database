@@ -63,7 +63,13 @@ test('what the refinery worked out enters the data layer through a feed, and onl
  // a series that is no longer found leaves the data layer too
  await call('output.delete',{where:{maker:'m3'},reason:'withdrawn'});await run('refine.trend_output',refine);
  const again=await call('feed.run',{id:'trends'},data);assert.equal(again.removed,1);assert.equal((await call('output_trend.list',{},out)).rows.length,1);
+ // the data layer's and the way out's own patterns
+ await call('job.install',{id:'data.refresh',params:{class:'output_trend'}},data);const up=await run('data.refresh_output_trend',data);assert.equal(up.error,undefined,JSON.stringify(up).slice(0,500));assert.deepEqual(up.returned.ran.map(x=>x.feed),['trends']);assert.equal(up.returned.objects,1);
+ await call('job.install',{id:'data.refresh',params:{class:'firm'}},data);assert.match(JSON.stringify(await run('data.refresh_firm',data)),/firm has no feed/);
+ await assert.rejects(call('job.install',{id:'io_out.page_check',params:{page:'nowhere'}},out),/no page "nowhere"/);await assert.rejects(call('job.install',{id:'io_in.source_watch',params:{source:'nowhere',operation:'x'}},clerk),/no source "nowhere"/);
  // and a page for staff shows it
  await call('page.create',{id:'trends',data:{title:'Output trends',audience:'staff',blocks:[{title:'Trends',class:'output_trend',fields:['says','slope'],search:true}]},reason:'staff look trends up'},out);
  const p=await call('page.show',{id:'trends',block:0,q:'m1'},clerk);assert.equal(p.blocks[0].rows[0].slope,5);
+ await call('job.install',{id:'io_out.page_check',params:{page:'trends'}},out);const ok=await run('io_out.page_check_trends',out);assert.equal(ok.error,undefined,JSON.stringify(ok).slice(0,500));assert.deepEqual(ok.returned,{page:'trends',rows:{Trends:1}});
+ await call('output_trend.delete',{where:{},reason:'emptied to try the check'});assert.match(JSON.stringify(await run('io_out.page_check_trends',out)),/shows nothing in: Trends/);
 });

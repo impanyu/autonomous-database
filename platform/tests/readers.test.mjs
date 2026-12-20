@@ -127,6 +127,10 @@ test('a source that is only described reads pages, feeds, workbooks, zips and PD
  await call('feed.create',{id:'vessels',data:{source:'harbour',operation:'marked',class:'vessel',key:'id'},reason:'to try'});
  assert.equal((await call('feed.run',{id:'vessels',reason:'first run'})).created,23);
  // what is said wrong is said back
+ // the library's watch over a source: it passes while the source answers as expected, and stops when it does not
+ const ports=await ask('ports');
+ await call('job.install',{id:'io_in.source_watch',params:{source:'harbour',operation:'ports',least:2,columns:[Object.keys(ports.rows[0])[0]]}});const w=await call('job.run',{id:'io_in.source_watch_harbour'});assert.equal(w.error,undefined,JSON.stringify(w).slice(0,500));assert.equal(w.returned.rows,ports.rows.length);
+ await call('job.install',{id:'io_in.source_watch',name:'watch_strict',params:{source:'harbour',operation:'ports',least:9999,columns:['nothing_like_it']}});assert.match(JSON.stringify(await call('job.run',{id:'io_in.watch_strict'})),/fewer than 9999/);
  const bad=(op,re)=>assert.rejects(call('source.create',{id:'bad',data:{base,operations:{x:{path:'/x',...op}}},reason:'to try'}),re);
  await bad({format:'parquet'},/format says what is answered/);await bad({read:'pictures'},/read is what is read out/);await bad({pages:{}},/pages says how the next page is asked/);
  await bad({pages:{param:'page',next:'a.b',by:2}},/pages says/);await bad({pages:{next:'https://x.example/'}},/pages says/);await bad({table:0},/table is a number from 1/);
