@@ -96,7 +96,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
  {id:'audit.freshness',layer:'audit',every:'1d',title:'Whether a class is still being kept up',
   means:'Looks at when the objects of a class last changed. The run stops when the newest change is older than the days given — a feed that went quiet, a source that changed its address — so staleness shows as a failed check.',
   params:[{key:'class',type:'class',means:'The class to check.',required:true},{key:'days',type:'number',means:'How many days without any change is too long.',default:35}],
-  script:`let r = {{class}}.list({sort: "-updated_at", limit: 1, count: true})\nif (len(r.rows) == 0) { stop("{{class}} holds nothing", {objects: 0}) }\nlet last = r.rows[0].updated_at\nlet age = round((ms(now()) - ms(last)) / 86400000, 1)\nif (age > p.days) { stop("{{class}} has not changed for " + str(age) + " days", {last_change: last, objects: r.total}) }\nreturn {objects: r.total, last_change: last, days_ago: age}`},
+  script:`let r = {{class}}.list({sort: "-updated_at", limit: 1, count: true})\nif (len(r.rows) == 0) { stop("{{class}} holds nothing", {objects: 0}) }\nlet last = r.rows[0].updated_at\nif (ms(last) == null) { stop("{{class}}: the last change has no readable time", {last_change: last}) }\nlet days = (ms() - ms(last)) / 86400000\nlet age = round(days, 1)\nif (days > p.days) { stop("{{class}} has not changed for " + str(age) + " days", {last_change: last, objects: r.total}) }\nreturn {objects: r.total, last_change: last, days_ago: age}`},
 ] as Pattern[]).map(p=>[p.id,p]));
 
 const NAME=/^[a-z][a-z0-9_]{1,39}$/;

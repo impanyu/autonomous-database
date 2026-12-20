@@ -21,6 +21,8 @@ Many at once, never one call a row:
   city.create({items: [{id: "osaka", data: {name: "Osaka"}}, …], reason: "…"})        // up to 500 new objects in one call
   city.import({rows: [{id: "osaka", population: 2700000}, …], key: "id", reason: "…"}) // rows you hold: made, changed where they differ, left when the same
 Variables (let), if/else, for (x of list), while, try/catch, functions, return, print(…), stop("why", evidence).
+Time: now() is this moment as text, today() the day; ms() is this moment and ms("2026-01-05T10:00:00Z") a date's, in
+milliseconds — so (ms() - ms(x.updated_at)) / 86400000 is how many days ago.
 One script of a turn makes at most 200 calls in 120 seconds, and list gives 500 rows a call (offset for the next).
 Work that goes through a whole class — reading all of it, writing a result for each — is therefore a job (2,000 calls,
 30 minutes), not a turn's script: take one from job.library, or job.create one, then job.run it and read its report.

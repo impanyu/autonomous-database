@@ -284,7 +284,7 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
    case 'json':return JSON.stringify(a[0]??null);
    case 'parse':{try{return JSON.parse(text(a[0])) as Value;}catch{throw new ScriptError('parse: the text is not JSON.',line);}}
    case 'int':{const v=typeof a[0]==='number'?a[0]:Number(String(a[0]??'').replace(/,/g,''));return Number.isFinite(v)?Math.trunc(v):null;}
-   case 'isList':return Array.isArray(a[0]);case 'ms':return Date.now();
+   case 'isList':return Array.isArray(a[0]);case 'ms':{if(a[0]===undefined||a[0]===null)return Date.now();const t=typeof a[0]==='number'?a[0]:Date.parse(String(a[0]));return Number.isNaN(t)?null:t;}   // now, or a date's moment, in milliseconds
    case 'push':{const l=list(a[0]);if(l.length>=1_000_000)throw new ScriptError('push: a list holds at most 1,000,000 items.',line);l.push(a[1]??null);return l;}
    case 'now':return new Date().toISOString();case 'today':return new Date().toISOString().slice(0,10);
    case 'type':return typeOf(a[0]??null);

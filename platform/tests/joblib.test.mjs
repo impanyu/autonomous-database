@@ -47,6 +47,8 @@ test('the auditor\'s patterns end as a failed check when the bar is not met',asy
  assert.match(JSON.stringify(c),/staff filled in less than 0\.95/);assert.match(JSON.stringify(c),/0\.875/);
  await call('job.install',{id:'audit.completeness',name:'names_filled',params:{class:'maker',fields:['name']}},audit);assert.deepEqual((await run('audit.names_filled',audit)).returned,{objects:8,shares:{name:1}});
  await call('job.install',{id:'audit.freshness',params:{class:'maker',days:1}},audit);const f=await run('audit.freshness_maker',audit);assert.equal(f.error,undefined,JSON.stringify(f).slice(0,600));assert.equal(f.returned.objects,8);assert.ok(f.returned.days_ago<1);
+ await call('job.install',{id:'audit.freshness',name:'always_stale',params:{class:'maker',days:0}},audit);assert.match(JSON.stringify(await run('audit.always_stale',audit)),/maker has not changed for/);
+ const {shell}=await at('shell');const m=await shell(db,audit,'return [ms("2024-01-02T00:00:00Z") - ms("2024-01-01T00:00:00Z"), ms("not a date"), ms() > 1700000000000]');assert.deepEqual(m.returned,[86400000,null,true]);
 });
 test('what the refinery worked out enters the data layer through a feed, and only from there is it shown',async()=>{
  const out=layers.callerFor('io_out','user:otto'),clerk=layers.callerFor('io_in','user:ina');
