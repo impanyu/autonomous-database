@@ -39,6 +39,7 @@ In the console, or from any program — every call is one method of one class, w
   above works the same: the platform is a complete data system on its own.
 
     npm test          # the three suites
+    PLATFORM_TEST_DB_URL=postgres://… npm test   # the same, on a real PostgreSQL (a database per suite, dropped after)
     npm run typecheck
 
 ## Licence

@@ -305,9 +305,12 @@ function jobsTab(m){m.appendChild(el('h2',{text:'Jobs'}));
 
 // ── activity ──
 function activityTab(m){m.appendChild(el('h2',{text:'Activity'}));
- m.appendChild(el('p',{class:'note',text:'What is waiting and what happened: the queues, the messages sent, and every change with who made it and why.'}));
+ m.appendChild(el('p',{class:'note',text:'What is waiting, what happened and what went wrong: the queues, how each feed and job last ran, the messages sent, and every change with who made it and why.'}));
  var views=[['Queues: waiting and running','task.list',{where:{status:{in:['queued','running']}},sort:'-created_at',limit:100},['created_at','status','pool','kind','target','requested_by']],
   ['Work finished lately','task.list',{where:{status:{in:['done','failed','returned','cancelled']}},sort:'-created_at',limit:100},['finished_at','status','pool','kind','target','requested_by','id']],
+  ['What went wrong lately','task.list',{where:{status:'failed'},sort:'-created_at',limit:100},['finished_at','pool','kind','target','requested_by','result']],
+  ['Feeds: how each last ran','feed.state',{},['feed','at','ok','failures','result']],
+  ['Jobs: how each last ran','job.list',{sort:'-last_run_at',limit:500},['id','status','triggers','last_run_at','last_status']],
   ['Messages','message.list',{sort:'-id',limit:100},['at','topic','about','from','body']],
   ['Changes','change.list',{sort:'-n',limit:100},['at','kind','object_id','version','action','by','reason']]];
  function UNDO(v){return v===views[1]&&ME.writes.length>0}
