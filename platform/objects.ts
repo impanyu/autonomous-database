@@ -844,12 +844,14 @@ async function gate(db:EntityDb,k:Kind,action:string,id?:string):Promise<void>{
 async function setChecked(db:EntityDb,c:Caller,k:Kind,id:string,values:Record<string,boolean>,reason:string):Promise<Row>{
  const r=await readOne(db,k,id);if(!r)throw new Error('No '+k.name+' "'+id+'".');const oid=idOf(k,r);const version=k.table?0:Number(r.version)||0;
  const before=(await checkedOf(db,k,[r])).get(oid)||{};const changes:Row={};
+ await atomic(db,k,async q=>{
  for(const [name,v] of Object.entries(values)){
-  if(v)await db.query(`insert into object_marks(kind,object_id,mark,version,by,reason) values ($1,$2,$3,$4,$5,$6) on conflict (kind,object_id,mark) do update set version=excluded.version, by=excluded.by, reason=excluded.reason, at=now()`,[k.name,oid,name,version,c.by,reason.slice(0,1000)]);
-  else await db.query('delete from object_marks where kind=$1 and object_id=$2 and mark=$3',[k.name,oid,name]);
+  if(v)await q.query(`insert into object_marks(kind,object_id,mark,version,by,reason) values ($1,$2,$3,$4,$5,$6) on conflict (kind,object_id,mark) do update set version=excluded.version, by=excluded.by, reason=excluded.reason, at=now()`,[k.name,oid,name,version,c.by,reason.slice(0,1000)]);
+  else await q.query('delete from object_marks where kind=$1 and object_id=$2 and mark=$3',[k.name,oid,name]);
   changes[name]={from:!!before[name],to:v};
  }
- await record(db,k,oid,version,'mark',changes,c.by,reason,c.task);await announce(db,k,oid,'set',c.by,Object.keys(values));
+ await record(q,k,oid,version,'mark',changes,c.by,reason,c.task);});
+ await announce(db,k,oid,'set',c.by,Object.keys(values));
  return {id:oid,set:Object.keys(values)};
 }
 
