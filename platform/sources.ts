@@ -195,13 +195,13 @@ function causeOf(e:unknown):string{let c=(e as {cause?:unknown})?.cause as {code
 export function exitsFor(lib:import('./application').NativeSource,keys:string[],own:Record<string,string>={},settings:Record<string,string>={}):import('./application').SourceExits{
  const mine=Object.keys(own).length>0;                             // a user's own key is in play: nothing is remembered
  const get=(url:string,o:import('./application').SourceHttpOptions={})=>fetchFrom({url,studied:true,own:mine,headers:o.headers,timeoutMs:o.timeoutMs,freshS:o.noCache?0:(o.cacheMs??600_000)/1000,retries:o.retries??2,
-  paceMs:lib.paces?.[new URL(url).hostname]??100,maxBytes:(Number(process.env.PLATFORM_SOURCE_MAX_MB)||256)*1024*1024});
+  paceMs:lib.paces?.[new URL(url).hostname]??lib.paces?.['*']??100,maxBytes:(Number(process.env.PLATFORM_SOURCE_MAX_MB)||256)*1024*1024});
  const text=async(url:string,o?:import('./application').SourceHttpOptions)=>new TextDecoder().decode((await get(url,o)).bytes);
  return {settings,env:name=>own[name]!==undefined?own[name]:keys.includes(name)?process.env[name]||undefined:undefined,
   http:{text,raw:async(url,o)=>{const g=await get(url,o);return {status:g.status,headers:g.headers,bytes:g.bytes,url:g.url};},
-   post:async(url,body,o={})=>{const g=await fetchFrom({url,studied:true,own:mine,post:typeof body==='string'?body:JSON.stringify(body),headers:{accept:'application/json','accept-language':'en',...(o.headers||{})},timeoutMs:o.timeoutMs,retries:o.retries??1,paceMs:lib.paces?.[new URL(url).hostname]??100,maxBytes:(o.maxMB||8)*1024*1024});
+   post:async(url,body,o={})=>{const g=await fetchFrom({url,studied:true,own:mine,post:typeof body==='string'?body:JSON.stringify(body),headers:{accept:'application/json','accept-language':'en',...(o.headers||{})},timeoutMs:o.timeoutMs,retries:o.retries??1,paceMs:lib.paces?.[new URL(url).hostname]??lib.paces?.['*']??100,maxBytes:(o.maxMB||8)*1024*1024});
     const t=new TextDecoder().decode(g.bytes);try{return JSON.parse(t);}catch{throw new Error('Invalid JSON from '+new URL(url).hostname+'.');}},
-   download:async(url,path,o={})=>{await fetchFrom({url,studied:true,own:mine,toFile:path,headers:o.headers,timeoutMs:o.timeoutMs||20*60_000,retries:0,paceMs:lib.paces?.[new URL(url).hostname]??100,maxBytes:(o.maxMB||1500)*1024*1024});},
+   download:async(url,path,o={})=>{await fetchFrom({url,studied:true,own:mine,toFile:path,headers:o.headers,timeoutMs:o.timeoutMs||20*60_000,retries:0,paceMs:lib.paces?.[new URL(url).hostname]??lib.paces?.['*']??100,maxBytes:(o.maxMB||1500)*1024*1024});},
    json:async(url,o)=>{const t=await text(url,{...o,headers:{accept:'application/json',...(o?.headers||{})}});if(!t.trim())return null;try{return JSON.parse(t);}catch{throw new Error('Invalid JSON from '+new URL(url).hostname+'.');}}}};
 }
 // The rows in an answer: the list named by the operation, or the answer itself when it is a table.

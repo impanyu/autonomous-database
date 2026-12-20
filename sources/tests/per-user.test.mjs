@@ -29,7 +29,8 @@ test('the three are described as asked per user: the key they are handed, an add
  // nothing else became per user, and a setting in an address is for those only
  assert.deepEqual(Object.entries(all).filter(([,s])=>s.describe.per_user!==undefined).map(([id])=>id).sort(),['dropbox','google_drive','shopify','stripe','woocommerce']);
  assert.equal(Object.values(all).filter(s=>/[{}]/.test(String(s.describe.base))).length,2);
- assert.equal(all.stripe.paces['api.stripe.com'],100);
+ assert.equal(all.stripe.paces['api.stripe.com'],100);assert.equal(all.stripe.paces['*'],undefined);
+ assert.equal(all.woocommerce.paces['*'],500);                  // a shop's own server, whatever its host: two requests a second at most
  const s=LIBRARY_SPECS.find(x=>x.id==='stripe');
  assert.deepEqual(specProblems({...s,access:{...s.access,keyEnv:undefined}}),['a per-user source names the key it is handed (keyEnv)']);
  assert.deepEqual(specProblems({...s,access:{auth:'key',keyEnv:'X_KEY'},base:'https://{shop}.example.com'}),['only a per-user source names a setting in its address']);

@@ -13,7 +13,7 @@ export const woocommerceSpec:SourceSpec={
  id:'woocommerce',name:'WooCommerce',publisher:'The shop\'s owner (WooCommerce is software by Automattic)',firstHand:true,
  homepage:'https://woocommerce.com',docs:'https://woocommerce.github.io/woocommerce-rest-api-docs/',base:'https://{site}',
  terms:{licence:'The user\'s own shop data (WooCommerce itself is GPL software on the owner\'s server; no third party\'s terms govern the data)',use:'The data belongs to the shop\'s owner who connected it and is read with an API key they made for this; it is theirs alone to see. Orders and customers hold personal data of the shop\'s buyers: the owner is its controller. Read-only: nothing here changes the shop.'},
- access:{auth:'key',keyEnv:'WOOCOMMERCE_API_KEY',perUser:true,
+ access:{auth:'key',keyEnv:'WOOCOMMERCE_API_KEY',perUser:true,paceMs:500,
   rateLimit:'None set by WooCommerce: the limit is the shop\'s own server, often small shared hosting, and any security plugin or firewall in front of it. Ask for date ranges rather than everything, and not more often than needed.',
   notes:'REST API v3 (/wp-json/wc/v3), the current version; it needs WooCommerce 3.5 or later, WordPress 4.4 or later and pretty permalinks. Settings: {site} — the domain the shop is at (shop.example.com; a shop in a sub-folder of a site is not reachable). The key of a connection is "<consumer key>:<consumer secret>" (ck_…:cs_…) of a key made under WooCommerce > Settings > Advanced > REST API with Read access, sent as HTTP Basic auth, over https only. What it may read is what its WordPress user may see.'},
  updates:'Live: each request reads the shop as it is at that moment.',

@@ -34,7 +34,7 @@ export function sourceLibrary():Record<string,NativeSource>{
  const providers=new Map<string,ProviderDef>([...FIXED_SOURCES,...RAW_PROVIDERS].map(p=>[p.id,p]));const out:Record<string,NativeSource>={};
  for(const s of LIBRARY_SPECS){
   const p=providers.get(s.via?.provider||s.id);if(!p)continue;
-  out[s.id]={describe:describe(s),paces:HOST_PACES,run:async(operation,params,exits)=>{
+  out[s.id]={describe:describe(s),paces:s.access.paceMs?{...HOST_PACES,'*':s.access.paceMs}:HOST_PACES,run:async(operation,params,exits)=>{
    const tool=p.tools.find(t=>t.name===operation);if(!tool)throw new Error('The source "'+s.id+'" has no code for "'+operation+'".');
    // A source served through a shared adapter (an open data portal) is that adapter with the portal fixed.
    const args=parseToolArgs(s.id,tool,{...params,...(s.via?.args||{})});
