@@ -116,6 +116,12 @@ var TYPES=['text','number','date','flag','list','json','ref'];
 function classesTab(m){
  m.appendChild(el('h2',{text:'Classes and objects'}));
  var left=el('div'),right=el('div');m.appendChild(el('div',{class:'cols'},[left,right]));
+ // classes that come ready-made, with the feeds that fill them
+ var lib=el('div');m.appendChild(lib);
+ call('class.library',{}).then(function(r){if(!r.total)return;lib.appendChild(el('h3',{text:'Ready-made classes'}));var out=el('div');
+   lib.appendChild(el('div',{class:'muted',text:'Each comes with the sources it needs and the feeds that fill it. '+(ME.admin?'Click one that is not here yet to bring it in; its feeds then run by themselves.':'An administrator brings one in.')}));
+   lib.appendChild(table(r.rows.map(function(x){return {id:x.id,title:x.title,means:x.means,sources:(x.sources||[]).join(', '),feeds:x.feeds,here:x.installed?'yes':''}}),['id','title','means','sources','feeds','here'],function(row){
+     if(row.here||!ME.admin)return;out.appendChild(said('class.install({ids: ["'+row.id+'"]})'));call('class.install',{ids:[row.id]}).then(function(){CLASSES=[];go('classes')}).catch(function(e){fail(out,e)})}));lib.appendChild(out)}).catch(function(){});
  function draw(sel){loadClasses().then(function(){clear(left);
   if(ME.writes.length)left.appendChild(el('div',{class:'row'},[el('button',{class:'act primary',text:'New class',on:{click:function(){newClass(right,draw)}}})]));
   var box=el('div',{class:'list'});var by={};CLASSES.forEach(function(c){(by[c.layer]=by[c.layer]||[]).push(c)});
@@ -233,6 +239,14 @@ function sourcesTab(m){m.appendChild(el('h2',{text:'Sources'}));
      el('button',{class:'act',text:'Check all',on:{click:function(){clear(res);res.appendChild(said('source.check({id: "'+sid+'"})'));call('source.check',{id:sid}).then(function(r){res.appendChild(table(r.operations.map(function(o){return {operation:o.operation,asked:o.asked?'yes':'no',ok:o.asked?(o.ok?'yes':'no'):'',rows:o.rows==null?'':o.rows,note:o.problem||o.why||''}}),['operation','asked','ok','rows','note']))}).catch(function(e){fail(res,e)})}}})])));
     right.appendChild(res)}
    var fb=el('div');right.appendChild(fb);feeds(fb,sid)}).catch(function(e){fail(right,e)})}
+ // what the installed library offers, found by words and brought in with a click
+ var lib=el('div');m.appendChild(lib);
+ (function(){lib.appendChild(el('h3',{text:'The source library'}));var q=el('input',{class:'grow',placeholder:'Find sources by words: weather, companies, films …'}),out=el('div');
+  function find(){clear(out);call('source.library',{q:q.value.trim(),limit:40}).then(function(r){if(!r.total){out.appendChild(el('p',{class:'muted',text:q.value.trim()?'Nothing in the library matches.':'No source library is installed with this platform.'}));return}
+    out.appendChild(el('div',{class:'muted',text:r.total+' in the library'+(r.more?', the first 40 shown':'')+'. Click one that is not here yet to bring it in (on trial).'}));
+    out.appendChild(table(r.rows.map(function(x){return {id:x.id,title:x.title,licence:x.licence||'',key:x.key||'',operations:(x.operations||[]).length,here:x.installed?'yes':''}}),['id','title','licence','key','operations','here'],function(row){
+      if(row.here)return;out.appendChild(said('source.install({ids: ["'+row.id+'"]})'));call('source.install',{ids:[row.id]}).then(function(){go('sources')}).catch(function(e){fail(out,e)})}))}).catch(function(e){fail(out,e)})}
+  q.addEventListener('keydown',function(e){if(e.key==='Enter')find()});lib.appendChild(el('div',{class:'row'},[q,el('button',{class:'act',text:'Find',on:{click:find}})]));lib.appendChild(out);find()})();
  call('source.list',{limit:500,sort:'id'}).then(function(r){
    if(!(r.rows||[]).length){left.appendChild(el('p',{class:'muted',text:'No source yet.'}));feeds(right,'');return}
    left.appendChild(table(r.rows.map(function(x){return {id:x.id,status:x.status||'trial',operations:Object.keys(x.operations||{}).length}}),['id','status','operations'],function(row){show(row.id)}));feeds(right,'')}).catch(function(e){fail(left,e)})}
