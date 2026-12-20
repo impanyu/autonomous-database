@@ -258,7 +258,7 @@ function sourcesTab(m){m.appendChild(el('h2',{text:'Sources'}));
 
 // ── a person's own accounts at sources asked per user ──
 function accountsTab(m){m.appendChild(el('h2',{text:'My accounts'}));
- m.appendChild(el('p',{class:'note',text:'Some sources hold what is yours — your shop, your drive. Connect your account with the key or token that source gave you. The key is kept sealed and is never shown again; what is brought in through it is yours alone to read.'}));
+ m.appendChild(el('p',{class:'note',text:'Some sources hold what is yours — your shop, your drive. Connect your account with the key or token that source gave you. The key is kept sealed and is never shown again; among the users of this platform, what is brought in through it is yours alone to read (those who run the platform can read what is kept in it).'}));
  var list=el('div'),form=el('div');m.appendChild(list);m.appendChild(form);
  function load(){clear(list);clear(form);call('connection.mine',{}).then(function(r){
    list.appendChild(table((r.rows||[]).map(function(x){return {id:x.id,source:x.source,user:x.user,settings:JSON.stringify(x.settings||{}),status:x.status,since:String(x.connected_at||'').slice(0,10)}}),['id','source','user','settings','status','since'],function(row){
