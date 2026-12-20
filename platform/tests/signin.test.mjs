@@ -38,9 +38,12 @@ test('begin gives the address to visit; the source sends the person back with a 
  assert.deepEqual(['response_type','client_id','redirect_uri','scope','code_challenge_method'].map(k=>u.searchParams.get(k)),['code','client-123','https://platform.example.org/connect/back','files.read','S256']);
  assert.ok(!r.visit.includes('client-secret'));
  codes.set('code-1',u.searchParams.get('code_challenge'));                                  // the person signed in and allowed it
- await assert.rejects(()=>conn.finish(db,{state:'not-a-state',code:'code-1'}),/not known or has run out/);
- const done=await conn.finish(db,{state,code:'code-1'});assert.equal(done.connected.id,'drive.amy');
- await assert.rejects(()=>conn.finish(db,{state,code:'code-1'}),/not known or has run out/);   // a state is good once
+ await assert.rejects(()=>conn.finish(db,amy,{state:'not-a-state',code:'code-1'}),/not known or has run out/);
+ const done=await conn.finish(db,amy,{state,code:'code-1'});assert.equal(done.connected.id,'drive.amy');
+ await assert.rejects(()=>conn.finish(db,amy,{state,code:'code-1'}),/not known or has run out/);   // a state is good once
+ // a sign-in begun by one person is not completed by another (a link passed on connects nothing)
+ {const other={writes:[],sees:['io_out'],by:'user:bob',user:'bob'};const r2=await call(amy,'connection.begin',{source:'drive'});const s2=new URL(r2.visit).searchParams.get('state');
+  await assert.rejects(()=>conn.finish(db,other,{state:s2,code:'code-1'}),/begun by someone else/);}
  const stored=JSON.stringify([(await db.query('select * from objects')).rows,(await db.query('select * from secrets')).rows]);
  assert.ok(!stored.includes('access-1')&&!stored.includes('refresh-1')&&!stored.includes('client-secret'));
  assert.equal((await db.query(`select count(*)::int n from secrets where id like 'signin:%'`)).rows[0].n,0);
@@ -50,7 +53,7 @@ test('the source is asked with the token; one that has run out is renewed first'
  // let the token run out: the stand-in now gives short ones, and the stored one is made old
  await db.query(`update secrets set sealed=$1 where id='connection:drive.amy'`,[await (async()=>{life=30;process.env.DRIVE_CLIENT_ID='client-123';
    const r=await call(amy,'connection.begin',{source:'drive'});const u=new URL(r.visit);codes.set('code-2',u.searchParams.get('code_challenge'));
-   await conn.finish(db,{state:u.searchParams.get('state'),code:'code-2'});return (await db.query(`select sealed from secrets where id='connection:drive.amy'`)).rows[0].sealed;})()]);
+   await conn.finish(db,amy,{state:u.searchParams.get('state'),code:'code-2'});return (await db.query(`select sealed from secrets where id='connection:drive.amy'`)).rows[0].sealed;})()]);
  assert.equal(live,'access-2');                                                             // good for 30 seconds: as good as run out
  const b=await call(boss,'source.ask',{id:'drive',operation:'files',connection:'drive.amy'});assert.equal(b.total,2);
  assert.deepEqual([live,asked.at(-1).grant_type,asked.at(-1).refresh_token],['access-3','refresh_token','refresh-2']);

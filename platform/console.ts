@@ -79,7 +79,12 @@ function needReason(inp){var v=inp.value.trim();if(v.length<3){inp.focus();throw
 // ── signing in ──
 function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;return}
  ask('/me').then(function(j){if(!j.ok){KEY='';sessionStorage.removeItem('adp_key');$('signerr').textContent=j.error||'That key is not accepted.';return start()}
-  ME=j;$('signin').hidden=true;$('app').hidden=false;$('who').textContent=j.who+' · '+(j.admin?'administrator':j.writes.length?'works in '+j.writes.join(', '):'member');nav();go(TAB)})
+  ME=j;$('signin').hidden=true;$('app').hidden=false;$('who').textContent=j.who+' · '+(j.admin?'administrator':j.writes.length?'works in '+j.writes.join(', '):'member');nav();
+  // sent back from a source after signing in there: complete it as the one who is signed in here
+  if(location.pathname==='/connect/back'){var p=new URLSearchParams(location.search);history.replaceState(null,'','/');go('accounts');var box=el('div',{class:'card'});$('main').insertBefore(box,$('main').firstChild);
+   if(!p.get('code')||!p.get('state')){box.appendChild(el('pre',{class:'err',text:'The source did not complete the sign-in'+(p.get('error')?': '+p.get('error'):'')+'.'}));return}
+   box.appendChild(said('connection.finish({state, code})'));call('connection.finish',{state:p.get('state'),code:p.get('code')}).then(function(r){box.appendChild(el('div',{text:'Connected: '+r.connected.id+'.'}));}).catch(function(e){fail(box,e)});return}
+  go(TAB)})
  .catch(function(e){$('signerr').textContent=String(e.message||e)})}
 $('enter').addEventListener('click',function(){KEY=$('key').value.trim();sessionStorage.setItem('adp_key',KEY);$('key').value='';$('signerr').textContent='';start()});
 $('key').addEventListener('keydown',function(e){if(e.key==='Enter')$('enter').click()});
@@ -265,7 +270,7 @@ function accountsTab(m){m.appendChild(el('h2',{text:'My accounts'}));
    function needs(){clear(sets);var s=off.filter(function(x){return x.id===src.value})[0];key.style.display=s&&s.sign_in?'none':'';(s?s.needs:[]).forEach(function(n){sets.appendChild(el('input',{placeholder:n,'data-name':n}))})}
    src.addEventListener('change',needs);needs();
    form.appendChild(el('div',{class:'row'},[src,sets,key,el('button',{class:'act primary',text:'Connect',on:{click:function(){clear(res);var st={};Array.prototype.forEach.call(sets.querySelectorAll('input'),function(i){if(i.value.trim())st[i.getAttribute('data-name')]=i.value.trim()});
-     var chosen=off.filter(function(x){return x.id===src.value})[0];if(chosen&&chosen.sign_in){res.appendChild(said('connection.begin({source: "'+src.value+'"})'));call('connection.begin',{source:src.value,settings:st}).then(function(r){res.appendChild(el('p',{},[el('a',{href:r.visit,target:'_blank',rel:'noopener',text:'Sign in at '+chosen.title}),el('span',{class:'muted',text:' — then come back and open this tab again.'})]))}).catch(function(e){fail(res,e)});return}
+     var chosen=off.filter(function(x){return x.id===src.value})[0];if(chosen&&chosen.sign_in){res.appendChild(said('connection.begin({source: "'+src.value+'"})'));call('connection.begin',{source:src.value,settings:st}).then(function(r){res.appendChild(el('p',{},[el('a',{href:r.visit,target:'_self',rel:'noopener',text:'Sign in at '+chosen.title}),el('span',{class:'muted',text:' — then come back and open this tab again.'})]))}).catch(function(e){fail(res,e)});return}
      var secret=key.value;key.value='';res.appendChild(said('connection.connect({source: "'+src.value+'", settings: '+JSON.stringify(st)+', secret: …})'));
      call('connection.connect',{source:src.value,settings:st,secret:secret}).then(load).catch(function(e){fail(res,e)})}}})]));form.appendChild(res)}).catch(function(e){fail(list,e)})}
  load()}

@@ -248,8 +248,9 @@ export async function syncBuiltins(db:EntityDb):Promise<{jobs:number;problems:st
 const active=new Set<string>();
 const clean=(v:unknown):Value=>v===undefined?null:JSON.parse(JSON.stringify(v??null)) as Value;
 // Run a job now and store its report. Returns the report (and null when the job is already running).
-export async function runJob(db:EntityDb,job:Job,o:{trigger:'timer'|'message'|'manual';detail?:Row;args?:Value;by?:string;task?:string}):Promise<(RunResult&{runId:string})|null>{
- const got=(await db.query(`update jobs set running_until=now()+interval '10 minutes', last_run_at=now() where id=$1 and (running_until is null or running_until < now()) returning id`,[job.id])).rows[0];
+export async function runJob(db:EntityDb,job:Job,o:{trigger:'timer'|'message'|'manual';detail?:Row;args?:Value;by?:string;task?:string;held?:boolean}):Promise<(RunResult&{runId:string})|null>{
+ // (held: the dispatcher already holds the job for this process, see dispatch)
+ const got=(await db.query(`update jobs set running_until=now()+interval '10 minutes', last_run_at=now() where id=$1 and ($2::boolean or running_until is null or running_until < now()) returning id`,[job.id,o.held===true])).rows[0];
  if(!got){active.delete(job.id);return null;}
  active.add(job.id);
  // A run cut off by a restart is closed as interrupted (its lease ran out).
@@ -313,6 +314,9 @@ export async function dispatch(db:EntityDb,limit=Math.max(1,Number(process.env.J
   for(const job of jobs){
    if(active.size>=limit)break;if(active.has(job.id))continue;
    let trigger:'timer'|'message'|null=null;let detail:Row={};let args:Value=null;let task:string|undefined;
+   // With several processes on one database, a job is held by one of them before its messages are touched: taking
+   // them first would let a second process put back a message the first is already working on.
+   if(!(await db.query(`update jobs set running_until=now()+interval '1 minute' where id=$1 and (running_until is null or running_until < now()) returning id`,[job.id])).rows[0])continue;
    const taken=await takeMessages(db,job);
    if(taken.length){trigger='message';task=taken[0].id;
     // The consumer gets one message, already merged: `targets` are the objects it covers, `items` what each arrival said.
@@ -322,9 +326,9 @@ export async function dispatch(db:EntityDb,limit=Math.max(1,Number(process.env.J
     args=clean({trigger:'message',message:{topic:m.topic||'',target:targets[0]??'',targets,merged:m.merged||1,items,first_at:new Date(taken[0].created_at).toISOString(),last_at:m.last_at||null}});}
    if(!trigger){const every=Math.min(...job.triggers.filter(t=>t.every).map(t=>everyMs(t.every)).filter(Boolean),Infinity);
     if(Number.isFinite(every)&&(!job.lastRunAt||now-Date.parse(job.lastRunAt)>=every-5_000)){trigger='timer';args={trigger:'timer',message:null};}}
-   if(!trigger)continue;
+   if(!trigger){await db.query(`update jobs set running_until=null where id=$1`,[job.id]);continue;}
    started.push(job.id);active.add(job.id);
-   void runJob(db,job,{trigger,detail,args,task}).catch(e=>console.error('[jobs]',job.id,'crashed',(e as Error).message));
+   void runJob(db,job,{trigger,detail,args,task,held:true}).catch(e=>console.error('[jobs]',job.id,'crashed',(e as Error).message));
   }
   return {started};
  }finally{dispatching=false;}

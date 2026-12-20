@@ -49,7 +49,9 @@ export async function run(db:Db,c:Caller,a:{id?:unknown;dry?:unknown;reason?:unk
 }
 // The feeds whose time has come are run, oldest first; one that fails is told and does not stop the others.
 export async function runDue(db:Db,c:Caller,a:{limit?:unknown}={}):Promise<Row>{
- const o=await import('./objects');const feeds=((await o.list(db,c,{class:'feed',limit:500} as never)) as {rows:Row[]}).rows.filter(f=>String(f.status||'on')==='on'&&msOf(String(f.every||'')));
+ const o=await import('./objects');const every:Row[]=[];            // all of them, however many there are
+ for(let offset=0;;offset+=500){const page=((await o.list(db,c,{class:'feed',limit:500,offset,sort:'id'} as never)) as {rows:Row[]}).rows;every.push(...page);if(page.length<500)break;}
+ const feeds=every.filter(f=>String(f.status||'on')==='on'&&msOf(String(f.every||'')));
  const last=new Map((await db.query<{feed:string;at:Date}>('select feed, at from feed_runs')).rows.map(r=>[r.feed,new Date(r.at).getTime()]));
  const due=feeds.filter(f=>Date.now()-(last.get(String(f.id))||0)>=msOf(String(f.every))).sort((x,y)=>(last.get(String(x.id))||0)-(last.get(String(y.id))||0)).slice(0,Math.min(50,Math.max(1,Number(a.limit)||10)));
  const ran:Row[]=[];for(const f of due){const r=await run(db,c,{id:f.id});ran.push(r.ok?{feed:f.id,created:r.created,updated:r.updated,same:r.same,failed:(r.failed as unknown[]).length}:{feed:f.id,problem:r.problem});}

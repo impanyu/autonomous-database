@@ -49,7 +49,7 @@ async function establish(db:Db,by:string,s:Row,user:string,settings:Row,secret:s
  await db.query('insert into secrets(id,sealed) values ($1,$2) on conflict (id) do update set sealed=excluded.sealed, at=now()',['connection:'+id,sealed]);
  // the classes here that are filled from this source get a feed for this account
  const feeds=(await (await import('./packs')).feedsOfAccounts(db,(await import('./layers')).callerFor('data',by),{connection:id})).feeds;
- return {connected:shown({id,...data}),...(feeds.length?{feeds}:{}),note:'The key is kept sealed and is not shown again. What is asked through this connection is '+user+'\'s alone to read.'};
+ return {connected:shown({id,...data}),...(feeds.length?{feeds}:{}),note:'The key is kept sealed and is not shown again. Among the platform\'s users, what is asked through this connection is '+user+'\'s alone to read; those who run the platform can read what is kept in it.'};
 }
 // A connection is its user's: only they, or an administrator, use or end it. (A feed takes what comes through it into
 // objects that are the user's alone to read — feed:true — without handing the rows to whoever runs the feed.)
@@ -63,7 +63,7 @@ export async function disconnect(db:Db,c:Caller,a:{id?:unknown}):Promise<Row>{
  if(row.user!==personOf(c)&&!c.writes.includes('work'))throw new Error('A connection is ended by its user or an administrator.');
  await db.query('delete from secrets where id=$1',['connection:'+row.id]);
  await o.update(db,w,{class:'connection',id:String(row.id),data:{status:'off'},reason:'account disconnected'});
- return {disconnected:row.id,note:'The key is gone. What was already taken in stays, and stays '+row.user+'\'s alone to read.'};
+ return {disconnected:row.id,note:'The key is gone. What was already taken in stays, and stays '+row.user+'\'s alone to read among the platform\'s users.'};
 }
 // A person's own connections (a member sees no layer of the platform, but sees these); an administrator sees all.
 export async function mine(db:Db,c:Caller):Promise<Row>{
@@ -133,11 +133,15 @@ export async function begin(db:Db,c:Caller,a:{source?:unknown;settings?:unknown;
  for(const [k,v] of Object.entries({...(si.extra||{}),response_type:'code',client_id:cl.id,redirect_uri:back,state,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256',...(si.scopes?.length?{scope:si.scopes.join(' ')}:{})}))u.searchParams.set(k,v);
  return {visit:u.toString(),note:'Open this address, sign in there and allow it; you are sent back here and the connection is made. It is good for 10 minutes.'};
 }
-// Where the source sends the person back. The state, given out once by begin and good for ten minutes, says who.
-export async function finish(db:Db,a:{state?:unknown;code?:unknown}):Promise<Row>{
+// Where the source sends the person back. The state, given out once by begin and good for ten minutes, says who —
+// and only that person, signed in to the platform, completes it: a link started by someone else and passed on connects
+// nothing (the one who opens it is not the one who began).
+export async function finish(db:Db,c:Caller,a:{state?:unknown;code?:unknown}):Promise<Row>{
+ if(!personOf(c))throw new Error('Only a person signs in to an account.');
  const r=(await db.query<{sealed:string;fresh:boolean}>(`delete from secrets where id=$1 returning sealed, at > now() - interval '10 minutes' as fresh`,['signin:'+String(a.state||'')])).rows[0];
  if(!r||!r.fresh||!a.code)throw new Error('This sign-in is not known or has run out: start again from the platform.');
  const w=JSON.parse(await unseal(r.sealed)) as {source:string;user:string;settings:Row;verifier:string;by:string};
+ if(w.by!==c.by)throw new Error('This sign-in was begun by someone else: start again from your own account (My accounts).');
  const src=(await db.query<{id:string;data:Row}>(`select id, data from objects where kind='source' and id=$1`,[w.source])).rows[0];if(!src)throw new Error('The source is gone.');
  const si=src.data.sign_in as SignIn;const sub=(x:string)=>x.replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(w.settings[k]??''));
  const t=await tokens({...src.data,sign_in:{...si,token:sub(si.token)}},{grant_type:'authorization_code',code:String(a.code),redirect_uri:here(),code_verifier:w.verifier});
