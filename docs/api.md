@@ -31,7 +31,7 @@ MCP servers uses the platform directly, as the user whose key it sends:
 
     claude mcp add --transport http mydata https://<your address>/mcp --header "Authorization: Bearer <key>"
 
-It offers three tools: `classes` (what the key reaches), `call` (one method) and `run` (a script; not for
+Checked with the official MCP client library (TypeScript SDK 1.29). It offers three tools: `classes` (what the key reaches), `call` (one method) and `run` (a script; not for
 members). Give the agent a user of its own with the narrowest role — or a key that only reads.
 
 ## The methods every class has
