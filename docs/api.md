@@ -81,6 +81,8 @@ the classes the caller reaches. There are no files, no network, no modules and n
 - **In a method**: `this` is the object it was called on, `self` its class (the subclass, when called on one),
   `super.<method>()` the method of the class it extends, and the parameters by name. **In a job**: `args.trigger`
   (`timer`, `message`, `manual`) and `args.message`.
+- **What a run reaches is settled when it starts**: a class defined by a run is called from the next run, not from
+  the same one.
 - **Budget**: 2,000 calls, 200,000 steps and 30 minutes a run (a job may be given less). A run that passes it stops
   and says so.
 - **One piece of work, not a transaction**: each call is kept as it is made, so a script that fails halfway leaves
