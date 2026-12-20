@@ -8,7 +8,7 @@ inside the platform is 500 and is written to its log.
 | Door | Body | Answers |
 |---|---|---|
 | `POST /call` | `{"method": "<class>.<method>", "args": {…}}` | `{"ok": true, "result": …}` |
-| `POST /run` | `{"source": "<a script>", "args": …}` | `{"ok": true, "result": <what the script returned>, "calls", "steps", "ms", "prints"}` |
+| `POST /run` | `{"source": "<a script>", "args": …}` | `{"ok": true, "result": <what the script returned>, "calls", "steps", "ms", "prints", "run"}` |
 | `POST /files?name=sales.csv` | the file itself, as the body (not a form) | `{"ok": true, "file": {id, name, size, …}}` |
 | `GET /classes` (`?name=city`) | | the classes the caller reaches, with fields and methods |
 | `GET /me` | | who the caller is: `who`, `writes`, `reads`, `admin` |
@@ -29,8 +29,8 @@ A request is at most 2 MB; a file at most `PLATFORM_FILE_MAX_MB` (64).
 | `get` | `id`; `at` (a date, or `-30m`, `-2h`, `-7d`: as it was then). Answers the object, or `null` when there is none |
 | `list` | see below |
 | `create` | `id` (optional: one is given), `data: {field: value}`, `reason`; `items: [{id, data}]` makes several; `readers`, `writers` (who else, by user id) |
-| `update` | `id`, `data` (only the fields that change; `null` empties one), `reason` |
-| `delete` | `id`, `reason` |
+| `update` | `id`, `data` (only the fields that change; `null` empties one), `reason`. Many at once: `where` (as in `list`; `{}` is every object) in place of `id`, up to 5,000 a call; `dry: true` only says which |
+| `delete` | `id`, `reason`. Many at once: `where` in place of `id`, `dry` |
 | `history` | `id`, `limit`: every version, with who, why, and each field's old and new value |
 | `restore` | `id`, and `version` or `at`; `dry: true` shows what would change; `reason` |
 | `import` | `file`, `key` (the column that names each object), `map: {field: "column"}`, `dry`, `reason` |
@@ -83,8 +83,9 @@ the classes the caller reaches. There are no files, no network, no modules and n
   (`timer`, `message`, `manual`) and `args.message`.
 - **Budget**: 2,000 calls, 200,000 steps and 30 minutes a run (a job may be given less). A run that passes it stops
   and says so.
-- **Not a transaction**: each call is kept as it is made. A script that fails halfway leaves what it had written;
-  every write is a version, so `history` and `restore` take it back.
+- **One piece of work, not a transaction**: each call is kept as it is made, so a script that fails halfway leaves
+  what it had written. Every answer names its `run`; `task.undo({id: "<run>", reason})` takes back everything that
+  run changed (`dry: true` shows what would go back).
 
 ## Classes, in the language
 
@@ -105,8 +106,9 @@ the classes the caller reaches. There are no files, no network, no modules and n
 Given to `class.define({source, reason})`, each field and method on a line of its own. Field types: `text`, `number`, `flag`, `date`, `list`, `json`,
 `ref <class>`. Marks: `required`, `unique`, `indexed`, `searchable`, `semantic`. A field `by <layer>` is a yes/no
 that only that layer sets, cleared whenever the object changes; `needed_for <method>` refuses the method until it
-is true — for the class and every class that extends it. With objects in a class, a field can be added; removing
-one or changing its type is refused. Names are lowercase words (`a-z`, digits, `_`).
+is true — for the class and every class that extends it. A class with objects changes where its objects allow it: a field is added at
+any time; it is removed, or changes its type, once no object holds a value in it (`update({where: {f: {empty:
+false}}, data: {f: null}, reason})` empties it); it becomes required once every object has one. Names are lowercase words (`a-z`, digits, `_`).
 
 ## Jobs
 

@@ -69,7 +69,7 @@ test('a class brought in is the platform\'s own from then on: its fields and fee
  await call(dana,'feed.delete',{id:'land-wealth',reason:'dropped by mistake'});
  const back=await call(boss,'class.install',{ids:['land']});assert.deepEqual([back.installed[0].kept,back.installed[0].feeds],[true,{created:1,updated:0,same:2}]);     // what is missing is added
  await call(dana,'feed.update',{id:'land-list',data:{every:'1d'},reason:'more often'});
- const renewed=await call(boss,'class.install',{ids:['land'],renew:true}).catch(e=>e);assert.match(String(renewed.message),/"motto" cannot be removed while the class has objects/);   // renewing never takes away what holds data
+ const renewed=await call(boss,'class.install',{ids:['land'],renew:true}).catch(e=>e);assert.match(String(renewed.message),/"motto" is removed once no object holds a value in it/);   // renewing never takes away what holds data
 });
 test('a class filled from a source asked per user: each connected account gets its own feed, and its own objects',async()=>{
  const member=id=>({writes:[],sees:['io_out'],by:'user:'+id,user:id});

@@ -105,7 +105,7 @@ function shellTab(m){
  function doRun(){var src=ta.value;if(!src.trim())return;go.disabled=true;clear(out);
   HIST=[src].concat(HIST.filter(function(h){return h!==src})).slice(0,30);try{localStorage.setItem('adp_hist',JSON.stringify(HIST))}catch(e){}
   run(src).then(function(j){go.disabled=false;
-   out.appendChild(el('div',{class:'said',text:(j.ok?'done':'not done')+' · '+(j.calls||0)+' calls · '+(j.steps||0)+' steps · '+(j.ms||0)+' ms'}));
+   out.appendChild(el('div',{class:'said',text:(j.ok?'done':'not done')+' · '+(j.calls||0)+' calls · '+(j.steps||0)+' steps · '+(j.ms||0)+' ms'+(j.run&&j.calls?' · '+j.run+' (task.undo takes it back)':'')}));
    (j.prints||[]).forEach(function(p){out.appendChild(el('pre',{text:p}))});
    out.appendChild(el('pre',{class:j.ok?null:'err',text:j.ok?pretty(j.result):j.error}))}).catch(function(e){go.disabled=false;fail(out,e)})}
  go.addEventListener('click',doRun);ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();doRun()}

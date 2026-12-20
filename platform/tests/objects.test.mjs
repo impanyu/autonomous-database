@@ -46,7 +46,7 @@ test('what is written is checked against the class',async()=>{
  await assert.rejects(o.create(db,data,{class:'class',data:{name:'job',layer:'data',fields:[{key:'label',type:'text'}]},reason:'clash'}),/already has "job"/);
  await assert.rejects(o.create(db,data,{class:'class',data:{name:'thing',layer:'data',fields:[{key:'label',type:'money'}]},reason:'bad type'}),/type is one of/);
  await assert.rejects(o.create(db,data,{class:'class',data:{name:'thing',layer:'data',fields:[{key:'home',type:'ref',ref:'nowhere'}]},reason:'bad ref'}),/no class "nowhere"/);
- await assert.rejects(o.update(db,data,{class:'class',id:'item',data:{fields:item.fields.slice(1)},reason:'drop name'}),/cannot be removed/);
+ await assert.rejects(o.update(db,data,{class:'class',id:'item',data:{fields:item.fields.slice(1)},reason:'drop name'}),/is removed once no object holds a value/);
  const more=await o.update(db,data,{class:'class',id:'item',data:{fields:[...item.fields,{key:'shelf',type:'text'}]},reason:'shelves are wanted'});assert.deepEqual(more.changed,['fields']);
  await o.update(db,data,{class:'item',id:'bolt',data:{shelf:'A3'},reason:'new field'});assert.equal((await o.get(db,data,{class:'item',id:'bolt'})).shelf,'A3');
  await assert.rejects(o.remove(db,data,{class:'class',id:'item',reason:'not empty'}),/still has 3 objects/);

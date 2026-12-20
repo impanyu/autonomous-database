@@ -269,7 +269,7 @@ export async function describe(db:EntityDb,c:Caller,a:{name?:string}):Promise<un
   fields:[...(k.table||k.name==='class'?[]:[{key:'id',type:'text',means:'The object id (given at create, or assigned).'}]),...k.fields.map(f=>({key:f.key,type:f.type,...(f.ref?{ref:f.ref}:{}),...(f.required?{required:true}:{}),...(f.unique?{unique:true}:{}),...(f.indexed?{indexed:true}:{}),...(f.searchable?{searchable:true}:{}),...(f.semantic?{semantic:true}:{}),means:f.means||''})),...(await checkedFields(db,k)).map(asField)],
   general:{read:['get','list','history','related'],write:k.writable?(k.layerField||c.writes.includes(k.layer)?['create','update','delete','restore','import']:[]):[]},
   history:k.history,...(n===null?{}:{objects:n}),...(await listeners(db,k)),actions:actions(k.name).map(x=>({...x,call:k.name+'.'+x.action+'({…})'})),
-  call:'In a job script: '+k.name+'.list({where: {…}}), '+k.name+'.get({id: "…"})'+(k.writable?', '+k.name+'.create({id: "…", data: {…}, reason: "…"}), '+k.name+'.update({id, data, reason}), '+k.name+'.delete({id, reason}), '+k.name+'.restore({id, version, reason})':'')+', '+k.name+'.history({id}).'};
+  call:'In a job script: '+k.name+'.list({where: {…}}), '+k.name+'.get({id: "…"})'+(k.writable?', '+k.name+'.create({id: "…", data: {…}, reason: "…"}), '+k.name+'.update({id, data, reason}), '+k.name+'.delete({id, reason}) (many at once: {where: {…}} in place of id; {dry: true} only counts), '+k.name+'.restore({id, version, reason})':'')+', '+k.name+'.history({id}).'};
 }
 export async function get(db:EntityDb,c:Caller,a:{class?:string;id?:string;at?:unknown}):Promise<unknown>{
  const k=await need(db,a.class);mayRead(c,k);const id=String(a.id??'');
@@ -426,11 +426,16 @@ const classStore:Store={
    if((raw.searchable||raw.semantic)&&type!=='text'&&type!=='list')throw new Error('Field "'+key+'": searchable and semantic are for texts (and lists of words).');
    clean.push({key,type,means:String(raw.means||'').slice(0,500),...(raw.required?{required:true}:{}),...(raw.unique?{unique:true}:{}),...(raw.indexed?{indexed:true}:{}),...(raw.searchable?{searchable:true}:{}),...(raw.semantic?{semantic:true}:{}),...(type==='ref'?{ref:String(raw.ref)}:{})});
   }
-  if(cur){const n=Number((await db.query<{n:number}>('select count(*)::int n from objects where kind=$1',[id])).rows[0]?.n||0);
-   if(n)for(const old of ((cur.fields as Field[])||[]).filter(f=>!f.by)){const now=clean.find(f=>f.key===old.key);
-    if(!now)throw new Error('Field "'+old.key+'" cannot be removed while the class has objects ('+n+').');
-    if(now.type!==old.type)throw new Error('Field "'+old.key+'" cannot change type while the class has objects ('+n+').');}
-   if(n)for(const f of clean)if(f.required&&!((cur.fields as Field[])||[]).some(o=>o.key===f.key&&o.required))throw new Error('Field "'+f.key+'" cannot become required while the class has objects ('+n+'): add it as optional and fill it first.');}
+  // A class with objects changes where its objects allow it: a field is removed, or changes its type, once no object
+  // (of the class or of one that extends it) holds a value in it; it becomes required once every object has one.
+  if(cur){const filled=async(key:string,has:boolean)=>Number((await db.query<{n:number}>(`with recursive k(name) as (select $1::text union select o.name from object_kinds o join k on o.parent=k.name)
+     select count(*)::int n from objects where kind in (select name from k) and ${has?"coalesce(data->>$2,'')<>''":"coalesce(data->>$2,'')=''"}`,[id,key])).rows[0]?.n||0);
+   const empty=(key:string)=>id+'.update({where: {'+key+': {empty: false}}, data: {'+key+': null}, reason: "…"})';
+   for(const old of ((cur.fields as Field[])||[]).filter(f=>!f.by)){const now=clean.find(f=>f.key===old.key);if(now&&now.type===old.type)continue;
+    const n=await filled(old.key,true);if(!n)continue;
+    throw new Error('Field "'+old.key+'" '+(now?'changes its type':'is removed')+' once no object holds a value in it; '+n+' do. '+(now?'Move the values to a new field of the new type, then empty this one':'Empty it first')+': '+empty(old.key)+'.');}
+   for(const f of clean)if(f.required&&!((cur.fields as Field[])||[]).some(o=>o.key===f.key&&o.required)){const n=await filled(f.key,false);
+    if(n)throw new Error('Field "'+f.key+'" becomes required once every object has a value in it; '+n+' have none. Fill them first: '+id+'.update({where: {'+f.key+': {empty: true}}, data: {'+f.key+': …}, reason: "…"}).');}}
   await db.query(`insert into object_kinds(name,layer,title,means,fields,history,owner,updated_by,parent) values ($1,$2,$3,$4,$5::jsonb,$6,$7,$7,$8)
    on conflict (name) do update set title=excluded.title, means=excluded.means, fields=excluded.fields, history=excluded.history, updated_by=excluded.updated_by, updated_at=now()`,
    [id,data.layer,String(data.title||id).slice(0,120),String(data.means||'').slice(0,4000),JSON.stringify(clean),history,by,parent]);
@@ -724,15 +729,39 @@ export async function create(db:EntityDb,c:Caller,a:{class?:string;id?:string;da
  if(!id)throw new Error('Name the id of the new '+k.name+'.');
  return write(db,c,k,id,d,reason,'create',want);
 }
-export async function update(db:EntityDb,c:Caller,a:{class?:string;id?:string;data?:unknown;reason?:string;readers?:unknown;writers?:unknown}):Promise<unknown>{
- const k=await need(db,a.class);const want=wantOf(a);return write(db,c,k,String(a.id||''),a.data===undefined&&Object.keys(want).length?{}:dataOf(a.data),reasonOf(a.reason),'update',want);
+// All the objects a condition matches, for an update or a delete of many: named first, then written one by one (each
+// its own version, so history, restore and task.undo see them like any other change).
+const MANY=5000;
+async function matching(db:EntityDb,c:Caller,k:Kind,a:{id?:string;where?:unknown}):Promise<string[]>{
+ if(a.id)throw new Error('Name one object ({id}) or all that match ({where}), not both.');
+ if(k.table||k.name==='class')throw new Error('"where" changes many objects of a class of objects; a '+k.name+' is changed one at a time ({id}).');
+ if(c.user)throw new Error('Many objects at once are changed by those who work in the layer.');
+ if(a.where===null||typeof a.where!=='object'||Array.isArray(a.where))throw new Error('where is a condition, as in list: {country: "FR"}; {} is every object of the class.');
+ const ids:string[]=[];
+ for(let offset=0;;offset+=500){const page=await list(db,c,{class:k.name,where:a.where,fields:['id'],sort:'id',limit:500,offset}) as {rows:Row[]};
+  for(const r of page.rows)ids.push(String(r.id));if(page.rows.length<500)break;
+  if(ids.length>MANY)throw new Error('More than '+MANY.toLocaleString('en')+' objects match: narrow where and do it in parts.');}
+ return ids;
+}
+async function many(ids:string[],dry:unknown,word:string,one:(id:string)=>Promise<unknown>):Promise<Row>{
+ if(dry===true)return {dry:true,matched:ids.length,ids:ids.slice(0,100)};
+ let done=0;const failed:Row[]=[];
+ for(const id of ids){try{await one(id);done++;}catch(e){if(failed.length<50)failed.push({id,error:String((e as Error).message)});}}
+ return {matched:ids.length,[word]:done,failed};
+}
+export async function update(db:EntityDb,c:Caller,a:{class?:string;id?:string;where?:unknown;dry?:unknown;data?:unknown;reason?:string;readers?:unknown;writers?:unknown}):Promise<unknown>{
+ const k=await need(db,a.class);const want=wantOf(a);
+ if(a.where!==undefined){const data=dataOf(a.data),reason=reasonOf(a.reason);mayWrite(c,k,k.layer);if(!Object.keys(data).length)throw new Error('Say what changes: data: {field: value}.');
+  return many(await matching(db,c,k,a),a.dry,'updated',id=>write(db,c,k,id,data,reason,'update',want));}
+ return write(db,c,k,String(a.id||''),a.data===undefined&&Object.keys(want).length?{}:dataOf(a.data),reasonOf(a.reason),'update',want);
 }
 // Create or change, whichever applies.
 export async function save(db:EntityDb,c:Caller,a:{class?:string;id?:string;data?:unknown;reason?:string}):Promise<Row>{
  const k=await need(db,a.class);return write(db,c,k,checkId(k,String(a.id||'')),dataOf(a.data),reasonOf(a.reason),'save');
 }
-export async function remove(db:EntityDb,c:Caller,a:{class?:string;id?:string;reason?:string}):Promise<unknown>{
+export async function remove(db:EntityDb,c:Caller,a:{class?:string;id?:string;where?:unknown;dry?:unknown;reason?:string}):Promise<unknown>{
  const k=await need(db,a.class);const reason=reasonOf(a.reason);const id=String(a.id||'');const st=storeOf(k);
+ if(a.where!==undefined){mayWrite(c,k,k.layer);return many(await matching(db,c,k,a),a.dry,'deleted',one=>remove(db,c,{class:k.name,id:one,reason}));}
  if(!k.writable)mayWrite(c,k,k.layer);
  if(!id)throw new Error('Name the '+k.name+' to delete: {id: "…"}.');
  const cur=await st.read(db,id);if(!cur)throw new Error('No '+k.name+' "'+id+'".');
@@ -931,7 +960,7 @@ export async function act(db:EntityDb,c:Caller,a:{class?:string;action?:string;i
 // What each general method takes. An argument it does not have is refused, not passed over: a filter spelt wrongly
 // would otherwise read everything.
 const TAKES:Record<string,string[]>={get:['id','at'],list:['where','q','near','sort','limit','offset','fields','count','group','agg','at'],create:['id','data','items','reason','readers','writers'],
- update:['id','data','reason','readers','writers'],delete:['id','reason'],history:['id','limit'],restore:['id','version','at','dry','reason'],import:['file','key','map','reason','dry'],related:['id','rel','direction','depth','to','limit']};
+ update:['id','where','data','reason','readers','writers','dry'],delete:['id','where','reason','dry'],history:['id','limit'],restore:['id','version','at','dry','reason'],import:['file','key','map','reason','dry'],related:['id','rel','direction','depth','to','limit']};
 const MEANT:Record<string,string>={filter:'where',filters:'where',query:'q',search:'q',order:'sort',order_by:'sort',orderBy:'sort',select:'fields',columns:'fields',page:'offset',skip:'offset',top:'limit',max:'limit',version:'at',group_by:'group',groupBy:'group',aggregate:'agg',values:'data',fields_values:'data',why:'reason'};
 function takes(tool:string,action:string,args:Row):void{
  const ok=TAKES[action];if(!ok)return;

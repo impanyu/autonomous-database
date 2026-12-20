@@ -99,3 +99,38 @@ test('a key has a name: it is listed, taken back alone, may end by itself, and m
  await db.query("update platform_keys set expires_at=now()-interval '1 minute' where id=$1",[b.id]);
  assert.equal((await http('/me',b.key)).status,401);assert.equal((await call('user.keys',{id:'kay'})).rows.find(k=>k.key===b.id).status,'ended');
 });
+
+test('a script sent to /run is one piece of work: what it changed is taken back together',async()=>{
+ const r=await http('/run',admin,{source:'thing.create({id: "u1", data: {name: "one"}, reason: "a batch"})\nthing.create({id: "u2", data: {name: "two"}, reason: "a batch"})\nthing.update({id: "b", data: {size: 99}, reason: "a batch"})\nreturn missing.call({})'});
+ assert.equal(r.ok,false);assert.match(r.run,/^run_/);                                               // it failed halfway: three writes are kept
+ assert.equal((await call('thing.get',{id:'b'})).size,99);
+ const dry=await call('task.undo',{id:r.run,reason:'it failed halfway',dry:true});assert.equal(dry.undone,3);
+ await call('task.undo',{id:r.run,reason:'it failed halfway'});
+ assert.equal(await call('thing.get',{id:'u1'}),null);assert.equal(await call('thing.get',{id:'u2'}),null);assert.equal((await call('thing.get',{id:'b'})).size,2);
+});
+
+test('many objects are changed or removed by a condition; a class with objects changes where its objects allow it',async()=>{
+ await call('class.define',{reason:'to try',source:'class part {\n  @layer data\n  @means "A part"\n  name: text\n  colour: text\n  weight: text\n}\nclass bolt extends part {\n  thread: text\n}'});
+ await call('part.create',{items:[1,2,3,4,5,6].map(i=>({id:'p'+i,data:{name:'part '+i,colour:i%2?'red':'blue',weight:String(i*10)}})),reason:'six parts'});
+ await call('bolt.create',{id:'b1',data:{name:'bolt',colour:'red',weight:'5'},reason:'a bolt'});
+ await assert.rejects(call('part.update',{id:'p1',where:{},data:{colour:'x'},reason:'both'}),/not both/);
+ await assert.rejects(call('part.update',{where:'all',data:{colour:'x'},reason:'odd'}),/where is a condition/);
+ assert.deepEqual(await call('part.update',{where:{colour:'red'},data:{colour:'crimson'},reason:'renamed',dry:true}),{dry:true,matched:3,ids:['p1','p3','p5']});
+ assert.deepEqual(await call('part.update',{where:{colour:'red'},data:{colour:'crimson'},reason:'renamed'}),{matched:3,updated:3,failed:[]});
+ assert.equal((await call('part.history',{id:'p1'})).rows?.length??(await call('part.history',{id:'p1'})).versions?.length,2);
+ // a field in use is not removed; emptied everywhere (the bolt too), it is
+ const without='class part {\n  @layer data\n  @means "A part"\n  name: text\n  colour: text\n}';
+ await assert.rejects(call('class.define',{reason:'drop weight',source:without}),/is removed once no object holds a value in it; 7 do.*part\.update\(\{where: \{weight: \{empty: false\}\}/);
+ await call('part.update',{where:{weight:{empty:false}},data:{weight:null},reason:'weights go'});
+ await assert.rejects(call('class.define',{reason:'drop weight',source:without}),/1 do/);
+ await call('bolt.update',{where:{},data:{weight:null},reason:'weights go'});
+ assert.equal((await call('class.define',{reason:'drop weight',source:without})).problems,undefined);
+ // required once every object has a value
+ const req=without.replace('colour: text','colour: text, required');await call('part.update',{id:'p2',data:{colour:null},reason:'unknown'});
+ await assert.rejects(call('class.define',{reason:'colour required',source:req}),/becomes required once every object has a value in it; 1 have none/);
+ await call('part.update',{where:{colour:{empty:true}},data:{colour:'grey'},reason:'filled'});assert.equal((await call('class.define',{reason:'colour required',source:req})).problems,undefined);
+ // delete by a condition, taken back as one piece of work
+ const r=await http('/run',admin,{source:'return part.delete({where: {colour: "blue"}, reason: "blue ones go"})'});assert.deepEqual(r.result,{matched:2,deleted:2,failed:[]});
+ assert.equal((await call('part.list',{count:true})).total,4);
+ await call('task.undo',{id:r.run,reason:'they were wanted'});assert.equal((await call('part.list',{count:true})).total,6);
+});

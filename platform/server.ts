@@ -1,4 +1,4 @@
-import {createServer,type IncomingMessage,type Server} from 'node:http';
+import {randomBytes} from 'node:crypto';import {createServer,type IncomingMessage,type Server} from 'node:http';
 import type {Db} from './db';import type {Caller} from './layers';import {callerOfKey} from './access';import {CONSOLE_HTML} from './console';import {shell} from './shell';
 // The platform as a service of its own, over HTTP. Three things can be asked, each as the user the key stands for:
 //   POST /run   {source, args?}   a text in the platform's language (the shell): define classes, make objects, anything
@@ -46,8 +46,10 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
     return send(200,{ok:true,result:(await o.callTool(db,caller,method,args))??null});}
    if(req.method==='POST'&&url.pathname==='/run'){const b=await body(req);
     if(typeof b.source!=='string'||!b.source.trim())return send(400,{ok:false,error:'Send the script as {"source": "return city.list({})", "args": {…}}.'});
-    const r=await shell(db,caller,String(b.source||''),{args:(b.args??null) as never});
-    return send(r.ok?200:400,{ok:r.ok,...(r.ok?{result:r.returned??null}:{error:r.stopped?'Stopped: '+r.stopped.reason:'Line '+(r.error?.line??'?')+': '+(r.error?.message??'failed')}),calls:r.calls,steps:r.steps,ms:r.ms,prints:r.prints});}
+    // A run is one piece of work: what it changed carries its name, so task.undo({id: <run>}) takes all of it back.
+    const runId='run_'+randomBytes(9).toString('base64url');
+    const r=await shell(db,caller,String(b.source||''),{args:(b.args??null) as never,task:runId});
+    return send(r.ok?200:400,{ok:r.ok,...(r.ok?{result:r.returned??null}:{error:r.stopped?'Stopped: '+r.stopped.reason:'Line '+(r.error?.line??'?')+': '+(r.error?.message??'failed')}),calls:r.calls,steps:r.steps,ms:r.ms,prints:r.prints,run:runId});}
    return send(404,{ok:false,error:'There is POST /call, POST /run, POST /files, GET /classes, GET /me, GET /health and the console at /.'});
   }catch(e){const er=e as Error&{status?:number;code?:unknown;severity?:unknown};
    // A refusal says why (the platform's own words). A fault inside — a bug, the database — is written down here and
