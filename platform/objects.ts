@@ -1092,7 +1092,7 @@ export async function callTool(db:EntityDb,c:Caller,tool:string,args:Row):Promis
  if(c.readonly&&((op&&!(c.readonly===KEY_READS&&op.reads))||action==='emit'))noWrite(c);
  // Rights are checked when the call is made, whoever makes it: an operation belongs to a layer.
  // (one that is a person's own business — their own accounts — is reached by whoever they are)
- if(op&&!op.personal&&!sees(c,op.layer))throw new Error('"'+tool+'": '+noReach(op.layer,c));
+ if(op&&!op.personal&&!op.tool&&!sees(c,op.layer))throw new Error('"'+tool+'": '+noReach(op.layer,c));
  if(op&&!op.open&&!c.writes.includes('work')&&!c.writes.includes(op.layer))throw new Error('"'+tool+'" is an operation of the '+op.layer+' layer; you write '+c.writes.join(' and ')+'. Ask that layer with a request (emit request({to: "'+op.layer+'", …})).');
  if(tool==='message.send')await maySend(db,c,String(args.topic||''));
  if(tool==='request.emit')return sendRequest(db,c,args);

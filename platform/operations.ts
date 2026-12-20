@@ -1,8 +1,12 @@
-import type {Operation,OwnJob} from './application';import type {Value} from './language/interpreter';
+import type {Operation,OwnJob} from './application';import type {Value} from './language/interpreter';import {TOOLS} from './refine';
 // The platform's own native methods: what its language cannot do for itself and every application needs. An
 // application adds its own (platform/application.ts); everything else is written in the platform's language.
 const n=(v:Value|undefined,d:number,max=1e9)=>{const x=Number(v);return Number.isFinite(x)&&x>0?Math.min(max,x):d;};
+// The refinery's tools (refine.ts): they work on the rows the caller already holds and reach no layer, so whoever
+// holds rows may use them.
+const TOOL_OPERATIONS:Record<string,Operation>=Object.fromEntries(Object.entries(TOOLS).map(([name,t])=>[name,{layer:'refine',open:true,tool:true,reads:true,args:t.args,title:t.title,run:async(_db,a)=>t.run(a as Record<string,unknown>)} as Operation]));
 export const PLATFORM_OPERATIONS:Record<string,Operation>={
+ ...TOOL_OPERATIONS,
  // The one way to ask for anything: send a message. Routing decides who gets it — the agents of the layer that does
  // that kind of work (one of them takes it), and any job listening to the topic. A job that sends on a timer is how an
  // agent is woken at set times; one that sends on another message is how it is woken when something happens.

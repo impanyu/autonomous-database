@@ -173,6 +173,28 @@ it starts), by a mark the answer gives (`{next: "meta.cursor", param: "cursor"}`
 asks them all (`max` pages at most; 100 unless said). An operation that posts (`post: {…}`, parameters `in: "body"`)
 and a source that is sent a key are described by an administrator.
 
+## Tools that work things out
+
+What is counted, compared, matched or reshaped is done by program, not by a model. These take rows the caller already
+holds (from `list`, `source.ask`, a file) and give plain values; they read and write nothing, so every caller may use them.
+
+| Tool | What it gives |
+|---|---|
+| `calc.stats` | count, sum, mean, median, least, most, spread, quartiles — of values, or per group |
+| `calc.outliers` | the rows whose number stands far from the rest |
+| `calc.trend`, `calc.correlate` | the line through points (per day and per year for dates); how two numbers go together |
+| `calc.group` | rows gathered by fields with count, sum, avg, min, max, median, first, last, list |
+| `calc.join` | two lists side by side where a field agrees |
+| `calc.pivot`, `calc.unpivot` | long rows made wide, wide rows made long |
+| `calc.convert` | an amount in another unit of its kind |
+| `calc.duplicates` | rows that look like the same thing written twice |
+| `text.normalize` | names as they are compared (case, accents, punctuation) |
+| `text.similar` | for each text of one list, the most alike of another, with a score |
+| `text.parse` | what a text says as a number, a share, money or a day |
+
+    let r = sale.list({limit: 5000})
+    let by = calc.group({rows: r.rows, by: ["region"], agg: {total: "sum:amount", mid: "median:amount"}})
+
 ## Pages
 
 What people are shown is a `page` (the io_out layer): a title and blocks, each one read of a class drawn as a table.
