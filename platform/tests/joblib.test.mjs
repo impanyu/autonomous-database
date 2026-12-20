@@ -20,7 +20,7 @@ test('the library is listed and shown; a pattern is brought in by the layer it b
  await assert.rejects(call('job.install',{id:'refine.duplicates',params:{class:'unicorn',by:['name']}},refine),/no class "unicorn"/);
  await assert.rejects(call('job.install',{id:'refine.duplicates',params:{class:'maker',by:['name'],colour:1}},refine),/is not told colour/);
  const made=await call('job.install',{id:'refine.duplicates',params:{class:'maker',by:['name']}},refine);assert.equal(made.job,'refine.duplicates_maker');assert.equal(made.runs,'every 7d');
- const job=await call('job.get',{id:'refine.duplicates_maker'},refine);assert.match(job.script,/^\/\/ .*\nlet p = \{by: \["name"\], least: 1, most: 20000, job: "refine.duplicates_maker"\}\n/);assert.match(job.script,/maker\.list\(/);assert.deepEqual(job.triggers,[{every:'7d'}]);
+ const job=await call('job.get',{id:'refine.duplicates_maker'},refine);assert.match(job.script,/^\/\/ .*\nlet p = \{by: \["name"\], least: 1, most: 100000, job: "refine.duplicates_maker"\}\n/);assert.match(job.script,/maker\.list\(/);assert.deepEqual(job.triggers,[{every:'7d'}]);
  await assert.rejects(call('job.install',{id:'refine.duplicates',params:{class:'maker',by:['name']}},refine),/already/);
  assert.deepEqual((await call('job.library',{id:'refine.duplicates'})).here,['refine.duplicates_maker']);
 });
@@ -74,4 +74,12 @@ test('what the refinery worked out enters the data layer through a feed, and onl
  const p=await call('page.show',{id:'trends',block:0,q:'m1'},clerk);assert.equal(p.blocks[0].rows[0].slope,5);
  await call('job.install',{id:'io_out.page_check',params:{page:'trends'}},out);const ok=await run('io_out.page_check_trends',out);assert.equal(ok.error,undefined,JSON.stringify(ok).slice(0,500));assert.deepEqual(ok.returned,{page:'trends',rows:{Trends:1}});
  await call('output_trend.delete',{where:{},reason:'emptied to try the check'});assert.match(JSON.stringify(await run('io_out.page_check_trends',out)),/shows nothing in: Trends/);
+});
+test('a pattern does not answer from a part of a class: more objects than it may read stops it, saying so',async()=>{
+ await call('class.define',{reason:'many rows',source:'class reading {\n  @layer data\n  site: text\n  value: number\n}'});
+ for(let n=0;n<1200;n+=400)await call('reading.create',{reason:'rows',items:Array.from({length:400},(_,i)=>({id:'r'+(n+i),data:{site:'s'+((n+i)%7),value:n+i}}))});
+ const small=await call('job.install',{id:'refine.summary',name:'summary_small',params:{class:'reading',field:'value',by:['site'],most:1000},reason:'too small a ceiling'},refine);
+ const r=await run(small.id||small.job||'refine.summary_small',refine);assert.equal(r.ok,false);assert.match(JSON.stringify(r),/reading has more than 1000 objects/);
+ const whole=await call('job.install',{id:'refine.summary',name:'summary_whole',params:{class:'reading',field:'value',by:['site']},reason:'the default ceiling'},refine);
+ const ok=await run(whole.id||whole.job||'refine.summary_whole',refine);assert.equal(ok.ok,true,JSON.stringify(ok).slice(0,300));assert.equal(ok.returned.groups,7);
 });
