@@ -96,9 +96,9 @@ const PLATFORM:Record<string,Kind>={
    fl('can','list','What it can do, for example relational, keyword search, vector search.'),fl('status','text','on or off. One that holds what is in use cannot be turned off: its content is moved first.'),fl('limit','json','The most it may hold or spend, for example {"bytes": 50000000000} or {"per_day_usd": 10}.'),
    fl('sign_in','json','For a source asked per user that is connected by signing in there (OAuth 2): {"authorize": "https://…", "token": "https://…", "scopes": ["…"], "client_id": "NAME_OF_THE_KEY", "client_secret": "NAME_OF_THE_KEY"} — the names of keys kept where the platform is started.'),fl('key_name','text','The name of the key it needs; the value is kept where the process is started.'),fl('serves','list','For a model: what it is used for — extract, see, embed, think. The models serving a purpose are tried in their order.'),fl('settings','json','For a model: {"model": "<its name at that address>", "order": 1}.'),fl('reading','json','The last reading: reachable, used, a problem if there was one.'),fl('checked_at','date','When it was last read.'),fl('note','text','An administrator\'s note.')]},
  // The administrators' pages the manager keeps: each is a tab of the admin page, drawn by the platform from its blocks.
- admin_page:{name:'admin_page',layer:'io_out',title:'Administrators\' page',means:'A page for the administrators only. It is a page like any other, so the presentation layer keeps it; what differs is who may open it: only a signed-in administrator, checked by the platform. A title and blocks, each block one read of a class (a list, or counts by group) shown as a table. The platform draws it as a tab of the admin page, reading as the administrator who opens it. The manager, who keeps the administrative data these pages show, asks for a page or a change by a message to the presentation layer.',origin:'platform',history:'full',writable:true,
-  fields:[fl('title','text','The tab\'s name, a few words.',{required:true}),fl('means','text','What an administrator learns here, one sentence shown under the title.'),fl('order','number','Where the tab sits among the manager\'s pages (smaller first).'),
-   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Queued more than a day","class":"task","where":{"status":"queued","created_at":{"lt":"-1d"}},"fields":["kind","pool","target","created_at"],"sort":"created_at","limit":50}] or with counts: {"title":"Finished this week by agent","class":"task","where":{"status":"done","created_at":{"gt":"-7d"}},"group":["pool"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). Each block is tried when the page is saved.',{required:true})]},
+ page:{name:'page',layer:'io_out',title:'Page',means:'What people are shown: a title and blocks, each block one read of a class (a list, or counts by group) drawn as a table, which the reader may search and narrow where the block allows. The way out keeps it; the platform draws it (the console\'s Pages) and reads for whoever opens it. audience says who may open it: administrators, staff (everyone who works in a layer) or members (everyone signed in); a page for staff or members shows classes of the data layer and of the way out, never what is administrative.',origin:'platform',history:'full',writable:true,
+  fields:[fl('title','text','The page\'s name, a few words.',{required:true}),fl('means','text','What a reader learns here, one sentence shown under the title.'),fl('audience','text','Who may open it: administrators (when left out), staff, or members.'),fl('order','number','Where it sits among the pages (smaller first).'),
+   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). search: true lets the reader type words (the class has a searchable field); filters are fields the reader may narrow by. Each block is tried when the page is saved.',{required:true})]},
  job:{name:'job',layer:'work',layerField:'layer',title:'Job',means:'An asynchronous program of a layer: a stored script started by a timer, a message or by hand; each run leaves a report. (What a class\'s objects can do is a method, written in the class.)',origin:'platform',history:'full',writable:true,
   table:{name:'jobs',key:['id']},fields:[fl('id','text','"<layer>.<name>".',{required:true}),fl('layer','text','The layer it belongs to.'),fl('title','text','What it does.'),fl('description','text','More about it.'),
    fl('script','text','The job script.',{required:true}),fl('triggers','json','When it runs: [{"every":"1h"}], [{"on":"topic"}], [] = by hand or as an action.'),fl('status','text','active or paused.'),
@@ -611,16 +611,57 @@ async function sendRequest(db:EntityDb,c:Caller,a:Row):Promise<unknown>{
 }
 // An agent object: one per agent the platform runs; what it listens to must be something its layers can hear.
 // An administrators' page: its blocks are reads of classes, each tried once before the page is kept.
-const BLOCK_KEYS=['title','class','where','fields','sort','limit','group','agg'];
+const BLOCK_KEYS=['title','class','where','fields','sort','limit','group','agg','search','filters'];
+const AUDIENCES=['administrators','staff','members'];
 export type AdminBlock={title:string;class:string;where?:unknown;fields?:string[];sort?:unknown;limit?:number;group?:string[];agg?:unknown};
-async function checkAdminPage(db:EntityDb,a:Row):Promise<void>{
+async function checkPage(db:EntityDb,a:Row):Promise<void>{
+ const audience=String(a.audience||'administrators');if(!AUDIENCES.includes(audience))throw new Error('audience is who may open the page: '+AUDIENCES.join(', ')+'.');
  const bs=a.blocks;if(!Array.isArray(bs)||!bs.length||bs.length>12)throw new Error('blocks is a list of 1 to 12 parts: [{"title": …, "class": …, "where": …, "fields": […], "sort": …, "limit": …}].');
  for(const [i,b] of bs.entries()){const at='blocks['+i+']';
   if(!b||typeof b!=='object'||Array.isArray(b))throw new Error(at+' is an object.');
   const bad=Object.keys(b).filter(k=>!BLOCK_KEYS.includes(k));if(bad.length)throw new Error(at+': unknown '+bad.join(', ')+'. A block has: '+BLOCK_KEYS.join(', ')+'.');
   const r=b as Row;if(!String(r.title||'').trim()||!String(r.class||'').trim())throw new Error(at+' needs a title and a class.');
-  try{await list(db,{writes:[],sees:LAYERS,by:'check'},{...(r as ListArgs),limit:1});}catch(e){throw new Error(at+' ("'+String(r.title)+'") cannot be read: '+(e as Error).message);}
+  const k=await kindOf(db,String(r.class)).catch(()=>null);if(!k)throw new Error(at+': there is no class "'+String(r.class)+'".');
+  if(audience!=='administrators'&&!PAGE_REACH.includes(k.layer))throw new Error(at+': "'+k.name+'" is of the '+k.layer+' layer. A page for '+audience+' shows classes of the data layer and of the way out; what is administrative is shown on a page for administrators.');
+  if(r.search!==undefined&&typeof r.search!=='boolean')throw new Error(at+': search is true or false.');
+  if(r.search&&(r.group||!(await import('./find')).isSearchable(k.fields)))throw new Error(at+': search needs a list (no group) of a class with a searchable field; "'+k.name+'" has '+(r.group?'a group here':'none')+'.');
+  if(r.filters!==undefined){if(!Array.isArray(r.filters)||r.filters.length>8||r.filters.some(f=>typeof f!=='string'))throw new Error(at+': filters is a list of up to 8 fields the reader may narrow by.');
+   for(const f of r.filters as string[]){if(f!=='id'&&!k.fields.some(x=>x.key===f))throw new Error(at+': "'+k.name+'" has no field "'+f+'" to narrow by.');if(r.where&&typeof r.where==='object'&&f in (r.where as Row))throw new Error(at+': "'+f+'" is fixed by the block\'s where already; the reader does not narrow by it.');}}
+  const {search:_s,filters:_f,title:_t,...read}=r;void _s;void _f;void _t;
+  try{await list(db,{writes:[],sees:LAYERS,by:'check'},{...(read as ListArgs),limit:1});}catch(e){throw new Error(at+' ("'+String(r.title)+'") cannot be read: '+(e as Error).message);}
  }
+}
+// A page is opened by a person. It is read for them: a page for administrators reads every layer; one for staff or
+// members reads the data layer and the way out, and an object that names its readers is shown to those only. The reader
+// gives words to search and values to narrow by, where a block allows it — never the class, the fields or the rule.
+const PAGE_REACH=['io_out','data'];
+export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknown;q?:unknown;filters?:unknown;offset?:unknown}):Promise<Row>{
+ if(!c.by.startsWith('user:'))throw new Error('A page is opened by a person; a program reads the classes themselves.');
+ const admin=c.writes.includes('work'),staff=c.writes.length>0,sys:Caller={writes:[],sees:[...LAYERS],by:'page'};
+ const may=(p:Row)=>{const au=String(p.audience||'administrators');return admin||(au==='staff'&&staff)||au==='members';};
+ if(a.id===undefined||a.id===null||a.id===''){const all=(await list(db,sys,{class:'page',limit:500} as ListArgs) as {rows:Row[]}).rows.filter(may);
+  return {pages:all.sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0)||String(x.title).localeCompare(String(y.title))).map(p=>({id:p.id,title:p.title,means:p.means||'',audience:p.audience||'administrators'}))};}
+ const p=await get(db,sys,{class:'page',id:String(a.id)}) as Row|null;if(!p||!may(p))throw new Error('There is no page "'+String(a.id)+'" for you. page.show({}) lists the pages you may open.');
+ const audience=String(p.audience||'administrators');const reach:Caller={writes:[],sees:audience==='administrators'?[...LAYERS]:PAGE_REACH,by:c.by,...(c.user?{user:c.user}:{}),...(c.seen?{seen:c.seen}:{})};
+ const blocks=p.blocks as Row[];const only=a.block===undefined||a.block===null?null:Number(a.block);
+ if(only!==null&&!(Number.isInteger(only)&&only>=0&&only<blocks.length))throw new Error('block is the number of a part of the page, from 0 to '+(blocks.length-1)+'.');
+ if(only===null&&(a.q!==undefined||a.filters!==undefined||a.offset!==undefined))throw new Error('Words, values to narrow by and an offset are for one part of the page: name it with block.');
+ const out:Row[]=[];
+ for(const [i,b] of blocks.entries()){if(only!==null&&i!==only)continue;
+  const {search,filters,title,...read}=b;const args:Row={...read};const allowed=(Array.isArray(filters)?filters:[]) as string[];
+  if(only===i){
+   if(a.q!==undefined&&a.q!==null&&String(a.q).trim()!==''){if(!search)throw new Error('"'+String(title)+'" is not searched by words.');args.q=String(a.q).slice(0,200);delete args.sort;}
+   if(a.filters!==undefined&&a.filters!==null){if(typeof a.filters!=='object'||Array.isArray(a.filters))throw new Error('filters is an object: {<field>: <value>}.');const where:Row={...((read.where as Row)||{})};
+    for(const [f,v] of Object.entries(a.filters as Row)){if(!allowed.includes(f))throw new Error('"'+String(title)+'" is not narrowed by "'+f+'"'+(allowed.length?'. It is narrowed by: '+allowed.join(', ')+'.':'.'));
+     if(v===null||v===undefined||v==='')continue;if(typeof v==='object')throw new Error('"'+f+'" is narrowed by one value.');where[f]=v;}
+    args.where=where;}
+   if(a.offset!==undefined&&!read.group)args.offset=a.offset;}
+  const r=await list(db,reach,{...(args as ListArgs),limit:Math.min(200,Number(read.limit)||50),...(read.group?{}:{count:true})}) as Row;
+  // A reader is shown the fields the block names, in that order — not the bookkeeping of the objects.
+  const named=Array.isArray(read.fields)&&!read.group?(read.fields as string[]):null;
+  const rows=named?(r.rows as Row[]).map(x=>Object.fromEntries(named.map(f=>[f,x[f]??null]))):r.rows;
+  out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(r.more?{more:r.more}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{})});}
+ return {id:p.id,title:p.title,means:p.means||'',audience,blocks:out};
 }
 async function checkAgent(db:EntityDb,id:string,a:Row,isNew:boolean):Promise<void>{
  void isNew;if(!NAME.test(id))throw new Error('An agent\'s id is a lowercase word, for example translator.');
@@ -727,7 +768,7 @@ async function put(db:EntityDb,c:Caller,k:Kind,id:string,patch:Row,reason:string
  if(own&&!named)mayWrite(c,k,layer);
  const next=await merged(db,k,id,cur,patch);
  if(k.name==='agent')await checkAgent(db,id,next,!cur);
- if(k.name==='admin_page')await checkAdminPage(db,next);
+ if(k.name==='page')await checkPage(db,next);
  if(k.name==='resource')await (await import('./resources')).checkResource(id,next,cur);
  if(k.name==='user')await (await import('./access')).checkUser(db,id,next,cur);
  if(k.name==='link')await (await import('./find')).checkLink(db,next);

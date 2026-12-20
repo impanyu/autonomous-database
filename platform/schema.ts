@@ -115,6 +115,10 @@ end $f$`,
   `update platform_keys set id='k_'||substr(hash,1,10) where id is null`,
   'create unique index if not exists platform_keys_id on platform_keys(id)',
  ]},
+ {version:8,name:'a page is for administrators, staff or members: one class',statements:[
+  `update objects set kind='page', data=data||'{"audience":"administrators"}'::jsonb where kind='admin_page' and not exists (select 1 from objects p where p.kind='page' and p.id=objects.id)`,
+  `update object_changes set kind='page' where kind='admin_page'`,
+ ]},
 ];
 export async function migratePlatform(db:Db):Promise<{applied:number[];version:number}>{
  await db.query('create table if not exists platform_schema(version integer primary key, name text not null, applied_at timestamptz not null default now())');

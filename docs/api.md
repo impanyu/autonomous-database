@@ -173,6 +173,22 @@ it starts), by a mark the answer gives (`{next: "meta.cursor", param: "cursor"}`
 asks them all (`max` pages at most; 100 unless said). An operation that posts (`post: {…}`, parameters `in: "body"`)
 and a source that is sent a key are described by an administrator.
 
+## Pages
+
+What people are shown is a `page` (the io_out layer): a title and blocks, each one read of a class drawn as a table.
+
+    page.create({id: "drug_lookup", reason: "staff look drugs up", data: {
+      title: "Drug lookup", means: "Find an approved drug", audience: "staff", blocks: [
+        {title: "Find a drug", class: "drug", fields: ["name", "ingredient", "maker"], search: true, filters: ["form"], sort: "name", limit: 50},
+        {title: "Drugs by form", class: "drug", group: ["form"], agg: {n: "count"}}]}})
+
+`audience` is `administrators` (when left out), `staff` (everyone who works in a layer) or `members` (everyone signed
+in). A page for staff or members shows classes of the data layer and of the way out; an object that names its readers
+is shown to them only. The reader may type words where a block says `search: true` and narrow by the fields in
+`filters` — nothing else: not the class, the fields or the rule. People open pages in the console (Pages), or a
+program of theirs with `page.show({id})` and `page.show({id, block: 0, q: "semaglutide", filters: {form: "tablet"}})`;
+`page.show({})` lists the pages one may open.
+
 ## Jobs
 
 `job.create({id: "<layer>.<name>", data: {layer, title, script, triggers}, reason})`. Triggers:

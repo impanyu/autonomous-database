@@ -176,17 +176,22 @@ Layer: io_in. A place outside that data is asked from: its address, the licence 
 | `source.library` | The sources the installed library offers ({q} finds by words), and which of them are here | the whole class |
 | `source.install` | Bring sources of the library here ({ids: ["…"]} or {all: true}), or up to date when the library changed | the whole class |
 
-### `admin_page` — Administrators' page
+### `page` — Page
 
-Layer: io_out. A page for the administrators only. It is a page like any other, so the presentation layer keeps it; what differs is who may open it: only a signed-in administrator, checked by the platform. A title and blocks, each block one read of a class (a list, or counts by group) shown as a table. The platform draws it as a tab of the admin page, reading as the administrator who opens it. The manager, who keeps the administrative data these pages show, asks for a page or a change by a message to the presentation layer.
+Layer: io_out. What people are shown: a title and blocks, each block one read of a class (a list, or counts by group) drawn as a table, which the reader may search and narrow where the block allows. The way out keeps it; the platform draws it (the console's Pages) and reads for whoever opens it. audience says who may open it: administrators, staff (everyone who works in a layer) or members (everyone signed in); a page for staff or members shows classes of the data layer and of the way out, never what is administrative.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|
 | `id` | text |  | The object id (given at create, or assigned). |
-| `title` | text | required | The tab's name, a few words. |
-| `means` | text |  | What an administrator learns here, one sentence shown under the title. |
-| `order` | number |  | Where the tab sits among the manager's pages (smaller first). |
-| `blocks` | json | required | The page's parts, 1 to 12: [{"title":"Queued more than a day","class":"task","where":{"status":"queued","created_at":{"lt":"-1d"}},"fields":["kind","pool","target","created_at"],"sort":"created_at","limit":50}] or with counts: {"title":"Finished this week by agent","class":"task","where":{"status":"done","created_at":{"gt":"-7d"}},"group":["pool"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). Each block is tried when the page is saved. |
+| `title` | text | required | The page's name, a few words. |
+| `means` | text |  | What a reader learns here, one sentence shown under the title. |
+| `audience` | text |  | Who may open it: administrators (when left out), staff, or members. |
+| `order` | number |  | Where it sits among the pages (smaller first). |
+| `blocks` | json | required | The page's parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). search: true lets the reader type words (the class has a searchable field); filters are fields the reader may narrow by. Each block is tried when the page is saved. |
+
+| Action | Does | On |
+|---|---|---|
+| `page.show` | Open a page ({id}): its blocks, read for you. {block: 0, q: "words", filters: {field: value}, offset} searches and narrows one block where it allows it. With nothing, the pages you may open | one object ({id}) or the whole class |
 
 ### `agent` — Agent
 

@@ -89,9 +89,9 @@ function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;return}
 $('enter').addEventListener('click',function(){KEY=$('key').value.trim();sessionStorage.setItem('adp_key',KEY);$('key').value='';$('signerr').textContent='';start()});
 $('key').addEventListener('keydown',function(e){if(e.key==='Enter')$('enter').click()});
 $('leave').addEventListener('click',function(){KEY='';sessionStorage.removeItem('adp_key');ME=null;start()});
-var TABS=[['shell','Shell'],['classes','Classes and objects'],['files','Files'],['sources','Sources'],['accounts','My accounts'],['jobs','Jobs'],['agents','Agents and models'],['activity','Activity'],['users','Users']];
+var TABS=[['pages','Pages'],['shell','Shell'],['classes','Classes and objects'],['files','Files'],['sources','Sources'],['accounts','My accounts'],['jobs','Jobs'],['agents','Agents and models'],['activity','Activity'],['users','Users']];
 function nav(){var n=clear($('nav'));TABS.forEach(function(t){if((t[0]==='users'||t[0]==='agents')&&!ME.admin)return;if((t[0]==='shell'||t[0]==='files'||t[0]==='sources'||t[0]==='jobs')&&!ME.writes.length)return;n.appendChild(el('button',{text:t[1],class:TAB===t[0]?'on':null,on:{click:function(){go(t[0])}}}))})}
-function go(tab){TAB=tab;if(tab==='shell'&&!ME.writes.length)TAB='classes';nav();var m=clear($('main'));({shell:shellTab,files:filesTab,sources:sourcesTab,accounts:accountsTab,classes:classesTab,jobs:jobsTab,agents:agentsTab,activity:activityTab,users:usersTab})[TAB](m)}
+function go(tab){TAB=tab;if(tab==='shell'&&!ME.writes.length)TAB='pages';nav();var m=clear($('main'));({pages:pagesTab,shell:shellTab,files:filesTab,sources:sourcesTab,accounts:accountsTab,classes:classesTab,jobs:jobsTab,agents:agentsTab,activity:activityTab,users:usersTab})[TAB](m)}
 
 // ── the shell ──
 var HIST=[];try{HIST=JSON.parse(localStorage.getItem('adp_hist')||'[]')}catch(e){}
@@ -276,6 +276,27 @@ function accountsTab(m){m.appendChild(el('h2',{text:'My accounts'}));
  load()}
 
 // ── jobs ──
+// Pages: what the way out shows people. A block is drawn as a table; where it allows, the reader searches and narrows it.
+function pagesTab(m){m.appendChild(el('h2',{text:'Pages'}));
+ var left=el('div'),right=el('div');m.appendChild(el('div',{class:'cols'},[left,right]));
+ call('page.show',{}).then(function(r){var box=el('div',{class:'list'});
+  (r.pages||[]).forEach(function(p,i){var a=el('a',{on:{click:function(){Array.prototype.forEach.call(box.children,function(x){x.className=''});a.className='on';open(p.id)}}},[p.title+' ',el('small',{text:p.audience==='administrators'?'administrators':p.audience})]);box.appendChild(a);if(!i){a.className='on';open(p.id)}});
+  if(!(r.pages||[]).length)box.appendChild(el('div',{class:'h',text:'No pages yet. A page is made by the way out: page.create({…}).'}));left.appendChild(box)}).catch(function(e){fail(left,e)});
+ function open(id){clear(right);call('page.show',{id:id}).then(function(p){right.appendChild(el('h3',{text:p.title}));if(p.means)right.appendChild(el('p',{class:'note',text:p.means}));
+   p.blocks.forEach(function(b){var holder=el('div');right.appendChild(holder);block(id,b,holder,{})})}).catch(function(e){fail(right,e)})}
+ function block(id,b,holder,st){clear(holder);holder.appendChild(el('h3',{text:b.title}));
+  var q=null,inputs={};var again=function(offset){var f={};Object.keys(inputs).forEach(function(k){if(inputs[k].value.trim()!=='')f[k]=inputs[k].value.trim()});var next={q:q?q.value:'',filters:f};
+   var args={id:id,block:b.block};if(next.q)args.q=next.q;if(Object.keys(f).length)args.filters=f;if(offset)args.offset=offset;
+   call('page.show',args).then(function(p){block(id,p.blocks[0],holder,next)}).catch(function(e){fail(holder,e)})};
+  if(b.search||b.filters){var row=[];
+   if(b.search){q=el('input',{class:'grow',placeholder:'Words to find',value:st.q||''});q.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});row.push(q)}
+   (b.filters||[]).forEach(function(f){var i=el('input',{placeholder:f,value:(st.filters||{})[f]||''});i.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});inputs[f]=i;row.push(i)});
+   row.push(el('button',{class:'act primary',text:'Find',on:{click:function(){again(0)}}}));holder.appendChild(el('div',{class:'row'},row))}
+  holder.appendChild(table(b.rows||[]));
+  var foot=[];if(b.total!==undefined)foot.push(el('span',{class:'muted',text:b.total+' in all '}));
+  if(b.more){var off=Number(String(b.more).replace(/\D+/g,''))||0;foot.push(el('button',{class:'act',text:'More',on:{click:function(){again(off)}}}))}
+  if(foot.length)holder.appendChild(el('div',{class:'row'},foot))}
+}
 function jobsTab(m){m.appendChild(el('h2',{text:'Jobs'}));
  m.appendChild(el('p',{class:'note',text:'A job is a stored script of a layer, started by a timer, by a message or by hand. Each run leaves a report.'}));
  var left=el('div'),right=el('div');m.appendChild(el('div',{class:'cols'},[left,right]));

@@ -12,7 +12,7 @@ const http=async(path,key,body)=>{const ask=()=>fetch('http://127.0.0.1:'+s.port
 const admin=await access.firstAdmin(db);const boss=layers.callerFor('work','user:admin');const call=(t,a)=>o.callTool(db,boss,t,a);
 const api=(key,method,args)=>http('/call',key,{method,args});
 const person=async(id,role,opts={})=>{await call('user.create',{id,data:{name:id,role},reason:'someone to try with'});return (await call('user.issue_key',{id,...opts})).key;};
-await call('class.define',{reason:'to try',source:'class sale {\n  @layer data\n  @means "A sale"\n  note: text, searchable\n  amount: number\n  sold_on: date\n  approved: flag, by audit\n  method tag(t) { self.update({id: this.id, data: {note: t}, reason: "tagged"}) }\n  static method mk(i) { return self.create({id: i, data: {note: "made"}, reason: "made by a method"}) }\n}\nclass measure {\n  @layer refine\n  @means "Something worked out"\n  value: number\n}\nclass page {\n  @layer io_out\n  @means "A page"\n  title: text\n}'});
+await call('class.define',{reason:'to try',source:'class sale {\n  @layer data\n  @means "A sale"\n  note: text, searchable\n  amount: number\n  sold_on: date\n  approved: flag, by audit\n  method tag(t) { self.update({id: this.id, data: {note: t}, reason: "tagged"}) }\n  static method mk(i) { return self.create({id: i, data: {note: "made"}, reason: "made by a method"}) }\n}\nclass measure {\n  @layer refine\n  @means "Something worked out"\n  value: number\n}\nclass leaflet {\n  @layer io_out\n  @means "A page"\n  title: text\n}'});
 await call('sale.create',{items:[1,2,3,4,5].map(i=>({id:'s'+i,data:{note:'sale '+i,amount:i*10}})),reason:'five sales'});
 
 test('a script cannot take the server down: what it makes is weighed, and the rest are answered meanwhile',async()=>{
@@ -81,11 +81,11 @@ test('the work of a layer is read by those who reach it: io_in, refine and io_ou
  assert.equal((await api(out,'job.create',{id:'io_out.follow',data:{title:'follows the data',script:'return 1',triggers:[{on:'sale.changed'}]},reason:'to try'})).ok,true);
  assert.match((await api(out,'job.create',{id:'data.sneak',data:{layer:'io_out',title:'x',script:'return 1',triggers:[]},reason:'to try'})).error,/named after its layer/);
  // a member changes what names them a writer; a layer's own yes/no field is set on many at once
- const mem=await person('mona','member');await call('page.create',{id:'p1',data:{title:'Hers'},writers:['mona'],reason:'a page of hers'});await call('page.create',{id:'p2',data:{title:'Not hers'},reason:'another'});
- assert.equal((await api(mem,'page.update',{id:'p1',data:{title:'Changed by her'},reason:'my page'})).ok,true);
- assert.match((await api(mem,'page.update',{id:'p2',data:{title:'x'},reason:'not mine'})).error,/only the objects that name you among their writers|not yours/);
- assert.match((await api(mem,'page.create',{id:'p9',data:{title:'x'},reason:'new'})).error,/written by the io_out layer/);
- assert.match((await api(mem,'page.restore',{id:'nope',version:1,reason:'x y z'})).error,/No page "nope"/);
+ const mem=await person('mona','member');await call('leaflet.create',{id:'p1',data:{title:'Hers'},writers:['mona'],reason:'a page of hers'});await call('leaflet.create',{id:'p2',data:{title:'Not hers'},reason:'another'});
+ assert.equal((await api(mem,'leaflet.update',{id:'p1',data:{title:'Changed by her'},reason:'my page'})).ok,true);
+ assert.match((await api(mem,'leaflet.update',{id:'p2',data:{title:'x'},reason:'not mine'})).error,/only the objects that name you among their writers|not yours/);
+ assert.match((await api(mem,'leaflet.create',{id:'p9',data:{title:'x'},reason:'new'})).error,/written by the io_out layer/);
+ assert.match((await api(mem,'leaflet.restore',{id:'nope',version:1,reason:'x y z'})).error,/No leaflet "nope"/);
  const audit=await person('ada','audit');const marked=await api(audit,'sale.update',{where:{},data:{approved:true},reason:'all looked at'});assert.equal(marked.result.updated,marked.result.matched);assert.ok(marked.result.matched>=5);
  const sent=await api(refine,'message.send',{topic:'request',to:'data',target:'m1',body:{}}).catch(()=>null);void sent;
 });

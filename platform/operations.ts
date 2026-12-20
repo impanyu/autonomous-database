@@ -49,6 +49,8 @@ export const PLATFORM_OPERATIONS:Record<string,Operation>={
   run:async(db,a,by)=>(await import('./feeds')).run(db,by||{writes:[],sees:[],by:'?'},a)},
  'feed.due':{layer:'data',args:'{limit?}',title:'Run the feeds whose time has come, oldest first',run:async(db,a,by)=>(await import('./feeds')).runDue(db,by||{writes:[],sees:[],by:'?'},a)},
  'feed.state':{reads:true,layer:'data',open:true,id:'optional',args:'{id?}',title:'When each feed last ran and what came of it',run:async(db,a)=>(await import('./feeds')).state(db,a)},
+ 'page.show':{reads:true,layer:'io_out',open:true,personal:true,id:'optional',args:'{id?, block?, q?, filters?, offset?}',title:'Open a page ({id}): its blocks, read for you. {block: 0, q: "words", filters: {field: value}, offset} searches and narrows one block where it allows it. With nothing, the pages you may open',
+  run:async(db,a,by)=>(await import('./objects')).showPage(db as never,by||{writes:[],sees:[],by:'?'},a)},
  'file.inspect':{reads:true,layer:'io_in',open:true,id:'required',args:'{id, class?, how?}',title:'What a file holds ({id}; {how: {sheet|table|entry|rows|read}} names a part of a workbook, a page, a Word file, a zip): its columns with their types, the column that names each row, and a class definition written from them to read and change; then <class>.import({file, reason}) takes the rows in',
   run:async(db,a,by)=>(await import('./import')).inspect(db,by||{writes:[],sees:[],by:'?'},a)},
  'class.embed':{layer:'data',args:'{class?, limit?}',title:'Bring up to date the vectors of the fields marked semantic (one class, or all): only what changed is read again; nothing is done when no model serves embed',

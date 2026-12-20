@@ -178,7 +178,7 @@ test('messages hold it together: the kinds are fixed; sent on every change, or a
  assert.match(await send('io_out.shout2','nothing.happened'),/no class "nothing"/);
  assert.match(await send('io_out.shout3','sticker.changed'),/sent by the platform/);
  // The platform's own classes stay as they are.
- await assert.rejects(o.update(db,editor,{class:'class',id:'admin_page',data:{means:'mine now'},reason:'rewrite'}),/only its methods and the yes\/no fields/);
+ await assert.rejects(o.update(db,editor,{class:'class',id:'page',data:{means:'mine now'},reason:'rewrite'}),/only its methods and the yes\/no fields/);
  // The map: who listens to what, and what does not connect.
  await jobs.setJob(db,{id:'io_out.ghost',script:'return 1',triggers:[{on:'ghost.changed'}],by:'io_out'});
  const map=await o.messageMap(db);const m=Object.fromEntries(map.messages.map(x=>[x.topic,x]));
@@ -348,14 +348,14 @@ test('an agent is an object the manager keeps: with no application there is one 
 
 test('an administrators\' page is an object the way out keeps: each block is a read of a class, tried when the page is saved',async()=>{
  const page={title:'Agents',means:'Who works where.',blocks:[{title:'The agents',class:'agent',fields:['works_in','status'],sort:'id'},{title:'Changed lately',class:'item',where:{updated_at:{gt:'-7d'}},limit:5}]};
- await assert.rejects(o.create(db,data,{class:'admin_page',id:'agents',data:page,reason:'mine'}),/io_out/);
- await assert.rejects(o.create(db,editor,{class:'admin_page',id:'agents',data:{title:'x',blocks:[]},reason:'empty'}),/1 to 12 parts/);
- await assert.rejects(o.create(db,editor,{class:'admin_page',id:'agents',data:{title:'x',blocks:[{title:'t',class:'agent',sql:'select 1'}]},reason:'code'}),/unknown sql/);
- await assert.rejects(o.create(db,editor,{class:'admin_page',id:'agents',data:{title:'x',blocks:[{title:'t',class:'agent',fields:['salary']}]},reason:'no such field'}),/cannot be read: .*no field "salary"/);
- await assert.rejects(o.create(db,editor,{class:'admin_page',id:'agents',data:{title:'x',blocks:[{title:'t',class:'unicorn'}]},reason:'no such class'}),/cannot be read/);
- await o.create(db,editor,{class:'admin_page',id:'agents',data:page,reason:'the administrators asked who works where'});
- const got=await o.list(db,editor,{class:'admin_page'});assert.equal(got.rows.length,1);assert.equal(got.rows[0].blocks.length,2);
- await o.remove(db,editor,{class:'admin_page',id:'agents',reason:'done'});
+ await assert.rejects(o.create(db,data,{class:'page',id:'agents',data:page,reason:'mine'}),/io_out/);
+ await assert.rejects(o.create(db,editor,{class:'page',id:'agents',data:{title:'x',blocks:[]},reason:'empty'}),/1 to 12 parts/);
+ await assert.rejects(o.create(db,editor,{class:'page',id:'agents',data:{title:'x',blocks:[{title:'t',class:'agent',sql:'select 1'}]},reason:'code'}),/unknown sql/);
+ await assert.rejects(o.create(db,editor,{class:'page',id:'agents',data:{title:'x',blocks:[{title:'t',class:'agent',fields:['salary']}]},reason:'no such field'}),/cannot be read: .*no field "salary"/);
+ await assert.rejects(o.create(db,editor,{class:'page',id:'agents',data:{title:'x',blocks:[{title:'t',class:'unicorn'}]},reason:'no such class'}),/no class "unicorn"/);
+ await o.create(db,editor,{class:'page',id:'agents',data:page,reason:'the administrators asked who works where'});
+ const got=await o.list(db,editor,{class:'page'});assert.equal(got.rows.length,1);assert.equal(got.rows[0].blocks.length,2);
+ await o.remove(db,editor,{class:'page',id:'agents',reason:'done'});
 });
 
 test('only the manager writes to the people who administer the platform; the other layers tell the manager',async()=>{
@@ -534,7 +534,7 @@ test('every class is a row of the class table: the platform\'s own, and a native
  const rows=(await db.query("select name, origin, storage->>'name' as tbl, writable, layer_field, seq from object_kinds order by (origin<>'platform'), seq, name")).rows;
  assert.deepEqual(rows.map(r=>r.name),(await o.allKinds(db)).map(k=>k.name));
  const own=rows.filter(r=>r.origin==='platform'),made=rows.filter(r=>r.origin==='agent');
- assert.equal(own[0].name,'class');for(const n of ['layer','agent','user','admin_page','job','task','message','change','meter'])assert.ok(own.some(r=>r.name===n),n);assert.ok(made.some(r=>r.name==='item'));
+ assert.equal(own[0].name,'class');for(const n of ['layer','agent','user','page','job','task','message','change','meter'])assert.ok(own.some(r=>r.name===n),n);assert.ok(made.some(r=>r.name==='item'));
  assert.equal(own.find(r=>r.name==='job').layer_field,'layer');assert.equal(own.find(r=>r.name==='meter').tbl,'meter_readings');assert.equal(own.find(r=>r.name==='meter').writable,false);
  assert.ok(all.filter(c=>c.by==='platform').every(c=>own.some(r=>r.name===c.class)));
  // The native class is read with the general actions, from its own table; it is written by its own programs only.
