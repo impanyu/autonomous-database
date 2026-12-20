@@ -81,6 +81,8 @@ export async function run(db:Db,c:Caller,a:{id?:unknown;dry?:unknown;reason?:unk
   const taken=await takeRows(db,c,{class:String(f.class),table,key:f.key||undefined,map:f.map||undefined,match:f.match||undefined,refs:f.refs||undefined,...(f.create===false?{create:false}:{}),...(owner?{readers:owner,prefix:owner[0]+':'+String(f.source)+':'}:{}),reason:String(a.reason||'fed from the source'),dry:a.dry===true,
    origin:'from the source '+f.source+', '+f.operation+'; feed '+f.id+(got.licence?'; licence: '+got.licence:''),numbered:String(f.source)+'.'+String(f.operation)});
   result={ok:true,feed:f.id,source:f.source,operation:f.operation,url:got.url,fetched_at:got.fetched_at,licence:got.licence,...taken,...(trial&&got.table.rows.length>200?{trial:'The source is on trial: 200 of '+got.table.rows.length+' rows were taken. Turn the source on to take them all.'}:{})};
+  // nothing taken and rows refused: the feed did not work, and says why
+  {const t=taken as Row,bad=(t.failed as Row[]|undefined)||[];if(bad.length&&!(Number(t.created)||Number(t.updated)||Number(t.same)))result={...result,ok:false,problem:'None of the '+String(t.rows)+' rows was taken: '+String(bad[0].error)};}
   }
  }catch(e){result={ok:false,feed:f.id,...(f.from?{from:f.from}:{source:f.source,operation:f.operation}),problem:String((e as Error).message)};}
  if(!a.dry)await db.query(`insert into feed_runs(feed,at,ok,result,failures) values ($1,$2,$3,$4::jsonb,case when $3 then 0 else 1 end) on conflict (feed) do update set at=excluded.at, ok=excluded.ok, result=excluded.result, failures=case when excluded.ok then 0 else feed_runs.failures+1 end`,[String(f.id),started,result.ok===true,JSON.stringify(result)]);

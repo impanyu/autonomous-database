@@ -78,3 +78,11 @@ test('a feed of such a source that names no account is a pattern: every connecte
  const c=await call(cy,'connection.connect',{source:'shop',secret:SHOPS['cy-shop'].token,settings:{shop:'cy-shop'}});assert.ok(c.feeds.includes('shop-orders.cy'));
  assert.deepEqual((await call(cy,'page.show',{id:'my_orders'})).blocks[0].rows.map(x=>x.buyer),['Ann']);
 });
+test('a number goes into a text field as text; a feed whose every row is refused fails and says why',async()=>{
+ await call(boss,'class.define',{reason:'orders kept by a text number',source:'class text_order {\n  @layer data\n  number: text\n  total: number\n}'});
+ await call(dana,'feed.create',{id:'text-orders',data:{class:'text_order',source:'shop',operation:'orders',key:'number'},reason:'numbers as text'});
+ const r=await call(dana,'feed.run',{id:'text-orders'});assert.equal(r.ok,true,JSON.stringify(r).slice(0,500));assert.equal(r.created,4);
+ await call(boss,'class.define',{reason:'a class the rows do not fit',source:'class odd_order {\n  @layer data\n  number: number\n  buyer: number\n}'});
+ await call(dana,'feed.create',{id:'odd-orders',data:{class:'odd_order',source:'shop',operation:'orders',key:'number'},reason:'rows that do not fit'});
+ const bad=await call(dana,'feed.run',{id:'odd-orders'});assert.equal(bad.ok,false);assert.match(bad.problem,/None of the 1 rows was taken|None of the \d+ rows was taken/);assert.match(bad.problem,/not a number/);
+});

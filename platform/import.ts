@@ -116,7 +116,8 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
    if(lastOf.get(id)!==i){duplicates++;continue;}
    const data:Row={};for(const f of taken){
     const refs=refMaps.get(f.key);if(refs){const raw=row[from(f.key)];if(raw===undefined||raw===null||raw==='')continue;const to=refs.get(norm(raw));if(to)data[f.key]=to;else unresolved++;continue;}
-    const v=valueAs(row[from(f.key)],f.type==='number'?'number':f.type==='flag'?'flag':f.type==='date'?'date':'text');
+    let v=valueAs(row[from(f.key)],f.type==='number'?'number':f.type==='flag'?'flag':f.type==='date'?'date':'text');
+    if(f.type==='text'&&(typeof v==='number'||typeof v==='boolean'))v=String(v);      // an order number 5001 kept as a text is "5001"
     if(v!==undefined){if(f.type==='number'&&!Number.isFinite(v as number))throw new Error('"'+String(row[from(f.key)])+'" is not a number ('+f.key+')');data[f.key]=v;}}
    const cur=have.get(id)||null;
    if(!cur){if(a.create===false){absent++;continue;}if(!dry){await o.create(db,c,{class:k.class,id,data,reason:why,...(a.readers?{readers:a.readers}:{})});have.set(id,data);}created++;}
