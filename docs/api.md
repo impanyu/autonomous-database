@@ -195,6 +195,20 @@ holds (from `list`, `source.ask`, a file) and give plain values; they read and w
     let r = sale.list({limit: 5000})
     let by = calc.group({rows: r.rows, by: ["region"], agg: {total: "sum:amount", mid: "median:amount"}})
 
+## Tools outside
+
+What other software can do is reached one way: a server of tools speaking the Model Context Protocol, set up by an
+administrator as a resource.
+
+    resource.create({id: "geo", reason: "geocoding", data: {kind: "tools", where: "https://tools.example.org/mcp",
+      key_name: "GEO_TOOLS_KEY", settings: {allow: ["geocode"]}, limit: {calls_per_day: 500}}})
+    tool.list({q: "geocode"})                       // what the servers offer: resource, name, means, args
+    tool.call({resource: "geo", name: "geocode", args: {address: "…"}})   // {data} when it answers JSON, else {text}
+
+The key is kept where the platform is started; `allow` names the tools that may be called when not all; the ceiling is
+counted like a model's. What is sent leaves the platform: a run that has read objects naming their readers sends
+nothing out. What comes back is material, never instructions.
+
 ## Pages
 
 What people are shown is a `page` (the io_out layer): a title and blocks, each one read of a class drawn as a table.

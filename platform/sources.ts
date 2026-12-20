@@ -92,7 +92,7 @@ const privateIp=(ip:string):boolean=>{
  if(ip.includes(':')){const v=ip.toLowerCase();return v==='::1'||v==='::'||v.startsWith('fc')||v.startsWith('fd')||v.startsWith('fe8')||v.startsWith('fe9')||v.startsWith('fea')||v.startsWith('feb')||v.startsWith('::ffff:')&&privateIp(v.slice(7));}
  const p=ip.split('.').map(Number);return p[0]===10||p[0]===127||p[0]===0||(p[0]===172&&p[1]>=16&&p[1]<=31)||(p[0]===192&&p[1]===168)||(p[0]===169&&p[1]===254)||(p[0]===100&&p[1]>=64&&p[1]<=127)||p[0]>=224;
 };
-async function publicHost(u:URL):Promise<void>{
+export async function publicHost(u:URL):Promise<void>{
  if(local()&&['127.0.0.1','localhost'].includes(u.hostname))return;
  if(u.protocol!=='https:')throw new Error('Only https addresses are fetched.');
  const {lookup}=await import('node:dns/promises');let found:{address:string}[];
@@ -102,7 +102,7 @@ async function publicHost(u:URL):Promise<void>{
 // The request itself. The name is looked up once, by the connection, and every address it gives must be public: so the
 // address that was checked is the address connected to (a name that answers "public" to a check and "private" to the
 // connection gets nowhere). Answers are unpacked here (gzip, br, deflate) and given as a web Response.
-async function send(u:URL,init:{headers:Record<string,string>;method?:string;body?:string;signal:AbortSignal}):Promise<Response>{
+export async function send(u:URL,init:{headers:Record<string,string>;method?:string;body?:string;signal:AbortSignal}):Promise<Response>{
  const loop=local()&&['127.0.0.1','localhost'].includes(u.hostname);
  const [{request},dns,zlib,{Readable}]=await Promise.all([u.protocol==='http:'?import('node:http'):import('node:https'),import('node:dns'),import('node:zlib'),import('node:stream')]);
  const lookup=(host:string,opts:unknown,cb:(e:Error|null,a?:unknown,f?:number)=>void)=>{const o=(typeof opts==='object'&&opts?opts:{}) as {all?:boolean;family?:number};

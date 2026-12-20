@@ -33,11 +33,11 @@ export function checkModel(next:Row):void{
  if(next.key_name!==undefined&&next.key_name!==null&&!/^[A-Z][A-Z0-9_]{2,63}$/.test(String(next.key_name)))throw new Error('key_name is the name of an environment variable, in capitals.');
 }
 // Use is counted per day, model, purpose and caller; a model at its day's ceiling is passed over.
-async function usedToday(db:Db,id:string):Promise<{calls:number;tokens:number}>{
+export async function usedToday(db:Db,id:string):Promise<{calls:number;tokens:number}>{
  const r=(await db.query<{calls:number;tokens:number}>(`select coalesce(sum(calls),0)::int as calls, coalesce(sum(tokens_in+tokens_out),0)::int as tokens from platform_usage where day=$1 and resource=$2`,[today(),id])).rows[0];
  return {calls:Number(r?.calls||0),tokens:Number(r?.tokens||0)};
 }
-async function count(db:Db,id:string,purpose:string,by:string,tin:number,tout:number):Promise<void>{
+export async function count(db:Db,id:string,purpose:string,by:string,tin:number,tout:number):Promise<void>{
  await db.query(`insert into platform_usage(day,resource,purpose,by,calls,tokens_in,tokens_out) values ($1,$2,$3,$4,1,$5,$6)
   on conflict (day,resource,purpose,by) do update set calls=platform_usage.calls+1, tokens_in=platform_usage.tokens_in+excluded.tokens_in, tokens_out=platform_usage.tokens_out+excluded.tokens_out`,[today(),id,purpose,by,tin,tout]);
 }

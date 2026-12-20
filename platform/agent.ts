@@ -81,7 +81,10 @@ convert, duplicates) and text.* (normalize, similar, parse) take rows you alread
   let r = sale.list({limit: 5000})
   let by = calc.group({rows: r.rows, by: ["region"], agg: {total: "sum:amount", mid: "median:amount"}})
   let same = text.similar({left: a_names, right: b_names, least: 0.85})
-Never count, match or convert in your head: call the tool and store what it gives.`;
+Never count, match or convert in your head: call the tool and store what it gives.
+Tools of other people's software are reached one way: tool.list({q: "…"}) shows what the tool servers set up here offer,
+tool.call({resource, name, args}) calls one. What is sent leaves the platform — never send what names its readers. When
+work needs a tool that is not there, say which and why: an administrator sets a tool server up.`;
 export const agentsOn=()=>process.env.PLATFORM_AGENTS==='on';
 type Agent={id:string;works_in:Layer[];does:string;status?:string};
 async function agentOf(db:Db,id:string):Promise<Agent|null>{

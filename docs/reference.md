@@ -269,7 +269,7 @@ Layer: work. Something the platform runs on: a database, a file store, a model, 
 | Field | Type | Marks | Means |
 |---|---|---|---|
 | `id` | text |  | The object id (given at create, or assigned). |
-| `kind` | text | required | database, files, model or connection. |
+| `kind` | text | required | database, files, model, connection, or tools (a server of tools outside, spoken to in MCP: where is its https address, key_name its key if it needs one, settings {"allow": ["tool", …]} the tools that may be called, when not all). |
 | `provider` | text |  | What provides it, for example PostgreSQL or a folder on a disk. |
 | `where` | text |  | Where it is — the place only, never a name and password. |
 | `can` | list |  | What it can do, for example relational, keyword search, vector search. |
