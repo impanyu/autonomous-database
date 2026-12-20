@@ -57,3 +57,11 @@ test('a paused agent takes nothing',async()=>{
  await ask({what:'Anything.'});await call(boss,'agent.update',{id:'data',data:{status:'paused'},reason:'rest'}).catch(async()=>call(boss,'agent.create',{id:'data',data:{works_in:['data'],status:'paused'},reason:'rest'}));
  assert.equal(await agent.workOne(db,'data'),null);
 });
+test('work that was under way when its worker went away is taken up again, though nothing else waits in that pool',async()=>{
+ const q=await at('queue');await call(boss,'agent.update',{id:'data',data:{status:'active'},reason:'back to work'});
+ await db.query(`update work_tasks set status='cancelled', finished_at=now() where pool='data' and status in ('queued','running')`);
+ await ask({what:'Say what the population of lincoln is.'});
+ const t=await q.claim(db,'data');assert.ok(t);await db.query(`update work_tasks set lease_until = now() - interval '1 hour' where id=$1::uuid`,[t.id]);    // the process stopped mid-work
+ script=['DONE: It is 291082.'];
+ const r=await call(boss,'agent.work',{});assert.deepEqual(r.worked.map(w=>[w.agent,w.status]),[['data','done']]);
+});

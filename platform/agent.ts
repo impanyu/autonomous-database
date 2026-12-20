@@ -178,7 +178,8 @@ export async function workOne(db:Db,agentId:string,o:{turns?:number}={}):Promise
 // on, and by hand (agent.work).
 export async function work(db:Db,a:{id?:unknown;limit?:unknown}={}):Promise<Row>{
  const limit=Math.min(20,Math.max(1,Number(a.limit)||3));
- const pools=a.id?[String(a.id)]:(await db.query<{pool:string}>(`select distinct pool from work_tasks where status='queued' and position('.' in pool)=0 and pool<>'admin' limit 50`)).rows.map(r=>r.pool);
+ const pools=a.id?[String(a.id)]:(await db.query<{pool:string}>(`select distinct pool from work_tasks where (status='queued' or (status='running' and lease_until is not null and lease_until < now())) and position('.' in pool)=0 and pool<>'admin' limit 50`)).rows.map(r=>r.pool);
+ // (a pool whose only work was under way when its worker went away is looked at too: claim puts that work back to wait)
  const worked:Row[]=[];
  for(const pool of pools)for(let i=0;i<limit;i++){const r=await workOne(db,pool);if(!r)break;worked.push(r);}
  const {served}=await import('./models');
