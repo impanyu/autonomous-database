@@ -19,7 +19,8 @@ export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:
 }
 async function tableOf(db:Db,c:Caller,fileId:unknown){
  const {get}=await import('./objects');if(!fileId)throw new Error('Name the file: {file: "<its id>"} (file.list shows them).');
- const f=await get(db,c,{class:'file',id:String(fileId)}) as Row;const bytes=await (await fileStore()).get(String(f.key));
+ const f=await get(db,c,{class:'file',id:String(fileId)}) as Row|null;if(!f)throw new Error('No file "'+String(fileId)+'". file.list({}) shows the files.');
+ const bytes=await (await fileStore()).get(String(f.key));
  if(!bytes)throw new Error('The bytes of the file "'+f.id+'" are not in the file store.');
  const table=readTable(bytes,String(f.name));return {file:f,table,columns:columnsOf(table)};
 }

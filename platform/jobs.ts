@@ -304,9 +304,10 @@ async function reportFailure(db:EntityDb,job:Job,status:string,r:RunResult,runId
 }
 
 // ───────────── the dispatcher (every heartbeat) ─────────────
-let synced=false,dispatching=false;
+let synced=false,dispatching=false,again=false;
 export async function dispatch(db:EntityDb,limit=Math.max(1,Number(process.env.JOB_CONCURRENCY||16))):Promise<{started:string[]}>{
- if(dispatching)return {started:[]};dispatching=true;const started:string[]=[];
+ // Asked while a round is under way (a run that just ended has more waiting): one more round follows this one.
+ if(dispatching){again=true;return {started:[]};}dispatching=true;const started:string[]=[];
  try{
   if(!synced){await syncBuiltins(db);synced=true;}
   const jobs=(await db.query(`select ${COLS} from jobs where status='active' and (running_until is null or running_until < now()) order by last_run_at nulls first`)).rows.map(toJob);
@@ -331,7 +332,7 @@ export async function dispatch(db:EntityDb,limit=Math.max(1,Number(process.env.J
    void runJob(db,job,{trigger,detail,args,task,held:true}).catch(e=>console.error('[jobs]',job.id,'crashed',(e as Error).message));
   }
   return {started};
- }finally{dispatching=false;}
+ }finally{dispatching=false;if(again){again=false;setTimeout(()=>{void dispatch(db,limit).catch(()=>{});},0);}}
 }
 // One view of every job for a layer's board: what it is, when it runs, how its last run ended.
 export async function jobBoard(db:EntityDb,layer?:string){
