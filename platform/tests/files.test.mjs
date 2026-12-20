@@ -61,3 +61,9 @@ test('changing where files are kept is a move that can be run again',async()=>{
  assert.deepEqual(await files.moveFiles(from,to),{moved:0,already:3,bytes:0});
  assert.deepEqual(await all(to),keys.sort());assert.equal(text(await to.get(keys[2])),'three');
 });
+
+test('lines above a table (a title, an export date) are passed over; the header is the first line that fills the table',async()=>{
+ const f=await at('formats');const t=f.readTable(new TextEncoder().encode('Invoices 2024 — office;;;\nExported 03.01.2025;;;\n\nNr;Supplier;Amount;Paid\nR-1;Acme;€1.234,50;yes\nR-2;Bolt;7,00;\n'),'inv.csv');
+ assert.deepEqual(t.columns,['nr','supplier','amount','paid']);assert.equal(t.rows.length,2);assert.equal(t.rows[0].supplier,'Acme');
+ const plain=f.readTable(new TextEncoder().encode('a,b\n1,2\n'),'p.csv');assert.deepEqual(plain.columns,['a','b']);assert.equal(plain.rows.length,1);
+});

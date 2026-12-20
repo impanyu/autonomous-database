@@ -50,7 +50,10 @@ export function readTable(bytes:Uint8Array,name='',sep?:string):Table{
   if(v&&typeof v==='object'&&!Array.isArray(v)){const lists=Object.values(v as object).filter(x=>Array.isArray(x)&&x.length&&typeof x[0]==='object');if(lists.length!==1)throw new Error('The JSON file is one object, not a list of rows, and does not hold exactly one list of rows.');v=lists[0];}
   return fromObjects(v as unknown[],'json');}
  if(lead==='{'){const rows=src.split(/\r?\n/).filter(l=>l.trim()).map((l,i)=>{try{return JSON.parse(l);}catch{throw new Error('Line '+(i+1)+' is not JSON.');}});return fromObjects(rows,'jsonl');}
- const separator=sep||separatorOf(src),cells=parseDelimited(src,separator);if(cells.length<1)throw new Error('The file is empty.');
+ const separator=sep||separatorOf(src);let cells=parseDelimited(src,separator);if(cells.length<1)throw new Error('The file is empty.');
+ // Lines above the table — a title, the day it was exported — fill one cell where the table fills many: they are passed over.
+ {const filled=(r:string[])=>r.filter(c=>c.trim()!=='').length,width=Math.max(...cells.slice(0,200).map(r=>r.length));
+  const hi=cells.findIndex(r=>filled(r)>=Math.max(Math.min(2,width),width/2));if(hi>0&&hi<=20)cells=cells.slice(hi);}
  // The first line is a header unless it holds a number: a header names, it does not count.
  const first=cells[0],header=!first.some(c=>NUM.test(c.trim()))&&first.some(c=>c.trim()!=='');
  const columns=keysOf(header?first:first.map(()=>'')),body=header?cells.slice(1):cells;
