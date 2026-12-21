@@ -3,7 +3,8 @@
 // is the platform's own (the console). A component says what it suits (fits) and what it must be told (needs): which of
 // the block's columns it draws. A page's block names one with show and tells it with "with".
 // The way out may also keep components of its own: a few blocks put together once, with parameters, used again by name.
-export type Need={key:string;what:'column'|'columns'|'number'|'words';required?:boolean;most?:number;means:string};
+export type Need={key:string;what:'column'|'columns'|'number'|'words';required?:boolean;most?:number;means:string;media?:boolean};
+const SRC='an https address, or the id of a file kept here';
 export type Component={title:string;means:string;fits:string;needs:Need[];example:Record<string,unknown>};
 const x=(means:string,required=true):Need=>({key:'x',what:'column',required,means});
 const y=(means:string,most=1):Need=>most>1?{key:'y',what:'columns',required:true,most,means}:{key:'y',what:'column',required:true,means};
@@ -28,7 +29,12 @@ export const COMPONENTS:Record<string,Component>={
  timeline:{title:'Timeline',means:'Rows down a line of time.',fits:'What happened when; what is coming (sort the block by the date).',needs:[{key:'date',what:'column',required:true,means:'when'},{key:'title',what:'column',required:true,means:'what'},{key:'note',what:'column',means:'a line under it'}],example:{fields:['approved','name','maker'],sort:'-approved',with:{date:'approved',title:'name',note:'maker'}}},
  calendar:{title:'Calendar',means:'Months as grids of days, each day shaded by how much falls on it.',fits:'When things cluster: deadlines, events, activity by day.',needs:[{key:'date',what:'column',required:true,means:'the day'},{key:'value',what:'column',means:'how much on that day (else each row counts 1)'}],example:{fields:['closes','title'],with:{date:'closes'}}},
  board:{title:'Board',means:'Columns by a kind, each row a card in its column.',fits:'Things by stage or status.',needs:[{key:'by',what:'column',required:true,means:'the field that names the column'},{key:'title',what:'column',required:true,means:'the name on the card'},{key:'note',what:'column',means:'a line under it'}],example:{fields:['status','name','owner'],with:{by:'status',title:'name',note:'owner'}}},
- gallery:{title:'Gallery',means:'Pictures in a grid, each with a caption.',fits:'Objects that have a picture (a field holding an https address of an image).',needs:[{key:'image',what:'column',required:true,means:'the address of the picture'},{key:'title',what:'column',means:'the caption'}],example:{fields:['photo','name'],with:{image:'photo',title:'name'}}},
+ gallery:{title:'Gallery',means:'Pictures in a grid, each with a caption.',fits:'Objects that have a picture.',needs:[{key:'image',what:'column',required:true,media:true,means:'the picture: '+SRC},{key:'title',what:'column',means:'the caption'}],example:{fields:['photo','name'],with:{image:'photo',title:'name'}}},
+ image:{title:'Picture',means:'Pictures at full width, one under the other, each with a caption.',fits:'One picture or a few to look at closely: a scan, a figure, a photograph.',needs:[{key:'src',what:'column',required:true,media:true,means:'the picture: '+SRC},{key:'title',what:'column',means:'the caption'}],example:{fields:['photo','name'],limit:3,with:{src:'photo',title:'name'}}},
+ video:{title:'Video',means:'Videos to play, each with its name.',fits:'Recordings kept as files or at an address (mp4, webm, mov).',needs:[{key:'src',what:'column',required:true,media:true,means:'the video: '+SRC},{key:'title',what:'column',means:'its name'}],example:{fields:['clip','name'],limit:4,with:{src:'clip',title:'name'}}},
+ audio:{title:'Audio',means:'Sound to play, a line a recording.',fits:'Recordings, calls, podcasts (mp3, wav, m4a, ogg).',needs:[{key:'src',what:'column',required:true,media:true,means:'the recording: '+SRC},{key:'title',what:'column',means:'its name'},{key:'note',what:'column',means:'a line under the name'}],example:{fields:['recording','name'],limit:10,with:{src:'recording',title:'name'}}},
+ document:{title:'Document',means:'A document shown in the page: a PDF in its own frame, a text file as text, a picture as a picture; anything else is offered to download.',fits:'Reading a file where it is kept: a report, a contract, a paper.',needs:[{key:'src',what:'column',required:true,media:true,means:'the document: the id of a file kept here'},{key:'title',what:'column',means:'its name'}],example:{fields:['paper','name'],limit:1,with:{src:'paper',title:'name'}}},
+ files:{title:'Files',means:'Files as a list: name, a note, and a way to open or download each.',fits:'The files that belong to something: attachments, sources, exports.',needs:[{key:'src',what:'column',required:true,media:true,means:'the file: the id of a file kept here, or an https address'},{key:'title',what:'column',means:'its name'},{key:'note',what:'column',means:'a line under the name'}],example:{fields:['paper','name'],with:{src:'paper',title:'name'}}},
  text:{title:'Words',means:'The first field shown as words: paragraphs, headings, lists, tables, links.',fits:'A report or a summary kept as an object (what the refinery wrote).',needs:[],example:{where:{id:'q3'},fields:['body']}},
 };
 export const LAYOUTS=['scroll','tabs','slides'];
@@ -56,3 +62,9 @@ export function fill(template:unknown,params:Record<string,unknown>):unknown{
  if(template&&typeof template==='object')return Object.fromEntries(Object.entries(template as Record<string,unknown>).map(([k,v])=>[k,fill(v,params)]));
  return template;
 }
+// What a file is served as, by its name: only kinds a browser shows without running anything of the file's.
+const KINDS:Record<string,string>={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',svg:'image/svg+xml',
+ mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime',ogv:'video/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',ogg:'audio/ogg',oga:'audio/ogg',flac:'audio/flac',aac:'audio/aac',
+ pdf:'application/pdf',txt:'text/plain',md:'text/plain',csv:'text/plain',tsv:'text/plain',json:'text/plain',jsonl:'text/plain',log:'text/plain',xml:'text/plain',yaml:'text/plain',yml:'text/plain',geojson:'text/plain'};
+export const kindOf=(name:string):string=>KINDS[(/\.([a-z0-9]+)$/i.exec(name)?.[1]||'').toLowerCase()]||'application/octet-stream';
+export const mediaKeys=(id:string):string[]=>(COMPONENTS[id]?.needs||[]).filter(n=>n.media).map(n=>n.key);

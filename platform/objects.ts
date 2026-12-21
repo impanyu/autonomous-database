@@ -679,6 +679,23 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   try{await list(db,{writes:[],sees:LAYERS,by:'check'},{...(read as ListArgs),limit:1});}catch(e){throw new Error(at+' ("'+String(r.title)+'") cannot be read: '+(e as Error).message);}
  }
 }
+// The bytes of a file kept here. They are opened by whoever may read the class "file" — and by whoever is shown the
+// file on a page they may open: the page's block reads an object, as that reader, whose column names this file.
+export async function openFile(db:EntityDb,c:Caller,a:{id:string;page?:string;block?:number}):Promise<{name:string;type:string;bytes:Uint8Array}>{
+ const comps=await import('./components');const sys:Caller={writes:[],sees:[...LAYERS],by:'page'};const no=()=>new Error('There is no file "'+a.id+'" for you.');
+ if(a.page!==undefined){
+  const admin=c.writes.includes('work'),staff=c.writes.length>0;const p=await get(db,sys,{class:'page',id:a.page}) as Row|null;
+  const au=String(p?.audience||'administrators');if(!p||!(admin||(au==='staff'&&staff)||au==='members'))throw no();
+  const b=(p.blocks as Row[])[Number(a.block)];if(!b||b.class===undefined||b.group)throw no();
+  const told=(b.with||{}) as Row;const cols=b.class==='file'?['id']:comps.mediaKeys(String(b.show||'table')).map(k=>told[k]).filter(x=>typeof x==='string') as string[];
+  const reach:Caller={writes:[],sees:au==='administrators'?[...LAYERS]:PAGE_REACH,by:c.by,...(c.user?{user:c.user}:{}),...(c.seen?{seen:c.seen}:{})};
+  let shown=false;for(const col of cols){const r=await list(db,reach,{class:String(b.class),where:{...((b.where as Row)||{}),[col]:a.id},limit:1} as ListArgs) as {rows:Row[]};if(r.rows.length){shown=true;break;}}
+  if(!shown)throw no();
+ }else{const k=await kindOf(db,'file');if(!k)throw no();try{mayRead(c,k);}catch{throw no();}}
+ const f=await get(db,sys,{class:'file',id:a.id}) as Row|null;if(!f)throw no();
+ const bytes=await (await (await import('./files')).fileStore()).get(String(f.key));if(!bytes)throw no();
+ return {name:String(f.name||a.id),type:comps.kindOf(String(f.name||'')),bytes};
+}
 // A component the way out keeps: blocks put together once, with "$name" where a parameter goes. The platform's own
 // components (how a block is drawn) are not changed here: they are the platform's code.
 async function checkComponent(db:EntityDb,id:string,a:Row,c:Caller):Promise<void>{
@@ -876,7 +893,7 @@ export async function create(db:EntityDb,c:Caller,a:{class?:string;id?:string;da
  if(a.items!==undefined&&a.items!==null&&(a.id!==undefined||a.data!==undefined))throw new Error('Make one object ({id, data}) or several ({items: [{id, data}, …]}), not both.');
  if(Array.isArray(a.items)){
   if(a.items.length>500)throw new Error('At most 500 items in one call.');const done:Row[]=[],failed:Row[]=[];
-  for(const [i,it] of (a.items as Row[]).entries()){try{const d=dataOf(it?.data??it,'each item');const id=checkId(k,String(it?.id||d.id||d.name||newId()));done.push(await write(db,c,k,id,d,reason,'create',want));}
+  for(const [i,it] of (a.items as Row[]).entries()){try{const d=dataOf(it?.data??it,'each item');const id=checkId(k,String(it?.id||d.id||d.name||newId()));const own=it&&it.data!==undefined&&(it.readers!==undefined||it.writers!==undefined)?wantOf(it as {readers?:unknown;writers?:unknown}):want;done.push(await write(db,c,k,id,d,reason,'create',own));}
    catch(e){failed.push({item:i,error:String((e as Error).message)});}}
   return {created:done.length,ids:done.map(d=>d.id).slice(0,100),failed};
  }

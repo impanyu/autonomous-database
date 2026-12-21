@@ -30,7 +30,7 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    if(req.method==='GET'&&url.pathname==='/health')return send(200,{ok:true});
    // The console: one page for people, which does everything through the three calls below, as the user whose key it is given.
    // (/connect/back is where a source sends a person back after they signed in there: the console completes it, as them)
-   if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/console'||url.pathname==='/connect/back')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});return res.end(CONSOLE_HTML);}
+   if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/console'||url.pathname==='/connect/back')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data: https:; media-src 'self' blob: https:; frame-src blob:; object-src 'none'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});return res.end(CONSOLE_HTML);}
    // Coming in through the organization's sign-in, where one is set up (signin.ts): there and back, ending in a key.
    if(req.method==='GET'&&url.pathname==='/signin/how')return send(200,{ok:true,...(await import('./signin')).how()});
    if(req.method==='GET'&&url.pathname==='/signin'){res.writeHead(302,{location:await (await import('./signin')).begin(db),'cache-control':'no-store'});return res.end();}
@@ -47,6 +47,11 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    if(req.method==='POST'&&url.pathname==='/ask'){const b=await body(req);return send(200,{ok:true,...await (await import('./chat')).answer(db,caller,b)});}
    if(req.method==='GET'&&url.pathname==='/classes'){const name=url.searchParams.get('name')||undefined;
     if(name!==undefined&&!/^[a-z][a-z0-9_]{0,39}$/.test(name))return send(400,{ok:false,error:'name is the name of a class, for example ?name=city.'});return send(200,{ok:true,...(await o.describe(db,caller,{name}) as object)});}
+   // The bytes of a file kept here, for whoever may read files or is shown this one on a page (objects.openFile).
+   // Served so that nothing in it runs: its kind by its name, never sniffed, and shut in a sandbox.
+   if(req.method==='GET'&&url.pathname.startsWith('/files/')){const id=decodeURIComponent(url.pathname.slice(7));const page=url.searchParams.get('page');
+    let f;try{f=await o.openFile(db,caller,{id,...(page?{page,block:Number(url.searchParams.get('block'))}:{})});}catch(e){return send(404,{ok:false,error:(e as Error).message});}
+    res.writeHead(200,{'content-type':f.type,'content-length':String(f.bytes.length),'content-disposition':(f.type==='application/octet-stream'?'attachment':'inline')+"; filename*=UTF-8''"+encodeURIComponent(f.name),'cache-control':'private, no-store','x-content-type-options':'nosniff','content-security-policy':"sandbox; default-src 'none'",'referrer-policy':'no-referrer'});return res.end(Buffer.from(f.bytes));}
    // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
    if(req.method==='POST'&&url.pathname==='/files'){const chunks:Buffer[]=[];let size=0;const {maxFileBytes}=await import('./files');
     if(caller.readonly){req.resume();return send(403,{ok:false,error:'This key only reads: it takes in no file.'});}

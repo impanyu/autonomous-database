@@ -88,10 +88,11 @@ test('the components are kept as objects to choose from; every example of the pl
   numbers:{group:[],agg:{n:'count',total:'sum:amount'}},progress:{fields:['name','amount','goal'],with:{x:'name',y:'amount',target:'goal'}},bar:{group:['region'],agg:{a:'sum:amount',u:'sum:units'},with:{x:'region',y:['a','u']}},column:{group:['month'],agg:{a:'sum:amount'},with:{x:'month',y:'a'}},
   stacked:{group:['region'],agg:{a:'sum:amount',u:'sum:units'},with:{x:'region',y:['a','u']}},line:{group:['month'],agg:{a:'sum:amount'},sort:'month',with:{x:'month',y:'a'}},area:{group:['month'],agg:{a:'sum:amount'},sort:'month',with:{x:'month',y:'a'}},pie:{group:['region'],agg:{a:'sum:amount'},with:{x:'region',y:'a'}},
   scatter:{fields:['name','amount','units'],with:{x:'amount',y:'units',name:'name'}},heatmap:{group:['region','month'],agg:{a:'sum:amount'},with:{x:'month',y:'region',value:'a'}},ranking:{fields:['name','amount'],sort:'-amount',with:{x:'name',y:'amount'}},tags:{group:['status'],agg:{n:'count'},with:{x:'status',y:'n'}},
+  image:{fields:['photo','name'],with:{src:'photo',title:'name'}},video:{fields:['photo','name'],with:{src:'photo',title:'name'}},audio:{fields:['photo','name','region'],with:{src:'photo',title:'name',note:'region'}},document:{fields:['photo','name'],with:{src:'photo',title:'name'}},files:{fields:['photo','name','region'],with:{src:'photo',title:'name',note:'region'}},
   timeline:{fields:['day','name','region'],sort:'day',with:{date:'day',title:'name',note:'region'}},calendar:{fields:['day','amount'],with:{date:'day',value:'amount'}},board:{fields:['status','name','region'],with:{by:'status',title:'name',note:'region'}},gallery:{fields:['photo','name'],with:{image:'photo',title:'name'}},text:{where:{id:'s1'},fields:['body']}};
  assert.deepEqual(Object.keys(fit).sort(),Object.keys(comps.COMPONENTS).sort());
- const ids=Object.keys(fit);for(let i=0;i<ids.length;i+=11)await call('page.create',{id:'all'+i,data:{title:'All '+i,audience:'members',blocks:ids.slice(i,i+11).map(id=>({title:id,class:'sale',show:id,...fit[id]}))},reason:'each component'},out);
- const shown=[...(await call('page.show',{id:'all0'},member)).blocks,...(await call('page.show',{id:'all11'},member)).blocks];assert.equal(shown.length,22);assert.ok(shown.every(b=>b.rows.length>=1));
+ const ids=Object.keys(fit);for(let i=0;i<ids.length;i+=9)await call('page.create',{id:'all'+i,data:{title:'All '+i,audience:'members',blocks:ids.slice(i,i+9).map(id=>({title:id,class:'sale',show:id,...fit[id]}))},reason:'each component'},out);
+ const shown=[];for(let i=0;i<ids.length;i+=9)shown.push(...(await call('page.show',{id:'all'+i},member)).blocks);assert.equal(shown.length,27);assert.ok(shown.every(b=>b.rows.length>=1));
  // every need a component declares is a key its example gives when required
  for(const [id,c] of Object.entries(comps.COMPONENTS))for(const n of c.needs)if(n.required)assert.ok(c.example.with&&c.example.with[n.key]!==undefined,id+' example lacks '+n.key);
  // the way out keeps a component of its own — blocks with parameters — and uses it by name
@@ -105,4 +106,29 @@ test('the components are kept as objects to choose from; every example of the pl
  await assert.rejects(call('component.create',{id:'c2',data:{title:'C',params:['class'],blocks:[{title:'$other',class:'$class'}]},reason:'x y z'},out),/use \$other, which params does not name/);
  await assert.rejects(call('component.create',{id:'bar',data:{title:'Mine',blocks:[{title:'x',class:'sale'}]},reason:'x y z'},out),/one of the platform's components/);
  await assert.rejects(call('component.create',{id:'c3',data:{title:'C',blocks:[{title:'x',class:'sale'}]},reason:'x y z'},clerk),/./);
+});
+test('a file\'s bytes are opened by whoever reads files, and by whoever is shown the file on a page they may open — no one else',async()=>{
+ const files=await at('files'),imp=await at('import'),comps=await at('components');files.useFileStore(files.memoryStore());
+ const f=await imp.keep(db,clerk,{name:'scan.png',bytes:new Uint8Array([137,80,78,71])}),g=await imp.keep(db,clerk,{name:'secret.pdf',bytes:new Uint8Array([37,80,68,70])});
+ await call('class.define',{reason:'things with files',source:'class paper {\n  @layer data\n  name: text\n  scan: text\n}'});
+ await call('paper.create',{id:'p1',data:{name:'One',scan:f.id},reason:'for all'});await call('paper.create',{id:'p2',data:{name:'Hers',scan:g.id},readers:['mona'],reason:'hers alone'});
+ await call('page.create',{id:'papers',data:{title:'Papers',audience:'members',blocks:[{title:'Scans',class:'paper',fields:['scan','name'],show:'gallery',with:{image:'scan',title:'name'}},{title:'Names',class:'paper',fields:['name','scan']}]},reason:'shows scans'},out);
+ // the way in reads files; a member does not, but is shown this one on the page
+ assert.equal((await o.openFile(db,clerk,{id:f.id})).type,'image/png');
+ await assert.rejects(o.openFile(db,member,{id:f.id}),/There is no file/);
+ const got=await o.openFile(db,member,{id:f.id,page:'papers',block:0});assert.equal(got.name,'scan.png');assert.deepEqual([...got.bytes],[137,80,78,71]);
+ // an object only one reader may see: its file opens for her, not for another member
+ assert.equal((await o.openFile(db,member,{id:g.id,page:'papers',block:0})).type,'application/pdf');
+ await assert.rejects(o.openFile(db,other,{id:g.id,page:'papers',block:0}),/There is no file/);
+ // who may read is said for one item of several as well as for all of them
+ await call('paper.create',{items:[{id:'p3',data:{name:'Also hers'},readers:['mona']},{id:'p4',data:{name:'Open'}}],reason:'two more'});
+ const names=async who=>(await call('page.show',{id:'papers',block:1},who)).blocks[0].rows.map(r=>r.name).sort();
+ assert.deepEqual(await names(other),['One','Open']);assert.deepEqual(await names(member),['Also hers','Hers','One','Open']);
+ // a block that draws no file shows none, a file no object names is not there, and a page not for the reader opens nothing
+ await assert.rejects(o.openFile(db,member,{id:f.id,page:'papers',block:1}),/There is no file/);
+ const h=await imp.keep(db,clerk,{name:'other.txt',bytes:new Uint8Array([104,105])});await assert.rejects(o.openFile(db,member,{id:h.id,page:'papers',block:0}),/There is no file/);
+ await call('page.create',{id:'desk_scans',data:{title:'Desk scans',audience:'staff',blocks:[{title:'Scans',class:'paper',fields:['scan'],show:'image',with:{src:'scan'}}]},reason:'for staff'},out);
+ await assert.rejects(o.openFile(db,member,{id:f.id,page:'desk_scans',block:0}),/There is no file/);assert.equal((await o.openFile(db,out,{id:f.id,page:'desk_scans',block:0})).name,'scan.png');
+ // what a file is served as goes by its name, and only to kinds that run nothing
+ assert.equal(comps.kindOf('a.html'),'application/octet-stream');assert.equal(comps.kindOf('a.SVG'),'image/svg+xml');assert.equal(comps.kindOf('clip.mp4'),'video/mp4');
 });
