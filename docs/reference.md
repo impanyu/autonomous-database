@@ -182,6 +182,22 @@ Layer: io_in. A place outside that data is asked from: its address, the licence 
 | `source.library` | The sources the installed library offers ({q} finds by words), and which of them are here | the whole class |
 | `source.install` | Bring sources of the library here ({ids: ["…"]} or {all: true}), or up to date when the library changed | the whole class |
 
+### `component` — Component
+
+Layer: io_out. What a page is put together from. The platform's own (kind: drawn) are the ways a block is drawn — a table, a chart, cards, a timeline…: each says what it suits (fits) and what it must be told (needs); a block names one with show and tells it with "with". The way out keeps its own as well (kind: made): a few blocks put together once, with "$name" where a parameter goes, used in a page as {"use": "<id>", "with": {…}}.
+
+| Field | Type | Marks | Means |
+|---|---|---|---|
+| `id` | text |  | The object id (given at create, or assigned). |
+| `title` | text | required | Its name, a few words. |
+| `means` | text |  | What it shows, one sentence. |
+| `fits` | text |  | What it suits: the kind of data and the question it answers. |
+| `kind` | text |  | drawn (the platform's: a way of drawing) or made (the way out's: blocks put together). |
+| `needs` | json |  | For a drawn component: what "with" must say — [{"key": "x", "what": "column", "required": true, "means": "…"}]. |
+| `params` | list |  | For a made component: the names a use fills in. |
+| `blocks` | json |  | For a made component: its blocks, as a page has them, with "$<param>" where a parameter goes. |
+| `example` | json |  | One use that works: a block (drawn), or the "with" of a use (made). |
+
 ### `page` — Page
 
 Layer: io_out. What people are shown: a title and blocks, each block one read of a class (a list, or counts by group) drawn as a table, which the reader may search and narrow where the block allows. The way out keeps it; the platform draws it (the console's Pages) and reads for whoever opens it. audience says who may open it: administrators, staff (everyone who works in a layer) or members (everyone signed in); a page for staff or members shows classes of the data layer and of the way out, never what is administrative.
@@ -193,7 +209,8 @@ Layer: io_out. What people are shown: a title and blocks, each block one read of
 | `means` | text |  | What a reader learns here, one sentence shown under the title. |
 | `audience` | text |  | Who may open it: administrators (when left out), staff, or members. |
 | `order` | number |  | Where it sits among the pages (smaller first). |
-| `blocks` | json | required | The page's parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). A block is drawn as a table unless it says show: "chart" with "chart": {"type": "bar"\|"line", "x": "<field>", "y": "<field>" or up to 4} (bar: amounts by name; line: change over time), show: "numbers" (a few figures that stand alone, from fields or agg), or show: "text" (the first of fields shown as words: a report kept as an object). A block may be words alone, written into the page: {"title": "Summary", "text": "…"} — paragraphs, "# headings", "- lists", "\| tables \|", and links [words](page:<page id>) or [words](https://…). "links": {"<field>": {"page": "<page id>", "filter": "<field that page is narrowed by>"}} makes a value lead on to another page. search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved. |
+| `layout` | text |  | How its blocks are laid out: scroll (one under the other; the default), tabs (one at a time, by title) or slides (one at a time, in order — a presentation). |
+| `blocks` | json | required | The page's parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). A block is drawn as a table unless show names another component — numbers, bar, column, stacked, line, area, pie, scatter, heatmap, ranking, progress, list, cards, record, compare, tags, timeline, calendar, board, gallery, text — told which columns to draw with "with": {"show": "bar", "with": {"x": "<field>", "y": "<field>"}}; component.list({}) says what each suits and needs. {"use": "<component>", "with": {…}} puts in the blocks of a component the way out made. A block may be words alone, written into the page: {"title": "Summary", "text": "…"} — paragraphs, "# headings", "- lists", "\| tables \|", and links [words](page:<page id>) or [words](https://…). "links": {"<field>": {"page": "<page id>", "filter": "<field that page is narrowed by>"}} makes a value lead on to another page. search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved. |
 
 | Action | Does | On |
 |---|---|---|

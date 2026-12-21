@@ -52,25 +52,57 @@ test('counts by group go on from an offset, and say where the next ones start',a
  const second=await o.callTool(db,boss,'page.show',{id:'tallies',block:0,offset:100});assert.equal(second.blocks[0].rows[0].kind,'k100');assert.equal(second.blocks[0].more,'offset: 200');
  const last=await o.callTool(db,boss,'page.show',{id:'tallies',block:0,offset:200});assert.equal(last.blocks[0].rows.length,30);assert.equal(last.blocks[0].more,undefined);
 });
-test('a block is drawn as the page says — a chart, numbers, words — and a value may lead on to another page',async()=>{
- await call('page.create',{id:'forms',data:{title:'Forms',audience:'members',blocks:[
+test('a block is drawn by a component, told which columns to draw; words stand alone; a value may lead on to another page',async()=>{
+ await call('page.create',{id:'forms',data:{title:'Forms',audience:'members',layout:'tabs',blocks:[
    {title:'About',text:'# Drugs by form\nHow many of each. See [the lookup](page:lookup).'},
-   {title:'By form',class:'drug',group:['form'],agg:{n:'count'},show:'chart',chart:{type:'bar',x:'form',y:'n'},links:{form:{page:'lookup',filter:'form'}}},
-   {title:'In all',class:'drug',group:[],agg:{drugs:'count'},show:'numbers'}]},reason:'an overview'},out).catch(async e=>{throw e;});
- const p=await call('page.show',{id:'forms'},member);
- assert.deepEqual(p.blocks.map(b=>[b.block,b.show||(b.text!==undefined?'words':'table')]),[[0,'words'],[1,'chart'],[2,'numbers']]);
- assert.match(p.blocks[0].text,/page:lookup/);assert.deepEqual(p.blocks[1].chart,{type:'bar',x:'form',y:'n'});assert.deepEqual(p.blocks[1].links,{form:{page:'lookup',filter:'form'}});assert.ok(p.blocks[1].rows.length>=2);
+   {title:'By form',class:'drug',group:['form'],agg:{n:'count'},show:'bar',with:{x:'form',y:'n'},links:{form:{page:'lookup',filter:'form'}}},
+   {title:'In all',class:'drug',group:[],agg:{drugs:'count'},show:'numbers'},
+   {title:'Old way',class:'drug',group:['form'],agg:{n:'count'},show:'chart',chart:{type:'line',x:'form',y:'n'}}]},reason:'an overview'},out);
+ const p=await call('page.show',{id:'forms'},member);assert.equal(p.layout,'tabs');
+ assert.deepEqual(p.blocks.map(b=>[b.block,b.show||(b.text!==undefined?'words':'table')]),[[0,'words'],[1,'bar'],[2,'numbers'],[3,'line']]);
+ assert.match(p.blocks[0].text,/page:lookup/);assert.deepEqual(p.blocks[1].with,{x:'form',y:'n'});assert.deepEqual(p.blocks[3].with,{x:'form',y:'n'});assert.deepEqual(p.blocks[1].links,{form:{page:'lookup',filter:'form'}});assert.ok(p.blocks[1].rows.length>=2);
  await assert.rejects(call('page.show',{id:'forms',block:0,q:'x'},member),/is words: it is not searched/);
- const bad=(blocks,re)=>assert.rejects(call('page.create',{id:'bad',data:{title:'Bad',audience:'members',blocks},reason:'wrong'},out),re);
- await bad([{title:'c',class:'drug',group:['form'],agg:{n:'count'},show:'chart',chart:{type:'pie',x:'form',y:'n'}}],/"type": "bar" or "line"/);
- await bad([{title:'c',class:'drug',group:['form'],agg:{n:'count'},show:'chart',chart:{type:'bar',x:'form',y:'dose'}}],/draws "dose", which the block does not read\. It reads: form, n/);
- await bad([{title:'c',class:'drug',fields:['name'],show:'slides'}],/show is one of table, chart, numbers, text/);
+ const bad=(blocks,re,more={})=>assert.rejects(call('page.create',{id:'bad',data:{title:'Bad',audience:'members',blocks,...more},reason:'wrong'},out),re);
+ await bad([{title:'c',class:'drug',fields:['name'],show:'hologram'}],/show names a component: table, list, cards/);
+ await bad([{title:'c',class:'drug',group:['form'],agg:{n:'count'},show:'bar',with:{x:'form',y:'dose'}}],/told to draw "dose", which the block does not read\. It reads: form, n/);
+ await bad([{title:'c',class:'drug',group:['form'],agg:{n:'count'},show:'pie',with:{x:'form'}}],/lacks "y" .*"pie" is told with "with": \{"x": <field>, "y": <field>\}/);
+ await bad([{title:'c',class:'drug',group:['form'],agg:{n:'count'},show:'bar',with:{x:'form',y:'n',colour:'red'}}],/unknown colour in "with"/);
+ await bad([{title:'c',class:'drug',show:'timeline',with:{date:'name',title:'name'}}],/draws named columns: give the block fields/);
+ await bad([{title:'c',class:'drug',fields:['name'],search:true,show:'cards',with:{title:'name'}}],/only a table is searched by words/);
+ await bad([{title:'c',class:'drug',fields:['name']}],/layout is how the blocks are laid out: scroll, tabs, slides/,{layout:'carousel'});
  await bad([{title:'w',text:'See [x](page:nowhere).'}],/link to a page "nowhere" that is not there/);
  await bad([{title:'c',class:'drug',fields:['name','form'],links:{form:{page:'lookup',filter:'dose'}}}],/page "lookup" is not narrowed by "dose"/);
- await bad([{title:'c',class:'drug',fields:['name'],links:{name:{page:'gone'}}}],/leads to a page "gone" that is not there/);
  await bad([{title:'w',text:'words',class:'drug'}],/text is for a block of words alone/);
  // a report kept as an object is shown as words
  await call('class.define',{reason:'reports',source:'class report {\n  @layer data\n  body: text\n}'});await call('report.create',{id:'r1',data:{body:'# Findings\nTwo forms.'},reason:'written by the refinery'});
- await call('page.create',{id:'findings',data:{title:'Findings',audience:'members',blocks:[{title:'Report',class:'report',where:{id:'r1'},fields:['body'],show:'text'}]},reason:'the report'},out);
- const f=await call('page.show',{id:'findings'},member);assert.equal(f.blocks[0].show,'text');assert.deepEqual(f.blocks[0].rows,[{body:'# Findings\nTwo forms.'}]);
+ await call('page.create',{id:'findings',data:{title:'Findings',audience:'members',layout:'slides',blocks:[{title:'Report',class:'report',where:{id:'r1'},fields:['body'],show:'text'}]},reason:'the report'},out);
+ const f=await call('page.show',{id:'findings'},member);assert.equal(f.blocks[0].show,'text');assert.equal(f.layout,'slides');assert.deepEqual(f.blocks[0].rows,[{body:'# Findings\nTwo forms.'}]);
+});
+test('the components are kept as objects to choose from; every example of the platform\'s own is a block that works; the way out keeps its own',async()=>{
+ await (await at('jobs')).startJobs?.(db).catch(()=>{});
+ const comps=await at('components');
+ // each of the platform's components, tried with its own example on a class that has such columns
+ await call('class.define',{reason:'to draw',source:'class sale {\n  @layer data\n  name: text\n  region: text\n  month: text\n  day: date\n  status: text\n  amount: number\n  units: number\n  goal: number\n  photo: text\n  body: text\n}'});
+ await call('sale.create',{items:[{id:'s1',data:{name:'A',region:'N',month:'2026-01',day:'2026-01-05',status:'open',amount:5,units:2,goal:9,photo:'https://example.com/a.png',body:'# A'}},{id:'s2',data:{name:'B',region:'S',month:'2026-02',day:'2026-02-07',status:'done',amount:8,units:3,goal:9,photo:'https://example.com/b.png',body:'# B'}}],reason:'two'});
+ const fit={table:{fields:['name','amount']},list:{fields:['name','region','amount'],with:{title:'name',note:'region',value:'amount'}},cards:{fields:['name','region','amount','units'],with:{title:'name',note:'region',fields:['amount','units']}},record:{where:{id:'s1'},fields:['name','amount']},compare:{fields:['name','amount','units'],with:{name:'name'}},
+  numbers:{group:[],agg:{n:'count',total:'sum:amount'}},progress:{fields:['name','amount','goal'],with:{x:'name',y:'amount',target:'goal'}},bar:{group:['region'],agg:{a:'sum:amount',u:'sum:units'},with:{x:'region',y:['a','u']}},column:{group:['month'],agg:{a:'sum:amount'},with:{x:'month',y:'a'}},
+  stacked:{group:['region'],agg:{a:'sum:amount',u:'sum:units'},with:{x:'region',y:['a','u']}},line:{group:['month'],agg:{a:'sum:amount'},sort:'month',with:{x:'month',y:'a'}},area:{group:['month'],agg:{a:'sum:amount'},sort:'month',with:{x:'month',y:'a'}},pie:{group:['region'],agg:{a:'sum:amount'},with:{x:'region',y:'a'}},
+  scatter:{fields:['name','amount','units'],with:{x:'amount',y:'units',name:'name'}},heatmap:{group:['region','month'],agg:{a:'sum:amount'},with:{x:'month',y:'region',value:'a'}},ranking:{fields:['name','amount'],sort:'-amount',with:{x:'name',y:'amount'}},tags:{group:['status'],agg:{n:'count'},with:{x:'status',y:'n'}},
+  timeline:{fields:['day','name','region'],sort:'day',with:{date:'day',title:'name',note:'region'}},calendar:{fields:['day','amount'],with:{date:'day',value:'amount'}},board:{fields:['status','name','region'],with:{by:'status',title:'name',note:'region'}},gallery:{fields:['photo','name'],with:{image:'photo',title:'name'}},text:{where:{id:'s1'},fields:['body']}};
+ assert.deepEqual(Object.keys(fit).sort(),Object.keys(comps.COMPONENTS).sort());
+ const ids=Object.keys(fit);for(let i=0;i<ids.length;i+=11)await call('page.create',{id:'all'+i,data:{title:'All '+i,audience:'members',blocks:ids.slice(i,i+11).map(id=>({title:id,class:'sale',show:id,...fit[id]}))},reason:'each component'},out);
+ const shown=[...(await call('page.show',{id:'all0'},member)).blocks,...(await call('page.show',{id:'all11'},member)).blocks];assert.equal(shown.length,22);assert.ok(shown.every(b=>b.rows.length>=1));
+ // every need a component declares is a key its example gives when required
+ for(const [id,c] of Object.entries(comps.COMPONENTS))for(const n of c.needs)if(n.required)assert.ok(c.example.with&&c.example.with[n.key]!==undefined,id+' example lacks '+n.key);
+ // the way out keeps a component of its own — blocks with parameters — and uses it by name
+ await call('component.create',{id:'kind_overview',data:{title:'Counts of a kind',means:'How many of each.',params:['class','field'],example:{class:'sale',field:'status'},
+   blocks:[{title:'By $field',class:'$class',group:['$field'],agg:{n:'count'},sort:'-n',show:'bar',with:{x:'$field',y:'n'}},{title:'All $class',class:'$class',group:[],agg:{n:'count'},show:'numbers'}]},reason:'used often'},out);
+ assert.equal((await call('component.get',{id:'kind_overview'},out)).kind,'made');
+ await call('page.create',{id:'kinds',data:{title:'Kinds',audience:'members',blocks:[{use:'kind_overview',with:{class:'sale',field:'region'}},{title:'Rows',class:'sale',fields:['name']}]},reason:'uses it'},out);
+ const k=await call('page.show',{id:'kinds'},member);assert.deepEqual(k.blocks.map(b=>[b.title,b.show||'table']),[['By region','bar'],['All sale','numbers'],['Rows','table']]);assert.deepEqual(k.blocks[0].with,{x:'region',y:'n'});
+ await assert.rejects(call('page.create',{id:'k2',data:{title:'K',audience:'members',blocks:[{use:'kind_overview',with:{class:'sale'}}]},reason:'x y z'},out),/it lacks field/);
+ await assert.rejects(call('page.create',{id:'k2',data:{title:'K',audience:'members',blocks:[{use:'nothing',with:{}}]},reason:'x y z'},out),/no component "nothing" made of blocks/);
+ await assert.rejects(call('component.create',{id:'c2',data:{title:'C',params:['class'],blocks:[{title:'$other',class:'$class'}]},reason:'x y z'},out),/use \$other, which params does not name/);
+ await assert.rejects(call('component.create',{id:'bar',data:{title:'Mine',blocks:[{title:'x',class:'sale'}]},reason:'x y z'},out),/one of the platform's components/);
+ await assert.rejects(call('component.create',{id:'c3',data:{title:'C',blocks:[{title:'x',class:'sale'}]},reason:'x y z'},clerk),/./);
 });

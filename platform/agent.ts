@@ -95,14 +95,23 @@ const NOT_WAY_IN=`Sources and files are kept by the io_in layer: what must come 
 const WAY_OUT=`What people are shown is a page (the io_out layer): blocks, each one read of a class, which the reader may search and narrow:
   page.create({id: "drug_lookup", reason: "staff look drugs up", data: {title: "Drug lookup", means: "Find an approved drug by name, ingredient or maker", audience: "staff", blocks: [
     {title: "Find a drug", class: "drug", fields: ["name", "ingredient", "maker", "approved"], search: true, filters: ["form"], sort: "name", limit: 50},
-    {title: "Drugs by form", class: "drug", group: ["form"], agg: {n: "count"}, show: "chart", chart: {type: "bar", x: "form", y: "n"}, links: {form: {page: "drug_lookup", filter: "form"}}},
+    {title: "Drugs by form", class: "drug", group: ["form"], agg: {n: "count"}, sort: "-n", show: "bar", with: {x: "form", y: "n"}, links: {form: {page: "drug_lookup", filter: "form"}}},
     {title: "What this is", text: "# Approved drugs\nEvery drug approved so far. See also [makers](page:makers)."}]}})
-A block is a table unless it says show: "chart" (chart: {type: "bar" for amounts by name or "line" for change over time,
-x, y — y may be up to 4 fields}), "numbers" (a few figures that stand alone) or "text" (the first of fields shown as
-words: a report kept as an object, e.g. what the refinery wrote). A block of words alone ({title, text}) is a report or
-an introduction written into the page: paragraphs, "# headings", "- lists", "| tables |", links [words](page:<id>).
-links: {<field>: {page, filter}} makes a value lead on to another page, narrowed by it. Choose what the reader needs:
-a figure for one number, a chart for a comparison or a trend, a table to look things up, words to explain.
+A block is drawn by a component. It is a table unless show names another, told which columns to draw with "with":
+  numbers (figures that stand alone) · bar, column, stacked (amounts by name / by period / with their parts) · line, area
+  (change over time) · pie (2 to 6 shares of a whole) · scatter (two measures) · heatmap (a measure across two kinds) ·
+  ranking, progress, tags · list, cards, record (one object), compare (a few objects side by side) · timeline, calendar,
+  board (by stage) · gallery (pictures) · text (the first of fields as words: a report kept as an object)
+component.list({}) gives each with what it suits (fits), what "with" must say (needs) and an example block — read it
+before making a page, and choose by what the reader needs: a figure for one number, a chart for a comparison or a
+trend, a table to look things up, words to explain. One page usually mixes several. A block of words alone
+({title, text}) is a report or an introduction written into the page: paragraphs, "# headings", "- lists",
+"| tables |", links [words](page:<id>). links: {<field>: {page, filter}} makes a value lead on to another page.
+layout: "tabs" or "slides" shows the blocks one at a time (slides: a presentation, in order). Blocks you put together
+often are kept as a component of your own and used by name:
+  component.create({id: "kind_overview", reason: "…", data: {title: "Counts of a kind", means: "…", params: ["class", "field"], example: {class: "drug", field: "form"},
+    blocks: [{title: "By $field", class: "$class", group: ["$field"], agg: {n: "count"}, sort: "-n", show: "bar", with: {x: "$field", y: "n"}}]}})
+  … then in a page: {use: "kind_overview", with: {class: "drug", field: "maker"}}
 audience is administrators, staff (everyone who works in a layer) or members (everyone signed in). search: true lets the
 reader type words (the class needs a text field; class.mark({id, field, searchable: true, reason}) by the class's layer makes it found by whole words, best first); filters are fields the reader
 narrows by. A page for staff or members shows classes of the data layer and of io_out. Each block is tried when the

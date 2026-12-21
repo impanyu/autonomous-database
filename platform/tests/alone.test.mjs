@@ -15,7 +15,7 @@ test('the platform starts on an empty database, with no application',async()=>{
  assert.deepEqual(Object.keys(a.operations).filter(n=>!a.operations[n].tool).sort(),['agent.work','change.back_to','class.define','class.embed','class.install','class.library','class.mark','connection.begin','connection.connect','connection.disconnect','connection.finish','connection.mine','feed.due','feed.run','feed.state','file.inspect','job.install','job.library','job.run','message.map','message.send','model.classify','model.embed','model.extract','model.served','model.usage','page.show','resource.check','source.ask','source.check','source.install','source.library','task.cleanup','task.undo','tool.call','tool.list','user.issue_key','user.keys','user.revoke_key','user.revoke_keys']);
  // Only the classes the platform is made of exist.
  const names=(await o.describe(db,manager,{})).classes.map(c=>c.class);
- assert.deepEqual(names.sort(),['agent','change','class','connection','feed','file','job','layer','link','message','page','resource','source','task','user']);
+ assert.deepEqual(names.sort(),['agent','change','class','component','connection','feed','file','job','layer','link','message','page','resource','source','task','user']);
 });
 
 test('classes, objects, methods and inheritance are written in the platform\'s language alone',async()=>{

@@ -242,6 +242,9 @@ export async function syncBuiltins(db:EntityDb):Promise<{jobs:number;problems:st
  for(const {id,works_in,does} of agentsOf(app))await db.query(`insert into objects(kind,id,data,created_by,updated_by) values ('agent',$1,$2::jsonb,'platform','platform') on conflict (kind,id) do nothing`,[id,JSON.stringify({works_in,does,listens:[],status:'active'})]);
  // The layers, as objects of class "layer".
  for(const [id,does,writes] of LAYER_ROWS)await db.query(`insert into objects(kind,id,data,created_by,updated_by) values ('layer',$1,$2::jsonb,'platform','platform') on conflict (kind,id) do update set data=excluded.data`,[id,JSON.stringify({does,writes,agent:queuesOf(app)[id]})]);
+ // The components pages are put together from, as objects of class "component" (the drawing is the console's).
+ const {COMPONENTS}=await import('./components');
+ for(const [id,c] of Object.entries(COMPONENTS))await db.query(`insert into objects(kind,id,data,created_by,updated_by) values ('component',$1,$2::jsonb,'platform','platform') on conflict (kind,id) do update set data=excluded.data`,[id,JSON.stringify({title:c.title,means:c.means,fits:c.fits,kind:'drawn',needs:c.needs,example:{show:id,...c.example}})]);
  if(problems.length)console.error('[jobs] built-in jobs with problems:',problems.join(' | '));
  return {jobs:BUILTIN.length-problems.length,problems};
 }

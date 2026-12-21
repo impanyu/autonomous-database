@@ -96,9 +96,12 @@ const PLATFORM:Record<string,Kind>={
    fl('can','list','What it can do, for example relational, keyword search, vector search.'),fl('status','text','on or off. One that holds what is in use cannot be turned off: its content is moved first.'),fl('limit','json','The most it may hold or spend, for example {"bytes": 50000000000} or {"per_day_usd": 10}.'),
    fl('sign_in','json','For a source asked per user that is connected by signing in there (OAuth 2): {"authorize": "https://…", "token": "https://…", "scopes": ["…"], "client_id": "NAME_OF_THE_KEY", "client_secret": "NAME_OF_THE_KEY"} — the names of keys kept where the platform is started.'),fl('key_name','text','The name of the key it needs; the value is kept where the process is started.'),fl('serves','list','For a model: what it is used for — extract, see, embed, think. The models serving a purpose are tried in their order.'),fl('settings','json','For a model: {"model": "<its name at that address>", "order": 1}.'),fl('reading','json','The last reading: reachable, used, a problem if there was one.'),fl('checked_at','date','When it was last read.'),fl('note','text','An administrator\'s note.')]},
  // The administrators' pages the manager keeps: each is a tab of the admin page, drawn by the platform from its blocks.
+ component:{name:'component',layer:'io_out',title:'Component',means:'What a page is put together from. The platform\'s own (kind: drawn) are the ways a block is drawn — a table, a chart, cards, a timeline…: each says what it suits (fits) and what it must be told (needs); a block names one with show and tells it with "with". The way out keeps its own as well (kind: made): a few blocks put together once, with "$name" where a parameter goes, used in a page as {"use": "<id>", "with": {…}}.',origin:'platform',history:'full',writable:true,
+  fields:[fl('title','text','Its name, a few words.',{required:true}),fl('means','text','What it shows, one sentence.'),fl('fits','text','What it suits: the kind of data and the question it answers.'),fl('kind','text','drawn (the platform\'s: a way of drawing) or made (the way out\'s: blocks put together).'),
+   fl('needs','json','For a drawn component: what "with" must say — [{"key": "x", "what": "column", "required": true, "means": "…"}].'),fl('params','list','For a made component: the names a use fills in.'),fl('blocks','json','For a made component: its blocks, as a page has them, with "$<param>" where a parameter goes.'),fl('example','json','One use that works: a block (drawn), or the "with" of a use (made).')]},
  page:{name:'page',layer:'io_out',title:'Page',means:'What people are shown: a title and blocks, each block one read of a class (a list, or counts by group) drawn as a table, which the reader may search and narrow where the block allows. The way out keeps it; the platform draws it (the console\'s Pages) and reads for whoever opens it. audience says who may open it: administrators, staff (everyone who works in a layer) or members (everyone signed in); a page for staff or members shows classes of the data layer and of the way out, never what is administrative.',origin:'platform',history:'full',writable:true,
-  fields:[fl('title','text','The page\'s name, a few words.',{required:true}),fl('means','text','What a reader learns here, one sentence shown under the title.'),fl('audience','text','Who may open it: administrators (when left out), staff, or members.'),fl('order','number','Where it sits among the pages (smaller first).'),
-   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). A block is drawn as a table unless it says show: "chart" with "chart": {"type": "bar"|"line", "x": "<field>", "y": "<field>" or up to 4} (bar: amounts by name; line: change over time), show: "numbers" (a few figures that stand alone, from fields or agg), or show: "text" (the first of fields shown as words: a report kept as an object). A block may be words alone, written into the page: {"title": "Summary", "text": "…"} — paragraphs, "# headings", "- lists", "| tables |", and links [words](page:<page id>) or [words](https://…). "links": {"<field>": {"page": "<page id>", "filter": "<field that page is narrowed by>"}} makes a value lead on to another page. search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved.',{required:true})]},
+  fields:[fl('title','text','The page\'s name, a few words.',{required:true}),fl('means','text','What a reader learns here, one sentence shown under the title.'),fl('audience','text','Who may open it: administrators (when left out), staff, or members.'),fl('order','number','Where it sits among the pages (smaller first).'),fl('layout','text','How its blocks are laid out: scroll (one under the other; the default), tabs (one at a time, by title) or slides (one at a time, in order — a presentation).'),
+   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). A block is drawn as a table unless show names another component — numbers, bar, column, stacked, line, area, pie, scatter, heatmap, ranking, progress, list, cards, record, compare, tags, timeline, calendar, board, gallery, text — told which columns to draw with "with": {"show": "bar", "with": {"x": "<field>", "y": "<field>"}}; component.list({}) says what each suits and needs. {"use": "<component>", "with": {…}} puts in the blocks of a component the way out made. A block may be words alone, written into the page: {"title": "Summary", "text": "…"} — paragraphs, "# headings", "- lists", "| tables |", and links [words](page:<page id>) or [words](https://…). "links": {"<field>": {"page": "<page id>", "filter": "<field that page is narrowed by>"}} makes a value lead on to another page. search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved.',{required:true})]},
  job:{name:'job',layer:'work',layerField:'layer',title:'Job',means:'An asynchronous program of a layer: a stored script started by a timer, a message or by hand; each run leaves a report. (What a class\'s objects can do is a method, written in the class.)',origin:'platform',history:'full',writable:true,
   table:{name:'jobs',key:['id']},fields:[fl('id','text','"<layer>.<name>".',{required:true}),fl('layer','text','The layer it belongs to.'),fl('title','text','What it does.'),fl('description','text','More about it.'),
    fl('script','text','The job script.',{required:true}),fl('triggers','json','When it runs: [{"every":"1h"}], [{"on":"topic"}], [] = by hand or as an action.'),fl('status','text','active or paused.'),
@@ -616,14 +619,27 @@ async function sendRequest(db:EntityDb,c:Caller,a:Row):Promise<unknown>{
 }
 // An agent object: one per agent the platform runs; what it listens to must be something its layers can hear.
 // An administrators' page: its blocks are reads of classes, each tried once before the page is kept.
-const BLOCK_KEYS=['title','class','where','fields','sort','limit','group','agg','search','filters','show','chart','links','text'];
+const BLOCK_KEYS=['title','class','where','fields','sort','limit','group','agg','search','filters','show','with','chart','links','text'];
 // How a block is drawn (the reads are the same; the way out chooses what the reader sees): a table, a chart, numbers
 // that stand alone, or words — a report written into the page, or the text of a field of the objects read.
-const SHOWS=['table','chart','numbers','text'];const CHARTS=['bar','line'];
+
 const AUDIENCES=['administrators','staff','members'];
 export type AdminBlock={title:string;class:string;where?:unknown;fields?:string[];sort?:unknown;limit?:number;group?:string[];agg?:unknown};
 async function checkPage(db:EntityDb,a:Row):Promise<void>{
  const audience=String(a.audience||'administrators');if(!AUDIENCES.includes(audience))throw new Error('audience is who may open the page: '+AUDIENCES.join(', ')+'.');
+ const comps=await import('./components');
+ if(a.layout!==undefined&&a.layout!==null&&!comps.LAYOUTS.includes(String(a.layout)))throw new Error('layout is how the blocks are laid out: '+comps.LAYOUTS.join(', ')+' (scroll: one under the other; tabs: one at a time, by title; slides: one at a time, in order).');
+ if(!Array.isArray(a.blocks))throw new Error('blocks is a list of 1 to 12 parts: [{"title": …, "class": …, "where": …, "fields": […], "sort": …, "limit": …}].');
+ // A component the way out made is used by name: its blocks take the place of {"use": "<component>", "with": {…}}.
+ const put:unknown[]=[];
+ for(const [i,b] of (a.blocks as Row[]).entries()){if(!b||typeof b!=='object'||b.use===undefined){put.push(b);continue;}
+  const made=(await db.query<{data:Row}>(`select data from objects where kind='component' and id=$1`,[String(b.use)])).rows[0]?.data;
+  if(!made||!Array.isArray(made.blocks))throw new Error('blocks['+i+']: there is no component "'+String(b.use)+'" made of blocks to use (component.list({where: {kind: "made"}}) lists them; one of the platform\'s is named with show).');
+  const given=(b.with&&typeof b.with==='object'&&!Array.isArray(b.with)?b.with:{}) as Row;const params=(Array.isArray(made.params)?made.params:[]) as string[];
+  const lacks=params.filter(n=>given[n]===undefined),extra=Object.keys(given).filter(n=>!params.includes(n));
+  if(lacks.length||extra.length)throw new Error('blocks['+i+']: "'+String(b.use)+'" is used with "with": {'+params.map(n=>'"'+n+'": …').join(', ')+'}'+(lacks.length?' — it lacks '+lacks.join(', '):'')+(extra.length?' — it has no '+extra.join(', '):'')+'.');
+  put.push(...(comps.fill(made.blocks,given) as unknown[]));}
+ a.blocks=put;
  const bs=a.blocks;if(!Array.isArray(bs)||!bs.length||bs.length>12)throw new Error('blocks is a list of 1 to 12 parts: [{"title": …, "class": …, "where": …, "fields": […], "sort": …, "limit": …}].');
  for(const [i,b] of bs.entries()){const at='blocks['+i+']';
   if(!b||typeof b!=='object'||Array.isArray(b))throw new Error(at+' is an object.');
@@ -636,16 +652,16 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
    continue;}
   if(r.text!==undefined)throw new Error(at+': text is for a block of words alone; to show the text of a field of the objects read, say show: "text" and name the field first in fields.');
   if(!String(r.title||'').trim()||!String(r.class||'').trim())throw new Error(at+' needs a title and a class (or is words alone: {"title": …, "text": "…"}).');
-  const show=r.show===undefined?'table':String(r.show);if(!SHOWS.includes(show))throw new Error(at+': show is one of '+SHOWS.join(', ')+'.');
+  // The old way of saying a chart is read as the new one.
+  if(r.show==='chart'&&r.chart&&typeof r.chart==='object'){const ch=r.chart as Row;r.show=String(ch.type||'bar');r.with={x:ch.x,y:ch.y};delete r.chart;}
+  if(r.chart!==undefined)throw new Error(at+': say the component with show and tell it with "with": {"show": "bar", "with": {"x": …, "y": …}}.');
+  const show=r.show===undefined?'table':String(r.show);const comp=comps.COMPONENTS[show];
+  if(!comp)throw new Error(at+': show names a component: '+Object.keys(comps.COMPONENTS).join(', ')+' (component.list({}) says what each suits and needs).');
   const cols=r.group?[...(r.group as string[]),...Object.keys((r.agg||{}) as Row)]:Array.isArray(r.fields)?r.fields as string[]:null;
-  if(show==='chart'){const ch=(r.chart&&typeof r.chart==='object'?r.chart:{}) as Row;const ys=Array.isArray(ch.y)?ch.y as unknown[]:[ch.y];
-   if(!CHARTS.includes(String(ch.type))||typeof ch.x!=='string'||!ys.length||ys.length>4||ys.some(y=>typeof y!=='string'))throw new Error(at+': a chart says its kind and what it draws: "chart": {"type": "bar" or "line", "x": "<field>", "y": "<field>" or up to 4 fields} — bar for amounts by name, line for change over time.');
-   if(!cols)throw new Error(at+': a chart draws named columns: give fields, or group with agg.');
-   for(const c of [ch.x,...ys] as string[])if(!cols.includes(c))throw new Error(at+': the chart draws "'+c+'", which the block does not read. It reads: '+cols.join(', ')+'.');
-   if(r.search)throw new Error(at+': a chart is not searched by words (it may be narrowed: filters).');}
-  else if(r.chart!==undefined)throw new Error(at+': chart goes with show: "chart".');
+  try{comps.checkWith(show,comp,r.with,cols);}catch(e){throw new Error(at+': '+(e as Error).message);}
+  if(show!=='table'&&r.search)throw new Error(at+': only a table is searched by words (another component may be narrowed: filters).');
   if(show==='text'&&(r.group||!Array.isArray(r.fields)||!r.fields.length))throw new Error(at+': show: "text" shows the first of fields as words (a report kept as an object): name it in fields, without group.');
-  if(show==='numbers'&&!r.group&&!Array.isArray(r.fields))throw new Error(at+': numbers stand alone when the block names them: give fields, or group with agg.');
+  if(['numbers','record','compare'].includes(show)&&!cols)throw new Error(at+': "'+show+'" shows named columns: give fields, or group with agg.');
   // A value that leads on: clicking it opens another page, narrowed by that value where the page allows.
   if(r.links!==undefined){if(!r.links||typeof r.links!=='object'||Array.isArray(r.links))throw new Error(at+': links is {"<field>": {"page": "<page id>", "filter": "<a field that page is narrowed by>"}}.');
    for(const [f,l0] of Object.entries(r.links as Row)){const l=(l0&&typeof l0==='object'?l0:{}) as Row;if(cols&&!cols.includes(f)&&f!=='id')throw new Error(at+': links names "'+f+'", which the block does not show.');
@@ -659,9 +675,24 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   if(r.search&&(r.group||!k.fields.some(f=>f.type==='text')))throw new Error(at+': search needs a list (no group) of a class with a text field; "'+k.name+'" has '+(r.group?'a group here':'none')+'.');
   if(r.filters!==undefined){if(!Array.isArray(r.filters)||r.filters.length>8||r.filters.some(f=>typeof f!=='string'))throw new Error(at+': filters is a list of up to 8 fields the reader may narrow by.');
    for(const f of r.filters as string[]){if(f!=='id'&&!k.fields.some(x=>x.key===f))throw new Error(at+': "'+k.name+'" has no field "'+f+'" to narrow by.');if(r.where&&typeof r.where==='object'&&f in (r.where as Row))throw new Error(at+': "'+f+'" is fixed by the block\'s where already; the reader does not narrow by it.');}}
-  const {search:_s,filters:_f,title:_t,show:_w,chart:_c,links:_l,...read}=r;void _s;void _f;void _t;void _w;void _c;void _l;
+  const {search:_s,filters:_f,title:_t,show:_w,with:_c,links:_l,...read}=r;void _s;void _f;void _t;void _w;void _c;void _l;
   try{await list(db,{writes:[],sees:LAYERS,by:'check'},{...(read as ListArgs),limit:1});}catch(e){throw new Error(at+' ("'+String(r.title)+'") cannot be read: '+(e as Error).message);}
  }
+}
+// A component the way out keeps: blocks put together once, with "$name" where a parameter goes. The platform's own
+// components (how a block is drawn) are not changed here: they are the platform's code.
+async function checkComponent(db:EntityDb,id:string,a:Row,c:Caller):Promise<void>{
+ const comps=await import('./components');
+ if(c.by!=='platform'&&(id in comps.COMPONENTS||a.kind==='drawn'))throw new Error('"'+id+'" is one of the platform\'s components (how a block is drawn): it is used, not changed. A component of your own is blocks put together: {"title": …, "means": …, "params": ["class", …], "blocks": [{…"$class"…}]}.');
+ if(a.kind==='drawn')return;
+ a.kind='made';const params=a.params===undefined||a.params===null?[]:a.params;
+ if(!Array.isArray(params)||params.length>12||params.some(n=>typeof n!=='string'||!/^[a-z][a-z0-9_]{0,30}$/.test(n)))throw new Error('params is the names a use fills in, up to 12: ["class", "name", "value"].');
+ if(!Array.isArray(a.blocks)||!a.blocks.length||a.blocks.length>6)throw new Error('blocks is 1 to 6 blocks, as a page has them, with "$<param>" where a parameter goes.');
+ const used=new Set([...JSON.stringify(a.blocks).matchAll(/\$([a-z][a-z0-9_]*)/g)].map(m=>m[1]));const unknown=[...used].filter(n=>!(params as string[]).includes(n));
+ if(unknown.length)throw new Error('The blocks use $'+unknown.join(', $')+', which params does not name.');
+ // Tried once with the example, as a page would use it, so that what is kept can be used.
+ if(a.example!==undefined&&a.example!==null){if(typeof a.example!=='object'||Array.isArray(a.example))throw new Error('example is the "with" of one use that works: {"class": "drug", …}.');
+  await checkPage(db,{audience:'administrators',blocks:comps.fill(a.blocks,a.example as Row)});}
 }
 // A page is opened by a person. It is read for them: a page for administrators reads every layer; one for staff or
 // members reads the data layer and the way out, and an object that names its readers is shown to those only. The reader
@@ -683,7 +714,7 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
  const out:Row[]=[];
  for(const [i,b] of blocks.entries()){if(only!==null&&i!==only)continue;
   if(b.class===undefined&&b.text!==undefined){if(only===i&&(a.q!==undefined||a.filters!==undefined||a.offset!==undefined))throw new Error('"'+String(b.title||'These words')+'" is words: it is not searched or narrowed.');out.push({block:i,title:b.title||'',text:b.text});continue;}
-  const {search,filters,title,show,chart,links,...read}=b;const args:Row={...read};const allowed=(Array.isArray(filters)?filters:[]) as string[];
+  const {search,filters,title,show,with:told,links,...read}=b;const args:Row={...read};const allowed=(Array.isArray(filters)?filters:[]) as string[];
   if(only===i){
    if(a.q!==undefined&&a.q!==null&&String(a.q).trim()!==''){if(!search)throw new Error('"'+String(title)+'" is not searched by words.');args.q=String(a.q).slice(0,200);delete args.sort;}
    if(a.filters!==undefined&&a.filters!==null){if(typeof a.filters!=='object'||Array.isArray(a.filters))throw new Error('filters is an object: {<field>: <value>}.');const where:Row={...((read.where as Row)||{})};
@@ -697,8 +728,8 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
   // A reader is shown the fields the block names, in that order — not the bookkeeping of the objects.
   const named=Array.isArray(read.fields)&&!read.group?(read.fields as string[]):null;
   const rows=named?(r.rows as Row[]).map(x=>Object.fromEntries(named.map(f=>[f,x[f]??null]))):r.rows;
-  out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{}),...(show&&show!=='table'?{show}:{}),...(chart?{chart}:{}),...(links?{links}:{})});}
- return {id:p.id,title:p.title,means:p.means||'',audience,blocks:out};
+  out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{}),...(show&&show!=='table'?{show}:{}),...(told?{with:told}:{}),...(links?{links}:{})});}
+ return {id:p.id,title:p.title,means:p.means||'',audience,...(p.layout&&p.layout!=='scroll'?{layout:p.layout}:{}),blocks:out};
 }
 async function checkAgent(db:EntityDb,id:string,a:Row,isNew:boolean):Promise<void>{
  void isNew;if(!NAME.test(id))throw new Error('An agent\'s id is a lowercase word, for example translator.');
@@ -806,6 +837,7 @@ async function put(db:EntityDb,c:Caller,k:Kind,id:string,patch:Row,reason:string
  const next=await merged(db,k,id,cur,patch);
  if(k.name==='agent')await checkAgent(db,id,next,!cur);
  if(k.name==='page')await checkPage(db,next);
+ if(k.name==='component')await checkComponent(db,id,next,c);
  if(k.name==='resource')await (await import('./resources')).checkResource(id,next,cur);
  if(k.name==='user')await (await import('./access')).checkUser(db,id,next,cur);
  if(k.name==='link')await (await import('./find')).checkLink(db,next);
