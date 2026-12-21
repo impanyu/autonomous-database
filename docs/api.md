@@ -14,6 +14,7 @@ inside the platform is 500 and is written to its log.
 | `GET /classes` (`?name=city`) | | the classes the caller reaches, with fields and methods |
 | `GET /me` | | who the caller is: `who`, `writes`, `reads`, `admin` |
 | `GET /health` | | `{"ok": true}`, without a key |
+| `POST /ask` | `{"question": "…", "history"?: [{"q", "a"}]}` | a question in a person's own words, answered from the data: `answer`, and `steps` (the scripts that were run to find it out). It runs as the caller and only reads — what the caller may not read it cannot read, and it changes nothing. There when a model serves "think" and agents are on (`GET /me` says `conversation`); a person's questions stop at `PLATFORM_CHAT_PER_DAY` model calls a day (200) |
 | `GET /signin` | | where an organization's sign-in is set up: sends a person there; they come back to `/signin/back` and into the console with a key of their own user that ends after twelve hours. `GET /signin/how` says whether one is set up. Without a key |
 | `GET /` | | the console |
 

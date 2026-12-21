@@ -6,6 +6,7 @@ import type {Db} from './db';import {authored} from './db';import type {Caller} 
 //   GET  /classes[?name=…]        what classes there are, or one class with its fields and methods
 //   POST /files?name=…            a file, sent as the body: kept by the way in (then file.inspect and <class>.import)
 //   GET  /me                      who the key stands for and which layers it works in
+//   POST /ask   {question}        a question in a person's own words, answered from what they may read (when a model is set up)
 //   POST /mcp                    the same as tools for an agent from outside (Model Context Protocol)
 // GET / is the console: a page for people (a shell, and forms over the same calls).
 // and GET /health, which needs no key. Answers are JSON: {ok, …} or {ok: false, error}.
@@ -41,7 +42,9 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    const caller:Caller|null=m?await callerOfKey(db,m[1]):null;
    if(!caller)return send(401,{ok:false,error:m?'This key is not accepted: it is mistyped, was taken back, has ended, or its user is suspended or gone.':'A key is needed: Authorization: Bearer <key>.'},{'www-authenticate':'Bearer'});
    const o=await import('./objects');
-   if(req.method==='GET'&&url.pathname==='/me')return send(200,{ok:true,who:caller.by,writes:caller.writes,reads:caller.sees,admin:caller.writes.includes('work'),...(caller.readonly?{read_only:true}:{})});
+   if(req.method==='GET'&&url.pathname==='/me')return send(200,{ok:true,who:caller.by,writes:caller.writes,reads:caller.sees,admin:caller.writes.includes('work'),...(caller.readonly?{read_only:true}:{}),conversation:await (await import('./chat')).available(db)});
+   // The conversation: a question in a person's own words, answered from what that person may read (chat.ts).
+   if(req.method==='POST'&&url.pathname==='/ask'){const b=await body(req);return send(200,{ok:true,...await (await import('./chat')).answer(db,caller,b)});}
    if(req.method==='GET'&&url.pathname==='/classes'){const name=url.searchParams.get('name')||undefined;
     if(name!==undefined&&!/^[a-z][a-z0-9_]{0,39}$/.test(name))return send(400,{ok:false,error:'name is the name of a class, for example ?name=city.'});return send(200,{ok:true,...(await o.describe(db,caller,{name}) as object)});}
    // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
@@ -71,7 +74,7 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
      const out=[];for(const one of msg){const r=await mcp(db,caller,(one&&typeof one==='object'?one:{}) as never);if(r)out.push(r);}
      if(!out.length){res.writeHead(202);return res.end();}return send(200,out);}
     const r=await mcp(db,caller,msg as never);if(!r){res.writeHead(202);return res.end();}return send(200,r);}
-   return send(404,{ok:false,error:'There is POST /call, POST /run, POST /files, POST /mcp, GET /classes, GET /me, GET /health and the console at /.'});
+   return send(404,{ok:false,error:'There is POST /call, POST /run, POST /ask, POST /files, POST /mcp, GET /classes, GET /me, GET /health and the console at /.'});
   }catch(e){const er=e as Error&{status?:number;code?:unknown;severity?:unknown};
    // A refusal says why (the platform's own words). A fault inside — a bug, the database — is written down here and
    // not told to the caller.

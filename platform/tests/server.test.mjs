@@ -55,7 +55,7 @@ test('what a user may do comes from its role: a layer\'s user works in that laye
 test('the console is one page that fetches nothing from elsewhere; a person does through it only what the user may do',async()=>{
  const r=await fetch('http://127.0.0.1:'+s.port+'/');assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/text\/html/);
  assert.match(r.headers.get('content-security-policy'),/default-src 'self'/);
- const html=await r.text();assert.match(html,/Platform console/);
+ const html=await r.text();assert.match(html,/Autonomous Database/);
  // nothing loaded from another host, no markup built from data, and the page's script is sound
  assert.equal(/(src|href)\s*=\s*["']?https?:/i.test(html),false);assert.equal(/innerHTML|document\.write|eval\(/.test(html),false);
  const script=html.match(/<script>([\s\S]*)<\/script>/)[1];assert.doesNotThrow(()=>new Function(script));

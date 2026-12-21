@@ -9,7 +9,7 @@ import type {Db,Row} from './db';import type {Caller,Layer} from './layers';
 // It is the same for every layer: what makes an agent the data layer's or the way in's is the layers it works in.
 // With no model serving "think", or with agents turned off (PLATFORM_AGENTS is not "on"), no agent takes work: the
 // queue waits, and the platform goes on as a system of programs and people.
-const LANGUAGE=`The platform's language, in short:
+export const LANGUAGE=`The platform's language, in short:
   let rows = city.list({where: {country: "JP"}, limit: 20}).rows     // call a method of a class: <class>.<method>({…})
   let c = city.get("tokyo")                                           // one argument that is not {…} is the id
   city.update({id: "tokyo", data: {population: 14000000}, reason: "census 2025"})   // every change names its reason
@@ -102,7 +102,7 @@ narrows by. A page for staff or members shows classes of the data layer and of i
 page is saved; people open it under Pages in the console. Try it as a reader would see it:
   page.show({id: "drug_lookup", block: 0, q: "aspirin", filters: {form: "tablet"}})`;
 // What is worked out by program, for every agent.
-const TOOLS_NOTE=`Working-out is done by tools, not by you: calc.* (stats, outliers, trend, correlate, group, join, pivot, unpivot,
+export const TOOLS_NOTE=`Working-out is done by tools, not by you: calc.* (stats, outliers, trend, correlate, group, join, pivot, unpivot,
 convert, duplicates, periods), text.* (normalize, similar, parse) and geo.* (distance, nearest) take rows you already
 hold and give plain values; model.classify({texts, kinds: [{key, means}]}) sorts texts into kinds you name:
   let r = sale.list({limit: 5000})
@@ -121,7 +121,7 @@ async function agentOf(db:Db,id:string):Promise<Agent|null>{
  const d=agentsOf(await installed()).find(a=>a.id===id);return d?{id,works_in:d.works_in,does:d.does}:null;
 }
 // What the platform says about itself to an agent of these layers: the classes it reads, the operations it may call.
-async function surroundings(db:Db,c:Caller):Promise<string>{
+export async function surroundings(db:Db,c:Caller):Promise<string>{
  const o=await import('./objects');const {installed,operationsFor}=await import('./application');const app=await installed();
  const all=await o.describe(db,c,{}) as {classes?:Row[]};const lines:string[]=[];
  for(const k of (all.classes||[]).slice(0,120)){
@@ -132,7 +132,7 @@ async function surroundings(db:Db,c:Caller):Promise<string>{
  const {PATTERNS}=await import('./joblib');const ready=Object.values(PATTERNS).filter(p=>c.writes.includes(p.layer)).map(p=>'- '+p.id+' {'+p.params.map(x=>x.key+(x.required?'':'?')).join(', ')+'}: '+p.title);
  return 'Classes:\n'+lines.join('\n')+'\n\nOperations:\n'+ops.join('\n')+(ready.length?'\n\nJobs made ready for your layer (job.install({id, params: {…}}), then job.run): use one where it does what is asked, before writing your own:\n'+ready.join('\n'):'');
 }
-const clip=(v:unknown,n:number):string=>{const s=typeof v==='string'?v:JSON.stringify(v);return s===undefined?'':s.length>n?s.slice(0,n)+' … ('+(s.length-n)+' more characters)':s;};
+export const clip=(v:unknown,n:number):string=>{const s=typeof v==='string'?v:JSON.stringify(v);return s===undefined?'':s.length>n?s.slice(0,n)+' … ('+(s.length-n)+' more characters)':s;};
 // What the model answered: a script to run, the work done, or the work given back.
 function read(answer:string):{script?:string;done?:string;back?:string}{
  const m=/```(?:[a-z]*)\n([\s\S]*?)```/.exec(answer);if(m&&m[1].trim())return {script:m[1].trim()};

@@ -4,8 +4,8 @@
     {
       "name": "console",
       "runtimeExecutable": "/usr/bin/env",
-      "runtimeArgs": ["PLATFORM_SECRET_KEY=local-preview-only-not-a-real-secret", "PLATFORM_LOCAL_SOURCES=on", "PLATFORM_PORT=8080", "/Users/yp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node", "dist/serve.mjs"],
-      "port": 8080
+      "runtimeArgs": ["PLATFORM_SECRET_KEY=local-preview-only-not-a-real-secret", "PLATFORM_LOCAL_SOURCES=on", "PLATFORM_PORT=8093", "/Users/yp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node", "dist/serve.mjs"],
+      "port": 8093
     }
   ]
 }

@@ -6,7 +6,7 @@
 // The page's script is written without template texts, so it can be kept here as one text.
 export const CONSOLE_HTML=String.raw`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Platform console</title>
+<title>Autonomous Database</title>
 <style>
 :root{--bg:#fff;--fg:#1c1e21;--muted:#666d76;--line:#d9dde3;--soft:#f4f6f8;--accent:#1f5fbf;--bad:#b3261e;--good:#1b7f3b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e6e8eb;--muted:#9aa3ad;--line:#2c3138;--soft:#1d2024;--accent:#7fb0ff;--bad:#ff8a80;--good:#6fd08c}}
@@ -40,23 +40,27 @@ label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
 .ok{color:var(--good)}.bad{color:var(--bad)}.muted{color:var(--muted)}
 .said{font-size:12px;color:var(--muted);font-family:var(--mono);margin:6px 0}
 #signin{max-width:460px;margin:12vh auto;padding:0 16px}
+header b{cursor:pointer}header .who{cursor:pointer;border:1px solid var(--line);border-radius:16px;padding:4px 12px;background:none;font:inherit;font-size:13px}header .who.on{border-color:var(--accent);color:var(--fg)}
+main.home{max-width:860px}.ask{margin:6vh 0 22px}.ask input{width:100%;font-size:17px;padding:13px 18px;border-radius:26px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:8px;padding:11px 13px;cursor:pointer}.tile:hover{background:var(--soft)}
+.tile b{display:block}.tile small{color:var(--muted)}.answer{white-space:pre-wrap;font-size:15px;line-height:1.55}a.back{color:var(--accent);cursor:pointer;font-size:13px}
 </style></head><body>
 <div id="signin" hidden>
- <h2>Platform console</h2>
+ <h2>Autonomous Database</h2>
  <div id="bykey"><p class="note">Enter your key. It stays in this tab only and is sent with each call to this server.</p>
  <div class="row"><input id="key" class="grow" type="password" placeholder="adp_…" autocomplete="off"><button class="act primary" id="enter">Enter</button></div></div>
  <div id="bysso" hidden><p class="note">People come in here through their organization's sign-in.</p><a class="act primary" id="sso" href="/signin" style="display:inline-block;text-decoration:none">Sign in</a></div>
  <div id="signerr" class="bad"></div>
 </div>
 <div id="app" hidden>
- <header><b>Platform console</b><span class="who" id="who"></span><button class="act" id="leave">Leave</button></header>
+ <header><b id="brand">Autonomous Database</b><button class="who" id="who" title="Your account: what you may see and do here"></button><button class="act" id="leave">Leave</button></header>
  <nav id="nav"></nav>
  <main id="main"></main>
 </div>
 <script>
 (function(){
 'use strict';
-var KEY=sessionStorage.getItem('adp_key')||'',ME=null,TAB='shell',CLASSES=[];
+var KEY=sessionStorage.getItem('adp_key')||'',ME=null,TAB='accounts',VIEW='home',CLASSES=[];
 var $=function(id){return document.getElementById(id)};
 // Building elements: text always goes in as text, never as markup.
 function el(tag,attrs,kids){var e=document.createElement(tag);attrs=attrs||{};Object.keys(attrs).forEach(function(k){var v=attrs[k];if(v==null||v===false)return;if(k==='on')Object.keys(v).forEach(function(n){e.addEventListener(n,v[n])});else if(k==='text')e.textContent=v;else if(k==='value')e.value=v;else if(k==='checked'||k==='disabled'||k==='hidden')e[k]=!!v;else e.setAttribute(k,v)});
@@ -82,19 +86,21 @@ function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;
   // where the organization's sign-in is set up, it is the one way in for people (programs keep their keys)
   fetch('/signin/how').then(function(r){return r.json()}).then(function(j){if(j&&j.sign_in){$('bykey').hidden=true;$('bysso').hidden=false;$('sso').textContent='Sign in with '+j.sign_in.name}}).catch(function(){});return}
  ask('/me').then(function(j){if(!j.ok){KEY='';sessionStorage.removeItem('adp_key');$('signerr').textContent=j.error||'That key is not accepted.';return start()}
-  ME=j;$('signin').hidden=true;$('app').hidden=false;$('who').textContent=j.who+' · '+(j.admin?'administrator':j.writes.length?'works in '+j.writes.join(', '):'member');nav();
+  ME=j;$('signin').hidden=true;$('app').hidden=false;$('who').textContent=String(j.who).replace(/^user:/,'')+' · '+(j.admin?'administrator':j.writes.length?'works in '+j.writes.join(', '):'member');
   // sent back from a source after signing in there: complete it as the one who is signed in here
   if(location.pathname==='/connect/back'){var p=new URLSearchParams(location.search);history.replaceState(null,'','/');go('accounts');var box=el('div',{class:'card'});$('main').insertBefore(box,$('main').firstChild);
    if(!p.get('code')||!p.get('state')){box.appendChild(el('pre',{class:'err',text:'The source did not complete the sign-in'+(p.get('error')?': '+p.get('error'):'')+'.'}));return}
    box.appendChild(said('connection.finish({state, code})'));call('connection.finish',{state:p.get('state'),code:p.get('code')}).then(function(r){box.appendChild(el('div',{text:'Connected: '+r.connected.id+'.'}));}).catch(function(e){fail(box,e)});return}
-  go(TAB)})
+  home()})
  .catch(function(e){$('signerr').textContent=String(e.message||e)})}
 $('enter').addEventListener('click',function(){KEY=$('key').value.trim();sessionStorage.setItem('adp_key',KEY);$('key').value='';$('signerr').textContent='';start()});
 $('key').addEventListener('keydown',function(e){if(e.key==='Enter')$('enter').click()});
 $('leave').addEventListener('click',function(){KEY='';sessionStorage.removeItem('adp_key');ME=null;start()});
-var TABS=[['pages','Pages'],['shell','Shell'],['classes','Classes and objects'],['files','Files'],['sources','Sources'],['accounts','My accounts'],['jobs','Jobs'],['agents','Agents and models'],['activity','Activity'],['users','Users']];
+$('brand').addEventListener('click',function(){if(ME)home()});$('who').addEventListener('click',function(){if(ME){if(VIEW==='account')home();else go(TAB)}});
+// ── the account: everything a person may see and do here, by what they are (a member, one who works in a layer, an administrator) ──
+var TABS=[['accounts','My accounts'],['classes','Classes and objects'],['files','Files'],['sources','Sources'],['jobs','Jobs'],['agents','Agents and models'],['activity','Activity'],['users','Users'],['shell','Shell']];
 function nav(){var n=clear($('nav'));TABS.forEach(function(t){if((t[0]==='users'||t[0]==='agents')&&!ME.admin)return;if((t[0]==='shell'||t[0]==='files'||t[0]==='sources'||t[0]==='jobs')&&!ME.writes.length)return;n.appendChild(el('button',{text:t[1],class:TAB===t[0]?'on':null,on:{click:function(){go(t[0])}}}))})}
-function go(tab){TAB=tab;if(tab==='shell'&&!ME.writes.length)TAB='pages';nav();var m=clear($('main'));({pages:pagesTab,shell:shellTab,files:filesTab,sources:sourcesTab,accounts:accountsTab,classes:classesTab,jobs:jobsTab,agents:agentsTab,activity:activityTab,users:usersTab})[TAB](m)}
+function go(tab){VIEW='account';TAB=tab;if((tab==='shell'||tab==='files'||tab==='sources'||tab==='jobs')&&!ME.writes.length)TAB='accounts';$('nav').hidden=false;$('who').className='who on';nav();var m=clear($('main'));m.className='';({shell:shellTab,files:filesTab,sources:sourcesTab,accounts:accountsTab,classes:classesTab,jobs:jobsTab,agents:agentsTab,activity:activityTab,users:usersTab})[TAB](m)}
 
 // ── the shell ──
 var HIST=[];try{HIST=JSON.parse(localStorage.getItem('adp_hist')||'[]')}catch(e){}
@@ -280,14 +286,11 @@ function accountsTab(m){m.appendChild(el('h2',{text:'My accounts'}));
 
 // ── jobs ──
 // Pages: what the way out shows people. A block is drawn as a table; where it allows, the reader searches and narrows it.
-function pagesTab(m){m.appendChild(el('h2',{text:'Pages'}));
- var left=el('div'),right=el('div');m.appendChild(el('div',{class:'cols'},[left,right]));
- call('page.show',{}).then(function(r){var box=el('div',{class:'list'});
-  (r.pages||[]).forEach(function(p,i){var a=el('a',{on:{click:function(){Array.prototype.forEach.call(box.children,function(x){x.className=''});a.className='on';open(p.id)}}},[p.title+' ',el('small',{text:p.audience==='administrators'?'administrators':p.audience})]);box.appendChild(a);if(!i){a.className='on';open(p.id)}});
-  if(!(r.pages||[]).length)box.appendChild(el('div',{class:'h',text:'No pages yet. A page is made by the way out: page.create({…}).'}));left.appendChild(box)}).catch(function(e){fail(left,e)});
- function open(id){clear(right);call('page.show',{id:id}).then(function(p){right.appendChild(el('h3',{text:p.title}));if(p.means)right.appendChild(el('p',{class:'note',text:p.means}));
+// ── the front: one box, and under it what there is to read ──
+// A page, drawn into a box: its blocks, each one searched and narrowed where the page lets it be.
+function pageInto(id,right){clear(right);call('page.show',{id:id}).then(function(p){right.appendChild(el('h2',{text:p.title}));if(p.means)right.appendChild(el('p',{class:'note',text:p.means}));
    p.blocks.forEach(function(b){var holder=el('div');right.appendChild(holder);block(id,b,holder,{})})}).catch(function(e){fail(right,e)})}
- function block(id,b,holder,st){clear(holder);holder.appendChild(el('h3',{text:b.title}));
+function block(id,b,holder,st){clear(holder);holder.appendChild(el('h3',{text:b.title}));
   var q=null,inputs={};var again=function(offset){var f={};Object.keys(inputs).forEach(function(k){if(inputs[k].value.trim()!=='')f[k]=inputs[k].value.trim()});var next={q:q?q.value:'',filters:f};
    var args={id:id,block:b.block};if(next.q)args.q=next.q;if(Object.keys(f).length)args.filters=f;if(offset)args.offset=offset;
    call('page.show',args).then(function(p){block(id,p.blocks[0],holder,next)}).catch(function(e){fail(holder,e)})};
@@ -299,7 +302,48 @@ function pagesTab(m){m.appendChild(el('h2',{text:'Pages'}));
   var foot=[];if(b.total!==undefined)foot.push(el('span',{class:'muted',text:b.total+' in all '}));
   if(b.more){var off=Number(String(b.more).replace(/\D+/g,''))||0;foot.push(el('button',{class:'act',text:'More',on:{click:function(){again(off)}}}))}
   if(foot.length)holder.appendChild(el('div',{class:'row'},foot))}
-}
+// The objects of a class of the data layer (for those who work in a layer; members read data through pages).
+function plain(rows){return (rows||[]).map(function(r){var o={};Object.keys(r).forEach(function(k){if(k!=='version'&&k!=='updated_at'&&k!=='updated_by')o[k]=r[k]});return o})}
+function objectsInto(c,box,offset){clear(box);box.appendChild(el('h2',{text:c.is||c.class}));if(c.means)box.appendChild(el('p',{class:'note',text:c.means}));var one=el('div');
+ call(c.class+'.list',{limit:50,offset:offset||0}).then(function(r){box.appendChild(table(plain(r.rows),null,function(row){clear(one);call(c.class+'.get',{id:row.id}).then(function(o){one.appendChild(el('h3',{text:c.class+' '+row.id}));one.appendChild(el('pre',{text:pretty(o)}))}).catch(function(e){fail(one,e)})}));
+  var foot=[el('span',{class:'muted',text:(r.total!==undefined?r.total+' in all ':'')})];if((r.rows||[]).length===50)foot.push(el('button',{class:'act',text:'More',on:{click:function(){objectsInto(c,box,(offset||0)+50)}}}));
+  box.appendChild(el('div',{class:'row'},foot));box.appendChild(one)}).catch(function(e){fail(box,e)})}
+var TALK=[];
+function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=clear($('main'));m.className='home';
+ var box=el('input',{placeholder:ME.conversation?'Search — or ask a question and press Enter':'Search',autocomplete:'off',spellcheck:'false'});
+ var said2=el('div'),out=el('div');m.appendChild(el('div',{class:'ask'},[box]));m.appendChild(said2);m.appendChild(out);
+ var pages=[],shown={},data=[],seq=0,timer=null;
+ function tile(title,small,click){return el('div',{class:'tile',on:{click:click}},[el('b',{text:title}),el('small',{text:small||''})])}
+ function back(){return el('a',{class:'back',text:'← Everything',on:{click:function(){box.value='';clear(said2);front()}}})}
+ function openPage(id){seq++;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);pageInto(id,h)}
+ function openClass(c){seq++;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);objectsInto(c,h,0)}
+ function front(){seq++;clear(out);
+  if(pages.length){out.appendChild(el('h3',{text:'Pages'}));out.appendChild(el('div',{class:'tiles'},pages.map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})})))}
+  if(data.length){out.appendChild(el('h3',{text:'Data'}));out.appendChild(el('div',{class:'tiles'},data.map(function(c){return tile(c.is||c.class,(c.objects==null?'':c.objects+' · ')+(c.means||'').slice(0,90),function(){openClass(c)})})))}
+  if(!pages.length&&!data.length)out.appendChild(el('p',{class:'muted',text:ME.writes.length?'Nothing to read yet. Classes, sources and pages are made from your account (top right).':'Nothing is open to you here yet.'}))}
+ // Words typed: the pages named so, what their searchable blocks find, and — for those who work in a layer — the data itself.
+ function find(q){var my=++seq;clear(out);var none=el('p',{class:'muted',text:'Looking…'});out.appendChild(none);var found=0;
+  function got(node){if(my!==seq)return;found++;none.hidden=true;out.appendChild(node)}
+  var words=q.toLowerCase();var named=pages.filter(function(p){return ((p.title||'')+' '+(p.means||'')+' '+p.id).toLowerCase().indexOf(words)>=0});
+  if(named.length)got(el('div',{},[el('h3',{text:'Pages'}),el('div',{class:'tiles'},named.map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})}))]));
+  var waits=[];
+  pages.slice(0,12).forEach(function(p){waits.push((shown[p.id]?Promise.resolve(shown[p.id]):call('page.show',{id:p.id}).then(function(r){shown[p.id]=r;return r})).then(function(r){
+    return Promise.all((r.blocks||[]).filter(function(b){return b.search}).slice(0,3).map(function(b){return call('page.show',{id:p.id,block:b.block,q:q}).then(function(x){var bl=x.blocks[0];if(!(bl.rows||[]).length)return;
+      got(el('div',{},[el('h3',{},[b.title+' ',el('a',{class:'back',text:'in '+(p.title||p.id),on:{click:function(){openPage(p.id)}}})]),table(bl.rows.slice(0,6))]))})}))}).catch(function(){}))});
+  data.slice(0,16).forEach(function(c){waits.push(call(c.class+'.list',{q:q,limit:6}).then(function(r){if(!(r.rows||[]).length)return;
+    got(el('div',{},[el('h3',{},[(c.is||c.class)+' ',el('a',{class:'back',text:'all',on:{click:function(){openClass(c)}}})]),table(plain(r.rows))]))}).catch(function(){}))});
+  Promise.all(waits).then(function(){if(my===seq&&!found)none.textContent='Nothing found for these words.'})}
+ // A question: answered from what this person may read (POST /ask), with how it was found out.
+ function askIt(q){clear(said2);var card=el('div',{class:'card'},[el('div',{class:'muted',text:'Reading the data…'})]);said2.appendChild(card);
+  ask('/ask',{question:q,history:TALK.slice(-6)}).then(function(j){clear(card);if(!j.ok){card.appendChild(el('div',{class:'muted',text:j.error||'No answer.'}));return}
+   TALK.push({q:q,a:j.answer});card.appendChild(el('div',{class:'answer',text:j.answer}));
+   if((j.steps||[]).length)card.appendChild(el('details',{},[el('summary',{class:'muted',text:'How this was found ('+j.steps.length+' read'+(j.steps.length>1?'s':'')+')'})].concat(j.steps.map(function(st){return el('pre',{class:st.ok?null:'err',text:st.script+(st.ok?'':'\n— '+st.problem)})}))))})
+  .catch(function(e){clear(card);fail(card,e)})}
+ box.addEventListener('input',function(){clearTimeout(timer);var q=box.value.trim();timer=setTimeout(function(){if(q.length>1)find(q);else front()},300)});
+ box.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var q=box.value.trim();if(!q)return;clearTimeout(timer);if(ME.conversation)askIt(q);find(q)});
+ Promise.all([call('page.show',{}).then(function(r){pages=r.pages||[]}).catch(function(){}),
+  ME.writes.length?loadClasses().then(function(){data=CLASSES.filter(function(c){return c.layer==='data'&&c.by==='agent'});if(!data.length)data=CLASSES.filter(function(c){return c.layer==='data'})}).catch(function(){}):Promise.resolve()]).then(front);
+ box.focus()}
 function jobsTab(m){m.appendChild(el('h2',{text:'Jobs'}));
  m.appendChild(el('p',{class:'note',text:'A job is a stored script of a layer, started by a timer, by a message or by hand. Each run leaves a report.'}));
  var left=el('div'),right=el('div');m.appendChild(el('div',{class:'cols'},[left,right]));

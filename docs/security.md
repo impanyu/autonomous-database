@@ -64,6 +64,10 @@ still good, and the answer to this very visit), and the person gets an ordinary 
 twelve hours — the doors still know keys only. Who is an administrator is said where the platform is started, never
 by the provider. The key is handed to the console inside a page, never in an address.
 
+The conversation (`POST /ask`, the box on the console's front) is the one agent that speaks with people, and the one
+that has no layer: it runs as the person who asks, read-only. What is written inside the data it reads can therefore
+make it do nothing that person could not do by looking themselves. The agents of the layers never speak with a user.
+
 ## Running it safely
 
 - Serve it behind https. The compose file publishes the port to the machine only.
