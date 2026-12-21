@@ -41,6 +41,9 @@ test('a person signs in at the organization and comes back with a key of their o
  const a2=await visit({email:'AMY@uni.example'});assert.equal((await me(a2.key)).who,'user:amy');
  const keys=(await db.query(`select note, expires_at > now() + interval '11 hours' and expires_at < now() + interval '13 hours' as half_day from platform_keys where user_id='amy'`)).rows;
  assert.deepEqual(keys.map(k=>[k.note,k.half_day]),[['signed in',true],['signed in',true]]);
+ // the address is kept beside the user, not in it: no layer that reads users learns where a person signs in
+ assert.ok(!JSON.stringify((await db.query(`select data from objects where kind='user'`)).rows).includes('uni.example'));
+ assert.ok(!JSON.stringify((await db.query(`select changes from object_changes where kind='user'`)).rows).includes('uni.example'));
  // another person whose address begins the same is another user
  const a3=await visit({email:'amy@else.example'});assert.equal((await me(a3.key)).who,'user:amy-2');
  // a state is good once

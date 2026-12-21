@@ -81,15 +81,17 @@ export async function revokeKeys(db:Db,by:Caller,userId:string):Promise<number>{
  return (await db.query('update platform_keys set revoked_at=now() where user_id=$1 and revoked_at is null returning 1',[userId])).rows.length;
 }
 // A person who came in through the organization's sign-in (signin.ts): their user — found by its address, made at the
-// first visit — and a key of it for this visit, which ends by itself. Whoever starts the platform says which addresses
-// are administrators; like the command line, that is above the platform's own users.
+// first visit — and a key of it for this visit, which ends by itself. The address is kept beside the user as a key is,
+// not in it: every layer reads users, and none of them needs to know where a person signs in. Whoever starts the
+// platform says which addresses are administrators; like the command line, that is above the platform's own users.
 export async function signedIn(db:Db,p:{email:string;name:string;admin:boolean}):Promise<{key:string;user:string}>{
  const o=await import('./objects');
- let u=(await db.query<{id:string;data:Row}>(`select id, data from objects where kind='user' and lower(data->>'email')=$1 order by id limit 1`,[p.email])).rows[0];
+ let u=(await db.query<{id:string;data:Row}>(`select o.id, o.data from platform_signins s join objects o on o.kind='user' and o.id=s.user_id where s.address=$1`,[p.email])).rows[0];
  if(u&&u.data.status==='suspended')throw Object.assign(new Error('This user is suspended.'),{status:403});
  if(!u){const base=(p.email.split('@')[0].replace(/[^a-z0-9._-]/g,'-').replace(/^[^a-z0-9]+/,'')||'user').slice(0,60);let id=base;
   for(let n=2;(await db.query(`select 1 from objects where kind='user' and id=$1`,[id])).rows.length;n++)id=base+'-'+n;
-  await o.create(db,SYSTEM,{class:'user',id,data:{name:p.name,email:p.email,role:p.admin?'admin':'member',status:'active'},reason:'first signed in'});u={id,data:{}};}
+  await o.create(db,SYSTEM,{class:'user',id,data:{name:p.name,role:p.admin?'admin':'member',status:'active'},reason:'first signed in'});
+  await db.query(`insert into platform_signins(address,user_id) values ($1,$2) on conflict (address) do update set user_id=excluded.user_id, at=now()`,[p.email,id]);u={id,data:{}};}
  else if(p.admin&&u.data.role!=='admin')await o.update(db,SYSTEM,{class:'user',id:u.id,data:{role:'admin'},reason:'named an administrator where the platform is started'});
  return {user:u.id,key:(await newKey(db,SYSTEM,u.id,{note:'signed in',expires:'12h'})).key};
 }

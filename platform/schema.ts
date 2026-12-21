@@ -119,6 +119,13 @@ end $f$`,
   `update objects set kind='page', data=data||'{"audience":"administrators"}'::jsonb where kind='admin_page' and not exists (select 1 from objects p where p.kind='page' and p.id=objects.id)`,
   `update object_changes set kind='page' where kind='admin_page'`,
  ]},
+ // The address a person signs in with is not a field of the user object (every layer reads users): like a key, it is kept beside it.
+ {version:9,name:'the address a person signs in with is kept beside the user, not in it',statements:[
+  `create table if not exists platform_signins(address text primary key, user_id text not null, at timestamptz not null default now())`,
+  `insert into platform_signins(address,user_id) select lower(data->>'email'), id from objects where kind='user' and coalesce(data->>'email','')<>'' on conflict do nothing`,
+  `update objects set data=data-'email' where kind='user' and data ? 'email'`,
+  `update object_changes set changes=changes-'email' where kind='user' and changes ? 'email'`,
+ ]},
 ];
 export async function migratePlatform(db:Db):Promise<{applied:number[];version:number}>{
  await db.query('create table if not exists platform_schema(version integer primary key, name text not null, applied_at timestamptz not null default now())');

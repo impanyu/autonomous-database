@@ -62,7 +62,8 @@ Where an organization's sign-in is set up (`PLATFORM_SIGNIN_…`, see the deploy
 the provider's signed answer is checked against its published keys (that it is from the provider, for this platform,
 still good, and the answer to this very visit), and the person gets an ordinary key of their own user that ends after
 twelve hours — the doors still know keys only. Who is an administrator is said where the platform is started, never
-by the provider. The key is handed to the console inside a page, never in an address.
+by the provider. The key is handed to the console inside a page, never in an address. The address a person signs in with is
+kept beside their user as a key is, not in it: every layer reads users, and no layer learns where a person signs in.
 
 The conversation (`POST /ask`, the box on the console's front) is the one agent that speaks with people, and the one
 that has no layer: it runs as the person who asks, read-only. What is written inside the data it reads can therefore

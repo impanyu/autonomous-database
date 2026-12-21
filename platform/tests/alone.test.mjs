@@ -9,7 +9,7 @@ const schema=await at('schema'),o=await at('objects'),jobs=await at('jobs'),app=
 const data=layers.callerFor('data','tester:1'),manager=layers.callerFor('work','tester:2');
 
 test('the platform starts on an empty database, with no application',async()=>{
- const m=await schema.migratePlatform(db);assert.deepEqual(m.applied,[1,2,3,4,5,6,7,8]);assert.deepEqual((await schema.migratePlatform(db)).applied,[]);
+ const m=await schema.migratePlatform(db);assert.deepEqual(m.applied,[1,2,3,4,5,6,7,8,9]);assert.deepEqual((await schema.migratePlatform(db)).applied,[]);
  const a=await app.installed();assert.deepEqual([Object.keys(a.classes),a.jobs.map(j=>j.id)],[[],['data.feeds','data.vectors','work.resources']]);
  // The native methods the platform itself brings: what its language cannot do for itself.
  assert.deepEqual(Object.keys(a.operations).filter(n=>!a.operations[n].tool).sort(),['agent.work','change.back_to','class.define','class.embed','class.install','class.library','connection.begin','connection.connect','connection.disconnect','connection.finish','connection.mine','feed.due','feed.run','feed.state','file.inspect','job.install','job.library','job.run','message.map','message.send','model.classify','model.embed','model.extract','model.served','model.usage','page.show','resource.check','source.ask','source.check','source.install','source.library','task.cleanup','task.undo','tool.call','tool.list','user.issue_key','user.keys','user.revoke_key','user.revoke_keys']);
