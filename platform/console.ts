@@ -330,12 +330,7 @@ function block(id,b,holder,st,open){clear(holder);holder.appendChild(el('h3',{},
   var foot=[];if(b.total!==undefined)foot.push(el('span',{class:'muted',text:b.total+' in all '}));
   if(b.more){var off=Number(String(b.more).replace(/\D+/g,''))||0;foot.push(el('button',{class:'act',text:'More',on:{click:function(){again(off)}}}))}
   if(foot.length)holder.appendChild(el('div',{class:'row'},foot))}
-// The objects of a class of the data layer (for those who work in a layer; members read data through pages).
 function plain(rows){return (rows||[]).map(function(r){var o={};Object.keys(r).forEach(function(k){if(k!=='version'&&k!=='updated_at'&&k!=='updated_by')o[k]=r[k]});return o})}
-function objectsInto(c,box,offset){clear(box);box.appendChild(el('h2',{text:c.is||c.class}));if(c.means)box.appendChild(el('p',{class:'note',text:c.means}));var one=el('div');
- call(c.class+'.list',{limit:50,offset:offset||0}).then(function(r){box.appendChild(table(plain(r.rows),null,function(row){clear(one);call(c.class+'.get',{id:row.id}).then(function(o){one.appendChild(el('h3',{text:c.class+' '+row.id}));one.appendChild(el('pre',{text:pretty(o)}))}).catch(function(e){fail(one,e)})}));
-  var foot=[el('span',{class:'muted',text:(r.total!==undefined?r.total+' in all ':'')})];if((r.rows||[]).length===50)foot.push(el('button',{class:'act',text:'More',on:{click:function(){objectsInto(c,box,(offset||0)+50)}}}));
-  box.appendChild(el('div',{class:'row'},foot));box.appendChild(one)}).catch(function(e){fail(box,e)})}
 // An answer's words, drawn: paragraphs as they are, and lines of | cells | as a table (always as text, never as markup).
 function words(text){var box=el('div',{class:'answer'}),lines=String(text).replace(/\*\*/g,'').replace(/\x60/g,'').split('\n'),para=[],rows=[];
  function flush(){if(para.length){box.appendChild(el('div',{text:para.join('\n')}));para=[]}
@@ -347,16 +342,14 @@ var MADE=[];
 function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=clear($('main'));m.className='home';
  var box=el('input',{placeholder:ME.conversation?'Ask a question and press Enter — or type to search':'Search',autocomplete:'off',spellcheck:'false'});
  var said2=el('div'),out=el('div');var hero=el('div',{class:'hero'},[el('h1',{text:'What would you like to know?'}),el('p',{text:ME.conversation?'Ask in your own words: the page that answers is opened, and when there is none it is answered from the data you may read.':'Search the data, or open a page.'})]);m.appendChild(hero);m.appendChild(el('div',{class:'ask'},[box]));m.appendChild(said2);m.appendChild(out);
- var pages=[],shown={},data=[],seq=0,timer=null;
+ var pages=[],shown={},seq=0,timer=null;
  function tile(title,small,click){return el('div',{class:'tile',on:{click:click}},[el('b',{text:title}),el('small',{text:small||''})])}
  function back(){return el('a',{class:'back',text:'← Everything',on:{click:function(){box.value='';front()}}})}
  function openPage(id){seq++;hero.hidden=true;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);pageInto(id,h)}
- function openClass(c){seq++;hero.hidden=true;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);objectsInto(c,h,0)}
  function front(){seq++;hero.hidden=false;trail(null);clear(out);
   if(pages.length){out.appendChild(el('h3',{text:'Pages'}));out.appendChild(el('div',{class:'tiles'},pages.map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})})))}
-  if(data.length){out.appendChild(el('h3',{text:'Data'}));out.appendChild(el('div',{class:'tiles'},data.map(function(c){return tile(c.is||c.class,(c.objects==null?'':c.objects+' · ')+(c.means||'').slice(0,90),function(){openClass(c)})})))}
-  if(!pages.length&&!data.length)out.appendChild(el('p',{class:'muted',text:ME.writes.length?'Nothing to read yet. Classes, sources and pages are made from your account (top right).':'Nothing is open to you here yet.'}))}
- // Words typed: the pages named so, what their searchable blocks find, and — for those who work in a layer — the data itself.
+  if(!pages.length)out.appendChild(el('p',{class:'muted',text:ME.writes.length?'No pages yet. The classes and their objects are under your account (top right); the way out makes pages from them.':'Nothing is open to you here yet.'}))}
+ // Words typed: the pages named so, and what their searchable blocks find. (The classes themselves are under the account.)
  function find(q,keep){var my=keep?seq:++seq;hero.hidden=true;if(!keep)clear(out);var none=el('p',{class:'muted',text:'Looking…'});out.appendChild(none);var found=0;
   function got(node){if(my!==seq)return;found++;none.hidden=true;out.appendChild(node)}
   var words=q.toLowerCase();var named=pages.filter(function(p){return ((p.title||'')+' '+(p.means||'')+' '+p.id).toLowerCase().indexOf(words)>=0});
@@ -365,8 +358,6 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
   pages.slice(0,12).forEach(function(p){waits.push((shown[p.id]?Promise.resolve(shown[p.id]):call('page.show',{id:p.id}).then(function(r){shown[p.id]=r;return r})).then(function(r){
     return Promise.all((r.blocks||[]).filter(function(b){return b.search}).slice(0,3).map(function(b){return call('page.show',{id:p.id,block:b.block,q:q}).then(function(x){var bl=x.blocks[0];if(!(bl.rows||[]).length)return;
       got(el('div',{},[el('h3',{},[b.title+' ',el('a',{class:'back',text:'in '+(p.title||p.id),on:{click:function(){openPage(p.id)}}})]),table(bl.rows.slice(0,6))]))})}))}).catch(function(){}))});
-  data.slice(0,16).forEach(function(c){waits.push(call(c.class+'.list',{q:q,limit:6}).then(function(r){if(!(r.rows||[]).length)return;
-    got(el('div',{},[el('h3',{},[(c.is||c.class)+' ',el('a',{class:'back',text:'all',on:{click:function(){openClass(c)}}})]),table(plain(r.rows))]))}).catch(function(){}))});
   Promise.all(waits).then(function(){if(my===seq&&!found)none.textContent='Nothing found for these words.'})}
  // A question (POST /ask): a page that is kept and answers is opened — as it is, or narrowed; when none does, the answer
  // is given in words, and the way out may be asked for a page, which appears here when it has made it.
@@ -389,8 +380,7 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
   .catch(function(e){if(my===seq){clear(wait);fail(wait,e)}})}
  box.addEventListener('input',function(){clearTimeout(timer);var q=box.value.trim();timer=setTimeout(function(){if(q.length>1)find(q);else front()},300)});
  box.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var q=box.value.trim();if(!q)return;clearTimeout(timer);var same=pages.filter(function(p){return (p.title||'').toLowerCase()===q.toLowerCase()||p.id===q.toLowerCase()});if(same.length===1){openPage(same[0].id);return}if(ME.conversation)askIt(q);else find(q)});
- Promise.all([call('page.show',{}).then(function(r){pages=r.pages||[]}).catch(function(){}),
-  ME.writes.length?loadClasses().then(function(){data=CLASSES.filter(function(c){return c.layer==='data'&&c.by==='agent'});if(!data.length)data=CLASSES.filter(function(c){return c.layer==='data'})}).catch(function(){}):Promise.resolve()]).then(front);
+ call('page.show',{}).then(function(r){pages=r.pages||[]}).catch(function(){}).then(front);
  box.focus()}
 function jobsTab(m){m.appendChild(el('h2',{text:'Jobs'}));
  m.appendChild(el('p',{class:'note',text:'A job is a stored script of a layer, started by a timer, by a message or by hand. Each run leaves a report.'}));
