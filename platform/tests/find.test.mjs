@@ -96,6 +96,19 @@ test('found by meaning: with no model, by the words; with one, nearest first, an
  // a deleted object leaves nothing behind
  await call(dana,'part.delete',{id:'m3',reason:'gone'});assert.equal((await sql(`select count(*)::int n from object_vectors where id='m3'`))[0].n,0);assert.equal((await sql(`select count(*)::int n from object_search where id='m3'`))[0].n,0);
 });
+test('one mark of one field is changed in a line, by the layer the class belongs to; what is kept follows',async()=>{
+ const r=await call(dana,'class.mark',{id:'shelf',field:'label',searchable:true,indexed:true,reason:'search the shelves'});
+ assert.deepEqual([r.class,r.field,r.searchable,r.indexed,r.semantic,r.required],['shelf','label',true,true,false,false]);
+ assert.equal((await sql(`select count(*)::int n from object_search where kind='shelf'`))[0].n,1);assert.equal((await sql(`select count(*)::int n from pg_indexes where indexname='ox_shelf_label'`))[0].n,1);
+ assert.deepEqual(ids(await call(dana,'shelf.list',{q:'nor'})),['s1']);
+ const back=await call(dana,'class.mark',{id:'shelf',field:'label',searchable:false,indexed:false,reason:'not needed'});assert.deepEqual([back.searchable,back.indexed],[false,false]);
+ assert.equal((await sql(`select count(*)::int n from object_search where kind='shelf'`))[0].n,0);assert.deepEqual(ids(await call(dana,'shelf.list',{q:'orth'})),['s1']);
+ await assert.rejects(()=>call(dana,'class.mark',{id:'shelf',field:'nope',searchable:true,reason:'x y z'}),/no field "nope".*Its fields: label/);
+ await assert.rejects(()=>call(dana,'class.mark',{id:'shelf',field:'label',reason:'x y z'}),/Say which mark/);
+ await assert.rejects(()=>call(dana,'class.mark',{id:'shelf',field:'label',searchable:'yes',reason:'x y z'}),/true or false/);
+ await assert.rejects(()=>call(dana,'class.mark',{id:'user',field:'name',searchable:true,reason:'x y z'}),/no class "user" of yours/);
+ await assert.rejects(()=>call(layers.callerFor('io_out','user:olga'),'class.mark',{id:'shelf',field:'label',searchable:true,reason:'x y z'}));
+});
 test('marks can be added to a class that has objects, and taken away; a class that goes takes its indexes with it',async()=>{
  await call(dana,'class.define',{reason:'search the shelves',source:'class shelf {\n  label: text, searchable, indexed\n}'});
  assert.deepEqual(ids(await call(dana,'shelf.list',{q:'nor'})),['s1']);assert.equal((await sql(`select count(*)::int n from object_search where kind='shelf'`))[0].n,1);

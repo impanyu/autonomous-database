@@ -32,7 +32,7 @@ Every class has get, list ({where, q, sort, limit, fields}), history, related; t
 update, delete, restore, import. There is nothing else: no files, no network, no other language.
 A class is made or changed by its text, written on several lines (class.define), in a layer you work in:
   class.define({reason: "holidays of each country", source: "class holiday {\n  @layer data\n  @means \"A public holiday of a country\"\n  name: text, required, searchable \"What it is called\"\n  on_day: date, indexed \"The day\"\n  country: ref country \"Whose holiday\"\n}"})
-Field types: text, number, date, flag, list, json, ref <class>. Marks: required, unique, indexed, searchable. A field's
+Field types: text, number, date, flag, list, json, ref <class>. Marks: required, unique, indexed, searchable, semantic (found by meaning: list({near: "…"})); class.mark({id: "<class>", field: "<field>", searchable: true, reason}) changes one mark of a class that is there. A field's
 name is a lowercase word of two letters or more; say what each field means. Changing a class is defining it again
 with every field it keeps.
 A class gets data from a source through a feed, an object of class feed:
@@ -97,7 +97,7 @@ const WAY_OUT=`What people are shown is a page (the io_out layer): blocks, each 
     {title: "Find a drug", class: "drug", fields: ["name", "ingredient", "maker", "approved"], search: true, filters: ["form"], sort: "name", limit: 50},
     {title: "Drugs by form", class: "drug", group: ["form"], agg: {n: "count"}}]}})
 audience is administrators, staff (everyone who works in a layer) or members (everyone signed in). search: true lets the
-reader type words (the class needs a searchable field: ask the data layer for one); filters are fields the reader
+reader type words (the class needs a text field; class.mark({id, field, searchable: true, reason}) by the class's layer makes it found by whole words, best first); filters are fields the reader
 narrows by. A page for staff or members shows classes of the data layer and of io_out. Each block is tried when the
 page is saved; people open it under Pages in the console. Try it as a reader would see it:
   page.show({id: "drug_lookup", block: 0, q: "aspirin", filters: {form: "tablet"}})`;

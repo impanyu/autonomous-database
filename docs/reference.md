@@ -35,6 +35,7 @@ Layer: each object names its layer (layer). A class of objects: its layer, its f
 | Action | Does | On |
 |---|---|---|
 | `class.define` | Define classes and jobs in the platform's language: class <name> [extends <class>] { fields, methods } and job <layer>.<name> [on <message>] [every <period>] { script }; each is made, or brought up to what the text says | the whole class |
+| `class.mark` | Change how one field of a class is kept and found ({id: "<class>", field: "<field>"}, each mark true or false): indexed — filtered and sorted by fast; searchable — found by its words, best match first; semantic — found by meaning (near), when a model serves embed; required; unique. What the class already holds is brought up to it | one object ({id}) |
 | `class.library` | The classes the installed library offers ready-made ({q} finds by words), and which of them are here | the whole class |
 | `class.install` | Bring classes of the library here ({ids: ["…"]}): the sources they need, the class, and the feeds that fill it ({feeds: "off"} leaves them off). A class already here is left as it is and only what is missing is added; {renew: true} brings it back to what the library says | the whole class |
 | `class.embed` | Bring up to date the vectors of the fields marked semantic (one class, or all): only what changed is read again; nothing is done when no model serves embed | the whole class |
@@ -192,7 +193,7 @@ Layer: io_out. What people are shown: a title and blocks, each block one read of
 | `means` | text |  | What a reader learns here, one sentence shown under the title. |
 | `audience` | text |  | Who may open it: administrators (when left out), staff, or members. |
 | `order` | number |  | Where it sits among the pages (smaller first). |
-| `blocks` | json | required | The page's parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). search: true lets the reader type words (the class has a searchable field); filters are fields the reader may narrow by. Each block is tried when the page is saved. |
+| `blocks` | json | required | The page's parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved. |
 
 | Action | Does | On |
 |---|---|---|

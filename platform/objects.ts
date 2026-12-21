@@ -98,7 +98,7 @@ const PLATFORM:Record<string,Kind>={
  // The administrators' pages the manager keeps: each is a tab of the admin page, drawn by the platform from its blocks.
  page:{name:'page',layer:'io_out',title:'Page',means:'What people are shown: a title and blocks, each block one read of a class (a list, or counts by group) drawn as a table, which the reader may search and narrow where the block allows. The way out keeps it; the platform draws it (the console\'s Pages) and reads for whoever opens it. audience says who may open it: administrators, staff (everyone who works in a layer) or members (everyone signed in); a page for staff or members shows classes of the data layer and of the way out, never what is administrative.',origin:'platform',history:'full',writable:true,
   fields:[fl('title','text','The page\'s name, a few words.',{required:true}),fl('means','text','What a reader learns here, one sentence shown under the title.'),fl('audience','text','Who may open it: administrators (when left out), staff, or members.'),fl('order','number','Where it sits among the pages (smaller first).'),
-   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). search: true lets the reader type words (the class has a searchable field); filters are fields the reader may narrow by. Each block is tried when the page is saved.',{required:true})]},
+   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved.',{required:true})]},
  job:{name:'job',layer:'work',layerField:'layer',title:'Job',means:'An asynchronous program of a layer: a stored script started by a timer, a message or by hand; each run leaves a report. (What a class\'s objects can do is a method, written in the class.)',origin:'platform',history:'full',writable:true,
   table:{name:'jobs',key:['id']},fields:[fl('id','text','"<layer>.<name>".',{required:true}),fl('layer','text','The layer it belongs to.'),fl('title','text','What it does.'),fl('description','text','More about it.'),
    fl('script','text','The job script.',{required:true}),fl('triggers','json','When it runs: [{"every":"1h"}], [{"on":"topic"}], [] = by hand or as an action.'),fl('status','text','active or paused.'),
@@ -629,7 +629,7 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   const k=await kindOf(db,String(r.class)).catch(()=>null);if(!k)throw new Error(at+': there is no class "'+String(r.class)+'".');
   if(audience!=='administrators'&&!PAGE_REACH.includes(k.layer))throw new Error(at+': "'+k.name+'" is of the '+k.layer+' layer. A page for '+audience+' shows classes of the data layer and of the way out; what is administrative is shown on a page for administrators.');
   if(r.search!==undefined&&typeof r.search!=='boolean')throw new Error(at+': search is true or false.');
-  if(r.search&&(r.group||!(await import('./find')).isSearchable(k.fields)))throw new Error(at+': search needs a list (no group) of a class with a searchable field; "'+k.name+'" has '+(r.group?'a group here':'none')+'.');
+  if(r.search&&(r.group||!k.fields.some(f=>f.type==='text')))throw new Error(at+': search needs a list (no group) of a class with a text field; "'+k.name+'" has '+(r.group?'a group here':'none')+'.');
   if(r.filters!==undefined){if(!Array.isArray(r.filters)||r.filters.length>8||r.filters.some(f=>typeof f!=='string'))throw new Error(at+': filters is a list of up to 8 fields the reader may narrow by.');
    for(const f of r.filters as string[]){if(f!=='id'&&!k.fields.some(x=>x.key===f))throw new Error(at+': "'+k.name+'" has no field "'+f+'" to narrow by.');if(r.where&&typeof r.where==='object'&&f in (r.where as Row))throw new Error(at+': "'+f+'" is fixed by the block\'s where already; the reader does not narrow by it.');}}
   const {search:_s,filters:_f,title:_t,...read}=r;void _s;void _f;void _t;
@@ -1143,6 +1143,19 @@ export async function scriptTools(db:EntityDb,layer:Layer):Promise<string[]>{
 // ───────────── definitions written in the platform's language ─────────────
 // class <name> [extends <class>] { fields, methods } and job <layer>.<name> [on <message>] [every <period>] { script }
 // (platform/language/define.ts): each is made or brought up to what the text says, through the same writes as everything else.
+// How one field of a class is kept and found, changed by itself: the marks a definition gives a field (required,
+// unique, indexed, searchable, semantic), each set to yes or no. The same change as writing the class again with the
+// mark added or left out — by the same rights, with the same checks — said in one line.
+const MARKS=['required','unique','indexed','searchable','semantic'] as const;
+export async function markField(db:EntityDb,c:Caller,a:Row):Promise<unknown>{
+ const id=String(a.id||''),key=String(a.field||'');const k=await kindOf(db,id);if(!k||k.origin==='platform'||!sees(c,k.layer))throw new Error('There is no class "'+id+'" of yours to mark: class.mark({id: "<class>", field: "<field>", searchable: true, reason}).');
+ const fields=((await db.query<{fields:Row[]}>('select fields from object_kinds where name=$1',[id])).rows[0]?.fields||[]).map(f=>({...f}));
+ const f=fields.find(x=>x.key===key);if(!f||isChecked(f))throw new Error('Class "'+id+'" has no field "'+key+'" of its own'+(k.parent?' (a field that comes from "'+k.parent+'" is marked there)':'')+'. Its fields: '+fields.filter(x=>!isChecked(x)).map(x=>x.key).join(', ')+'.');
+ const given=MARKS.filter(m=>a[m]!==undefined&&a[m]!==null);if(!given.length)throw new Error('Say which mark, yes or no: '+MARKS.join(', ')+' — for example {searchable: true}.');
+ for(const m of given){if(typeof a[m]!=='boolean')throw new Error(m+' is true or false.');if(a[m])f[m]=true;else delete f[m];}
+ const r=await callTool(db,c,'class.update',{id,data:{fields},reason:a.reason}) as Row;
+ return {class:id,field:key,...Object.fromEntries(MARKS.map(m=>[m,!!f[m]])),version:r.version};
+}
 export async function define(db:EntityDb,c:Caller,a:{source?:unknown;reason?:unknown}):Promise<unknown>{
  const {parseDefs}=await import('./language/define');const defs=parseDefs(String(a.source||''));const reason=reasonOf(a.reason);
  // Each class and each job of the text stands on its own: what is right is defined, what is not is left out and
