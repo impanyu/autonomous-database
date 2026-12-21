@@ -14,11 +14,11 @@ export const CONSOLE_HTML=String.raw`<!doctype html>
 header{display:flex;gap:12px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(10px)}
 .mark{width:22px;height:22px;flex:none;color:var(--accent)}header .brand{display:flex;gap:9px;align-items:center;cursor:pointer;letter-spacing:-.01em}
 header b{font-size:15px}header .who{margin-left:auto;color:var(--muted);font-size:13px}
-nav{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-nav button{border:0;background:none;color:var(--muted);padding:9px 12px;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
-nav button.on{color:var(--fg);border-bottom-color:var(--accent)}
-main{padding:16px;max-width:1200px;margin:0 auto}
-h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:18px 0 6px}
+nav{display:flex;gap:2px;padding:0 14px;background:var(--bg);border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{border:0;background:none;color:var(--muted);padding:10px 12px;font:inherit;cursor:pointer;border-bottom:2px solid transparent;transition:color .15s}nav button:hover{color:var(--fg)}
+nav button.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+main{padding:22px 20px 60px;max-width:1200px;margin:0 auto}.hero[hidden]{display:none}main.home>.ask:first-child,.hero[hidden]+.ask{margin-top:26px}main.home h2{font-size:22px;letter-spacing:-.02em;margin:8px 0 4px}
+h2{font-size:18px;letter-spacing:-.01em;margin:0 0 10px}h3{font-size:14px;margin:18px 0 6px}
 p.note{color:var(--muted);margin:0 0 12px;max-width:80ch}
 button.act,input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px}
 button.act{cursor:pointer;background:var(--soft);transition:background .15s,border-color .15s,box-shadow .15s}button.act:hover:not(:disabled){border-color:var(--muted)}button.act.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.act.primary:hover:not(:disabled){filter:brightness(1.08)}
@@ -27,12 +27,12 @@ button.act.danger{color:var(--bad)}button.act:disabled{opacity:.5;cursor:default
 textarea{width:100%;font-family:var(--mono);font-size:13px;tab-size:2}
 pre{font-family:var(--mono);font-size:12.5px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:8px 0;max-height:420px}
 pre.err{color:var(--bad)}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-weight:600;white-space:nowrap}td{max-width:340px;overflow:hidden;text-overflow:ellipsis}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;border:1px solid var(--line);border-radius:10px;overflow:hidden}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;background:var(--soft);position:sticky;top:0}tbody tr:hover{background:var(--soft)}tbody tr:last-child td{border-bottom:0}th:first-child,td:first-child{padding-left:12px}td{max-width:340px;overflow:hidden;text-overflow:ellipsis}
 tr.pick{cursor:pointer}tr.pick:hover{background:var(--soft)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.grow{flex:1;min-width:160px}
 .cols{display:grid;grid-template-columns:260px 1fr;gap:20px}@media (max-width:800px){.cols{grid-template-columns:1fr}}
-.list{border:1px solid var(--line);border-radius:6px;max-height:70vh;overflow:auto}
+.list{border:1px solid var(--line);border-radius:10px;max-height:70vh;overflow:auto}
 .list div.h{padding:6px 10px;font-size:12px;color:var(--muted);background:var(--soft);border-bottom:1px solid var(--line);position:sticky;top:0}
 .list a{display:block;padding:6px 10px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line);cursor:pointer}
 .list a.on{background:var(--soft);font-weight:600}.list a small{color:var(--muted);font-weight:400}
@@ -333,14 +333,14 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
  var pages=[],shown={},data=[],seq=0,timer=null;
  function tile(title,small,click){return el('div',{class:'tile',on:{click:click}},[el('b',{text:title}),el('small',{text:small||''})])}
  function back(){return el('a',{class:'back',text:'← Everything',on:{click:function(){box.value='';clear(said2);front()}}})}
- function openPage(id){seq++;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);pageInto(id,h)}
- function openClass(c){seq++;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);objectsInto(c,h,0)}
- function front(){seq++;clear(out);
+ function openPage(id){seq++;hero.hidden=true;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);pageInto(id,h)}
+ function openClass(c){seq++;hero.hidden=true;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);objectsInto(c,h,0)}
+ function front(){seq++;hero.hidden=false;clear(out);
   if(pages.length){out.appendChild(el('h3',{text:'Pages'}));out.appendChild(el('div',{class:'tiles'},pages.map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})})))}
   if(data.length){out.appendChild(el('h3',{text:'Data'}));out.appendChild(el('div',{class:'tiles'},data.map(function(c){return tile(c.is||c.class,(c.objects==null?'':c.objects+' · ')+(c.means||'').slice(0,90),function(){openClass(c)})})))}
   if(!pages.length&&!data.length)out.appendChild(el('p',{class:'muted',text:ME.writes.length?'Nothing to read yet. Classes, sources and pages are made from your account (top right).':'Nothing is open to you here yet.'}))}
  // Words typed: the pages named so, what their searchable blocks find, and — for those who work in a layer — the data itself.
- function find(q){var my=++seq;clear(out);var none=el('p',{class:'muted',text:'Looking…'});out.appendChild(none);var found=0;
+ function find(q){var my=++seq;hero.hidden=true;clear(out);var none=el('p',{class:'muted',text:'Looking…'});out.appendChild(none);var found=0;
   function got(node){if(my!==seq)return;found++;none.hidden=true;out.appendChild(node)}
   var words=q.toLowerCase();var named=pages.filter(function(p){return ((p.title||'')+' '+(p.means||'')+' '+p.id).toLowerCase().indexOf(words)>=0});
   if(named.length)got(el('div',{},[el('h3',{text:'Pages'}),el('div',{class:'tiles'},named.map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})}))]));
@@ -352,7 +352,7 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
     got(el('div',{},[el('h3',{},[(c.is||c.class)+' ',el('a',{class:'back',text:'all',on:{click:function(){openClass(c)}}})]),table(plain(r.rows))]))}).catch(function(){}))});
   Promise.all(waits).then(function(){if(my===seq&&!found)none.textContent='Nothing found for these words.'})}
  // A question: answered from what this person may read (POST /ask), with how it was found out.
- function askIt(q){clear(said2);var card=el('div',{class:'card'},[el('div',{class:'muted',text:'Reading the data…'})]);said2.appendChild(card);
+ function askIt(q){hero.hidden=true;clear(said2);var card=el('div',{class:'card'},[el('div',{class:'muted',text:'Reading the data…'})]);said2.appendChild(card);
   ask('/ask',{question:q,history:TALK.slice(-6)}).then(function(j){clear(card);if(!j.ok){card.appendChild(el('div',{class:'muted',text:j.error||'No answer.'}));return}
    TALK.push({q:q,a:j.answer});card.appendChild(words(j.answer));
    if((j.steps||[]).length)card.appendChild(el('details',{},[el('summary',{class:'muted',text:'How this was found ('+j.steps.length+' read'+(j.steps.length>1?'s':'')+')'})].concat(j.steps.map(function(st){return el('pre',{class:st.ok?null:'err',text:st.script+(st.ok?'':'\n— '+st.problem)})}))))})
