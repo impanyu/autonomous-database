@@ -65,7 +65,9 @@ var $=function(id){return document.getElementById(id)};
 // Building elements: text always goes in as text, never as markup.
 function el(tag,attrs,kids){var e=document.createElement(tag);attrs=attrs||{};Object.keys(attrs).forEach(function(k){var v=attrs[k];if(v==null||v===false)return;if(k==='on')Object.keys(v).forEach(function(n){e.addEventListener(n,v[n])});else if(k==='text')e.textContent=v;else if(k==='value')e.value=v;else if(k==='checked'||k==='disabled'||k==='hidden')e[k]=!!v;else e.setAttribute(k,v)});
  (kids||[]).forEach(function(c){if(c==null)return;e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
-function show(v){if(v===null||v===undefined)return '';if(typeof v==='string')return v;return JSON.stringify(v)}
+function show(v){if(v===null||v===undefined)return '';if(typeof v==='string')return v;
+ // a number with a long tail is shown shorter (the object itself keeps every digit)
+ if(typeof v==='number'&&!Number.isInteger(v))return String(Number(v.toFixed(Math.abs(v)>=100?2:4)));return JSON.stringify(v)}
 function pretty(v){return typeof v==='string'?v:JSON.stringify(v,null,2)}
 function ask(path,body){return fetch(path,{method:body?'POST':'GET',headers:{'authorization':'Bearer '+KEY,'content-type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){j.status=r.status;return j})})}
 // One method of one class. Fails with the platform's own words.
