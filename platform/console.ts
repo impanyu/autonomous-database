@@ -51,7 +51,10 @@ main.home{max-width:880px}.hero{text-align:center;margin:7vh 0 0}.hero h1{font-s
 .ask{margin:22px 0 26px}.ask input{width:100%;font-size:17px;padding:14px 22px;border-radius:28px;box-shadow:var(--shade);transition:box-shadow .2s,border-color .2s}.ask input:focus{box-shadow:var(--shade),0 0 0 4px var(--glow)}
 main.home h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;background:var(--bg);transition:transform .15s,box-shadow .15s,border-color .15s}.tile:hover{transform:translateY(-2px);box-shadow:var(--shade);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-.tile b{display:block;margin-bottom:3px}.tile small{color:var(--muted);line-height:1.4;display:block}.answer{font-size:15px;line-height:1.55}.answer div{white-space:pre-wrap}.answer table{margin:8px 0;font-size:14px}a.back{color:var(--accent);cursor:pointer;font-size:13px}
+.tile b{display:block;margin-bottom:3px}.tile small{color:var(--muted);line-height:1.4;display:block}.answer{font-size:15px;line-height:1.55}.answer div{white-space:pre-wrap}.answer table{margin:8px 0;font-size:14px}a.back{color:var(--accent);cursor:pointer;font-size:13px}h3 a.back{text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
+.trail{display:flex;gap:6px;flex-wrap:wrap;margin:-12px 0 18px;justify-content:center}.trail a{max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:14px;padding:3px 11px;cursor:pointer;transition:border-color .15s,color .15s}.trail a:hover{color:var(--fg);border-color:var(--muted)}.trail a.on{color:var(--fg);border-color:var(--accent);background:var(--glow)}
+.made{animation:rise .25s ease-out}.made>.answer{margin:6px 0 4px}.made .part{margin-top:6px}.made details{margin-top:22px}@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.making{display:flex;gap:10px;align-items:center;color:var(--muted);margin:26px 0}.making i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 </style></head><body>
 <div id="signin" hidden><div class="door">
  <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
@@ -301,10 +304,10 @@ function accountsTab(m){m.appendChild(el('h2',{text:'My accounts'}));
 // A page, drawn into a box: its blocks, each one searched and narrowed where the page lets it be.
 function pageInto(id,right){clear(right);call('page.show',{id:id}).then(function(p){right.appendChild(el('h2',{text:p.title}));if(p.means)right.appendChild(el('p',{class:'note',text:p.means}));
    p.blocks.forEach(function(b){var holder=el('div');right.appendChild(holder);block(id,b,holder,{})})}).catch(function(e){fail(right,e)})}
-function block(id,b,holder,st){clear(holder);holder.appendChild(el('h3',{text:b.title}));
+function block(id,b,holder,st,open){clear(holder);holder.appendChild(el('h3',{},[b.title+' '].concat(open&&b.of?[el('a',{class:'back',text:'in '+b.of,on:{click:open}})]:[])));
   var q=null,inputs={};var again=function(offset){var f={};Object.keys(inputs).forEach(function(k){if(inputs[k].value.trim()!=='')f[k]=inputs[k].value.trim()});var next={q:q?q.value:'',filters:f};
    var args={id:id,block:b.block};if(next.q)args.q=next.q;if(Object.keys(f).length)args.filters=f;if(offset)args.offset=offset;
-   call('page.show',args).then(function(p){block(id,p.blocks[0],holder,next)}).catch(function(e){fail(holder,e)})};
+   call('page.show',args).then(function(p){var nb=p.blocks[0];nb.of=b.of;if(open&&b.title)nb.title=b.title;block(id,nb,holder,next,open)}).catch(function(e){fail(holder,e)})};
   if(b.search||b.filters){var row=[];
    if(b.search){q=el('input',{class:'grow',placeholder:'Words to find',value:st.q||''});q.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});row.push(q)}
    (b.filters||[]).forEach(function(f){var i=el('input',{placeholder:f,value:(st.filters||{})[f]||''});i.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});inputs[f]=i;row.push(i)});
@@ -326,21 +329,21 @@ function words(text){var box=el('div',{class:'answer'}),lines=String(text).repla
  lines.forEach(function(l){var m=/^\s*\|(.*)\|\s*$/.exec(l);
   if(m){if(para.length)flush();if(!/^[\s|:-]+$/.test(m[1]))rows.push(m[1].split('|').map(function(c){return c.trim()}))}
   else{if(rows.length)flush();para.push(l)}});flush();return box}
-var TALK=[];
+var MADE=[];
 function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=clear($('main'));m.className='home';
- var box=el('input',{placeholder:ME.conversation?'Search — or ask a question and press Enter':'Search',autocomplete:'off',spellcheck:'false'});
- var said2=el('div'),out=el('div');var hero=el('div',{class:'hero'},[el('h1',{text:'What would you like to know?'}),el('p',{text:'Search the data, open a page'+(ME.conversation?', or ask a question in your own words.':'.')})]);m.appendChild(hero);m.appendChild(el('div',{class:'ask'},[box]));m.appendChild(said2);m.appendChild(out);
+ var box=el('input',{placeholder:ME.conversation?'Ask a question and press Enter — or type to search':'Search',autocomplete:'off',spellcheck:'false'});
+ var said2=el('div'),out=el('div');var hero=el('div',{class:'hero'},[el('h1',{text:'What would you like to know?'}),el('p',{text:ME.conversation?'Ask in your own words: a page is put together for each question from the data you may read.':'Search the data, or open a page.'})]);m.appendChild(hero);m.appendChild(el('div',{class:'ask'},[box]));m.appendChild(said2);m.appendChild(out);
  var pages=[],shown={},data=[],seq=0,timer=null;
  function tile(title,small,click){return el('div',{class:'tile',on:{click:click}},[el('b',{text:title}),el('small',{text:small||''})])}
- function back(){return el('a',{class:'back',text:'← Everything',on:{click:function(){box.value='';clear(said2);front()}}})}
+ function back(){return el('a',{class:'back',text:'← Everything',on:{click:function(){box.value='';front()}}})}
  function openPage(id){seq++;hero.hidden=true;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);pageInto(id,h)}
  function openClass(c){seq++;hero.hidden=true;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);objectsInto(c,h,0)}
- function front(){seq++;hero.hidden=false;clear(out);
+ function front(){seq++;hero.hidden=false;trail(null);clear(out);
   if(pages.length){out.appendChild(el('h3',{text:'Pages'}));out.appendChild(el('div',{class:'tiles'},pages.map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})})))}
   if(data.length){out.appendChild(el('h3',{text:'Data'}));out.appendChild(el('div',{class:'tiles'},data.map(function(c){return tile(c.is||c.class,(c.objects==null?'':c.objects+' · ')+(c.means||'').slice(0,90),function(){openClass(c)})})))}
   if(!pages.length&&!data.length)out.appendChild(el('p',{class:'muted',text:ME.writes.length?'Nothing to read yet. Classes, sources and pages are made from your account (top right).':'Nothing is open to you here yet.'}))}
  // Words typed: the pages named so, what their searchable blocks find, and — for those who work in a layer — the data itself.
- function find(q){var my=++seq;hero.hidden=true;clear(out);var none=el('p',{class:'muted',text:'Looking…'});out.appendChild(none);var found=0;
+ function find(q,keep){var my=keep?seq:++seq;hero.hidden=true;if(!keep)clear(out);var none=el('p',{class:'muted',text:'Looking…'});out.appendChild(none);var found=0;
   function got(node){if(my!==seq)return;found++;none.hidden=true;out.appendChild(node)}
   var words=q.toLowerCase();var named=pages.filter(function(p){return ((p.title||'')+' '+(p.means||'')+' '+p.id).toLowerCase().indexOf(words)>=0});
   if(named.length)got(el('div',{},[el('h3',{text:'Pages'}),el('div',{class:'tiles'},named.map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})}))]));
@@ -351,14 +354,31 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
   data.slice(0,16).forEach(function(c){waits.push(call(c.class+'.list',{q:q,limit:6}).then(function(r){if(!(r.rows||[]).length)return;
     got(el('div',{},[el('h3',{},[(c.is||c.class)+' ',el('a',{class:'back',text:'all',on:{click:function(){openClass(c)}}})]),table(plain(r.rows))]))}).catch(function(){}))});
   Promise.all(waits).then(function(){if(my===seq&&!found)none.textContent='Nothing found for these words.'})}
- // A question: answered from what this person may read (POST /ask), with how it was found out.
- function askIt(q){hero.hidden=true;clear(said2);var card=el('div',{class:'card'},[el('div',{class:'muted',text:'Reading the data…'})]);said2.appendChild(card);
-  ask('/ask',{question:q,history:TALK.slice(-6)}).then(function(j){clear(card);if(!j.ok){card.appendChild(el('div',{class:'muted',text:j.error||'No answer.'}));return}
-   TALK.push({q:q,a:j.answer});card.appendChild(words(j.answer));
-   if((j.steps||[]).length)card.appendChild(el('details',{},[el('summary',{class:'muted',text:'How this was found ('+j.steps.length+' read'+(j.steps.length>1?'s':'')+')'})].concat(j.steps.map(function(st){return el('pre',{class:st.ok?null:'err',text:st.script+(st.ok?'':'\n— '+st.problem)})}))))})
-  .catch(function(e){clear(card);fail(card,e)})}
+ // A question: a page is put together for it from what this person may read (POST /ask) and takes the place of what
+ // was shown; the pages made in this visit stay within reach above it.
+ function part(b,holder){
+  if(b.text!==undefined){holder.appendChild(words(b.text));return}
+  if(b.page!==undefined){block(b.page,b,holder,{q:b.q||'',filters:b.narrowed||{}},function(){openPage(b.page)});return}
+  if(b['class']!==undefined){classPart(b,holder,0);return}
+  if(b.title)holder.appendChild(el('h3',{text:b.title}));holder.appendChild(table(b.rows||[]))}
+ function classPart(b,holder,offset){clear(holder);holder.appendChild(el('h3',{text:b.title}));
+  var go=offset?call(b['class']+'.list',Object.assign({},b.read,{offset:offset})):Promise.resolve(b);
+  go.then(function(r){var rows=r.rows||[];var f=b.read&&!b.read.group&&b.read.fields;holder.appendChild(table(b.read&&b.read.group?rows:plain(rows),f||null));var foot=[];
+   if(b.total!==undefined)foot.push(el('span',{class:'muted',text:b.total+' in all '}));var lim=(b.read&&b.read.limit)||20;
+   if(offset)foot.push(el('button',{class:'act',text:'First',on:{click:function(){classPart(b,holder,0)}}}));
+   if(b.total!==undefined&&b.total>offset+rows.length)foot.push(el('button',{class:'act',text:'More',on:{click:function(){classPart(b,holder,offset+lim)}}}));
+   if(foot.length)holder.appendChild(el('div',{class:'row'},foot))}).catch(function(e){fail(holder,e)})}
+ function trail(now){clear(said2);if(!MADE.length)return;said2.appendChild(el('div',{class:'trail'},MADE.slice(-8).map(function(x){return el('a',{class:x===now?'on':null,text:x.q,title:x.q,on:{click:function(){showMade(x)}}})})))}
+ function showMade(x){seq++;hero.hidden=true;box.value=x.q;trail(x);clear(out);out.appendChild(back());var pg=el('div',{class:'made'});out.appendChild(pg);
+  if(x.page.title)pg.appendChild(el('h2',{text:x.page.title}));
+  (x.page.blocks||[]).forEach(function(b){var h=el('div',{class:b.text!==undefined?null:'part'});pg.appendChild(h);part(b,h)});
+  if((x.steps||[]).length)pg.appendChild(el('details',{},[el('summary',{class:'muted',text:'How this was found ('+x.steps.length+' read'+(x.steps.length>1?'s':'')+')'})].concat(x.steps.map(function(st){return el('pre',{class:st.ok?null:'err',text:st.script+(st.ok?'':'\n— '+st.problem)})}))))}
+ function askIt(q){var my=++seq;hero.hidden=true;trail(null);clear(out);out.appendChild(back());var wait=el('div',{class:'making'},[el('i'),el('span',{text:'Putting a page together for “'+q+'”…'})]);out.appendChild(wait);
+  ask('/ask',{question:q,history:MADE.slice(-6).map(function(x){return {q:x.q,a:x.a}})}).then(function(j){if(!j.ok){if(my===seq){clear(wait);wait.className='muted';wait.textContent=j.error||'No answer.';find(q,true)}return}
+   var x={q:q,a:j.answer,page:j.page||{title:'',blocks:[{text:j.answer}]},steps:j.steps||[]};MADE.push(x);if(my===seq)showMade(x);else trail(null)})
+  .catch(function(e){if(my===seq){clear(wait);fail(wait,e)}})}
  box.addEventListener('input',function(){clearTimeout(timer);var q=box.value.trim();timer=setTimeout(function(){if(q.length>1)find(q);else front()},300)});
- box.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var q=box.value.trim();if(!q)return;clearTimeout(timer);if(ME.conversation)askIt(q);find(q)});
+ box.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var q=box.value.trim();if(!q)return;clearTimeout(timer);if(ME.conversation)askIt(q);else find(q)});
  Promise.all([call('page.show',{}).then(function(r){pages=r.pages||[]}).catch(function(){}),
   ME.writes.length?loadClasses().then(function(){data=CLASSES.filter(function(c){return c.layer==='data'&&c.by==='agent'});if(!data.length)data=CLASSES.filter(function(c){return c.layer==='data'})}).catch(function(){}):Promise.resolve()]).then(front);
  box.focus()}
