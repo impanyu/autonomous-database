@@ -43,7 +43,7 @@ label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
 header b{cursor:pointer}header .who{cursor:pointer;border:1px solid var(--line);border-radius:16px;padding:4px 12px;background:none;font:inherit;font-size:13px}header .who.on{border-color:var(--accent);color:var(--fg)}
 main.home{max-width:860px}.ask{margin:6vh 0 22px}.ask input{width:100%;font-size:17px;padding:13px 18px;border-radius:26px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:8px;padding:11px 13px;cursor:pointer}.tile:hover{background:var(--soft)}
-.tile b{display:block}.tile small{color:var(--muted)}.answer{white-space:pre-wrap;font-size:15px;line-height:1.55}a.back{color:var(--accent);cursor:pointer;font-size:13px}
+.tile b{display:block}.tile small{color:var(--muted)}.answer{font-size:15px;line-height:1.55}.answer div{white-space:pre-wrap}.answer table{margin:8px 0;font-size:14px}a.back{color:var(--accent);cursor:pointer;font-size:13px}
 </style></head><body>
 <div id="signin" hidden>
  <h2>Autonomous Database</h2>
@@ -308,6 +308,13 @@ function objectsInto(c,box,offset){clear(box);box.appendChild(el('h2',{text:c.is
  call(c.class+'.list',{limit:50,offset:offset||0}).then(function(r){box.appendChild(table(plain(r.rows),null,function(row){clear(one);call(c.class+'.get',{id:row.id}).then(function(o){one.appendChild(el('h3',{text:c.class+' '+row.id}));one.appendChild(el('pre',{text:pretty(o)}))}).catch(function(e){fail(one,e)})}));
   var foot=[el('span',{class:'muted',text:(r.total!==undefined?r.total+' in all ':'')})];if((r.rows||[]).length===50)foot.push(el('button',{class:'act',text:'More',on:{click:function(){objectsInto(c,box,(offset||0)+50)}}}));
   box.appendChild(el('div',{class:'row'},foot));box.appendChild(one)}).catch(function(e){fail(box,e)})}
+// An answer's words, drawn: paragraphs as they are, and lines of | cells | as a table (always as text, never as markup).
+function words(text){var box=el('div',{class:'answer'}),lines=String(text).replace(/\*\*/g,'').replace(/\x60/g,'').split('\n'),para=[],rows=[];
+ function flush(){if(para.length){box.appendChild(el('div',{text:para.join('\n')}));para=[]}
+  if(rows.length){var t=el('table');rows.forEach(function(r,i){t.appendChild(el('tr',{},r.map(function(c){return el(i?'td':'th',{text:c})})))});box.appendChild(t);rows=[]}}
+ lines.forEach(function(l){var m=/^\s*\|(.*)\|\s*$/.exec(l);
+  if(m){if(para.length)flush();if(!/^[\s|:-]+$/.test(m[1]))rows.push(m[1].split('|').map(function(c){return c.trim()}))}
+  else{if(rows.length)flush();para.push(l)}});flush();return box}
 var TALK=[];
 function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=clear($('main'));m.className='home';
  var box=el('input',{placeholder:ME.conversation?'Search — or ask a question and press Enter':'Search',autocomplete:'off',spellcheck:'false'});
@@ -336,7 +343,7 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
  // A question: answered from what this person may read (POST /ask), with how it was found out.
  function askIt(q){clear(said2);var card=el('div',{class:'card'},[el('div',{class:'muted',text:'Reading the data…'})]);said2.appendChild(card);
   ask('/ask',{question:q,history:TALK.slice(-6)}).then(function(j){clear(card);if(!j.ok){card.appendChild(el('div',{class:'muted',text:j.error||'No answer.'}));return}
-   TALK.push({q:q,a:j.answer});card.appendChild(el('div',{class:'answer',text:j.answer}));
+   TALK.push({q:q,a:j.answer});card.appendChild(words(j.answer));
    if((j.steps||[]).length)card.appendChild(el('details',{},[el('summary',{class:'muted',text:'How this was found ('+j.steps.length+' read'+(j.steps.length>1?'s':'')+')'})].concat(j.steps.map(function(st){return el('pre',{class:st.ok?null:'err',text:st.script+(st.ok?'':'\n— '+st.problem)})}))))})
   .catch(function(e){clear(card);fail(card,e)})}
  box.addEventListener('input',function(){clearTimeout(timer);var q=box.value.trim();timer=setTimeout(function(){if(q.length>1)find(q);else front()},300)});
