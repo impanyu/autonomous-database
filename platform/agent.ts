@@ -95,7 +95,14 @@ const NOT_WAY_IN=`Sources and files are kept by the io_in layer: what must come 
 const WAY_OUT=`What people are shown is a page (the io_out layer): blocks, each one read of a class, which the reader may search and narrow:
   page.create({id: "drug_lookup", reason: "staff look drugs up", data: {title: "Drug lookup", means: "Find an approved drug by name, ingredient or maker", audience: "staff", blocks: [
     {title: "Find a drug", class: "drug", fields: ["name", "ingredient", "maker", "approved"], search: true, filters: ["form"], sort: "name", limit: 50},
-    {title: "Drugs by form", class: "drug", group: ["form"], agg: {n: "count"}}]}})
+    {title: "Drugs by form", class: "drug", group: ["form"], agg: {n: "count"}, show: "chart", chart: {type: "bar", x: "form", y: "n"}, links: {form: {page: "drug_lookup", filter: "form"}}},
+    {title: "What this is", text: "# Approved drugs\nEvery drug approved so far. See also [makers](page:makers)."}]}})
+A block is a table unless it says show: "chart" (chart: {type: "bar" for amounts by name or "line" for change over time,
+x, y — y may be up to 4 fields}), "numbers" (a few figures that stand alone) or "text" (the first of fields shown as
+words: a report kept as an object, e.g. what the refinery wrote). A block of words alone ({title, text}) is a report or
+an introduction written into the page: paragraphs, "# headings", "- lists", "| tables |", links [words](page:<id>).
+links: {<field>: {page, filter}} makes a value lead on to another page, narrowed by it. Choose what the reader needs:
+a figure for one number, a chart for a comparison or a trend, a table to look things up, words to explain.
 audience is administrators, staff (everyone who works in a layer) or members (everyone signed in). search: true lets the
 reader type words (the class needs a text field; class.mark({id, field, searchable: true, reason}) by the class's layer makes it found by whole words, best first); filters are fields the reader
 narrows by. A page for staff or members shows classes of the data layer and of io_out. Each block is tried when the

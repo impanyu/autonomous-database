@@ -52,3 +52,25 @@ test('counts by group go on from an offset, and say where the next ones start',a
  const second=await o.callTool(db,boss,'page.show',{id:'tallies',block:0,offset:100});assert.equal(second.blocks[0].rows[0].kind,'k100');assert.equal(second.blocks[0].more,'offset: 200');
  const last=await o.callTool(db,boss,'page.show',{id:'tallies',block:0,offset:200});assert.equal(last.blocks[0].rows.length,30);assert.equal(last.blocks[0].more,undefined);
 });
+test('a block is drawn as the page says — a chart, numbers, words — and a value may lead on to another page',async()=>{
+ await call('page.create',{id:'forms',data:{title:'Forms',audience:'members',blocks:[
+   {title:'About',text:'# Drugs by form\nHow many of each. See [the lookup](page:lookup).'},
+   {title:'By form',class:'drug',group:['form'],agg:{n:'count'},show:'chart',chart:{type:'bar',x:'form',y:'n'},links:{form:{page:'lookup',filter:'form'}}},
+   {title:'In all',class:'drug',group:[],agg:{drugs:'count'},show:'numbers'}]},reason:'an overview'},out).catch(async e=>{throw e;});
+ const p=await call('page.show',{id:'forms'},member);
+ assert.deepEqual(p.blocks.map(b=>[b.block,b.show||(b.text!==undefined?'words':'table')]),[[0,'words'],[1,'chart'],[2,'numbers']]);
+ assert.match(p.blocks[0].text,/page:lookup/);assert.deepEqual(p.blocks[1].chart,{type:'bar',x:'form',y:'n'});assert.deepEqual(p.blocks[1].links,{form:{page:'lookup',filter:'form'}});assert.ok(p.blocks[1].rows.length>=2);
+ await assert.rejects(call('page.show',{id:'forms',block:0,q:'x'},member),/is words: it is not searched/);
+ const bad=(blocks,re)=>assert.rejects(call('page.create',{id:'bad',data:{title:'Bad',audience:'members',blocks},reason:'wrong'},out),re);
+ await bad([{title:'c',class:'drug',group:['form'],agg:{n:'count'},show:'chart',chart:{type:'pie',x:'form',y:'n'}}],/"type": "bar" or "line"/);
+ await bad([{title:'c',class:'drug',group:['form'],agg:{n:'count'},show:'chart',chart:{type:'bar',x:'form',y:'dose'}}],/draws "dose", which the block does not read\. It reads: form, n/);
+ await bad([{title:'c',class:'drug',fields:['name'],show:'slides'}],/show is one of table, chart, numbers, text/);
+ await bad([{title:'w',text:'See [x](page:nowhere).'}],/link to a page "nowhere" that is not there/);
+ await bad([{title:'c',class:'drug',fields:['name','form'],links:{form:{page:'lookup',filter:'dose'}}}],/page "lookup" is not narrowed by "dose"/);
+ await bad([{title:'c',class:'drug',fields:['name'],links:{name:{page:'gone'}}}],/leads to a page "gone" that is not there/);
+ await bad([{title:'w',text:'words',class:'drug'}],/text is for a block of words alone/);
+ // a report kept as an object is shown as words
+ await call('class.define',{reason:'reports',source:'class report {\n  @layer data\n  body: text\n}'});await call('report.create',{id:'r1',data:{body:'# Findings\nTwo forms.'},reason:'written by the refinery'});
+ await call('page.create',{id:'findings',data:{title:'Findings',audience:'members',blocks:[{title:'Report',class:'report',where:{id:'r1'},fields:['body'],show:'text'}]},reason:'the report'},out);
+ const f=await call('page.show',{id:'findings'},member);assert.equal(f.blocks[0].show,'text');assert.deepEqual(f.blocks[0].rows,[{body:'# Findings\nTwo forms.'}]);
+});
