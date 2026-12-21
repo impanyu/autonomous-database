@@ -8,10 +8,11 @@ export const CONSOLE_HTML=String.raw`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Autonomous Database</title>
 <style>
-:root{--bg:#fff;--fg:#1c1e21;--muted:#666d76;--line:#d9dde3;--soft:#f4f6f8;--accent:#1f5fbf;--bad:#b3261e;--good:#1b7f3b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e6e8eb;--muted:#9aa3ad;--line:#2c3138;--soft:#1d2024;--accent:#7fb0ff;--bad:#ff8a80;--good:#6fd08c}}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}
-header{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+:root{--bg:#fff;--fg:#16191d;--muted:#667080;--line:#e2e6ec;--soft:#f5f7fa;--accent:#2457d6;--accent2:#12a594;--glow:rgba(36,87,214,.14);--shade:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);--bad:#b3261e;--good:#1b7f3b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#111316;--fg:#e8eaed;--muted:#98a2ae;--line:#272c33;--soft:#191c20;--accent:#86adff;--accent2:#4fd1c0;--glow:rgba(134,173,255,.16);--shade:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35);--bad:#ff8a80;--good:#6fd08c}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased}
+header{display:flex;gap:12px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(10px)}
+.mark{width:22px;height:22px;flex:none;color:var(--accent)}header .brand{display:flex;gap:9px;align-items:center;cursor:pointer;letter-spacing:-.01em}
 header b{font-size:15px}header .who{margin-left:auto;color:var(--muted);font-size:13px}
 nav{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 nav button{border:0;background:none;color:var(--muted);padding:9px 12px;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
@@ -20,7 +21,8 @@ main{padding:16px;max-width:1200px;margin:0 auto}
 h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:18px 0 6px}
 p.note{color:var(--muted);margin:0 0 12px;max-width:80ch}
 button.act,input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px}
-button.act{cursor:pointer;background:var(--soft)}button.act.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.act{cursor:pointer;background:var(--soft);transition:background .15s,border-color .15s,box-shadow .15s}button.act:hover:not(:disabled){border-color:var(--muted)}button.act.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.act.primary:hover:not(:disabled){filter:brightness(1.08)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
 button.act.danger{color:var(--bad)}button.act:disabled{opacity:.5;cursor:default}
 textarea{width:100%;font-family:var(--mono);font-size:13px;tab-size:2}
 pre{font-family:var(--mono);font-size:12.5px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:8px 0;max-height:420px}
@@ -36,24 +38,31 @@ tr.pick{cursor:pointer}tr.pick:hover{background:var(--soft)}
 .list a.on{background:var(--soft);font-weight:600}.list a small{color:var(--muted);font-weight:400}
 .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;border:1px solid var(--line);color:var(--muted);margin-left:6px}
 label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
-.card{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
 .ok{color:var(--good)}.bad{color:var(--bad)}.muted{color:var(--muted)}
 .said{font-size:12px;color:var(--muted);font-family:var(--mono);margin:6px 0}
-#signin{max-width:460px;margin:12vh auto;padding:0 16px}
-header b{cursor:pointer}header .who{cursor:pointer;border:1px solid var(--line);border-radius:16px;padding:4px 12px;background:none;font:inherit;font-size:13px}header .who.on{border-color:var(--accent);color:var(--fg)}
-main.home{max-width:860px}.ask{margin:6vh 0 22px}.ask input{width:100%;font-size:17px;padding:13px 18px;border-radius:26px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:8px;padding:11px 13px;cursor:pointer}.tile:hover{background:var(--soft)}
-.tile b{display:block}.tile small{color:var(--muted)}.answer{font-size:15px;line-height:1.55}.answer div{white-space:pre-wrap}.answer table{margin:8px 0;font-size:14px}a.back{color:var(--accent);cursor:pointer;font-size:13px}
+#signin{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(60vw 50vh at 18% 12%,var(--glow),transparent 70%),radial-gradient(50vw 45vh at 88% 92%,color-mix(in srgb,var(--accent2) 14%,transparent),transparent 70%),var(--soft)}#signin[hidden]{display:none}
+.door{width:100%;max-width:400px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:36px 32px 28px;box-shadow:var(--shade);text-align:center}
+.door .mark{width:44px;height:44px;margin:0 auto 14px;display:block}.door h1{font-size:22px;margin:0 0 6px;letter-spacing:-.02em}.door p.note{margin:0 auto 24px;max-width:32ch}
+.door .go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;text-decoration:none;transition:filter .15s,transform .15s,box-shadow .15s;box-shadow:0 1px 2px rgba(16,24,40,.2)}.door .go:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 6px 16px var(--glow)}.door .go svg{width:16px;height:16px}
+.door .row input{padding:10px 12px;border-radius:10px}.door .row .act{padding:10px 16px;border-radius:10px}.door small{display:block;margin-top:20px;color:var(--muted);font-size:12px}#signerr:not(:empty){margin-top:14px;font-size:13px}
+header .who{cursor:pointer;border:1px solid var(--line);border-radius:16px;padding:4px 12px;background:none;font:inherit;font-size:13px;transition:border-color .15s}header .who:hover{border-color:var(--muted)}header .who.on{border-color:var(--accent);color:var(--fg)}
+main.home{max-width:880px}.hero{text-align:center;margin:7vh 0 0}.hero h1{font-size:30px;letter-spacing:-.025em;margin:0 0 6px;background:linear-gradient(100deg,var(--fg) 30%,var(--accent) 75%,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);margin:0}
+.ask{margin:22px 0 26px}.ask input{width:100%;font-size:17px;padding:14px 22px;border-radius:28px;box-shadow:var(--shade);transition:box-shadow .2s,border-color .2s}.ask input:focus{box-shadow:var(--shade),0 0 0 4px var(--glow)}
+main.home h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;background:var(--bg);transition:transform .15s,box-shadow .15s,border-color .15s}.tile:hover{transform:translateY(-2px);box-shadow:var(--shade);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.tile b{display:block;margin-bottom:3px}.tile small{color:var(--muted);line-height:1.4;display:block}.answer{font-size:15px;line-height:1.55}.answer div{white-space:pre-wrap}.answer table{margin:8px 0;font-size:14px}a.back{color:var(--accent);cursor:pointer;font-size:13px}
 </style></head><body>
-<div id="signin" hidden>
- <h2>Autonomous Database</h2>
+<div id="signin" hidden><div class="door">
+ <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
+ <h1>Autonomous Database</h1>
  <div id="bykey"><p class="note">Enter your key. It stays in this tab only and is sent with each call to this server.</p>
  <div class="row"><input id="key" class="grow" type="password" placeholder="adp_…" autocomplete="off"><button class="act primary" id="enter">Enter</button></div></div>
- <div id="bysso" hidden><p class="note">People come in here through their organization's sign-in.</p><a class="act primary" id="sso" href="/signin" style="display:inline-block;text-decoration:none">Sign in</a></div>
+ <div id="bysso" hidden><p class="note">The agent-native data platform. Search it, read it, ask it.</p><a class="go" id="sso" href="/signin"><span id="ssoname">Sign in</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a><small>You are sent to your sign-in provider and come straight back. No password is kept here.</small></div>
  <div id="signerr" class="bad"></div>
-</div>
+</div></div>
 <div id="app" hidden>
- <header><b id="brand">Autonomous Database</b><button class="who" id="who" title="Your account: what you may see and do here"></button><button class="act" id="leave">Leave</button></header>
+ <header><b id="brand" class="brand"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>Autonomous Database</b><button class="who" id="who" title="Your account: what you may see and do here"></button><button class="act" id="leave">Leave</button></header>
  <nav id="nav"></nav>
  <main id="main"></main>
 </div>
@@ -86,7 +95,7 @@ function needReason(inp){var v=inp.value.trim();if(v.length<3){inp.focus();throw
 // ── signing in ──
 function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;
   // where the organization's sign-in is set up, it is the one way in for people (programs keep their keys)
-  fetch('/signin/how').then(function(r){return r.json()}).then(function(j){if(j&&j.sign_in){$('bykey').hidden=true;$('bysso').hidden=false;$('sso').textContent='Sign in with '+j.sign_in.name}}).catch(function(){});return}
+  fetch('/signin/how').then(function(r){return r.json()}).then(function(j){if(j&&j.sign_in){$('bykey').hidden=true;$('bysso').hidden=false;$('ssoname').textContent='Sign in with '+j.sign_in.name}}).catch(function(){});return}
  ask('/me').then(function(j){if(!j.ok){KEY='';sessionStorage.removeItem('adp_key');$('signerr').textContent=j.error||'That key is not accepted.';return start()}
   ME=j;$('signin').hidden=true;$('app').hidden=false;$('who').textContent=String(j.who).replace(/^user:/,'')+' · '+(j.admin?'administrator':j.writes.length?'works in '+j.writes.join(', '):'member');
   // sent back from a source after signing in there: complete it as the one who is signed in here
@@ -320,7 +329,7 @@ function words(text){var box=el('div',{class:'answer'}),lines=String(text).repla
 var TALK=[];
 function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=clear($('main'));m.className='home';
  var box=el('input',{placeholder:ME.conversation?'Search — or ask a question and press Enter':'Search',autocomplete:'off',spellcheck:'false'});
- var said2=el('div'),out=el('div');m.appendChild(el('div',{class:'ask'},[box]));m.appendChild(said2);m.appendChild(out);
+ var said2=el('div'),out=el('div');var hero=el('div',{class:'hero'},[el('h1',{text:'What would you like to know?'}),el('p',{text:'Search the data, open a page'+(ME.conversation?', or ask a question in your own words.':'.')})]);m.appendChild(hero);m.appendChild(el('div',{class:'ask'},[box]));m.appendChild(said2);m.appendChild(out);
  var pages=[],shown={},data=[],seq=0,timer=null;
  function tile(title,small,click){return el('div',{class:'tile',on:{click:click}},[el('b',{text:title}),el('small',{text:small||''})])}
  function back(){return el('a',{class:'back',text:'← Everything',on:{click:function(){box.value='';clear(said2);front()}}})}
