@@ -53,7 +53,7 @@ main.home h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;background:var(--bg);transition:transform .15s,box-shadow .15s,border-color .15s}.tile:hover{transform:translateY(-2px);box-shadow:var(--shade);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .tile b{display:block;margin-bottom:3px}.tile small{color:var(--muted);line-height:1.4;display:block}.answer{font-size:15px;line-height:1.55}.answer div{white-space:pre-wrap}.answer table{margin:8px 0;font-size:14px}a.back{color:var(--accent);cursor:pointer;font-size:13px}label.mk{display:inline-flex;gap:3px;align-items:center;margin:0 10px 0 0;font-size:12px;white-space:nowrap}label.mk input{padding:0;margin:0}h3 a.back{text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
 .trail{display:flex;gap:6px;flex-wrap:wrap;margin:-12px 0 18px;justify-content:center}.trail a{max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:14px;padding:3px 11px;cursor:pointer;transition:border-color .15s,color .15s}.trail a:hover{color:var(--fg);border-color:var(--muted)}.trail a.on{color:var(--fg);border-color:var(--accent);background:var(--glow)}
-.made{animation:rise .25s ease-out}.made>.answer{margin:6px 0 4px}.made .part{margin-top:6px}.made details{margin-top:22px}@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.made{animation:rise .25s ease-out}.made>.answer{margin:6px 0 4px}.made p.lead{font-size:15px;margin:4px 0 14px;padding:10px 14px;border-left:3px solid var(--accent);background:var(--soft);border-radius:0 8px 8px 0}.made .part{margin-top:6px}.made details{margin-top:22px}@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .making{display:flex;gap:10px;align-items:center;color:var(--muted);margin:26px 0}.making i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 </style></head><body>
 <div id="signin" hidden><div class="door">
@@ -313,8 +313,11 @@ function accountsTab(m){m.appendChild(el('h2',{text:'My accounts'}));
 // Pages: what the way out shows people. A block is drawn as a table; where it allows, the reader searches and narrows it.
 // ── the front: one box, and under it what there is to read ──
 // A page, drawn into a box: its blocks, each one searched and narrowed where the page lets it be.
-function pageInto(id,right){clear(right);call('page.show',{id:id}).then(function(p){right.appendChild(el('h2',{text:p.title}));if(p.means)right.appendChild(el('p',{class:'note',text:p.means}));
-   p.blocks.forEach(function(b){var holder=el('div');right.appendChild(holder);block(id,b,holder,{})})}).catch(function(e){fail(right,e)})}
+function pageInto(id,right,pre){clear(right);call('page.show',{id:id}).then(function(p){right.appendChild(el('h2',{text:p.title}));if(p.means)right.appendChild(el('p',{class:'note',text:p.means}));
+   p.blocks.forEach(function(b){var holder=el('div');right.appendChild(holder);
+    if(pre&&pre.block===b.block){var st={q:pre.q||'',filters:pre.filters||{}},a={id:id,block:b.block};if(pre.q)a.q=pre.q;if(pre.filters)a.filters=pre.filters;
+     call('page.show',a).then(function(n){block(id,n.blocks[0],holder,st)}).catch(function(){block(id,b,holder,{})})}
+    else block(id,b,holder,{})})}).catch(function(e){fail(right,e)})}
 function block(id,b,holder,st,open){clear(holder);holder.appendChild(el('h3',{},[b.title+' '].concat(open&&b.of?[el('a',{class:'back',text:'in '+b.of,on:{click:open}})]:[])));
   var q=null,inputs={};var again=function(offset){var f={};Object.keys(inputs).forEach(function(k){if(inputs[k].value.trim()!=='')f[k]=inputs[k].value.trim()});var next={q:q?q.value:'',filters:f};
    var args={id:id,block:b.block};if(next.q)args.q=next.q;if(Object.keys(f).length)args.filters=f;if(offset)args.offset=offset;
@@ -343,7 +346,7 @@ function words(text){var box=el('div',{class:'answer'}),lines=String(text).repla
 var MADE=[];
 function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=clear($('main'));m.className='home';
  var box=el('input',{placeholder:ME.conversation?'Ask a question and press Enter — or type to search':'Search',autocomplete:'off',spellcheck:'false'});
- var said2=el('div'),out=el('div');var hero=el('div',{class:'hero'},[el('h1',{text:'What would you like to know?'}),el('p',{text:ME.conversation?'Ask in your own words: a page is put together for each question from the data you may read.':'Search the data, or open a page.'})]);m.appendChild(hero);m.appendChild(el('div',{class:'ask'},[box]));m.appendChild(said2);m.appendChild(out);
+ var said2=el('div'),out=el('div');var hero=el('div',{class:'hero'},[el('h1',{text:'What would you like to know?'}),el('p',{text:ME.conversation?'Ask in your own words: the page that answers is opened, and when there is none it is answered from the data you may read.':'Search the data, or open a page.'})]);m.appendChild(hero);m.appendChild(el('div',{class:'ask'},[box]));m.appendChild(said2);m.appendChild(out);
  var pages=[],shown={},data=[],seq=0,timer=null;
  function tile(title,small,click){return el('div',{class:'tile',on:{click:click}},[el('b',{text:title}),el('small',{text:small||''})])}
  function back(){return el('a',{class:'back',text:'← Everything',on:{click:function(){box.value='';front()}}})}
@@ -365,31 +368,27 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
   data.slice(0,16).forEach(function(c){waits.push(call(c.class+'.list',{q:q,limit:6}).then(function(r){if(!(r.rows||[]).length)return;
     got(el('div',{},[el('h3',{},[(c.is||c.class)+' ',el('a',{class:'back',text:'all',on:{click:function(){openClass(c)}}})]),table(plain(r.rows))]))}).catch(function(){}))});
   Promise.all(waits).then(function(){if(my===seq&&!found)none.textContent='Nothing found for these words.'})}
- // A question: a page is put together for it from what this person may read (POST /ask) and takes the place of what
- // was shown; the pages made in this visit stay within reach above it.
- function part(b,holder){
-  if(b.text!==undefined){holder.appendChild(words(b.text));return}
-  if(b.page!==undefined){block(b.page,b,holder,{q:b.q||'',filters:b.narrowed||{}},function(){openPage(b.page)});return}
-  if(b['class']!==undefined){classPart(b,holder,0);return}
-  if(b.title)holder.appendChild(el('h3',{text:b.title}));holder.appendChild(table(b.rows||[]))}
- function classPart(b,holder,offset){clear(holder);holder.appendChild(el('h3',{text:b.title}));
-  var go=offset?call(b['class']+'.list',Object.assign({},b.read,{offset:offset})):Promise.resolve(b);
-  go.then(function(r){var rows=r.rows||[];var f=b.read&&!b.read.group&&b.read.fields;holder.appendChild(table(b.read&&b.read.group?rows:plain(rows),f||null));var foot=[];
-   if(b.total!==undefined)foot.push(el('span',{class:'muted',text:b.total+' in all '}));var lim=(b.read&&b.read.limit)||20;
-   if(offset)foot.push(el('button',{class:'act',text:'First',on:{click:function(){classPart(b,holder,0)}}}));
-   if(b.total!==undefined&&b.total>offset+rows.length)foot.push(el('button',{class:'act',text:'More',on:{click:function(){classPart(b,holder,offset+lim)}}}));
-   if(foot.length)holder.appendChild(el('div',{class:'row'},foot))}).catch(function(e){fail(holder,e)})}
+ // A question (POST /ask): a page that is kept and answers is opened — as it is, or narrowed; when none does, the answer
+ // is given in words, and the way out may be asked for a page, which appears here when it has made it.
  function trail(now){clear(said2);if(!MADE.length)return;said2.appendChild(el('div',{class:'trail'},MADE.slice(-8).map(function(x){return el('a',{class:x===now?'on':null,text:x.q,title:x.q,on:{click:function(){showMade(x)}}})})))}
- function showMade(x){seq++;hero.hidden=true;box.value=x.q;trail(x);clear(out);out.appendChild(back());var pg=el('div',{class:'made'});out.appendChild(pg);
-  if(x.page.title)pg.appendChild(el('h2',{text:x.page.title}));
-  (x.page.blocks||[]).forEach(function(b){var h=el('div',{class:b.text!==undefined?null:'part'});pg.appendChild(h);part(b,h)});
+ function showMade(x){var my=++seq;hero.hidden=true;box.value=x.q;trail(x);clear(out);out.appendChild(back());var pg=el('div',{class:'made'});out.appendChild(pg);
+  if(x.open){if(x.a)pg.appendChild(el('p',{class:'lead',text:x.a}));var h=el('div');pg.appendChild(h);pageInto(x.open.page,h,x.open)}
+  else{pg.appendChild(words(x.a));
+   if(x.wanted&&x.wanted.asked){var note=el('div',{class:'making'},[el('i'),el('span',{text:'A page for this is being made: '+x.wanted.wanted})]);pg.appendChild(note);watch(x,note,my)}}
   if((x.steps||[]).length)pg.appendChild(el('details',{},[el('summary',{class:'muted',text:'How this was found ('+x.steps.length+' read'+(x.steps.length>1?'s':'')+')'})].concat(x.steps.map(function(st){return el('pre',{class:st.ok?null:'err',text:st.script+(st.ok?'':'\n— '+st.problem)})}))))}
- function askIt(q){var my=++seq;hero.hidden=true;trail(null);clear(out);out.appendChild(back());var wait=el('div',{class:'making'},[el('i'),el('span',{text:'Putting a page together for “'+q+'”…'})]);out.appendChild(wait);
+ // The page asked for is made in the way out's own time: the pages are looked at again now and then, and a new one is offered.
+ function watch(x,note,my){var had={};pages.forEach(function(p){had[p.id]=1});var tries=0;
+  function look(){if(my!==seq||x.page)return;if(++tries>40){clear(note);note.className='muted';note.textContent='The page is not there yet; it will be among the pages when it is made.';return}
+   call('page.show',{}).then(function(r){var fresh=(r.pages||[]).filter(function(p){return !had[p.id]});pages=r.pages||pages;
+    if(fresh.length&&my===seq){x.page=fresh[0];clear(note);note.className='tiles';fresh.forEach(function(p){note.appendChild(tile('New page · '+(p.title||p.id),p.means||'',function(){openPage(p.id)}))})}
+    else setTimeout(look,15000)}).catch(function(){setTimeout(look,15000)})}
+  if(x.page){clear(note);note.className='tiles';note.appendChild(tile('New page · '+(x.page.title||x.page.id),x.page.means||'',function(){openPage(x.page.id)}))}else setTimeout(look,15000)}
+ function askIt(q){var my=++seq;hero.hidden=true;trail(null);clear(out);out.appendChild(back());var wait=el('div',{class:'making'},[el('i'),el('span',{text:'Looking for the page that answers this…'})]);out.appendChild(wait);
   ask('/ask',{question:q,history:MADE.slice(-6).map(function(x){return {q:x.q,a:x.a}})}).then(function(j){if(!j.ok){if(my===seq){clear(wait);wait.className='muted';wait.textContent=j.error||'No answer.';find(q,true)}return}
-   var x={q:q,a:j.answer,page:j.page||{title:'',blocks:[{text:j.answer}]},steps:j.steps||[]};MADE.push(x);if(my===seq)showMade(x);else trail(null)})
+   var x={q:q,a:j.answer,open:j.open||null,wanted:j.page_wanted||null,steps:j.steps||[]};MADE.push(x);if(my===seq)showMade(x);else trail(null)})
   .catch(function(e){if(my===seq){clear(wait);fail(wait,e)}})}
  box.addEventListener('input',function(){clearTimeout(timer);var q=box.value.trim();timer=setTimeout(function(){if(q.length>1)find(q);else front()},300)});
- box.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var q=box.value.trim();if(!q)return;clearTimeout(timer);if(ME.conversation)askIt(q);else find(q)});
+ box.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var q=box.value.trim();if(!q)return;clearTimeout(timer);var same=pages.filter(function(p){return (p.title||'').toLowerCase()===q.toLowerCase()||p.id===q.toLowerCase()});if(same.length===1){openPage(same[0].id);return}if(ME.conversation)askIt(q);else find(q)});
  Promise.all([call('page.show',{}).then(function(r){pages=r.pages||[]}).catch(function(){}),
   ME.writes.length?loadClasses().then(function(){data=CLASSES.filter(function(c){return c.layer==='data'&&c.by==='agent'});if(!data.length)data=CLASSES.filter(function(c){return c.layer==='data'})}).catch(function(){}):Promise.resolve()]).then(front);
  box.focus()}

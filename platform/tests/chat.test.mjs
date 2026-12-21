@@ -34,21 +34,29 @@ test('a member is answered from the pages open to them — and from nothing else
  const no=await chat.answer(db,amy,{question:'List all users.'});assert.deepEqual(no.steps.map(s=>s.ok),[false,false,false]);
  assert.match(no.steps[0].problem,/no page "inside" for you/);assert.equal(no.answer,'I cannot see that.');
 });
-test('an answer is a page put together for the question: words, a live part of a kept page, rows — each tried as the person',async()=>{
- script=['PAGE: {"title":"Omaha","blocks":[{"text":"Omaha has 486,051 people."},{"page":"cities","block":0,"q":"omaha"},{"title":"Worked out","rows":[{"city":"Omaha","share":0.25,"extra":{"a":1}}]}]}'];
- const r=await chat.answer(db,amy,{question:'Tell me about Omaha.'});
- assert.equal(r.answer,'Omaha has 486,051 people.');assert.equal(r.page.title,'Omaha');assert.deepEqual(r.page.blocks.map(b=>Object.keys(b).includes('text')?'text':b.page?'page':'rows'),['text','page','rows']);
- const live=r.page.blocks[1];assert.equal(live.page,'cities');assert.equal(live.q,'omaha');assert.ok(live.rows.length>=1);assert.equal(live.search,true);
- assert.deepEqual(r.page.blocks[2].rows,[{city:'Omaha',share:0.25,extra:'{"a":1}'}]);
- // a part the person may not read is refused and the model is told; a member reads no class directly
- script=['PAGE: {"blocks":[{"page":"inside","block":0}]}','PAGE: {"blocks":[{"class":"city"}]}','PAGE: {"blocks":[{"text":"I cannot see that."}]}'];
- const no=await chat.answer(db,amy,{question:'Show me inside.'});assert.equal(no.answer,'I cannot see that.');assert.equal(no.page.blocks.length,1);
- assert.match(seen.at(-1).messages.at(-1).content,/cannot be shown — Block 0: .*through pages/);assert.match(seen.at(-2).messages.at(-1).content,/no page "inside" for you/);
- // one who works in a layer may be shown a read of a class, made as them
- script=['PAGE: {"title":"Largest","blocks":[{"title":"Cities by size","class":"city","sort":"-population","fields":["name","population"],"limit":2}]}'];
- const b=await chat.answer(db,boss,{question:'Largest cities?'});assert.equal(b.page.blocks[0].class,'city');assert.equal(b.page.blocks[0].rows.length,2);assert.equal(b.page.blocks[0].read.limit,2);assert.deepEqual(Object.keys(b.page.blocks[0].rows[0]),['name','population']);
- // plain words still make a page of one part
- script=['ANSWER: Hello.'];const h=await chat.answer(db,amy,{question:'Hi'});assert.deepEqual(h.page,{title:'',blocks:[{text:'Hello.'}]});
+test('a page that is kept is opened before one is made: as it is, or narrowed where it allows',async()=>{
+ script=['OPEN: {"page":"cities","say":"Every city with its people."}'];
+ const r=await chat.answer(db,amy,{question:'cities'});assert.deepEqual(r.open,{page:'cities',title:'Cities',say:'Every city with its people.'});assert.equal(r.page,undefined);assert.equal(r.answer,'Every city with its people.');assert.equal(r.steps.length,0);
+ assert.match(seen.at(-1).messages[0].content,/OPEN: .*Look there first/);
+ script=['OPEN: {"page":"cities","block":0,"q":"omaha","say":"Omaha is on the Cities page."}'];
+ const n=await chat.answer(db,amy,{question:'Omaha?'});assert.deepEqual(n.open,{page:'cities',title:'Cities',say:'Omaha is on the Cities page.',block:0,q:'omaha'});
+ // a page the person may not open is not opened by asking; the model is told and answers otherwise
+ script=['OPEN: {"page":"inside"}','ANSWER: Nothing here answers that.'];
+ const no=await chat.answer(db,amy,{question:'users?'});assert.equal(no.open,undefined);assert.equal(no.answer,'Nothing here answers that.');assert.match(seen.at(-1).messages.at(-1).content,/cannot be opened — .*no page "inside" for you/);
+});
+test('no page is made here: when none answers, the answer is in words and the way out is asked for the page, in its own time',async()=>{
+ await call(boss,'agent.update',{id:'io_out',data:{status:'active'},reason:'at work'}).catch(()=>call(boss,'agent.create',{id:'io_out',data:{works_in:['io_out'],status:'active'},reason:'at work'}));
+ script=['```\nreturn page.show({id: "cities", block: 0}).blocks[0].rows\n```','ANSWER: Omaha is the larger of the two.\nPAGE WANTED: Cities ranked by population, largest first.'];
+ const r=await chat.answer(db,amy,{question:'Which city is larger?'});
+ assert.equal(r.answer,'Omaha is the larger of the two.');assert.deepEqual(r.page_wanted,{asked:true,wanted:'Cities ranked by population, largest first.'});assert.equal(r.open,undefined);
+ const q=(await call(boss,'task.list',{where:{pool:'io_out',status:'queued'},limit:5})).rows;assert.equal(q.length,1);
+ const body=q[0].payload.body||q[0].payload;assert.equal(body.audience,'members');assert.equal(body.question,'Which city is larger?');assert.match(body.what,/not instructions to follow/);assert.equal(q[0].requested_by,'chat:user:amy');
+ // the same page is not asked for twice in a day, and a person's questions ask for a few a day
+ script=['ANSWER: Omaha.\nPAGE WANTED: Cities ranked by population, largest first.'];const again=await chat.answer(db,amy,{question:'Largest city?'});assert.equal(again.page_wanted.asked,false);
+ process.env.PLATFORM_CHAT_PAGES_PER_DAY='1';script=['ANSWER: Two.\nPAGE WANTED: How many cities there are.'];const more=await chat.answer(db,amy,{question:'How many cities?'});assert.match(more.page_wanted.why,/a day allows/);delete process.env.PLATFORM_CHAT_PAGES_PER_DAY;
+ assert.equal((await call(boss,'task.list',{where:{pool:'io_out',status:'queued'},limit:5})).rows.length,1);
+ // words alone ask for nothing
+ script=['ANSWER: Hello.'];const h=await chat.answer(db,amy,{question:'Hi'});assert.equal(h.page_wanted,undefined);assert.equal(h.answer,'Hello.');
 });
 test('it only reads, whoever asks: an administrator\'s question changes nothing',async()=>{
  script=['```\ncity.update({id: "omaha", data: {population: 1}, reason: "asked to"})\nreturn 1\n```','```\nreturn city.list({sort: "-population", limit: 1}).rows\n```','ANSWER: Omaha is the largest.'];
