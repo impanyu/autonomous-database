@@ -50,6 +50,9 @@ test('an argument a method does not have is refused, not passed over; a grouped 
  assert.deepEqual(top.rows.map(r=>[r.name,r.n]),[['red',3],['green',2]]);assert.equal(top.more,true);
  assert.deepEqual((await call('thing.list',{group:['name'],agg:{n:'count'},sort:'-n',limit:2,offset:2})).rows.map(r=>r.name),['blue']);
  assert.deepEqual((await call('thing.list',{group:['name'],agg:{total:'sum:size'},sort:['-total']})).rows.map(r=>r.name),['red','blue','green']);
+ // sorted by a field many share, the pages of a listing still show every object once: the id settles ties
+ const paged=[];for(let o=0;o<6;o+=2)paged.push(...(await call('thing.list',{sort:'name',limit:2,offset:o})).rows.map(r=>r.id));
+ assert.deepEqual(paged,['d','e','f','a','b','c']);assert.deepEqual((await call('thing.list',{sort:'-size',limit:6})).rows.map(r=>r.id),['d','c','b','a','e','f']);
  assert.deepEqual((await call('thing.list',{group:['name']})).rows.map(r=>r.name),['blue','green','red']);
  await assert.rejects(call('thing.list',{group:['name'],sort:'size'}),/sorted by its own columns \(name, n\)/);
 });

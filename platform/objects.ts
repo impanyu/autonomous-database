@@ -400,7 +400,9 @@ export async function list(db:EntityDb,c:Caller,a:ListArgs):Promise<unknown>{
  }
  const sort=names(typeof a.sort==='string'?[a.sort]:a.sort,'sort').map(s=>{const desc=s.startsWith('-');const f=fieldOf(x,desc?s.slice(1):s);
   if(f.f.type==='json'||f.f.type==='list'||f.f.type==='place')throw new Error('Cannot sort by "'+s+'" (a '+f.f.type+')'+(f.f.type==='place'?': a list with within is nearest first.':'.'));return f.sql+(desc?' desc nulls last':' asc nulls last');});
- const order=sort.length?sort.join(', '):x.nearest?x.nearest+', id':rank?rank+', updated_at desc':k.table?k.table.key.map(qi).join(', '):'updated_at desc';
+ // Whatever the order asked for, the object's own id settles ties: pages of a listing (offset) then never repeat or drop a row.
+ const tie=k.table?k.table.key.map(qi).join(', '):'id';
+ const order=sort.length?sort.join(', ')+', '+tie:x.nearest?x.nearest+', '+tie:rank?rank+', updated_at desc, '+tie:k.table?tie:'updated_at desc, '+tie;
  const only=names(a.fields,'fields');for(const f of only)if(f!=='id')fieldOf(x,f);
  const lim=Math.min(500,Math.max(1,Number(a.limit)||50)),offs=Math.min(2_000_000_000,Math.max(0,Math.floor(Number(a.offset)||0)));
  const raw=(await db.query<Row>(`select * from ${x.from} where ${where} order by ${order} limit ${lim+1} offset ${offs}`,x.params)).rows;const full=raw.length>lim;if(full)raw.length=lim;const set=await checkedOf(db,k,raw);saw(c,raw);
