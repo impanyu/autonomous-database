@@ -103,6 +103,11 @@ test('what a row points to is shown by its name: the block carries the names, th
  await call('org_unit.create',{reason:'three',items:[{id:'u0',data:{name:'Head office'}},{id:'u1',data:{name:'Sales',above:'u0'}},{id:'u2',data:{name:'Field',above:'u1'}}]});
  await call('page.install',{id:'browse',params:{class:'org_unit'},audience:'members'},out);const b=(await call('page.show',{id:'org_unit_list'},member)).blocks[0];
  assert.deepEqual(b.names,{above:{u0:'Head office',u1:'Sales'}});assert.equal(b.rows.find(r=>r.name==='Field').above,'u1');
+ // the tree finds what sits above by itself: the one field of the class that points to the class
+ const lib=(await call('page.library',{class:'org_unit'},out)).rows.find(r=>r.id==='tree');assert.notEqual(lib.fits,false);
+ const t=await call('page.install',{id:'tree',params:{class:'org_unit'},audience:'members'},out);const tb=(await call('page.show',{id:t.made[0].id},member)).blocks[0];
+ assert.equal(tb.show,'tree');assert.equal(tb.with.parent,'above');
+ await assert.rejects(call('page.install',{id:'tree',params:{class:'peak'},audience:'members'},out),/no field that points to its own class.*"parent"/);
 });
 
 test('by country, alone and after the list: its bars lead to the list only when the list is there',async()=>{
@@ -119,4 +124,15 @@ test('every page of the library is made on its own, on a class with nothing else
   await call(cls+'.create',{reason:'three',items:[0,1,2].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'Head '+(i%2),...(i?{above:'o0'}:{}),photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:i%2?'a':'b',country:i?'France':'Kenya',spot:{lat:10+i,lon:20+i},body:'Words '+i,says:'Thing '+i+' is fine.'}}))});
   const r=await call('page.install',{id,params:{class:cls,...(told[id]||{})},audience:'members'},out);assert.ok(r.made.length>=1,id);
   for(const m of r.made){const p=await call('page.show',{id:m.id,...(m.params?{params:{[m.params[0]]:'o1'}}:{})},member);assert.ok(p.blocks.length>=1&&p.blocks.every(b=>b.text!==undefined||Array.isArray(b.rows)),id+': '+m.id);}}
+});
+
+// Every page made for one class has a title of its own: two tabs of the same words cannot be told apart.
+test('the pages of the library, all made for one class, each have their own title',async()=>{
+ const lib=await at('pagelib');const cls='every_one';
+ await call('class.define',{reason:'all at once',source:'class '+cls+' {\n  @layer data\n  name: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  amount: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
+ await call(cls+'.create',{reason:'two',items:[0,1].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'H',photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:'a',country:'France',spot:{lat:10,lon:20},body:'Words',says:'Fine.'}}))});
+ const titles={};
+ for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:{})},audience:'members'},out);
+  for(const m of r.made){const pg=await call('page.get',{id:m.id},out);(titles[pg.title]||=[]).push(m.id);}}
+ assert.deepEqual(Object.entries(titles).filter(([t,ids])=>ids.length>1&&!/\{/.test(t)),[]);
 });

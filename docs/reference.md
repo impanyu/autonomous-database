@@ -550,7 +550,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `reader` | class, text? | For a class whose objects are writings — reports, articles, notes: a list to search, and the page of one, named after it, with its text laid out as words (headings, lists, tables, links). |
 | `network` | class, from, to, value? | For a class whose objects are ties between two things — who cites, supplies, follows or pays whom: the web drawn as dots and lines, the amounts passing from one side to the other, and the list. |
 | `findings` | class, text?, part? | For a class whose objects are sentences — findings, conclusions, things to do: each shown as a line to read, in the order the class gives them (a field named position, order or rank), with the part it belongs to under it and a count of each part. What the refinery found reaches a page this way once the data layer keeps it (the class insight). |
-| `tree` | class, parent | For a class whose objects each name the one above them — an organisation, a classification, parts of parts: the whole as a tree to open and close, and the list. |
+| `tree` | class, parent? | For a class whose objects each name the one above them — an organisation, a classification, parts of parts: the whole as a tree to open and close, and the list. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
 
 ### Jobs made ready (36)
