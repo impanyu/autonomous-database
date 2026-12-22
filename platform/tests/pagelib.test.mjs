@@ -104,3 +104,10 @@ test('what a row points to is shown by its name: the block carries the names, th
  await call('page.install',{id:'browse',params:{class:'org_unit'},audience:'members'},out);const b=(await call('page.show',{id:'org_unit_list'},member)).blocks[0];
  assert.deepEqual(b.names,{above:{u0:'Head office',u1:'Sales'}});assert.equal(b.rows.find(r=>r.name==='Field').above,'u1');
 });
+
+test('by country, alone and after the list: its bars lead to the list only when the list is there',async()=>{
+ await call('class.define',{reason:'sent',source:'class parcel {\n  @layer data\n  name: text\n  country: text, indexed\n  worth: number\n}'});await call('parcel.create',{reason:'two',items:[{id:'p1',data:{name:'A',country:'France',worth:5}},{id:'p2',data:{name:'B',country:'Kenya',worth:7}}]});
+ await call('page.install',{id:'world',params:{class:'parcel'},audience:'members'},out);assert.equal((await call('page.get',{id:'parcel_world'},out)).blocks[0].links,undefined);
+ await call('page.install',{id:'browse',params:{class:'parcel'},audience:'members'},out);await call('page.install',{id:'world',params:{class:'parcel'},audience:'members',renew:true},out);
+ assert.deepEqual((await call('page.get',{id:'parcel_world'},out)).blocks[0].links,{country:{page:'parcel_list',block:0,filter:'country'}});assert.equal((await call('page.show',{id:'parcel_world'},member)).blocks.length,3);
+});

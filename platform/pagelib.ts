@@ -60,7 +60,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
    {title:'Where they are densest',class:c.s.cls,fields:Object.values(c.s.where as Row) as string[],limit:5000,show:'density',with:c.s.where as Row},listBlock(c,'The list')]}]},
  {id:'world',title:'How many in each country',means:'The world with each country shaded by how many objects of a class name it (and by the sum of its first number, when it has one), then the countries with the most as bars. A bar leads to the list narrowed to that country when the class is indexed by it.',params:[CLASS,{key:'country',type:'field',of:'text',means:'The field that names the country — in English or by its ISO code (the field called country, country_code or the like when left out).'}],
   needs:(s,p)=>countryOf(s,p||{})?null:no('no field that names a country (country, country_code, country_name, nation): say which with "country".')(s),
-  makes:c=>{const s=c.s,f=countryOf(s,c.p) as string,n=s.numbers[0],to=s.narrow.includes(f)?{links:{[f]:{page:c.ids.browse,block:0,filter:f}}}:{};return [{id:c.ids.world,title:cap(things(s))+' by country',means:'How many '+things(s)+' each country has.',blocks:[
+  makes:c=>{const s=c.s,f=countryOf(s,c.p) as string,n=s.numbers[0],to=c.ids.browse_made&&s.narrow.includes(f)?{links:{[f]:{page:c.ids.browse,block:0,filter:f}}}:{};return [{id:c.ids.world,title:cap(things(s))+' by country',means:'How many '+things(s)+' each country has.',blocks:[
    {title:'How many in each country',class:s.cls,group:[f],agg:{n:'count'},sort:'-n',limit:300,show:'countries',with:{country:f,value:'n'},...to},
    {title:'The countries with the most',class:s.cls,group:[f],agg:{n:'count'},sort:'-n',limit:20,show:'bar',with:{x:f,y:'n'},...to},
    ...(n?[{title:cap(n.replace(/_/g,' '))+' in each country',class:s.cls,group:[f],agg:{[n]:'sum:'+n},sort:'-'+n,limit:300,show:'countries',with:{country:f,value:n},...to}]:[])]}];}},
@@ -156,7 +156,8 @@ export async function install(db:Db,c:Caller,a:{id?:unknown;params?:unknown;name
  // The page of one object of this class, if there is one already: lists and maps lead to it.
  const pages=(await db.query<{id:string;data:Row}>(`select id, data from objects where kind='page'`)).rows;const W:Record<string,number>={administrators:0,staff:1,members:2};
  const detail=pages.find(pg=>Array.isArray(pg.data.params)&&(pg.data.params as string[]).length===1&&(W[String(pg.data.audience||'administrators')]??0)>=(W[audience]??0)&&((pg.data.blocks||[]) as Row[]).some(b=>b&&b.class===cls&&b.where&&(b.where as Row).id==='$'+(pg.data.params as string[])[0]));
- const made=p.makes({s,p:{...given,example},detail:detail&&p.id!=='site'?detail.id:null,ids});
+ // A bar leads on to the list of its class only when that list is there (made earlier, or made with it).
+ const made=p.makes({s,p:{...given,example},detail:detail&&p.id!=='site'?detail.id:null,ids:pages.some(pg=>pg.id===ids.browse)?{...ids,browse_made:'yes'}:ids});
  const reason=String(a.reason||'').trim()||'from the page library: '+p.id;const out:Row[]=[];const exists=new Set(pages.map(pg=>pg.id));
  const clash=made.filter(m=>exists.has(m.id)).map(m=>m.id);if(clash.length&&a.renew!==true)throw new Error('There '+(clash.length>1?'are pages':'is a page')+' "'+clash.join('", "')+'" already. Name these otherwise ({name: "…"}), or lay '+(clash.length>1?'them':'it')+' out again as the library has '+(clash.length>1?'them':'it')+' ({renew: true}).');
  for(const m of made){const {id,...rest}=m;const data:Row={...rest,audience};
