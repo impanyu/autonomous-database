@@ -162,3 +162,15 @@ test('data.from_file: a class follows a file as it is sent again under its name'
  await call('job.install',{id:'data.from_file',params:{class:'bin_item',file:'bins.txt',key:'code',how:{separator:';'}}},data);
  const bins=await run('data.from_file_bin_item',data);assert.equal(bins.error,undefined,JSON.stringify(bins).slice(0,400));assert.equal(bins.returned.created,2);
 });
+
+test('data.from_file on a workbook: one job a sheet, and both follow the workbook as it is sent again',async()=>{
+ const imp=await at('import'),{readFileSync}=await import('node:fs');const way=layers.callerFor('io_in','agent:io_in');const book=n=>new Uint8Array(readFileSync(new URL('./data/ledger-'+n+'.xlsx',import.meta.url)));
+ await call('class.define',{reason:'ledger',source:'class bill {\n  @layer data\n  customer: text\n  due: date\n  amount: number\n}\nclass receipt {\n  @layer data\n  invoice: ref bill\n  paid_on: date\n  amount: number\n}'});
+ await imp.keep(db,way,{name:'ledger.xlsx',bytes:book(1)});
+ await call('job.install',{id:'data.from_file',params:{class:'bill',file:'ledger.xlsx',key:'invoice',how:{sheet:'Invoices'}}},data);
+ await call('job.install',{id:'data.from_file',params:{class:'receipt',file:'ledger.xlsx',key:'payment',how:{sheet:'Payments'}}},data);
+ assert.deepEqual((await run('data.from_file_bill',data)).returned,{objects:2,created:2,updated:0,same:0});assert.deepEqual((await run('data.from_file_receipt',data)).returned,{objects:1,created:1,updated:0,same:0});
+ await new Promise(r=>setTimeout(r,15));await imp.keep(db,way,{name:'ledger.xlsx',bytes:book(2)});
+ assert.deepEqual((await run('data.from_file_bill',data)).returned,{objects:3,created:1,updated:0,same:2});assert.deepEqual((await run('data.from_file_receipt',data)).returned,{objects:2,created:1,updated:0,same:1});
+ const p=await call('receipt.get',{id:'P-2'},data);assert.equal(p.invoice,'I-1');assert.equal(p.amount,60.5);assert.equal(String((await call('bill.get',{id:'I-3'},data)).due).slice(0,10),'2027-01-05');
+});
