@@ -255,3 +255,13 @@ test('refine.reconcile: orders matched to payments by reference, then by amount 
  assert.match(f.find(x=>x.subject==='s4').says,/s4 of sale_order \(999\) has nothing of bank_line to it/);assert.match(f.find(x=>x.subject==='k4').says,/k4 of bank_line \(55\) has nothing of sale_order to it/);
  assert.match(f.find(x=>x.kind==='amounts differ').says,/s2 of sale_order \(250\) is matched to k2 of bank_line \(240\) by ref: they differ by 10/);
 });
+
+test('refine.margin: what is left of what was sold, by product, and what loses money',async()=>{
+ await call('class.define',{reason:'lines',source:'class sold_line {\n  @layer data\n  good: text, indexed\n  took: number\n  spent: number\n}'});
+ await call('sold_line.create',{reason:'lines',items:[['a','tea',100,60],['b','tea',50,30],['c','cake',80,95],['d','jam',40,10]].map(([id,good,took,spent])=>({id,data:{good,took,spent}}))});
+ await call('job.install',{id:'refine.margin',params:{class:'sold_line',revenue:'took',cost:'spent',by:'good'},every:'off'},refine);const r=await run('refine.margin_sold_line',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ assert.deepEqual({m:r.returned.margin,l:r.returned.losing},{m:75,l:1});
+ const f=(await call('finding.list',{where:{about:'sold_line'},limit:20},refine)).rows;
+ assert.match(f.find(x=>x.subject==='all').says,/sold_line brought in 270 and cost 195: 75 is left \(27\.8% of what it brought in\); 1 of 3 by good lose money/);
+ assert.match(f.find(x=>x.subject==='cake').says,/cake loses 15 \(-18\.[78]% of what it brought in\): brought in 80, cost 95/);assert.equal(f.find(x=>x.subject==='cake').kind,'loses money');assert.match(f.find(x=>x.subject==='tea').says,/tea leaves 60 \(40% of what it brought in\)/);
+});
