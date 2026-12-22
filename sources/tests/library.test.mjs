@@ -50,3 +50,10 @@ test('a library operation read in turns: a feed takes the whole list, a script a
   asked.length=0;const one=await call(ina,'source.ask',{id:'uk_product_safety',operation:'search',params:{skip:4400,count:500},limit:500});assert.deepEqual([one.rows.length,one.rows[0].product,asked.length],[100,'P4400',1]);
  }finally{app.install({sources:all});}
 });
+
+test('a portal that writes in several languages: the title is the English one, else the first that says something',async()=>{
+ const {scratch}=await import('./_emit.mjs');const {at}=scratch('library-test');const all=(await at('sources/index')).sourceLibrary();
+ const json=async()=>({result:{count:1,results:[{name:'zaehldaten',title:{de:'Verkehrszähldaten',en:'',fr:'',it:''},notes:{de:'Die Messergebnisse',en:''},organization:{title:{de:'Stadt Zürich',en:'City of Zurich'}},resources:[{id:'r1',name:{de:'Daten',en:''},format:'CSV',url:'https://example.org/a.csv'}]}]}});
+ const no=async()=>{throw new Error('not asked');};const r=await all['portal:ckan.opendata.swiss'].run('search',{},{settings:{},env:()=>undefined,http:{json,post:no,raw:no,text:no,download:no}});
+ const d=r.rows[0];assert.equal(d.title,'Verkehrszähldaten');assert.equal(d.organization,'City of Zurich');assert.equal(d.notes,'Die Messergebnisse');assert.equal(d.resources[0].name,'Daten');
+});

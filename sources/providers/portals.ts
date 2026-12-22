@@ -11,8 +11,10 @@ const {str,int,opt}=A;
 const tool=(name:string,description:string,args:Record<string,Arg>,run:ToolDef['run']):ToolDef=>({name,description,args,run});
 const portal=str('Portal base, e.g. "https://data.gov.uk" or "https://open.canada.ca/data" (see raw_spec "portal:<host>").',200,/^https:\/\/[a-z0-9.-]+(\/[a-z0-9_-]+)?$/i);
 const api=(b:string)=>b.replace(/\/$/,'')+'/api/3/action/';
-const ds=(p:any)=>({id:p.name,title:p.title,organization:p.organization?.title||null,notes:String(p.notes||'').replace(/\s+/g,' ').slice(0,300),license:p.license_title||p.license_id||null,modified:p.metadata_modified?.slice(0,10),
- tags:(p.tags||[]).slice(0,10).map((t:any)=>t.display_name||t.name),resources:(p.resources||[]).slice(0,12).map((r:any)=>({id:r.id,name:r.name,format:r.format,url:r.url,datastore:!!r.datastore_active}))});
+// Portals in several languages give a title as {de: "…", en: "", fr: "…"}: the English when there is one, else the first that says something.
+const said=(v:any):any=>v&&typeof v==='object'&&!Array.isArray(v)?(v.en||Object.values(v).find(x=>typeof x==='string'&&x)||null):v;
+const ds=(p:any)=>({id:p.name,title:said(p.title),organization:said(p.organization?.title)||null,notes:String(said(p.notes??p.description)||'').replace(/\s+/g,' ').slice(0,300),license:p.license_title||p.license_id||null,modified:p.metadata_modified?.slice(0,10),
+ tags:(p.tags||[]).slice(0,10).map((t:any)=>t.display_name||t.name),resources:(p.resources||[]).slice(0,12).map((r:any)=>({id:r.id,name:said(r.name),format:r.format,url:r.url,datastore:!!r.datastore_active}))});
 return {id:'ckan',name:'CKAN open data portals',description:'Any CKAN portal (national, regional, city and agency open data: data.gov, data.gov.uk, open.canada.ca, data.gov.au, govdata.de, dati.gov.it, datos.gob.es, HDX and hundreds more): search datasets, read their files, query their datastore.',tools:[
  tool('search','Datasets of a portal matching words, newest or most relevant first, with their resources (files and APIs).',{portal,query:opt(str('Words (in the portal\'s language).',200)),organization:opt(str('Publishing organisation id.',100)),format:opt(str('Resource format, e.g. "CSV".',20)),count:opt(int('How many (default 20, up to 1,000).',1,1000))},
   async(a,{http})=>{const fq=[a.organization?'organization:'+a.organization:'',a.format?'res_format:"'+a.format+'"':''].filter(Boolean).join(' ');
