@@ -188,9 +188,9 @@ function classesTab(m){
  // classes that come ready-made, with the feeds that fill them
  var lib=el('div');m.appendChild(lib);
  call('class.library',{}).then(function(r){if(!r.total)return;lib.appendChild(el('h3',{text:'Ready-made classes'}));var out=el('div');
-   lib.appendChild(el('div',{class:'muted',text:'Each comes with the sources it needs and the feeds that fill it. '+(ME.admin?'Click one that is not here yet to bring it in; its feeds then run by themselves.':'An administrator brings one in.')}));
+   lib.appendChild(el('div',{class:'muted',text:'Each comes with the sources it needs and the feeds that fill it. '+(ME.admin?'Click one that is not here yet to bring it in with its pages; its feeds then run by themselves.':'An administrator brings one in.')}));
    lib.appendChild(table(r.rows.map(function(x){return {id:x.id,title:x.title,means:x.means,sources:(x.sources||[]).join(', '),feeds:x.feeds,here:x.installed?'yes':''}}),['id','title','means','sources','feeds','here'],function(row){
-     if(row.here||!ME.admin)return;out.appendChild(said('class.install({ids: ["'+row.id+'"]})'));call('class.install',{ids:[row.id]}).then(function(){CLASSES=[];go('classes')}).catch(function(e){fail(out,e)})}));lib.appendChild(out)}).catch(function(){});
+     if(row.here||!ME.admin)return;out.appendChild(said('class.install({ids: ["'+row.id+'"], pages: "members"})'));call('class.install',{ids:[row.id],pages:'members'}).then(function(){CLASSES=[];go('classes')}).catch(function(e){fail(out,e)})}));lib.appendChild(out)}).catch(function(){});
  function draw(sel){loadClasses().then(function(){clear(left);
   if(ME.writes.length)left.appendChild(el('div',{class:'row'},[el('button',{class:'act primary',text:'New class',on:{click:function(){newClass(right,draw)}}})]));
   var box=el('div',{class:'list'});var by={};CLASSES.forEach(function(c){(by[c.layer]=by[c.layer]||[]).push(c)});
@@ -222,6 +222,12 @@ function oneClass(box,name,redraw){clear(box);ask('/classes?name='+encodeURIComp
  if(c.means)box.appendChild(el('p',{class:'note',text:c.means}));
  // The pages that show this class: from the database's view to what readers see.
  if(c.pages&&c.pages.length)box.appendChild(el('div',{class:'seealso'},[el('span',{class:'muted',text:'Shown on pages'})].concat(c.pages.map(function(pg){return pg.params?el('span',{class:'chip',title:'Opened from a list, with '+pg.params.join(', '),text:(pg.title||pg.id)}):el('a',{class:'chip go',text:pg.title||pg.id,on:{click:function(){location.hash='#/page/'+encodeURIComponent(pg.id);home()}}})}))));
+ // Pages for this class, ready-made: the page library says which fit it; one click makes them.
+ if(c.by==='agent'&&(ME.admin||ME.writes.indexOf('io_out')>=0)){var pl=el('div',{class:'seealso'}),plo=el('div');box.appendChild(pl);box.appendChild(plo);
+  call('page.library',{'class':c.class}).then(function(r){var fit=(r.rows||[]).filter(function(x){return x.fits&&!x.note});if(!fit.length)return;pl.appendChild(el('span',{class:'muted',text:'Make pages'}));
+   var who=el('select',{title:'Who may open them'},['members','staff','administrators'].map(function(a){return el('option',{value:a,text:'for '+a})}));
+   fit.forEach(function(x){pl.appendChild(el('a',{class:'chip go',title:x.title+' — '+x.means,text:x.id==='site'?'the whole set':x.id,on:{click:function(){clear(plo);plo.appendChild(said('page.install({id: "'+x.id+'", params: {class: "'+c.class+'"}, audience: "'+who.value+'"})'));
+     call('page.install',{id:x.id,params:{'class':c.class},audience:who.value,reason:'made from the class view'}).then(function(m){plo.appendChild(el('div',{class:'seealso'},[el('span',{class:'muted',text:'Made'})].concat((m.made||[]).map(function(pg){return pg.params?el('span',{class:'chip',text:pg.id}):el('a',{class:'chip go',text:pg.title||pg.id,on:{click:function(){location.hash='#/page/'+encodeURIComponent(pg.id);home()}}})}))))}).catch(function(e){fail(plo,e)})}}}))});pl.appendChild(who)}).catch(function(){})}
  var canMark=c.by==='agent'&&(ME.writes.indexOf(c.layer)>=0||ME.admin),mo=el('div');
  box.appendChild(el('h3',{text:'Fields'}));
  // How each field is kept and found: read by all who see the class; changed (class.mark) by those who work in its layer.
@@ -781,6 +787,19 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
 function jobsTab(m){m.appendChild(el('h2',{text:'Jobs'}));
  m.appendChild(el('p',{class:'note',text:'A job is a stored script of a layer, started by a timer, by a message or by hand. Each run leaves a report.'}));
  var left=el('div'),right=el('div');m.appendChild(el('div',{class:'cols'},[left,right]));
+ // Jobs that come ready-made: a pattern is chosen, told what it needs in a form made from its parameters, and becomes an ordinary job.
+ var jl=el('div');m.appendChild(jl);
+ if(ME.writes.length)call('job.library',{}).then(function(r){if(!r.total)return;jl.appendChild(el('h3',{text:'Ready-made jobs'}));var form=el('div');
+   jl.appendChild(el('div',{class:'muted',text:'Each is a pipeline for work a layer does again and again. Click one to say what it works on; it becomes an ordinary job of its layer, which you may read and change.'}));
+   jl.appendChild(table(r.rows.map(function(x){return {id:x.id,does:x.title,means:x.means,here:(x.here||[]).join(', ')}}),['id','does','means','here'],function(row){clear(form);
+     call('job.library',{id:row.id}).then(function(pt){var ins={},out=el('div');form.appendChild(el('h3',{text:pt.title}));
+      (pt.params||[]).forEach(function(q){var hint=q.type==='fields'||q.type==='list'?'names, with commas between':q.type==='json'?'{"…": …}':q.type==='number'?'a number':q.type==='class'?'a class':q.type==='field'?'a field of the class':'';
+       var inp=el('input',{class:'grow',placeholder:hint+(q['default']!==undefined?' (left empty: '+JSON.stringify(q['default'])+')':'')});ins[q.key]=[inp,q];
+       form.appendChild(el('div',{class:'row'},[el('label',{style:'min-width:90px',text:q.key+(q.required?' *':'')}),inp]));form.appendChild(el('div',{class:'muted',style:'margin:-4px 0 8px 100px;font-size:12px',text:q.means}))});
+      var every=el('input',{placeholder:'how often'+(pt.every?' (left empty: every '+pt.every+')':'')+', or off',style:'max-width:260px'});form.appendChild(el('div',{class:'row'},[el('label',{style:'min-width:90px',text:'runs'}),every,el('button',{class:'act primary',text:'Make the job',on:{click:function(){clear(out);var params={};
+        try{Object.keys(ins).forEach(function(k){var v=ins[k][0].value.trim(),q=ins[k][1];if(!v)return;params[k]=q.type==='number'?Number(v):q.type==='fields'||q.type==='list'?v.split(',').map(function(x){return x.trim()}).filter(Boolean):q.type==='json'?JSON.parse(v):v})}catch(e){return fail(out,new Error('What is written as JSON cannot be read: '+e.message))}
+        var a={id:pt.id,params:params};if(every.value.trim())a.every=every.value.trim();out.appendChild(said('job.install('+JSON.stringify(a)+')'));
+        call('job.install',a).then(function(made){out.appendChild(el('pre',{text:pretty(made)}));draw(made.job)}).catch(function(e){fail(out,e)})}}})]));form.appendChild(out);form.scrollIntoView({block:'nearest'})}).catch(function(e){fail(form,e)})}));jl.appendChild(form)}).catch(function(){});
  function draw(sel){clear(left);call('job.list',{limit:500,sort:'id'}).then(function(r){
   if(ME.writes.length)left.appendChild(el('div',{class:'row'},[el('button',{class:'act primary',text:'New job',on:{click:function(){oneJob(null)}}})]));
   var box=el('div',{class:'list'});(r.rows||[]).forEach(function(j){box.appendChild(el('a',{class:j.id===sel?'on':null,on:{click:function(){draw(j.id);oneJob(j)}}},[j.id+' ',el('small',{text:(j.status==='paused'?'paused':'')+(j.last_status?' · last: '+j.last_status:'')})]))});
