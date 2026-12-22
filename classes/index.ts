@@ -924,6 +924,25 @@ export const PACKS:ClassPack[]=[
   since: date, indexed "When it was asked for"
 }`,
   feeds:[{id:'time-off-bamboohr',source:'bamboohr',operation:'time_off',params:{},key:'id',map:{since:'asked_on',duration:'amount'},every:'1d',note:'Requests from a year ago to half a year from now that the key\'s user may see. What the person wrote is not kept.'}]},
+ {id:'time_entry',title:'Tracked time',also:'timesheets hours billable hours time tracking utilization worked hours 工时 工时表 计时 计费工时 人天 工时记录',means:'The time the people of a user\'s own company tracked, from the time tracker they connected: who, for which client and project, doing what, how long, billable or not.',needs:['harvest'],
+  definition:`class time_entry {
+  @layer data
+  @means "One stretch of tracked time, from the time tracker its user connected: who worked, for which client and project, on what task, on which day, for how many hours, and whether it can be and has been invoiced. Named after the user, the platform and the entry's id there."
+  person: text, indexed "Who tracked it"
+  client: text, indexed "For which client"
+  project: text, indexed "On which project"
+  task: text, indexed "Doing what"
+  hours: number "How long, in hours"
+  billable: flag "Whether it can be invoiced"
+  billed: flag "Whether it has been invoiced"
+  rate: number "What an hour is invoiced at, in the client's currency"
+  billable_amount: number "hours × rate where billable"
+  cost: number "What the time cost the company"
+  approval: text, indexed "unsubmitted, submitted or approved"
+  notes: text, searchable "What was noted"
+  since: date, indexed "The day the time was spent"
+}`,
+  feeds:[{id:'time-entry-harvest',source:'harvest',operation:'time_entries',params:{count:20000},key:'id',map:{since:'day'},every:'1d',note:'The 20,000 latest entries the token\'s user may see.'}]},
  {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
   definition:`class email_campaign {
   @layer data
