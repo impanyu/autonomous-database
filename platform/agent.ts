@@ -177,7 +177,7 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
   numbers    calc.stats, quantiles, bins, rank, share, ratio, scale, fill (gaps), outliers, correlate, trend, regress,
              test (do two groups differ), cluster (groups found), convert (units)
   over time  calc.periods, running, moving, change, index, growth, forecast, anomalies, shifts (when a level changed and stayed: "since when")
-  dates      date.parse (dates as people write them), parts, diff, shift, range
+  dates      date.parse (dates as people write them), parts, diff, shift, range; diff counts working days too ({unit: "workdays", off: [the public holidays — the source nager_date has each country's]})
   words      text.normalize, similar, parse, extract (emails, urls, money, dates … in a text), clean (markup out),
              keywords, label (sorted into kinds by the words they hold — by rule, no model), split (chunks), count, fill, diff
   places     geo.parse, distance, nearest, within (a radius, a box, a boundary), bounds, grid, cluster, path, area
