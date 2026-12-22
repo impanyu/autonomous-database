@@ -111,3 +111,12 @@ test('by country, alone and after the list: its bars lead to the list only when 
  await call('page.install',{id:'browse',params:{class:'parcel'},audience:'members'},out);await call('page.install',{id:'world',params:{class:'parcel'},audience:'members',renew:true},out);
  assert.deepEqual((await call('page.get',{id:'parcel_world'},out)).blocks[0].links,{country:{page:'parcel_list',block:0,filter:'country'}});assert.equal((await call('page.show',{id:'parcel_world'},member)).blocks.length,3);
 });
+
+test('every page of the library is made on its own, on a class with nothing else made for it, and shows',async()=>{
+ const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'}};
+ for(const id of Object.keys(lib.PATTERNS)){const cls='solo_'+id;
+  await call('class.define',{reason:'alone',source:'class '+cls+' {\n  @layer data\n  name: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  amount: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
+  await call(cls+'.create',{reason:'three',items:[0,1,2].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'Head '+(i%2),...(i?{above:'o0'}:{}),photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:i%2?'a':'b',country:i?'France':'Kenya',spot:{lat:10+i,lon:20+i},body:'Words '+i,says:'Thing '+i+' is fine.'}}))});
+  const r=await call('page.install',{id,params:{class:cls,...(told[id]||{})},audience:'members'},out);assert.ok(r.made.length>=1,id);
+  for(const m of r.made){const p=await call('page.show',{id:m.id,...(m.params?{params:{[m.params[0]]:'o1'}}:{})},member);assert.ok(p.blocks.length>=1&&p.blocks.every(b=>b.text!==undefined||Array.isArray(b.rows)),id+': '+m.id);}}
+});
