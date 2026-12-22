@@ -211,7 +211,7 @@ test('every pattern of the refine layer stops in words on a class that holds not
  await call('class.define',{reason:'to try',source:'class void_ {\n  @layer data\n'+f+'}\nclass lone_ {\n  @layer data\n'+f+'}'});
  await call('lone_.create',{reason:'one row',id:'one',data:{name:'only',kind:'k',who:'w',day:'2026-01-01',till:'2026-02-01',amount:5,plan:5,lat:1,lon:1,note:'n'}});
  const pick={x:'day',y:'amount',date:'day',due:'till',start:'day',end:'till',value:'amount',amount:'amount',actual:'amount',plan:'plan',customer:'who',item:'name',order:'day',lat:'lat',lon:'lon',quantity:'amount',spend:'amount'};
- const fill=(P,cls)=>{const a={};for(const x of P){if(x.type==='class')a[x.key]=x.key==='other'?'lone_':cls;else if(x.type==='field')a[x.key]=x.key==='by'?'kind':x.key==='field'?(/text|name/i.test(x.means)?'note':'amount'):pick[x.key]||'amount';else if(x.type==='fields')a[x.key]=x.key==='by'?['kind']:['amount','plan'];else if(x.required&&x.type==='number')a[x.key]=1;else if(x.required&&x.type==='json')a[x.key]={a:['x'],b:['n']};else if(x.required)a[x.key]='x';}return a;};
+ const fill=(P,cls)=>{const a={};for(const x of P){if(x.type==='class')a[x.key]=x.key==='other'?'lone_':cls;else if(x.type==='field')a[x.key]=x.key==='by'?'kind':x.key==='field'?(/text|name/i.test(x.means)?'note':'amount'):pick[x.key]||'amount';else if(x.type==='fields')a[x.key]=x.key==='by'?['kind']:['amount','plan'];else if(x.required&&x.type==='number')a[x.key]=1;else if(x.required&&x.type==='json')a[x.key]={a:['x'],b:['n']};else if(x.required&&x.type==='list')a[x.key]=['a','b'];else if(x.required)a[x.key]='x';}return a;};
  const lib=(await call('job.library',{})).rows.filter(p=>p.layer==='refine');assert.ok(lib.length>=20);const odd=[];
  for(const row of lib){const P=(await call('job.library',{id:row.id})).params;if(!P.some(x=>x.key==='class'))continue;
   const m=await call('job.install',{id:row.id,params:fill(P,'void_'),every:'off',reason:'before any row'});const r=await run(m.job).catch(e=>({threw:e.message}));
@@ -219,4 +219,26 @@ test('every pattern of the refine layer stops in words on a class that holds not
  assert.deepEqual(odd,[]);
  const fc=await call('job.library',{id:'refine.forecast'});const m=await call('job.install',{id:'refine.forecast',params:fill(fc.params,'lone_'),every:'off',reason:'one row'});const r=await run(m.job);
  assert.match(r.stopped.reason,/cannot be carried forward: .*needs at least 4/);assert.doesNotMatch(r.stopped.reason,/\{"message"/);
+});
+
+test('refine.funnel, refine.seasons and refine.pairs: where people drop out, what a month adds, what goes together',async()=>{
+ await call('class.define',{reason:'three more',source:'class shop_event {\n  @layer data\n  visitor: text, indexed\n  did: text, indexed\n  day: date\n}\nclass month_sale {\n  @layer data\n  month: date\n  sold: number\n}\nclass basket_line {\n  @layer data\n  basket: text, indexed\n  good: text, indexed\n}'});
+ const run1=async(id,params)=>{await call('job.install',{id,params,every:'off'},refine);const r=await run('refine.'+id.split('.')[1]+'_'+params.class,refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));return r.returned||r;};
+ // ten visit, six put in the cart, three pay
+ const ev=[];for(let i=0;i<10;i++){ev.push(['visit',i,1]);if(i<6)ev.push(['cart',i,2]);if(i<3)ev.push(['paid',i,3]);}
+ await call('shop_event.create',{reason:'events',items:ev.map(([did,i,d],k)=>({id:'e'+k,data:{visitor:'v'+i,did,day:'2026-12-0'+d}}))});
+ const fu=await run1('refine.funnel',{class:'shop_event',who:'visitor',step:'did',steps:['visit','cart','paid'],date:'day'});assert.equal(fu.started,10);assert.equal(fu.finished,3);assert.equal(fu.most_lost_before,'paid');
+ const ff=(await call('finding.list',{where:{about:'shop_event'},limit:20},refine)).rows;assert.match(ff.find(x=>x.subject==='all').says,/3 of 10 went all the way through visit, cart, paid \(30%\); most were lost before paid/);assert.match(ff.find(x=>x.subject==='cart').says,/6 reached cart: 60% of those at the step before, 4 lost/);
+ // three years of months: December is always 50 above, the rest flat with a slow rise
+ await call('month_sale.create',{reason:'months',items:Array.from({length:36},(_,i)=>({id:'m'+i,data:{month:(2024+Math.floor(i/12))+'-'+String(1+i%12).padStart(2,'0')+'-01',sold:100+i+(i%12===11?50:0)}}))});
+ const se=await run1('refine.seasons',{class:'month_sale',date:'month',value:'sold'});assert.equal(se.period,12);assert.equal(se.highest,'12');assert.ok(se.strength>0.8,String(se.strength));
+ const sf=(await call('finding.list',{where:{about:'month_sale'},limit:40},refine)).rows;assert.match(sf.find(x=>x.kind==='season').says,/sold of month_sale has a round of 12 steps, strength [\d.]+ .*highest at 12 \(4\d/);assert.match(sf.find(x=>x.kind==='season step'&&x.subject==='12').says,/^12 adds 4\d/);assert.equal(sf.filter(x=>x.kind==='season step').length,12);
+ // bread and butter in eight baskets of ten; milk here and there
+ const bl=[];for(let b=0;b<10;b++){if(b<8){bl.push([b,'bread']);bl.push([b,'butter']);}else bl.push([b,'tea']);if(b%2)bl.push([b,'milk']);}
+ await call('basket_line.create',{reason:'lines',items:bl.map(([b,good],k)=>({id:'l'+k,data:{basket:'b'+b,good}}))});
+ const pr=await run1('refine.pairs',{class:'basket_line',group:'basket',item:'good'});assert.equal(pr.groups,10);assert.ok(pr.pairs>=2);
+ const pf=(await call('finding.list',{where:{about:'basket_line'},limit:40},refine)).rows;assert.match(pf.find(x=>x.subject==='bread → butter').says,/who has bread also has butter in 100% of cases \(8 baskets hold both; 1\.25 times chance\)/);
+ // too little to take apart: it stops in words
+ await call('class.define',{reason:'short',source:'class short_run {\n  @layer data\n  month: date\n  sold: number\n}'});await call('short_run.create',{reason:'two',items:[{id:'a',data:{month:'2026-01-01',sold:1}},{id:'b',data:{month:'2026-02-01',sold:2}}]});
+ await call('job.install',{id:'refine.seasons',params:{class:'short_run',date:'month',value:'sold'},every:'off'},refine);const st=await run('refine.seasons_short_run',refine);assert.match(st.stopped.reason,/short_run: sold cannot be taken apart: .*Only 2 rows/);
 });
