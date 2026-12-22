@@ -52,7 +52,7 @@ The standard library, listed in full in [docs/reference.md](docs/reference.md#th
   anomalies, seasons, duplicates, customer kinds, funnels, what goes together, orders matched to payments, reorder points, checks of completeness, ranges and references.
 - **Pages made ready** — 19 patterns (`page.library({class})` says which fit a class): list, detail, overview, map,
   world, timeline, board, cards, gallery, trend, steady, spread, top, cross, reader, network, tree, findings, or `site` for a whole set.
-- **Components** — 64 ways to show a block: tables, charts, maps, 3D, media, files, records.
+- **Components** — 66 ways to show a block: tables, charts, maps, 3D, media, files, records.
 
 From nothing to pages, without an agent:
 

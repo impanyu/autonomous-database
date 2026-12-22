@@ -466,7 +466,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `text.similar` | `{left, right, least?, top?}` | For each text of one list, the texts of another most like it (score 0 to 1, by the letters that differ and the words they share) |
 | `text.split` | `{text?, values?, rows?, field?, into, size?, overlap?}` | A text cut into pieces |
 
-### Components (64)
+### Components (66)
 
 | Component | Shows | Fits |
 |---|---|---|
@@ -528,6 +528,8 @@ What is at hand before anything is written. Each is asked about in full where it
 | `candlestick` | For each day a thin line from the lowest to the highest and a body from the opening to the closing value. | Prices over time: shares, currencies, goods (sort the block by the date). |
 | `sparklines` | A line a kind, one under the other: its name, a small line of its course, its last value and how far it moved. | The course of the same measure for many things at once (20 countries, 40 products), where one chart would be a tangle. Sort the block by the order. |
 | `bubble` | A circle a row, placed by two numbers and sized by a third; coloured by a kind where one is named. | Three measures at once (income, life expectancy, population), up to 5 kinds told apart. |
+| `range` | For each row a bar that runs from its low value to its high one, all on one scale, with a mark at a third value when there is one. | Ranges set side by side: price bands, a forecast with its low and high, the least and most of a measure, opening hours. |
+| `pyramid` | For each row a bar to the left and a bar to the right, back to back on one scale. | Two groups compared band by band: ages by sex, this year against last by month, bought against returned by product. |
 | `slope` | Two upright lines, a row joined across from its first value to its second. | How a few things (up to 14) moved between two moments, and which changed places. |
 | `code` | The first field as it is, in fixed-width letters; what is JSON is laid out. | Something to copy or read exactly: a JSON value, a query, a log, a script. |
 | `crosstab` | A table of two kinds: one down the side, one across the top, a number where they meet, and totals. | Exact figures across two categories (the heat map shows the pattern; this shows the numbers). |

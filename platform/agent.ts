@@ -120,7 +120,7 @@ A block is drawn by a component. It is a table unless show names another, told w
   on a map; these and the scatters read up to 5,000 rows) · flows (lines between two places) · scatter3d, model (three dimensions) · tree (rows under their parent), network (a row a tie), flow (amounts from → to) · text (the first of fields as words: a report kept as an object)
   in three dimensions, turned with the mouse: bars3d (a number across two kinds) · surface (a height over two numbers) · globe (places on a globe)
   countries (each country shaded by a number: rows name a country or its ISO code) · gridmap (places counted in squares)
-  how values are spread: histogram, boxplot · against a goal: gauge, change (now and before) · steps and parts: funnel, waterfall, pareto (which few make most),
+  how values are spread: histogram, boxplot, range (from low to high, a mark between) · two groups back to back: pyramid · against a goal: gauge, change (now and before) · steps and parts: funnel, waterfall, pareto (which few make most),
   treemap, layers (stacked area) · several at once: radar, bubble (three measures), slope (before and after), sparklines (a small
   line a kind), crosstab (exact figures of two kinds) · time: gantt (bars from start to end), candlestick (prices), control (a number with its usual range, what is outside marked) · wordcloud,
   links (tiles that open other sites), code (a JSON value or a script as it is)
