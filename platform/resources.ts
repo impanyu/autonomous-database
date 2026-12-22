@@ -69,7 +69,9 @@ export async function checkResource(id:string,next:Row,cur:Row|null):Promise<voi
  if(next.status!==undefined&&next.status!==null&&!['on','off'].includes(String(next.status)))throw new Error('status is on or off.');
  for(const k of Object.keys(next)){if(/secret|password|token/i.test(k)||(typeof next[k]==='string'&&/^(sk-|adp_|ghp_|AKIA)[A-Za-z0-9_-]{16,}/.test(String(next[k]))))throw new Error('A resource never holds a secret: name the key (key_name) and keep its value where the process is started.');}
  if(typeof next.where==='string'&&/\/\/[^/@\s]+:[^/@\s]+@/.test(next.where))throw new Error('where must not carry a name and password: give the place only.');
- if(next.key_name!==undefined&&next.key_name!==null&&next.key_name!==''){const p=(await import('./sources')).keyNameProblem(next.key_name);if(p)throw new Error('key_name '+p+'.');}
+ // The one resource whose key is the platform's own: the database it runs on is named by the variable it was started with (the
+ // platform writes that itself when it reads its resources). Any other resource naming a variable of the platform is refused.
+ if(next.key_name!==undefined&&next.key_name!==null&&next.key_name!==''&&!(id==='database'&&next.kind==='database'&&next.key_name==='PLATFORM_DB_URL')){const p=(await import('./sources')).keyNameProblem(next.key_name);if(p)throw new Error('key_name '+p+'.');}
  if(next.kind==='model')(await import('./models')).checkModel(next);
  if(next.kind==='tools')(await import('./tools')).checkTools(next);
  if(next.kind==='outlet')(await import('./outlets')).checkOutlet(next);

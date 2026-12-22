@@ -42,3 +42,11 @@ test('the platform brings the job that reads its resources every hour; an applic
  const jobs=await at('jobs');await jobs.syncBuiltins(db);
  const r=await call(boss,'job.run',{id:'work.resources'});assert.equal(r.ok,true,JSON.stringify(r).slice(0,300));assert.equal(r.returned.checked,2);
 });
+
+test('the platform may name its own database by the variable it was started with; no other resource may name a variable of the platform',async()=>{
+ const {checkResource}=await at('resources');
+ await checkResource('database',{kind:'database',provider:'PostgreSQL',where:'here',key_name:'PLATFORM_DB_URL',status:'on'},null);
+ await assert.rejects(checkResource('archive',{kind:'files',provider:'x',where:'y',key_name:'PLATFORM_DB_URL'},null),/names something the platform itself runs on/);
+ await assert.rejects(checkResource('database',{kind:'database',provider:'x',where:'y',key_name:'PLATFORM_SECRET_KEY'},null),/names something the platform itself runs on/);
+ await assert.rejects(checkResource('second',{kind:'database',provider:'x',where:'y',key_name:'PLATFORM_DB_URL'},null),/names something the platform itself runs on/);
+});
