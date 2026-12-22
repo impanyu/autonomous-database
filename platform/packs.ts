@@ -8,9 +8,11 @@ const canon=(v:unknown):string=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&
 export async function library(db:Db,c:Caller,a:{q?:unknown}={}):Promise<Row>{
  const packs=(await (await import('./application')).installed()).packs;const here=new Set((await db.query<{name:string}>('select name from object_kinds')).rows.map(r=>r.name));
  const fed=new Set((await db.query<{id:string}>("select id from objects where kind='feed'")).rows.map(r=>r.id));
- const words=String(a.q||'').toLowerCase().split(/\s+/).filter(Boolean);
- const rows=Object.values(packs).map(p=>({id:p.id,title:p.title,means:p.means,sources:p.needs||[],with:p.with||[],feeds:(p.feeds||[]).length,...(here.has(p.id)&&(p.feeds||[]).length&&!(p.feeds||[]).some(f=>fed.has(String(f.id)))?{installed:false,note:'A class named "'+p.id+'" is here, and it is not this one: class.install({ids: ["'+p.id+'"]}) says what differs.'}:{installed:here.has(p.id)})}))
-  .filter(p=>!words.length||words.every(w=>(p.id+' '+p.title+' '+p.means).toLowerCase().includes(w))).sort((x,y)=>x.id.localeCompare(y.id));
+ const {foundBy}=await import('./joblib');const asked=String(a.q||'').trim()!=='';
+ // Found by what it is called (its name, title and what it is also called) first, then by what it means, its fields and its sources.
+ const rank=(p:{id:string;title:string;means:string;definition:string;also?:string;needs?:string[]})=>{if(!asked)return 0;const name=p.id.replace(/_/g,' ')+' '+p.title+' '+(p.also||'');return foundBy(a.q,name)?0:foundBy(a.q,name+' '+p.means+' '+p.definition.replace(/[_"@{}:,]/g,' ')+' '+(p.needs||[]).join(' '))?1:2;};
+ const rows=Object.values(packs).map(p=>({rank:rank(p),row:{id:p.id,title:p.title,means:p.means,sources:p.needs||[],with:p.with||[],feeds:(p.feeds||[]).length,...(here.has(p.id)&&(p.feeds||[]).length&&!(p.feeds||[]).some(f=>fed.has(String(f.id)))?{installed:false,note:'A class named "'+p.id+'" is here, and it is not this one: class.install({ids: ["'+p.id+'"]}) says what differs.'}:{installed:here.has(p.id)})}}))
+  .filter(x=>x.rank<2).sort((x,y)=>x.rank-y.rank||x.row.id.localeCompare(y.row.id)).map(x=>x.row);
  return {total:rows.length,rows};
 }
 // A class that is already here is left as the platform has it — it may have been changed since — and only what is

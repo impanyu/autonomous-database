@@ -10,7 +10,7 @@ import type {ClassPack} from '../platform/application';
 // needs, and its feeds, which the platform's own job then runs when they are due.
 const W=(field:string,indicator:string,year?:string)=>({id:'country-'+field.replace(/_/g,'-'),source:'worldbank',operation:'indicator',params:{indicator},key:'iso3',create:false,map:{[field]:'value',...(year?{[year]:'year'}:{})},every:'30d',note:'World Bank indicator '+indicator+', the latest value of each country.'});
 export const PACKS:ClassPack[]=[
- {id:'country',title:'Countries',means:'The countries of the world with their codes, region, people, land and economy.',needs:['countries','worldbank'],
+ {id:'country',title:'Countries',also:'countries nations states world 国家',means:'The countries of the world with their codes, region, people, land and economy.',needs:['countries','worldbank'],
   definition:`class country {
   @layer data
   @means "A country or territory, as the World Bank lists them. Its id is its ISO 3166-1 alpha-3 code."
@@ -43,7 +43,7 @@ export const PACKS:ClassPack[]=[
    W('gdp_usd','NY.GDP.MKTP.CD','gdp_year'),W('gdp_per_person_usd','NY.GDP.PCAP.CD'),W('gdp_growth_pct','NY.GDP.MKTP.KD.ZG'),W('inflation_pct','FP.CPI.TOTL.ZG'),W('unemployment_pct','SL.UEM.TOTL.ZS'),
    W('life_expectancy','SP.DYN.LE00.IN'),W('fertility','SP.DYN.TFRT.IN'),W('urban_pct','SP.URB.TOTL.IN.ZS'),W('internet_users_pct','IT.NET.USER.ZS'),W('electricity_access_pct','EG.ELC.ACCS.ZS'),
    W('co2_tonnes_per_person','EN.GHG.CO2.PC.CE.AR5'),W('forest_pct','AG.LND.FRST.ZS'),W('military_spending_pct_gdp','MS.MIL.XPND.GD.ZS'),W('health_spending_pct_gdp','SH.XPD.CHEX.GD.ZS'),W('education_spending_pct_gdp','SE.XPD.TOTL.GD.ZS')]},
- {id:'airport',title:'Airports',means:'Airports with airline service or of some size: where they are, their codes, their runways\' country.',needs:['ourairports'],with:['country'],
+ {id:'airport',title:'Airports',also:'airports aviation 机场',means:'Airports with airline service or of some size: where they are, their codes, their runways\' country.',needs:['ourairports'],with:['country'],
   definition:`class airport {
   @layer data
   @means "An airport. Its id is its OurAirports identifier (its ICAO code when it has one)."
@@ -62,7 +62,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'airport-list',source:'ourairports',operation:'airports',params:{types:['large_airport','medium_airport'],count:6000},key:'ident',
    map:{kind:'type',city:'municipality',elevation_ft:'elevationFt',scheduled_service:'scheduledService'},refs:{country:{by:'iso2'}},every:'30d',note:'Large and medium airports of the world.'}]},
- {id:'city',title:'Cities',means:'Cities of 100,000 people and more.',needs:['geonames'],with:['country'],
+ {id:'city',title:'Cities',also:'cities towns places 城市',means:'Cities of 100,000 people and more.',needs:['geonames'],with:['country'],
   definition:`class city {
   @layer data
   @means "A city. Its id is its GeoNames id."
@@ -72,7 +72,7 @@ export const PACKS:ClassPack[]=[
   kind: text, indexed "PPLC a capital, PPLA the seat of a first-order division, PPL a populated place …"
 }`,
   feeds:[{id:'city-list',source:'geonames',operation:'cities',params:{minPopulation:100000,count:6000},key:'geonameid',map:{kind:'featureCode'},refs:{country:{by:'iso2'}},every:'90d',note:'Cities of 100,000 people and more.'}]},
- {id:'volcano',title:'Volcanoes',means:'Volcanoes active in the last ten thousand years.',needs:['volcanoes'],
+ {id:'volcano',title:'Volcanoes',also:'volcanoes eruptions 火山',means:'Volcanoes active in the last ten thousand years.',needs:['volcanoes'],
   definition:`class volcano {
   @layer data
   @means "A volcano that erupted in the Holocene. Its id is its Global Volcanism Program number."
@@ -89,7 +89,7 @@ export const PACKS:ClassPack[]=[
   lon: number "Longitude, degrees"
 }`,
   feeds:[{id:'volcano-list',source:'volcanoes',operation:'volcanoes',key:'number',map:{kind:'type',elevation_m:'elevationM',last_eruption_year:'lastEruptionYear',tectonic_setting:'tectonicSetting'},every:'90d'}]},
- {id:'power_plant',title:'Power plants',means:'Power plants of the world of 100 megawatts and more.',needs:['powerplants'],with:['country'],
+ {id:'power_plant',title:'Power plants',also:'power plants power stations energy 电厂 发电站',means:'Power plants of the world of 100 megawatts and more.',needs:['powerplants'],with:['country'],
   definition:`class power_plant {
   @layer data
   @means "A power plant. Its id is its Global Power Plant Database id."
@@ -130,7 +130,7 @@ export const PACKS:ClassPack[]=[
   discovered: number, indexed "The year it was discovered"
 }`,
   feeds:[{id:'exoplanet-list',source:'exoplanets',operation:'planets',params:{order:'disc_year',desc:'yes',count:8000},key:'pl_name',map:{mass_earths:'pl_bmasse',radius_earths:'pl_rade',period_days:'pl_orbper',distance_parsec:'sy_dist',discovered:'disc_year'},every:'30d'}]},
- {id:'earthquake',title:'Earthquakes',means:'Significant earthquakes of history: the deadly, the damaging and the strong.',needs:['ncei_hazards'],
+ {id:'earthquake',title:'Earthquakes',also:'earthquakes quakes seismic 地震',means:'Significant earthquakes of history: the deadly, the damaging and the strong.',needs:['ncei_hazards'],
   definition:`class earthquake {
   @layer data
   @means "A significant earthquake, as NOAA's hazard database lists it. Its id is NOAA's event number."
@@ -202,7 +202,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'star-list',source:'hyg_stars',operation:'stars',params:{maxMagnitude:6.5,order:'brightest',count:10000},key:'id',
    map:{abs_magnitude:'absMagnitude',distance_ly:'distanceLy',spectral_type:'spectralType',color_index:'colorIndex'},every:'180d'}]},
- {id:'drug',title:'Drugs',means:'Approved drugs of the world, with the year of first approval and what kind of molecule each is.',needs:['chembl'],
+ {id:'drug',title:'Drugs',also:'drugs medicines pharmaceuticals 药品 药物',means:'Approved drugs of the world, with the year of first approval and what kind of molecule each is.',needs:['chembl'],
   definition:`class drug {
   @layer data
   @means "An approved drug. Its id is its ChEMBL id."
@@ -222,7 +222,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'drug-list',source:'chembl',operation:'drugs',params:{order:'name',count:4500},key:'chemblId',
    map:{name:'drug',kind:'type',first_approval:'firstApproval',atc_codes:'atcCodes',atc_group:'atcGroup',first_in_class:'firstInClass',boxed_warning:'blackBoxWarning',natural_product:'naturalProduct',molecular_weight:'molecularWeight',address:'url'},every:'90d'}]},
- {id:'bank',title:'Banks',means:'The insured banks and savings institutions of the United States, with their latest figures.',needs:['fdic'],
+ {id:'bank',title:'Banks',also:'banks financial institutions 银行',means:'The insured banks and savings institutions of the United States, with their latest figures.',needs:['fdic'],
   definition:`class bank {
   @layer data
   @means "A bank or savings institution insured by the FDIC. Its id is its FDIC certificate number."
@@ -237,7 +237,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'bank-list',source:'fdic',operation:'institutions',params:{count:6000},key:'CERT',
    map:{name:'NAME',state:'STALP',assets_usd:'ASSET',deposits_usd:'DEP',net_income_usd:'NETINC',offices:'OFFICES',established:'ESTYMD',reported:'REPDTE'},every:'30d',note:'Active institutions, largest first.'}]},
- {id:'charity',title:'Charities',means:'The largest registered charities of England and Wales, with income and spending.',needs:['uk_charities'],
+ {id:'charity',title:'Charities',also:'charities nonprofits 慈善',means:'The largest registered charities of England and Wales, with income and spending.',needs:['uk_charities'],
   definition:`class charity {
   @layer data
   @means "A charity on the register of England and Wales. Its id is its registered charity number."
@@ -271,7 +271,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'nonprofit-list',source:'irs_eo',operation:'organizations',params:{by:'revenue',count:10000},key:'ein',
    map:{tax_period:'taxPeriod',revenue_usd:'revenueUsd',assets_usd:'assetsUsd',income_usd:'incomeUsd'},every:'30d',note:'The 10,000 with the largest revenue.'}]},
- {id:'film',title:'Films',means:'Feature films many people have rated.',needs:['imdb'],
+ {id:'film',title:'Films',also:'films movies cinema 电影',means:'Feature films many people have rated.',needs:['imdb'],
   definition:`class film {
   @layer data
   @means "A feature film with at least 10,000 votes on IMDb. Its id is its IMDb title id."
@@ -285,7 +285,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'film-list',source:'imdb',operation:'ratings',params:{types:['movie'],minVotes:10000,sort:'votes',count:20000},key:'imdb',
    map:{original_title:'originalTitle',year:'startYear',runtime_minutes:'runtimeMinutes'},every:'30d'}]},
- {id:'tv_show',title:'TV shows',means:'The most followed television shows.',needs:['tvmaze'],
+ {id:'tv_show',title:'TV shows',also:'tv shows series television 电视剧',means:'The most followed television shows.',needs:['tvmaze'],
   definition:`class tv_show {
   @layer data
   @means "A television show. Its id is its TVmaze id."
@@ -342,7 +342,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'ski-area-list',source:'openskimap',operation:'areas',params:{by:'runKm',count:1000},key:'id',
    map:{name:'skiArea',runs:'downhillRuns',run_km:'downhillKm',top_m:'topM',bottom_m:'bottomM',vertical_m:'verticalM',snowmaking_km:'snowmakingKm',nordic_km:'nordicKm'},every:'30d',note:'The 1,000 with the most kilometres of runs.'}]},
- {id:'wildfire',title:'Wildfires',means:'The largest wildland fires of the United States since 2014.',needs:['nifc_wildfires'],
+ {id:'wildfire',title:'Wildfires',also:'wildfires fires 山火 火灾',means:'The largest wildland fires of the United States since 2014.',needs:['nifc_wildfires'],
   definition:`class wildfire {
   @layer data
   @means "A wildland fire reported in the United States. Its id is its unique fire identifier."
@@ -444,7 +444,7 @@ export const PACKS:ClassPack[]=[
   lon: number "Longitude, degrees"
 }`,
   feeds:[{id:'brewery-list',source:'openbrewerydb',operation:'breweries',params:{count:2000},key:'id',map:{kind:'type'},every:'90d'}]},
- {id:'vulnerability',title:'Exploited vulnerabilities',means:'Software vulnerabilities known to have been used in attacks.',needs:['cisa_kev'],
+ {id:'vulnerability',title:'Exploited vulnerabilities',also:'vulnerabilities cve security 漏洞',means:'Software vulnerabilities known to have been used in attacks.',needs:['cisa_kev'],
   definition:`class vulnerability {
   @layer data
   @means "A software vulnerability that has been exploited, as CISA lists it. Its id is its CVE id."
@@ -475,7 +475,7 @@ export const PACKS:ClassPack[]=[
   lon: number "Longitude, degrees"
 }`,
   feeds:[{id:'mine-list',source:'msha_mines',operation:'mines',params:{count:5000},key:'mineId',map:{name:'mine',kind:'type'},every:'30d',note:'The 5,000 active mines with the most employees.'}]},
- {id:'university',title:'Universities',means:'Universities and colleges of the world.',needs:['ror'],
+ {id:'university',title:'Universities',also:'universities colleges schools 大学 高校',means:'Universities and colleges of the world.',needs:['ror'],
   definition:`class university {
   @layer data
   @means "A university, college or other place of education that does research. Its id is its Research Organization Registry id."
@@ -488,7 +488,7 @@ export const PACKS:ClassPack[]=[
   wikidata: text "Its Wikidata id"
 }`,
   feeds:[{id:'university-list',source:'ror',operation:'organizations',params:{type:'education',count:1000},key:'ror',every:'90d',note:'Up to 1,000 at a time.'}]},
- {id:'clinical_trial',title:'Clinical trials',means:'Clinical studies that are taking in participants now.',needs:['clinicaltrials'],
+ {id:'clinical_trial',title:'Clinical trials',also:'clinical trials studies 临床试验',means:'Clinical studies that are taking in participants now.',needs:['clinicaltrials'],
   definition:`class clinical_trial {
   @layer data
   @means "A clinical study registered at ClinicalTrials.gov. Its id is its NCT number."
@@ -526,7 +526,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'disaster-declaration-list',source:'fema_disasters',operation:'disasters',params:{by:'date',count:6000},key:'disaster',
    map:{kind:'type',incident:'incidentType',began:'begin',ended:'end',households_approved:'householdsApproved',individual_assistance_usd:'individualAssistance',public_assistance_usd:'publicAssistance',hazard_mitigation_usd:'hazardMitigation',total_assistance_usd:'totalAssistance',address:'url'},every:'7d'}]},
- {id:'weather_station',title:'Weather stations',means:'Weather stations of the world with a record of daily observations.',needs:['meteostat'],
+ {id:'weather_station',title:'Weather stations',also:'weather stations climate 气象站',means:'Weather stations of the world with a record of daily observations.',needs:['meteostat'],
   definition:`class weather_station {
   @layer data
   @means "A weather station. Its id is its Meteostat station id."
@@ -563,7 +563,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'chemical-element-list',source:'pubchem',operation:'elements',key:'symbol',
    map:{atomic_weight:'atomicWeight',electron_configuration:'electronConfiguration',atomic_radius_pm:'atomicRadiusPm',ionization_energy_ev:'ionizationEnergyEv',oxidation_states:'oxidationStates',melting_point_k:'meltingPointK',boiling_point_k:'boilingPointK',density_g_cm3:'densityGcm3'},every:'180d'}]},
- {id:'product_recall',title:'Product recalls',means:'Dangerous products other than food reported in the European Union in the last half year.',needs:['eu_safety_gate'],
+ {id:'product_recall',title:'Product recalls',also:'recalls safety unsafe products 召回',means:'Dangerous products other than food reported in the European Union in the last half year.',needs:['eu_safety_gate'],
   definition:`class product_recall {
   @layer data
   @means "An alert about a dangerous product on the EU's Safety Gate. Its id is the alert's case number."
@@ -582,7 +582,7 @@ export const PACKS:ClassPack[]=[
   address: text "The alert's page"
 }`,
   feeds:[{id:'product-recall-list',source:'eu_safety_gate',operation:'search',params:{weeks:26,count:5000},key:'caseNumber',map:{risk:'riskType',notified_by:'notifyingCountry',address:'url'},every:'7d'}]},
- {id:'book',title:'Books',means:'The free e-books of Project Gutenberg that are read most.',needs:['gutendex'],
+ {id:'book',title:'Books',also:'books titles 图书 书籍',means:'The free e-books of Project Gutenberg that are read most.',needs:['gutendex'],
   definition:`class book {
   @layer data
   @means "A book in Project Gutenberg. Its id is its Gutenberg number."
@@ -609,7 +609,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'protected-area-list',source:'wdpa',operation:'areas',params:{designation:'National Park',count:5000},key:'site_id',
    map:{name:'name_eng',designation:'desig_eng',iucn_category:'iucn_cat',area_km2:'rep_area',mapped_area_km2:'gis_area',year:'status_yr',countries:'iso3'},every:'90d',note:'Areas designated National Park, largest first.'}]},
- {id:'charging_station',title:'Charging stations',means:'Public charging stations for electric vehicles in Germany, the most powerful first.',needs:['bnetza_charging'],
+ {id:'charging_station',title:'Charging stations',also:'ev chargers charging points 充电站 充电桩',means:'Public charging stations for electric vehicles in Germany, the most powerful first.',needs:['bnetza_charging'],
   definition:`class charging_station {
   @layer data
   @means "A public charging device for electric vehicles in Germany's register. Its id is the device's number there."
@@ -632,7 +632,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'charging-station-list',source:'bnetza_charging',operation:'search',params:{fast:true,order:'power',count:5000},key:'deviceId',map:{display_name:'displayName',kind:'type',rated_kw:'ratedKw',opening_hours:'openingHours'},every:'30d',note:'The 5,000 most powerful fast chargers.'}]},
  // What belongs to a user: filled only through that user's own connected accounts (one feed per account), and theirs
  // alone to read. Written from each platform's documentation; none has been run against a real account yet.
- {id:'order',title:'Orders',means:'Orders of a user\'s own shops, from every shop platform they connected.',needs:['shopify','woocommerce','square'],
+ {id:'order',title:'Orders',also:'orders sales purchases transactions ecommerce checkout 订单 销售 交易',means:'Orders of a user\'s own shops, from every shop platform they connected.',needs:['shopify','woocommerce','square'],
   definition:`class order {
   @layer data
   @means "An order placed in a shop its user connected. It is named after the user, the platform and the order's id there."
@@ -656,7 +656,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'order-shopify',source:'shopify',operation:'orders',params:{count:10000},key:'id',map:{number:'name',placed_at:'created_at',status:'financial_status',fulfillment:'fulfillment_status'},every:'6h'},
    {id:'order-woocommerce',source:'woocommerce',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',discounts:'discount',note:'customer_note'},every:'6h'},
    {id:'order-square',source:'square',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',status:'state',fulfillment:'fulfillment_state',discounts:'discount'},every:'6h'}]},
- {id:'customer',title:'Customers',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks'],
+ {id:'customer',title:'Customers',also:'customers clients buyers contacts subscribers crm 客户 顾客 联系人',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks'],
   definition:`class customer {
   @layer data
   @means "A customer of a business its user connected. Named after the user, the platform and the customer's id there."
@@ -678,7 +678,7 @@ export const PACKS:ClassPack[]=[
    {id:'customer-klaviyo',source:'klaviyo',operation:'profiles',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'Every profile the account knows, whether or not they have bought.'},
    {id:'customer-mailchimp',source:'mailchimp',operation:'members',params:{count:50000},key:'id',map:{since:'opted_in_at'},every:'1d',note:'The members of every audience; a person on several is one customer.'},
    {id:'customer-quickbooks',source:'quickbooks',operation:'customers',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The active customers of the books.'}]},
- {id:'product',title:'Products',means:'What a user\'s own shops sell.',needs:['shopify','woocommerce','stripe','square'],
+ {id:'product',title:'Products',also:'products goods items catalog sku inventory merchandise 商品 产品 货品 库存',means:'What a user\'s own shops sell.',needs:['shopify','woocommerce','stripe','square'],
   definition:`class product {
   @layer data
   @means "A product a user's shop sells. Named after the user, the platform and the product's id there."
@@ -695,7 +695,7 @@ export const PACKS:ClassPack[]=[
    {id:'product-woocommerce',source:'woocommerce',operation:'products',params:{count:10000},key:'id',map:{kind:'type',stock:'stock_quantity',address:'url',listed_at:'created_at'},every:'1d'},
    {id:'product-stripe',source:'stripe',operation:'products',params:{count:10000},key:'id',map:{address:'url',listed_at:'created'},every:'1d'},
    {id:'product-square',source:'square',operation:'catalog_items',params:{count:10000},key:'id',map:{address:'url',listed_at:'created_at'},every:'1d'}]},
- {id:'payment',title:'Payments',means:'Payments a user\'s own payment accounts took.',needs:['stripe','square','paypal'],
+ {id:'payment',title:'Payments',also:'payments charges receipts collections 支付 收款 付款',means:'Payments a user\'s own payment accounts took.',needs:['stripe','square','paypal'],
   definition:`class payment {
   @layer data
   @means "A payment taken through a payment account its user connected. Named after the user, the platform and the payment's id there."
@@ -714,7 +714,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'payment-stripe',source:'stripe',operation:'charges',params:{count:10000},key:'id',map:{made_at:'created',refunded:'amount_refunded',paid_by:'payment_method_type',failure:'failure_message'},every:'6h'},
    {id:'payment-square',source:'square',operation:'payments',params:{count:10000},key:'id',map:{made_at:'created_at',amount:'total',description:'note'},every:'6h',note:'The last year of payments, tips included in the amount.'},
    {id:'payment-paypal',source:'paypal',operation:'transactions',params:{received:true,days:365,count:10000},key:'id',map:{customer_name:'payer_name',customer_email:'payer_email',description:'subject'},every:'1d',note:'Payments received over the last year: fees, refunds and withdrawals are left out.'}]},
- {id:'company',title:'Companies',means:'The companies a user\'s own business deals with, from the customer lists they connected.',needs:['hubspot','salesforce'],
+ {id:'company',title:'Companies',also:'companies accounts organizations firms b2b crm 公司 企业 客户公司',means:'The companies a user\'s own business deals with, from the customer lists they connected.',needs:['hubspot','salesforce'],
   definition:`class company {
   @layer data
   @means "A company in a customer list its user connected. Named after the user, the platform and the company's id there."
@@ -733,7 +733,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'company-hubspot',source:'hubspot',operation:'companies',params:{count:50000},key:'id',map:{stage:'lifecycle_stage',since:'created_at'},every:'1d'},
    {id:'company-salesforce',source:'salesforce',operation:'accounts',params:{count:50000},key:'id',map:{kind:'type',since:'created_at'},every:'1d'}]},
- {id:'deal',title:'Deals',means:'What a user\'s own business is trying to sell, or has sold, from the customer lists they connected.',needs:['hubspot','salesforce'],
+ {id:'deal',title:'Deals',also:'deals opportunities pipeline sales crm 商机 销售机会 交易',means:'What a user\'s own business is trying to sell, or has sold, from the customer lists they connected.',needs:['hubspot','salesforce'],
   definition:`class deal {
   @layer data
   @means "A deal in a customer list its user connected: one sale being worked on, won or lost. Named after the user, the platform and the deal's id there."
@@ -751,7 +751,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'deal-hubspot',source:'hubspot',operation:'deals',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at'},every:'1d'},
    {id:'deal-salesforce',source:'salesforce',operation:'opportunities',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at',kind:'type'},every:'1d'}]},
- {id:'subscription',title:'Subscriptions',means:'Who pays a user\'s own business again and again, how much, since when and until when, from the payment accounts they connected.',needs:['stripe'],
+ {id:'subscription',title:'Subscriptions',also:'subscriptions recurring plans mrr saas memberships 订阅 会员 续费',means:'Who pays a user\'s own business again and again, how much, since when and until when, from the payment accounts they connected.',needs:['stripe'],
   definition:`class subscription {
   @layer data
   @means "A subscription in a payment account its user connected: one customer paying for one plan, period after period. Named after the user, the platform and the subscription's id there."
@@ -769,7 +769,7 @@ export const PACKS:ClassPack[]=[
   trial_end: date "When its free trial ends"
 }`,
   feeds:[{id:'subscription-stripe',source:'stripe',operation:'subscriptions',params:{status:'all',count:10000},key:'id',map:{since:'start_date'},every:'1d'}]},
- {id:'money_movement',title:'Money in and out',means:'Every movement of money on the payment and bank accounts a user connected: what came in, what went out, the fees.',needs:['stripe','paypal','xero'],
+ {id:'money_movement',title:'Money in and out',also:'cash flow bank transactions ledger cash money in out balance 现金流 流水 资金 收支',means:'Every movement of money on the payment and bank accounts a user connected: what came in, what went out, the fees.',needs:['stripe','paypal','xero'],
   definition:`class money_movement {
   @layer data
   @means "One movement of money on a payment account its user connected: a payment received, a refund, a fee, a payout. Named after the user, the platform and the movement's id there."
@@ -784,7 +784,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'money-movement-stripe',source:'stripe',operation:'balance_transactions',params:{count:10000},key:'id',map:{on:'created',kind:'type'},every:'1d'},
    {id:'money-movement-paypal',source:'paypal',operation:'transactions',params:{count:50000},key:'id',map:{on:'made_at',kind:'event_code',description:'subject'},every:'1d'},
    {id:'money-movement-xero',source:'xero',operation:'bank_transactions',params:{count:50000},key:'id',map:{on:'date',kind:'type',description:'reference'},every:'1d',note:'Money spent and received on the bank accounts outside invoices.'}]},
- {id:'support_ticket',title:'Support tickets',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce'],
+ {id:'support_ticket',title:'Support tickets',also:'tickets cases helpdesk help desk customer support service requests 工单 客服 售后',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce'],
   definition:`class support_ticket {
   @layer data
   @means "A request for help in a help desk its user connected: a ticket or a case. Named after the user, the platform and the ticket's id there."
@@ -813,7 +813,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'support-ticket-zendesk',source:'zendesk',operation:'tickets',params:{count:100000},key:'id',map:{kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d'},
    {id:'support-ticket-zendesk-times',source:'zendesk',operation:'ticket_metrics',params:{count:100000},key:'ticket_id',create:false,map:{first_reply_minutes:'first_reply_minutes',resolution_minutes:'full_resolution_minutes',resolution_business_minutes:'full_resolution_business_minutes',solved_at:'solved_at',replies:'replies',reopens:'reopens'},every:'1d',note:'How long each ticket took: fills the tickets already there.'},
    {id:'support-ticket-salesforce',source:'salesforce',operation:'cases',params:{count:50000},key:'id',map:{kind:'type',channel:'origin',requester_id:'contact_id',assignee_id:'owner_id',organization_id:'account_id',since:'created_at',changed_at:'updated_at',solved_at:'closed_at'},every:'1d'}]},
- {id:'work_item',title:'Work items',means:'The tasks, bugs and stories of a user\'s own team, from the trackers they connected.',needs:['jira'],
+ {id:'work_item',title:'Work items',also:'tasks issues bugs stories backlog project management 任务 缺陷 需求 项目管理',means:'The tasks, bugs and stories of a user\'s own team, from the trackers they connected.',needs:['jira'],
   definition:`class work_item {
   @layer data
   @means "One piece of work in a tracker its user connected: a task, a bug, a story, an epic. Named after the user, the platform and the item's key there."
@@ -838,7 +838,7 @@ export const PACKS:ClassPack[]=[
   url: text "Its page on the platform"
 }`,
   feeds:[{id:'work-item-jira',source:'jira',operation:'issues',params:{jql:'created >= -730d ORDER BY updated DESC',count:100000},key:'id',map:{name:'summary',kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d',note:'The issues raised in the last two years (Jira answers no search without a limit of some kind).'}]},
- {id:'email_campaign',title:'Email campaigns',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
+ {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
   definition:`class email_campaign {
   @layer data
   @means "A mailing sent, or to be sent, to a list of people from a mailing account its user connected. Named after the user, the platform and the campaign's id there."
@@ -855,7 +855,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'email-campaign-mailchimp',source:'mailchimp',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d'},
    {id:'email-campaign-klaviyo',source:'klaviyo',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d',note:'Numbers for the campaigns of the last twelve months; Klaviyo gives no subject line.'}]},
- {id:'ad_result',title:'Advertising results',means:'What a user\'s own advertising did each day, campaign by campaign, from every advertising platform they connected.',needs:['google_ads','meta_ads'],
+ {id:'ad_result',title:'Advertising results',also:'advertising ads campaigns ppc spend roas 广告 投放 广告效果',means:'What a user\'s own advertising did each day, campaign by campaign, from every advertising platform they connected.',needs:['google_ads','meta_ads'],
   definition:`class ad_result {
   @layer data
   @means "What one advertising campaign did on one day, in an advertising account its user connected. Named after the user, the platform, the account, the campaign and the day."
@@ -874,7 +874,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'ad-result-google-ads',source:'google_ads',operation:'campaigns',params:{count:20000},key:'id',map:{day:'date',spend:'cost',revenue:'conversion_value'},every:'6h',note:'The last 30 days, a row a campaign and day; conversions are whatever the account counts as such.'},
    {id:'ad-result-meta-ads',source:'meta_ads',operation:'insights',params:{level:'campaign',count:20000},key:'id',map:{day:'date',conversions:'purchases',revenue:'purchase_value'},every:'6h',note:'The last 30 days, a row a campaign and day; conversions are purchases only.'}]},
- {id:'web_traffic',title:'Website traffic',means:'Visits to a user\'s own websites and apps each day, by the channel they came through, from the analytics they connected.',needs:['google_analytics'],
+ {id:'web_traffic',title:'Website traffic',also:'web analytics visitors sessions pageviews 网站流量 访问量',means:'Visits to a user\'s own websites and apps each day, by the channel they came through, from the analytics they connected.',needs:['google_analytics'],
   definition:`class web_traffic {
   @layer data
   @means "The visits to one website or app on one day that came through one channel, from an analytics account its user connected. Named after the user, the platform, the property, the day and the channel."
@@ -889,7 +889,7 @@ export const PACKS:ClassPack[]=[
   currency: text "The currency of revenue"
 }`,
   feeds:[{id:'web-traffic-google-analytics',source:'google_analytics',operation:'report',params:{by:'channel',count:20000},key:'id',map:{day:'date',conversions:'key_events'},every:'6h',note:'The last 28 days of the connection\'s property, a row a day and channel.'}]},
- {id:'search_query',title:'Search queries',means:'What people searched for when a user\'s own website was shown in Google Search, day by day, from the search consoles they connected.',needs:['search_console'],
+ {id:'search_query',title:'Search queries',also:'seo search keywords rankings impressions 搜索词 关键词 排名',means:'What people searched for when a user\'s own website was shown in Google Search, day by day, from the search consoles they connected.',needs:['search_console'],
   definition:`class search_query {
   @layer data
   @means "One query for which one page of a website was shown in Google Search on one day, from a search console its user connected. Named after the user, the platform, the site, the day, the query and the page."
@@ -903,7 +903,7 @@ export const PACKS:ClassPack[]=[
   position: number "Average position of the result, 1 being the top"
 }`,
   feeds:[{id:'search-query-search-console',source:'search_console',operation:'performance',params:{by:['date','query','page'],count:50000},key:'id',map:{day:'date'},every:'1d',note:'The last 28 settled days of the connection\'s site: the most clicked queries and pages of each day, not the rare ones Google withholds.'}]},
- {id:'invoice',title:'Invoices',means:'Invoices a user\'s own business sent to its customers, from every accounting and billing platform they connected.',needs:['quickbooks','xero','stripe'],
+ {id:'invoice',title:'Invoices',also:'invoices bills billing receivables accounts receivable 发票 账单 应收',means:'Invoices a user\'s own business sent to its customers, from every accounting and billing platform they connected.',needs:['quickbooks','xero','stripe'],
   definition:`class invoice {
   @layer data
   @means "An invoice sent to a customer, from an accounting or billing account its user connected. Named after the user, the platform and the invoice's id there."
