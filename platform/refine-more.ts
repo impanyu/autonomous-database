@@ -256,6 +256,24 @@ export const MORE:Record<string,Tool>={
    each({...a,order:df},rs=>{const have=rs.filter(r=>numOf(r[vf])!==null);n+=have.length;have.forEach((r,i)=>{if(i<w)return;const past=have.slice(i-w,i).map(x=>numOf(x[vf]) as number).sort((x,y)=>x-y);const med=quantile(past,0.5);const mad=quantile(past.map(x=>Math.abs(x-med)).sort((x,y)=>x-y),0.5)*1.4826||((past[past.length-1]-past[0])/4)||0;const v=numOf(r[vf]) as number;
      const off=mad?(v-med)/mad:(v===med?0:Infinity);if(Math.abs(off)>k)found.push({...r,expected:round(med),off_by:round(v-med),swings:Number.isFinite(off)?round(off,4):null,direction:v>med?'above':'below'});});return rs;});
    return {n,anomalies:found.slice(0,2000),found:found.length};}},
+ 'calc.shifts':{args:'{rows, date, value, by?, least?, most?}',title:'When a number counted over time moved to a new level and stayed there: the rows are put in order of {date} and the place is looked for where what comes before and what comes after differ most; it is kept only when the chance of such a difference is under 0.01 after allowing for every place tried (stricter than elsewhere, since each side is searched again), and then each side is looked into again (up to {most} shifts a series, 3 unless said; a level lasts at least {least} rows, 5 unless said). Each shift says from when, the level before and after, and how many rows each holds. With {by}, for each kind (a line, a shop) on its own. Answers "when did it begin" — calc.anomalies finds single moments, calc.trend a steady climb',
+  run:a=>{const df=field(a,'date'),vf=field(a,'value'),least=int(a,'least',5,2,10000),most=int(a,'most',3,1,10),by=a.by===undefined?[]:fields(a,'by');const found:Row[]=[];let n=0,series=0;
+   const tail=(z:number)=>{const t=1/(1+0.3275911*Math.abs(z)/Math.SQRT2),e=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-z*z/2);return 1-e;};   // both sides
+   each({...a,order:df},rs=>{const have=rs.filter(r=>numOf(r[vf])!==null&&has(r[df]));n+=have.length;series++;const v=have.map(r=>numOf(r[vf]) as number);
+    // sums before each row, so the mean and spread of any stretch are had at once
+    const S=[0],Q=[0];for(const x of v){S.push(S[S.length-1]+x);Q.push(Q[Q.length-1]+x*x);}
+    const part=(lo:number,hi:number)=>{const m=hi-lo,mean=(S[hi]-S[lo])/m;return {n:m,mean,vr:m>1?Math.max(0,(Q[hi]-Q[lo]-m*mean*mean)/(m-1)):0};};
+    const cuts:{at:number;p:number}[]=[];
+    const look=(lo:number,hi:number)=>{if(cuts.length>=most||hi-lo<2*least)return;let best=-1,bz=0,bt=0;const tried=hi-lo-2*least+1;
+     for(let i=lo+least;i<=hi-least;i++){const x=part(lo,i),y=part(i,hi),ax=x.vr/x.n,ay=y.vr/y.n,se=Math.sqrt(ax+ay);if(!se){if(x.mean!==y.mean&&bt<Infinity){bt=Infinity;bz=Infinity;best=i;}continue;}
+      // a short stretch knows its own spread badly: the difference is read as Student's t with the freedom the two stretches leave it, brought to the bell curve
+      const t=Math.abs(x.mean-y.mean)/se,f=Math.max(1,(ax+ay)*(ax+ay)/((ax*ax)/(x.n-1||1)+(ay*ay)/(y.n-1||1))),z=t*(1-1/(4*f))/Math.sqrt(1+t*t/(2*f));if(t>bt){bt=t;bz=z;best=i;}}      // the place is where the difference is largest; its chance is read from there
+     if(best<0)return;const p=Math.min(1,tail(bz)*tried);if(p>=0.01)return;cuts.push({at:best,p});look(lo,best);look(best,hi);};
+    look(0,v.length);cuts.sort((x,y)=>x.at-y.at);
+    cuts.forEach((c,i)=>{const lo=i?cuts[i-1].at:0,hi=i+1<cuts.length?cuts[i+1].at:v.length,x=part(lo,c.at),y=part(c.at,hi);
+     found.push({...Object.fromEntries(by.map(k=>[k,have[0][k]])),from:have[c.at][df],last_before:have[c.at-1][df],before:round(x.mean),after:round(y.mean),change:round(y.mean-x.mean),times:x.mean?round(y.mean/x.mean,4):null,rows_before:x.n,rows_after:y.n,direction:y.mean>x.mean?'up':'down',p:Number(c.p.toPrecision(3))});});
+    return rs;});
+   return {n,series,found:found.length,rows:found.sort((x,y)=>Math.abs(y.change as number)-Math.abs(x.change as number)).slice(0,500),note:'p allows for every place a shift could have been put. before and after are the levels on each side of the shift, up to the next one.'};}},
  // ── dates ──
  'date.parse':{args:'{values?, rows?, field?, first?, as?}',title:'Dates as people write them, read as YYYY-MM-DD: "March 5, 2024", "5 Mar 2024", "05/03/2024" (the month first unless {first: "day"}), "2024.03.05", "20240305", "2024年3月5日", a year alone. With rows, the reading is put beside the field as <field>_date (or {as}); what cannot be read is left empty and counted',
   run:a=>{const first=String(a.first||'month');if(!['month','day'].includes(first))fail('first is "month" (05/03 is May the 3rd) or "day" (05/03 is the 5th of March).');

@@ -155,3 +155,11 @@ test('standouts: a small group far out comes before a large group a little off â
  for(const line of ['L1','L2','L3','L4'])for(const shift of ['day','evening','night'])for(let i=0;i<60;i++)rows.push({line,shift,rate:line==='L3'&&shift==='night'?(i%2?5.2:1.2)+noise():line==='L1'?1.0+noise()*0.2:1.4+noise()});
  const r=await t('calc.standouts',{rows,field:'rate',by:['line','shift']});assert.equal(r.rows[0].group,'line: L3 Â· shift: night');assert.ok(r.rows.some(x=>x.group==='line: L1'));
 });
+
+test('when a level shifted: the day a line went bad is found, a steady line gives nothing, and two shifts are both found',async()=>{
+ let k=7;const noise=()=>{k=(k+0x6D2B79F5)|0;let x=Math.imul(k^(k>>>15),1|k);x=(x+Math.imul(x^(x>>>7),61|x))^x;return (((x^(x>>>14))>>>0)/4294967296-0.5)*0.6;};const day=i=>new Date(Date.UTC(2026,8,1)+i*86400000).toISOString().slice(0,10);
+ const rows=[];for(let i=0;i<90;i++){rows.push({line:'L1',day:day(i),rate:1.2+noise()});rows.push({line:'L3',day:day(i),rate:(i<60?1.1:5.3)+noise()});rows.push({line:'L5',day:day(i),rate:(i<30?2:i<55?4:1)+noise()});}
+ const r=await t('calc.shifts',{rows,date:'day',value:'rate',by:'line'});assert.equal(r.series,3);assert.deepEqual(r.rows.map(x=>[x.line,x.from,x.direction]),[['L3',day(60),'up'],['L5',day(55),'down'],['L5',day(30),'up']]);
+ const l3=r.rows[0];assert.equal(l3.last_before,day(59));assert.deepEqual([l3.rows_before,l3.rows_after],[60,30]);near(l3.before,1.1,0.1);near(l3.after,5.3,0.1);assert.ok(l3.p<1e-6);
+ assert.equal((await t('calc.shifts',{rows:rows.filter(x=>x.line==='L1'),date:'day',value:'rate'})).found,0);
+});
