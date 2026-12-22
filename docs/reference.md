@@ -428,7 +428,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `calc.learn` | `{rows, target, features, method?, as?}` | A rule learned from the rows whose {target} is known, and used on the rows where it is empty |
 | `calc.moving` | `{rows, field, order, window, agg?, by?, as?}` | A number smoothed over time |
 | `calc.outliers` | `{rows, field, method?, k?}` | The rows whose number in a field stands far from the rest |
-| `calc.periods` | `{rows, date, value, every?, agg?, by?}` | A number over time, gathered into periods ({every}: "week" (named by its Monday), "month", "quarter" or "year" — year unless said; {agg}: sum, avg, count, min, max, last — sum unless said — or ratio, with {value} written "clicks/impressions": the rate of the totals of each period) |
+| `calc.periods` | `{rows, date, value, every?, agg?, by?}` | A number over time, gathered into periods ({every}: "week" (named by its Monday), "month", "quarter" or "year" — year unless said; {agg}: sum, avg, count, min, max, last — sum unless said — or ratio (percent |
 | `calc.pivot` | `{rows, row, column, value, agg?}` | Long rows made wide |
 | `calc.profile` | `{rows, top?}` | What a table is like, field by field |
 | `calc.quantiles` | `{values?, rows?, field?, at?, by?}` | The values below which a given share of the numbers fall |

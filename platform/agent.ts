@@ -30,7 +30,7 @@ Work that goes through a whole class — reading all of it, writing a result for
 list counts by group too: city.list({group: ["country"], agg: {n: "count", people: "sum:population"}, sort: "-n"}); a date
 field is grouped by its week, month or year: {group: ["placed:month"], agg: {revenue: "sum:total"}} gives placed_month "2026-03"
 (a week is named by its Monday: placed_week "2026-03-02").
-A rate of the totals is one sum over another: agg: {click_rate: "ratio:clicks/impressions"} (not the average of each row's rate).
+A rate of the totals is one sum over another: agg: {click_rate: "ratio:clicks/impressions"} (not the average of each row's rate); "percent:clicks/impressions" is the same times 100, for a share people read as a percent.
 When a rate moved: calc.periods({rows, date, value: "defects/inspected", agg: "ratio", every: "week", by: ["line"]}) gives the rate
 of each week, and calc.shifts({rows: <those>, date: "period", value: "value", by: ["line"]}) says from which week its level changed.
 Every class has get, list ({where, q, sort, limit, fields}), history, related; those you may write also have create,
