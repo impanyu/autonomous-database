@@ -908,6 +908,21 @@ export const PACKS:ClassPack[]=[
   left: date, indexed "The day they left"
 }`,
   feeds:[{id:'employee-bamboohr',source:'bamboohr',operation:'employees',params:{count:100000},key:'id',map:{since:'hired'},every:'1d',note:'Everyone the key\'s user may see, those who left too.'}]},
+ {id:'time_off',title:'Time off',also:'leave vacation holidays sick days absence PTO away out of office 请假 休假 年假 病假 缺勤 考勤',means:'The time off the people of a user\'s own company asked for, from the HR system they connected: who, what kind, from when to when, and whether it was approved.',needs:['bamboohr'],
+  definition:`class time_off {
+  @layer data
+  @means "One request for time off, from the HR system its user connected: who is away, what kind of leave, from when to when, how long, and where the request stands. Named after the user, the platform and the request's id there."
+  name: text, searchable "Who is away"
+  kind: text, indexed "Vacation, sick …, as the company names it"
+  status: text, indexed "approved, denied, requested, canceled or superceded"
+  starts: date, indexed "The first day away"
+  ends: date "The last day away"
+  amount: number "How much time, in unit"
+  unit: text "days or hours"
+  employee_id: text, indexed "The person's id on the platform"
+  since: date, indexed "When it was asked for"
+}`,
+  feeds:[{id:'time-off-bamboohr',source:'bamboohr',operation:'time_off',params:{},key:'id',map:{since:'asked_on'},every:'1d',note:'Requests from a year ago to half a year from now that the key\'s user may see. What the person wrote is not kept.'}]},
  {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
   definition:`class email_campaign {
   @layer data
