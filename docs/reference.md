@@ -532,7 +532,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `links` | Tiles that open another site: a name, a line under it, where it leads. | Sources, references, further reading — addresses kept in a field. |
 | `text` | The first field shown as words: paragraphs, headings, lists, tables, links. | A report or a summary kept as an object (what the refinery wrote). |
 
-### Pages made ready (16)
+### Pages made ready (19)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -551,6 +551,9 @@ What is at hand before anything is written. Each is asked about in full where it
 | `network` | class, from, to, value? | For a class whose objects are ties between two things — who cites, supplies, follows or pays whom: the web drawn as dots and lines, the amounts passing from one side to the other, and the list. |
 | `findings` | class, text?, part? | For a class whose objects are sentences — findings, conclusions, things to do: each shown as a line to read, in the order the class gives them (a field named position, order or rank), with the part it belongs to under it and a count of each part. What the refinery found reaches a page this way once the data layer keeps it (the class insight). |
 | `tree` | class, parent? | For a class whose objects each name the one above them — an organisation, a classification, parts of parts: the whole as a tree to open and close, and the list. |
+| `spread` | class, value?, by? | One number of a class across all its objects: where most lie and how wide (a histogram), how it differs from kind to kind (a box for each), the figures, and the objects at the two ends — for prices, waits, sizes, scores. |
+| `top` | class, value?, by? | The objects of a class ranked by one number, largest first; then which kinds make most of the whole (bars from the largest down with the running share, a mark at 80%) — for sales by product, spend by supplier, defects by cause. |
+| `cross` | class, across?, down?, value? | A class counted, or one of its numbers summed, by two of its fields at once: the pattern as a grid of shaded cells, the exact figures as a table with totals — for sales by region and month, cases by clinic and cause. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
 
 ### Jobs made ready (36)

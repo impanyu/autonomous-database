@@ -468,9 +468,11 @@ DRAW.scatter=function(b,w){var rows=(b.rows||[]).slice(0,500);if(!rows.length)re
  rows.forEach(function(r){var c=sv('circle',{cx:px(num(r[w.x])),cy:py(num(r[w.y])),r:4.5,fill:C[0],'fill-opacity':.75,stroke:'var(--bg)','stroke-width':1.5}),t=sv('title');t.textContent=(w.name?show(r[w.name])+' — ':'')+w.x+': '+full(r[w.x])+', '+w.y+': '+full(r[w.y]);c.appendChild(t);svg.appendChild(c)});
  return el('div',{class:'fig'},[el('div',{class:'line'},[svg]),asTable(b)])};
 function shade(t){return 'color-mix(in srgb,var(--s1) '+Math.round(10+t*90)+'%,var(--bg))'}
+// Names that are all dates or all numbers are put in their order, whatever order the rows came in.
+function inOrder(xs){if(xs.every(function(v){return /^\d{4}(-\d\d){0,2}/.test(v)}))xs.sort();else if(xs.every(function(v){return v!==''&&isFinite(Number(v))}))xs.sort(function(p,q){return Number(p)-Number(q)});return xs}
 DRAW.heatmap=function(b,w){var rows=b.rows||[];if(!rows.length)return none();var xs=[],ys=[],at={};rows.forEach(function(r){var a=show(r[w.x]),c=show(r[w.y]);if(xs.indexOf(a)<0)xs.push(a);if(ys.indexOf(c)<0)ys.push(c);at[c+'\u0001'+a]=num(r[w.value])});
  // columns that are all dates or all numbers run in their order, whatever order the rows came in
- if(xs.every(function(v){return /^\d{4}(-\d\d){0,2}/.test(v)}))xs.sort();else if(xs.every(function(v){return v!==''&&isFinite(Number(v))}))xs.sort(function(p,q){return Number(p)-Number(q)});
+ inOrder(xs);
  xs=xs.slice(0,36);ys=ys.slice(0,40);
  var vals=Object.keys(at).map(function(k){return at[k]}),min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);if(max===min)max=min+1;var small=xs.length<=14;
  var g=el('div',{class:'heat',style:'grid-template-columns:max-content repeat('+xs.length+',minmax('+(small?44:14)+'px,1fr))'},[el('span')].concat(xs.map(function(a){return el('span',{class:'hx',text:a.slice(0,small?10:4),title:a})})));
@@ -649,7 +651,7 @@ DRAW.slope=function(b,w){var ys=ysOf(w),rows=(b.rows||[]).slice(0,14);if(!rows.l
  return el('div',{class:'fig'},[legend(['Went up','Went down']),el('div',{class:'line'},[svg]),asTable(b)])};
 DRAW.code=function(b){var rows=(b.rows||[]).slice(0,5);if(!rows.length)return none();
  return el('div',{class:'fig'},rows.map(function(r){var k=Object.keys(r).filter(function(x){return x!=='id'})[0]||'id',v=r[k],s;if(typeof v==='string'){try{s=/^\s*[\[{]/.test(v)?JSON.stringify(JSON.parse(v),null,2):v}catch(e){s=v}}else s=v===null||v===undefined?'':JSON.stringify(v,null,2);return el('pre',{class:'codeb',text:s})}))};
-DRAW.crosstab=function(b,w){var rows=b.rows||[];if(!rows.length)return none();var xs=[],ys=[],at={};rows.forEach(function(r){var a=show(r[w.x]),c=show(r[w.y]);if(xs.indexOf(a)<0)xs.push(a);if(ys.indexOf(c)<0)ys.push(c);at[c+'\u0001'+a]=(at[c+'\u0001'+a]||0)+num(r[w.value])});xs=xs.slice(0,24);ys=ys.slice(0,200);
+DRAW.crosstab=function(b,w){var rows=b.rows||[];if(!rows.length)return none();var xs=[],ys=[],at={};rows.forEach(function(r){var a=show(r[w.x]),c=show(r[w.y]);if(xs.indexOf(a)<0)xs.push(a);if(ys.indexOf(c)<0)ys.push(c);at[c+'\u0001'+a]=(at[c+'\u0001'+a]||0)+num(r[w.value])});inOrder(xs);xs=xs.slice(0,24);ys=ys.slice(0,200);
  var t=el('table',{class:'xt'}),colsum={},all=0;t.appendChild(el('tr',{},[el('th',{text:w.y+' \\ '+w.x})].concat(xs.map(function(a){return el('th',{class:'n',text:a})})).concat([el('th',{class:'n',text:'Total'})])));
  ys.forEach(function(c){var sum=0;t.appendChild(el('tr',{},[el('td',{},[named(b,w.y,c,'')])].concat(xs.map(function(a){var v=at[c+'\u0001'+a];if(v!==undefined){sum+=v;colsum[a]=(colsum[a]||0)+v}return el('td',{class:'n',text:v===undefined?'':full(Math.round(v*100)/100)})})).concat([el('td',{class:'n'},[el('b',{text:full(Math.round(sum*100)/100)})])])));all+=sum});
  t.appendChild(el('tr',{},[el('td',{},[el('b',{text:'Total'})])].concat(xs.map(function(a){return el('td',{class:'n'},[el('b',{text:full(Math.round((colsum[a]||0)*100)/100)})])})).concat([el('td',{class:'n'},[el('b',{text:full(Math.round(all*100)/100)})])])));

@@ -166,7 +166,7 @@ they lead to one another; then change what the work asks for with page.update:
   page.library({class: "drug"})                                   which ready-made pages fit the class
   page.install({id: "site", params: {class: "drug"}, audience: "members", reason: "…"})
       → the page of one drug, the list whose rows open it, the class at a glance, the map and the timeline when it has them
-  also: browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree, findings, steady (a number against its usual range)
+  also: browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree, findings, steady (a number against its usual range), spread (how a number is distributed), top (ranking and which few make most), cross (two kinds against each other)
   page.install({id: "findings", params: {class: "brief"}, audience: "members", reason: "…"})
       → what was found, in plain sentences: a class of sentences (sentence, section, position) as a page to read, each
         section counted — the page people ask for as "your findings in plain words"`;

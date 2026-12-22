@@ -136,3 +136,15 @@ test('the pages of the library, all made for one class, each have their own titl
   for(const m of r.made){const pg=await call('page.get',{id:m.id},out);(titles[pg.title]||=[]).push(m.id);}}
  assert.deepEqual(Object.entries(titles).filter(([t,ids])=>ids.length>1&&!/\{/.test(t)),[]);
 });
+
+test('spread, top and cross: the fields are found from the class or said, and a class that lacks them is told what to say',async()=>{
+ await call('class.define',{reason:'three more',source:'class visit {\n  @layer data\n  name: text\n  clinic: text, indexed\n  cause: text, indexed\n  day: date\n  wait: number\n}\nclass bare_note {\n  @layer data\n  name: text\n}'});
+ await call('visit.create',{reason:'rows',items:[0,1,2,3].map(i=>({id:'v'+i,data:{name:'Visit '+i,clinic:i%2?'North':'South',cause:i<2?'flu':'fall',day:'2026-12-0'+(i+1),wait:10+i*5}}))});
+ const show=async(id,params)=>{const r=await call('page.install',{id,params,audience:'members'},out);return (await call('page.show',{id:r.made[0].id},member)).blocks;};
+ const sp=await show('spread',{class:'visit'});assert.deepEqual(sp.map(b=>b.show||'table'),['histogram','numbers','boxplot','table','table']);assert.deepEqual(sp[2].with,{x:'clinic',y:'wait'});assert.equal(sp[3].rows[0].wait,25);assert.equal(sp[4].rows[0].wait,10);
+ const tp=await show('top',{class:'visit',by:'cause'});assert.deepEqual(tp.map(b=>b.show||'table'),['ranking','numbers','pareto','table']);assert.equal(tp[0].rows[0].name,'Visit 3');assert.deepEqual(tp[2].rows.map(r=>[r.cause,r.wait]),[['fall',45],['flu',25]]);
+ const cr=await show('cross',{class:'visit'});assert.deepEqual(cr.map(b=>b.show),['heatmap','crosstab','bar','column']);assert.deepEqual(cr[1].with,{x:'cause',y:'clinic',value:'counted'});assert.equal(cr[1].rows.length,4);
+ const cv=await call('page.install',{id:'cross',params:{class:'visit',across:'day',down:'cause',value:'wait'},audience:'members',renew:true},out);assert.deepEqual((await call('page.show',{id:cv.made[0].id},member)).blocks[0].with,{x:'day',y:'cause',value:'wait'});
+ for(const id of ['spread','top'])await assert.rejects(call('page.install',{id,params:{class:'bare_note'},audience:'members'},out),/no number/);
+ await assert.rejects(call('page.install',{id:'cross',params:{class:'bare_note'},audience:'members'},out),/not two fields.*"across" and "down"/);
+});
