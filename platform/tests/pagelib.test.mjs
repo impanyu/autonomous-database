@@ -81,3 +81,11 @@ test('findings in plain sentences: a class of sentences becomes a page to read, 
  assert.deepEqual(p.blocks[1].rows[0],{section:'hazards',n:2});assert.deepEqual((await call('page.show',{id:'safety_brief_findings',block:0,filters:{section:'stock'}},member)).blocks[0].rows.length,1);
  await assert.rejects(call('page.install',{id:'findings',params:{class:'peak'}},out),/no field named sentence, says, finding/);
 });
+
+test('steady: a number against its usual range, with the kinds that make most of it',async()=>{
+ await call('class.define',{reason:'checks',source:'class qcheck {\n  @layer data\n  name: text\n  day: date\n  rate: number\n  defect: text, indexed\n}'});
+ await call('qcheck.create',{reason:'ten',items:Array.from({length:10},(_,i)=>({id:'q'+i,data:{name:'Batch '+i,day:'2026-12-'+String(i+1).padStart(2,'0'),rate:i<8?1+i%2*0.2:6,defect:i%3?'seal':'label'}}))});
+ assert.ok((await call('page.library',{class:'qcheck'},out)).rows.some(r=>r.id==='steady'));await call('page.install',{id:'steady',params:{class:'qcheck'},audience:'members'},out);
+ const p=await call('page.show',{id:'qcheck_steady'},member);assert.deepEqual(p.blocks.map(b=>b.show||'table'),['control','numbers','pareto','table']);assert.equal(p.blocks[0].rows.length,10);assert.deepEqual(p.blocks[2].rows[0],{defect:'seal',n:6});assert.equal(p.blocks[3].rows[0].rate,6);
+ await call('class.define',{reason:'words only',source:'class remark {\n  @layer data\n  said: text\n  on: date\n}'});await assert.rejects(call('page.install',{id:'steady',params:{class:'remark'}},out),/no number to watch/);
+});

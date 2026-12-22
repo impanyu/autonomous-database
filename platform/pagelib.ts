@@ -90,6 +90,12 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
   makes:c=>{const s=c.s,d=pick(s,c.p,'date',s.dates),v=pick(s,c.p,'value',s.numbers);return [{id:c.ids.trend,title:cap(v.replace(/_/g,' '))+' of '+things(s)+' over time',means:cap(v.replace(/_/g,' '))+' by '+d.replace(/_/g,' ')+'.',blocks:[
    {title:'Over time',class:s.cls,group:[d],agg:{[v]:'sum:'+v},sort:d,limit:200,show:'line',with:{x:d,y:v}},{title:'In all',class:s.cls,group:[],agg:{total:'sum:'+v,average:'avg:'+v,highest:'max:'+v,lowest:'min:'+v},show:'numbers'},
    {title:'Day by day',class:s.cls,fields:[d,v],sort:'-'+d,limit:5000,show:'calendar',with:{date:d,value:v}},leading(c,{title:'The highest',class:s.cls,fields:[...(s.name!=='id'?[s.name]:[]),d,v],sort:'-'+v,limit:10})]}];}},
+ {id:'steady',title:'Whether a number stays within its usual range',means:'A number of a class watched along one of its dates: as a control chart — what is usual, limits three typical swings off, what falls outside marked — its figures, the rows furthest out, and, when the class tells kinds apart, which kinds make most of the whole (a Pareto chart). For a defect rate, a temperature, a waiting time: is the process steady, and what is behind it when not.',params:[CLASS,{key:'date',type:'field',of:'date',means:'The date (the first date field when left out).'},{key:'value',type:'field',of:'number',means:'The number watched (the first number when left out).'},{key:'kind',type:'field',of:'text',means:'A field of kinds to count for the Pareto chart (the first indexed one when left out).'}],
+  needs:(s,p)=>(p.date||s.dates.length)&&(p.value||s.numbers.length)?null:no('no '+(!(p.date||s.dates.length)?'field of type date':'number')+' to watch.')(s),
+  makes:c=>{const s=c.s,d=pick(s,c.p,'date',s.dates),v=pick(s,c.p,'value',s.numbers),k=typeof c.p.kind==='string'&&c.p.kind?c.p.kind as string:s.kinds[0];return [{id:c.ids.steady,title:cap(v.replace(/_/g,' '))+' of '+things(s)+': steady or not',means:'Whether '+v.replace(/_/g,' ')+' stays within its usual range.',blocks:[
+   {title:'Against its usual range',class:s.cls,group:[d],agg:{[v]:'avg:'+v},sort:d,limit:400,show:'control',with:{x:d,y:v},...(s.narrow.length?{filters:s.narrow}:{})},{title:'In all',class:s.cls,group:[],agg:{average:'avg:'+v,highest:'max:'+v,lowest:'min:'+v,rows:'count'},show:'numbers'},
+   ...(k?[{title:'Which '+plural(k.replace(/_/g,' '))+' make most of it',class:s.cls,group:[k],agg:{n:'count'},sort:'-n',limit:30,show:'pareto',with:{x:k,y:'n'}}]:[]),
+   leading(c,{title:'The furthest out',class:s.cls,fields:[...(s.name!=='id'?[s.name]:[]),d,v,...(k?[k]:[])],sort:'-'+v,limit:10})]}];}},
  {id:'reader',title:'Documents to read',means:'For a class whose objects are writings — reports, articles, notes: a list to search, and the page of one, named after it, with its text laid out as words (headings, lists, tables, links).',params:[CLASS,{key:'text',type:'field',of:'text',means:'The field that holds the writing (the first field named body, text, content, summary … when left out).'}],
   needs:(s,p)=>p.text||s.long.length?null:no('no field named body, text, content, summary, description or report: say which holds the writing ({text: "…"}).')(s),
   makes:c=>{const s=c.s,t=pick(s,c.p,'text',s.long);const facts=s.listed.filter(k=>k!==t).slice(0,6);const one=c.ids.reader+'_one';
@@ -115,7 +121,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
 ] as Pattern[]).map(p=>[p.id,p]));
 
 const NAME=/^[a-z][a-z0-9_]{1,39}$/;
-const SUFFIX:Record<string,string>={browse:'_list',detail:'_page',map:'_map',world:'_world',overview:'_overview',cards:'_cards',gallery:'_gallery',timeline:'_timeline',board:'_board',trend:'_trend',reader:'_reader',network:'_web',tree:'_tree',findings:'_findings'};
+const SUFFIX:Record<string,string>={browse:'_list',detail:'_page',map:'_map',world:'_world',overview:'_overview',cards:'_cards',gallery:'_gallery',timeline:'_timeline',board:'_board',trend:'_trend',reader:'_reader',network:'_web',tree:'_tree',findings:'_findings',steady:'_steady'};
 export async function library(db:Db,c:Caller,a:{q?:unknown;id?:unknown;class?:unknown}={}):Promise<Row>{
  const o=await import('./objects');
  if(a.id!==undefined&&a.id!==null&&a.id!==''){const p=PATTERNS[String(a.id)];if(!p)throw new Error('The library has no page "'+String(a.id)+'". page.library({}) lists them.');
