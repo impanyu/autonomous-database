@@ -193,6 +193,7 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              biz.worth (what a run of payments is worth today, its rate of return, when it pays back), biz.loan (a payment plan),
              biz.breakeven (what must be sold to cover the costs), biz.margin (what is left of what was sold, by product or customer),
              biz.pipeline (deals open stage by stage, the share won), biz.service (hours to deal with a request, what still waits),
+             biz.recurring (subscriptions month by month: new, more, less, lost), biz.runway (how long the cash lasts),
              biz.sample (how many a trial of two versions needs),
              biz.aging (what is owed by how long it is overdue, by customer), biz.lifetime (how long members or
              customers stay, counting those still there rightly)

@@ -121,3 +121,17 @@ test('biz.pipeline, biz.service: what is open stage by stage and the share won; 
  assert.deepEqual(s.rows.map(x=>[x.who,x.done,x.median_hours,x.within_target,x.open]),[['ben',1,48,0,2],['ana',2,3,1,0]]);
  const bare=await t('biz.service',{rows:tk,opened:'came'});assert.deepEqual({done:bare.done,open:bare.open,old:bare.oldest_days},{done:0,open:6,old:31});await assert.rejects(t('biz.service',{rows:[{x:1}],opened:'came'}),/No row has a date/);
 });
+
+test('biz.recurring, biz.runway: recurring revenue month by month with what moved it; how long the money lasts',async()=>{
+ const subs=[['a',100,'2026-01-10',null],['b',50,'2026-01-20','2026-03-15'],['a',40,'2026-02-05',null],['c',80,'2026-02-11','2026-02-25'],['b',60,'2026-04-02',null],['d','x','2026-01-01',null]].map(([who,fee,from,to])=>({who,fee,from,to}));
+ const r=await t('biz.recurring',{rows:subs,customer:'who',amount:'fee',start:'from',end:'to',today:'2026-04-30'});
+ assert.deepEqual({n:r.n,s:r.skipped,mrr:r.mrr,arr:r.arr,c:r.customers,avg:r.average},{n:5,s:1,mrr:200,arr:2400,c:2,avg:100});
+ assert.deepEqual(r.rows.map(x=>[x.month,x.mrr,x.customers,x.new,x.returned,x.expansion,x.churned,x.net]),[['2026-01',150,2,150,0,0,0,150],['2026-02',190,2,0,0,40,0,40],['2026-03',140,1,0,0,0,50,-50],['2026-04',200,2,0,60,0,0,60]]);
+ assert.deepEqual([r.rows[2].customer_churn,r.rows[2].revenue_churn,r.rows[2].churned_customers,r.rows[3].returned_customers],[0.5,0.2632,1,1]);await assert.rejects(t('biz.recurring',{rows:[{who:'a'}],customer:'who',amount:'fee',start:'from'}),/No row has a customer/);
+ const cash=[['2026-01-05',5000],['2026-01-20',-9000],['2026-02-03',6000],['2026-02-18',-9000],['2026-03-02',4000],['2026-03-31',-8000],['2026-04-10',-1000],['bad',5]].map(([on,sum])=>({on,sum}));
+ const w=await t('biz.runway',{rows:cash,date:'on',amount:'sum',balance:22000});
+ assert.deepEqual({u:w.months_used,i:w.average_in,o:w.average_out,n:w.average_net,b:w.burn,m:w.runway_months,out:w.runs_out,s:w.skipped},{u:['2026-01','2026-02','2026-03'],i:5000,o:8666.67,n:-3666.67,b:3666.67,m:6,out:'2026-10',s:1});
+ assert.equal(w.rows.at(-1).part,true);assert.deepEqual(w.rows[0],{month:'2026-01',in:5000,out:9000,net:-4000});
+ const fine=await t('biz.runway',{rows:[{on:'2026-01-05',sum:900},{on:'2026-01-31',sum:-100}],date:'on',amount:'sum',balance:10});assert.equal(fine.runway_months,null);assert.match(fine.note,/does not run out/);
+ await assert.rejects(t('biz.runway',{rows:[{on:'2026-01-05',sum:-900}],date:'on',amount:'sum',balance:10}),/no full month yet/);await assert.rejects(t('biz.runway',{rows:cash,date:'on',amount:'sum'}),/balance is the cash at hand/);
+});

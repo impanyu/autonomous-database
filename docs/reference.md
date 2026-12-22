@@ -372,7 +372,7 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 
 What is at hand before anything is written. Each is asked about in full where it is used: `describe`, `component.list`, `page.library`, `job.library`, `source.library`.
 
-### Refinery tools (91)
+### Refinery tools (93)
 
 | Tool | Told | Does |
 |---|---|---|
@@ -388,7 +388,9 @@ What is at hand before anything is written. Each is asked about in full where it
 | `biz.margin` | `{rows, revenue, cost, by?}` | What is left of what was sold |
 | `biz.pipeline` | `{rows, stage, amount, won?, lost?, probability?}` | The sales pipeline from the rows of deals |
 | `biz.reconcile` | `{left, right, amount, date?, ref?, days?, tolerance?}` | Which payment belongs to which order |
+| `biz.recurring` | `{rows, customer, amount, start, end?, today?}` | Recurring revenue month by month, from the rows of subscriptions |
 | `biz.reorder` | `{rows, item, date, quantity, lead_days, stock?, service?, today?, days?}` | When to order again |
+| `biz.runway` | `{rows, date, amount, balance, months?}` | How long the money lasts |
 | `biz.sample` | `{rate, change, sure?, power?}` | How many are needed in a trial of two versions (an A/B test) before its answer can be trusted |
 | `biz.service` | `{rows, opened, closed?, by?, target_hours?, today?}` | How fast requests are dealt with, from the rows of tickets, cases or orders |
 | `biz.variance` | `{rows, actual, plan, by?, price_actual?, price_plan?}` | What came out against what was planned |
@@ -564,7 +566,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `cross` | class, across?, down?, value? | A class counted, or one of its numbers summed, by two of its fields at once: the pattern as a grid of shaded cells, the exact figures as a table with totals — for sales by region and month, cases by clinic and cause. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
 
-### Jobs made ready (43)
+### Jobs made ready (45)
 
 | Job | Layer | Told | Does |
 |---|---|---|---|
@@ -597,6 +599,8 @@ What is at hand before anything is written. Each is asked about in full where it
 | `refine.margin` | refine | class, revenue, cost, by, top?, most? | What is left of what was sold, and what loses money |
 | `refine.pipeline` | refine | class, stage, amount, probability?, won?, lost?, most? | The sales pipeline: what is open stage by stage, and how much is won |
 | `refine.service` | refine | class, opened, closed?, by?, target_hours?, top?, most? | How fast requests are dealt with, and what is still waiting |
+| `refine.recurring` | refine | class, customer, amount, start, end?, months?, most? | Recurring revenue month by month, and who was lost |
+| `refine.runway` | refine | class, date, amount, balance, months?, most? | How long the money lasts |
 | `refine.best_sellers` | refine | class, item, value, most? | Which few goods (or customers) carry the trade |
 | `refine.reorder` | refine | class, item, date, quantity, lead_days?, days?, most? | When to order each item again |
 | `refine.adverts` | refine | class, by, spend, clicks?, impressions?, conversions?, revenue?, most? | What each advertising channel brings back |
