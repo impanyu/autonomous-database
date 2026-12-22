@@ -17,8 +17,8 @@ const LONG=/^(body|text|content|description|summary|abstract|notes?|comment|deta
 const NAMES=['name','title','label','headline','subject','full_name','display_name'];
 const PICS=/^(image|photo|picture|thumbnail|logo|poster|cover|avatar|icon|image_url|photo_url)$/;
 const LINKS=/^(url|link|website|homepage|wikipedia|source_url|doi)$/;
-// The names by which a class is known to hold a score people gave, or a day its work was done: a page fits on its own only then.
-const SCORE=/^(score|rating|satisfaction|nps|stars|csat)$/,DONE=/^(resolved|closed|completed|done|solved|finished|shipped|delivered|fulfilled|ended)(_at|_on|_date)?$/;
+// The names by which a class is known to hold money, a score people gave, or a day its work was done: a page fits on its own only then.
+const MONEY=/^(amount|sum|net|total|value|balance|paid|spent|cost|price|revenue|gross|fee|refunded)(?!.*_(hours|minutes|days|count|rate|share)$)(_[a-z]+)?$/,SCORE=/^(score|rating|satisfaction|nps|stars|csat)$/,DONE=/^(resolved|closed|completed|done|solved|finished|shipped|delivered|fulfilled|ended)(_at|_on|_date)?$/;
 const cap=(s:string)=>s.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const plural=(s:string)=>/(s|x|ch|sh)$/.test(s)?s+'es':/[^aeiou]y$/.test(s)?s.slice(0,-1)+'ies':s+'s';
 // What a class is like, for laying pages out.
@@ -171,8 +171,8 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
     ...(k?[{title:'Open, by '+say(k),class:s.cls,where:open,group:[k],agg:{open:'count',oldest:'min:'+o},sort:'-open',limit:30,show:'bar',with:{x:k,y:'open'}}]:[]),
     leading(c,{title:'Open longest',class:s.cls,where:open,fields:[...new Set([s.name,o,...(k?[k]:[]),...s.listed.filter(x=>x!==d)])].slice(0,6),sort:o,limit:25})]}];}},
  {id:'money',title:'Money in and out',means:'For a class whose objects are movements of money, in above zero and out below — bank lines, a ledger, payment account movements: what was left of each month, what came in and what went out month by month, the totals, what the money went on by kind, and the largest sums out.',params:[CLASS,{key:'date',type:'field',of:'date',means:'The day of the movement (the first date field when left out).'},{key:'amount',type:'field',of:'number',means:'The amount, in above zero and out below (the first number when left out).'},{key:'kind',type:'field',of:'text',means:'What sort of movement (a field called kind, type or category, else the first indexed field, when left out).'}],
-  needs:(s,p)=>(p.date||s.dates.length)&&(p.amount||s.numbers.length)?null:no('no '+(!(p.date||s.dates.length)?'field of type date':'number')+': a movement of money has a day and an amount.')(s),
-  makes:c=>{const s=c.s,d=pick(s,c.p,'date',s.dates),v=pick(s,c.p,'amount',s.numbers),k=typeof c.p.kind==='string'&&c.p.kind?c.p.kind:s.fields.find(f=>f.type==='text'&&/^(kind|type|category)$/.test(f.key))?.key||s.kinds[0]||null,m=d+':month',mc=d+'_month',note=s.listed.find(x=>x!==s.name&&x!==d&&x!==v&&x!==k);
+  needs:(s,p)=>!((p.date||s.dates.length)&&(p.amount||s.numbers.length))?no('no '+(!(p.date||s.dates.length)?'field of type date':'number')+': a movement of money has a day and an amount.')(s):p.amount||s.numbers.some(f=>MONEY.test(f))?null:no('no number called amount, sum, net, total, value, balance, paid, cost or revenue: say which number is the money — amount: "'+s.numbers[0]+'".')(s),
+  makes:c=>{const s=c.s,d=pick(s,c.p,'date',s.dates),v=pick(s,c.p,'amount',[...s.numbers.filter(f=>MONEY.test(f)),...s.numbers]),k=typeof c.p.kind==='string'&&c.p.kind?c.p.kind:s.fields.find(f=>f.type==='text'&&/^(kind|type|category)$/.test(f.key))?.key||s.kinds[0]||null,m=d+':month',mc=d+'_month',note=s.listed.find(x=>x!==s.name&&x!==d&&x!==v&&x!==k);
    return [{id:c.ids.money,title:cap(things(s))+': money in and out',means:'What came in and went out of the '+things(s)+' month by month, and what was left.',blocks:[
     {title:'What was left of each month',class:s.cls,group:[m],agg:{net:'sum:'+v},sort:mc,limit:240,show:'column',with:{x:mc,y:'net'}},
     {title:'In all',class:s.cls,group:[],agg:{net:'sum:'+v,movements:'count'},show:'numbers'},
