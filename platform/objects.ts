@@ -297,7 +297,8 @@ export async function describe(db:EntityDb,c:Caller,a:{name?:string}):Promise<un
  }
  const k=await need(db,a.name);mayRead(c,k);
  const n=k.table?null:k.name==='class'?null:Number((await db.query<{n:number}>('select count(*)::int n from objects where kind=$1',[k.name])).rows[0]?.n||0);
- return {class:k.name,layer:k.layerField?'each object names its layer ('+k.layerField+')':k.layer,is:k.title,means:k.means,by:k.origin,
+ const shownOn=k.name==='page'?[]:await pagesOf(db,c,[k.name]);
+ return {class:k.name,layer:k.layerField?'each object names its layer ('+k.layerField+')':k.layer,is:k.title,means:k.means,by:k.origin,...(shownOn.length?{pages:shownOn}:{}),
   fields:[...(k.table||k.name==='class'?[]:[{key:'id',type:'text',means:'The object id (given at create, or assigned).'}]),...k.fields.map(f=>({key:f.key,type:f.type,...(f.ref?{ref:f.ref}:{}),...(f.required?{required:true}:{}),...(f.unique?{unique:true}:{}),...(f.indexed?{indexed:true}:{}),...(f.searchable?{searchable:true}:{}),...(f.semantic?{semantic:true}:{}),means:f.means||''})),...(await checkedFields(db,k)).map(asField)],
   general:{read:['get','list','history','related'],write:k.writable?(k.layerField||c.writes.includes(k.layer)?['create','update','delete','restore','import']:[]):[]},
   history:k.history,...(n===null?{}:{objects:n}),...(await listeners(db,k)),actions:actions(k.name).map(x=>({...x,call:k.name+'.'+x.action+'({…})'})),
@@ -740,6 +741,14 @@ async function checkComponent(db:EntityDb,id:string,a:Row,c:Caller):Promise<void
  if(a.example!==undefined&&a.example!==null){if(typeof a.example!=='object'||Array.isArray(a.example))throw new Error('example is the "with" of one use that works: {"class": "drug", …}.');
   await checkPage(db,{audience:'administrators',blocks:comps.fill(a.blocks,a.example as Row)});}
 }
+// The pages that show a class, for whoever asks and may open them: so that a page and the class it shows — and the
+// other pages of the same class — lead to one another.
+const mayOpen=(c:Caller,p:Row)=>{const au=String(p.audience||'administrators');return c.writes.includes('work')||(au==='staff'&&c.writes.length>0)||au==='members';};
+async function pagesOf(db:EntityDb,c:Caller,classes:string[],except?:string):Promise<Row[]>{if(!classes.length)return [];
+ const all=(await list(db,{writes:[],sees:[...LAYERS],by:'page'},{class:'page',limit:500} as ListArgs) as {rows:Row[]}).rows;
+ return all.filter(p=>p.id!==except&&mayOpen(c,p)&&Array.isArray(p.blocks)&&(p.blocks as Row[]).some(b=>b&&classes.includes(String(b.class))))
+  .sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0)||String(x.title).localeCompare(String(y.title))).slice(0,40)
+  .map(p=>({id:p.id,title:p.title,...(Array.isArray(p.params)&&p.params.length?{params:p.params}:{})}));}
 // What a visit fills in: every name the page takes, each a text or a number — nothing else is taken from a visit.
 async function pageParams(p:Row,v:unknown):Promise<Row|null>{const names=(Array.isArray(p.params)?p.params:[]) as string[];if(!names.length){if(v&&typeof v==='object'&&Object.keys(v as Row).length)throw new Error('Page "'+String(p.id)+'" takes no params.');return null;}
  const g=(v&&typeof v==='object'&&!Array.isArray(v)?v:{}) as Row;const lacks=names.filter(n=>!scalar(g[n])),extra=Object.keys(g).filter(n=>!names.includes(n));
@@ -794,7 +803,11 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
   const named=Array.isArray(read.fields)&&!read.group?(read.fields as string[]):null;
   const rows=named?(r.rows as Row[]).map(x=>Object.fromEntries(named.map(f=>[f,x[f]??null]))):r.rows;
   out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{}),...(show&&show!=='table'?{show}:{}),...(told?{with:told}:{}),...(links?{links}:{}),...(leads?{open:leads}:{})});}
- return {id:p.id,title:p.title,means:p.means||'',audience,...(given?{params:given}:{}),...(p.layout&&p.layout!=='scroll'?{layout:p.layout}:{}),blocks:out};
+ // What else there is about the same things: the classes this page shows (with the layer of each), and the other pages that show them.
+ const shows=[...new Set(blocks.map(b=>b&&b.class).filter(x=>typeof x==='string') as string[])];const about:Row[]=[];
+ if(only===null){for(const n of shows){const k=await kindOf(db,n).catch(()=>null);if(k&&sees(c,k.layer))about.push({class:n,layer:k.layer});}}
+ const related=only===null?(await pagesOf(db,c,shows,String(p.id))).filter(x=>!x.params).slice(0,12):[];
+ return {id:p.id,title:p.title,means:p.means||'',audience,...(given?{params:given}:{}),...(about.length?{classes:about}:{}),...(related.length?{related}:{}),...(p.layout&&p.layout!=='scroll'?{layout:p.layout}:{}),blocks:out};
 }
 async function checkAgent(db:EntityDb,id:string,a:Row,isNew:boolean):Promise<void>{
  void isNew;if(!NAME.test(id))throw new Error('An agent\'s id is a lowercase word, for example translator.');

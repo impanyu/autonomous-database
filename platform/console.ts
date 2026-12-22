@@ -76,6 +76,7 @@ table.cmp th{text-transform:none;letter-spacing:0;font-size:13px;color:var(--fg)
 .msrc summary{cursor:pointer;color:var(--muted);font-size:12.5px}.msrc pre{margin:6px 0}.medit{display:grid;gap:6px;margin:8px 0}.medit textarea.code,textarea.code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%;box-sizing:border-box}
 .sitenav{display:flex;gap:4px 14px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px;font-size:13.5px}.sitenav a{cursor:pointer;color:var(--muted);padding:3px 0;border-bottom:2px solid transparent}.sitenav a:hover{color:var(--fg)}.sitenav a.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}.sitenav a.back{margin-right:6px}
 th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--fg)}.leads{cursor:pointer}.leads:hover{background:var(--soft)}.tile.still.leads{cursor:pointer}.tile.still.leads:hover{transform:translateY(-1px);border-color:var(--accent)}.leads:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seealso{display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center;margin:22px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:13px}a.chip.go{cursor:pointer;color:var(--accent);text-decoration:none}a.chip.go:hover{border-color:var(--accent)}a.chip.data{color:var(--muted)}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.gal figure{margin:0}.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--soft);display:block}.gal figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
 .ptabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:8px 0 4px;flex-wrap:wrap}.ptabs button{border:0;background:none;font:inherit;color:var(--muted);padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent}.ptabs button.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
 .stage{border:1px solid var(--line);border-radius:14px;padding:22px 26px;min-height:52vh;box-shadow:var(--shade);outline:0}.stage h3{font-size:20px!important;text-transform:none!important;letter-spacing:-.01em!important;color:var(--fg)!important;margin-top:0!important}.pslide{display:flex;gap:12px;align-items:center;justify-content:center;margin:12px 0}
@@ -186,7 +187,7 @@ function classesTab(m){
   Object.keys(by).sort().forEach(function(l){box.appendChild(el('div',{class:'h',text:l}));by[l].forEach(function(c){
    box.appendChild(el('a',{class:c.class===sel?'on':null,on:{click:function(){draw(c.class);oneClass(right,c.class,draw)}}},[c.class+' ',el('small',{text:c.by==='agent'?'':'· '+c.by})]))})});
   left.appendChild(box)}).catch(function(e){fail(left,e)})}
- draw(null);right.appendChild(el('p',{class:'note',text:'Pick a class to see its fields, its methods and its objects, or make a new one.'}))}
+ if(OPEN_CLASS){var oc=OPEN_CLASS;OPEN_CLASS=null;draw(oc);oneClass(right,oc,draw)}else{draw(null);right.appendChild(el('p',{class:'note',text:'Pick a class to see its fields, its methods and its objects, or make a new one.'}))}}
 function newClass(box,done){clear(box);box.appendChild(el('h3',{text:'New class'}));
  var name=el('input',{placeholder:'name (lowercase, underscores)'}),layer=el('select',{},ME.writes.map(function(l){return el('option',{value:l,text:l,selected:l==='data'?'':null})}));
  var title=el('input',{class:'grow',placeholder:'Its name for people'}),means=el('input',{class:'grow',placeholder:'What its objects are'}),parent=el('select',{},[el('option',{value:'',text:'(extends nothing)'})].concat(CLASSES.filter(function(c){return c.by==='agent'}).map(function(c){return el('option',{value:c.class,text:'extends '+c.class})})));
@@ -209,6 +210,8 @@ function newClass(box,done){clear(box);box.appendChild(el('h3',{text:'New class'
 function oneClass(box,name,redraw){clear(box);ask('/classes?name='+encodeURIComponent(name)).then(function(c){if(!c.ok)throw new Error(c.error);
  box.appendChild(el('h3',{},[c.class,el('span',{class:'tag',text:c.layer}),el('span',{class:'tag',text:c.by==='agent'?'defined here':'the platform\'s'}),el('span',{class:'tag',text:(c.objects==null?'?':c.objects)+' objects'})]));
  if(c.means)box.appendChild(el('p',{class:'note',text:c.means}));
+ // The pages that show this class: from the database's view to what readers see.
+ if(c.pages&&c.pages.length)box.appendChild(el('div',{class:'seealso'},[el('span',{class:'muted',text:'Shown on pages'})].concat(c.pages.map(function(pg){return pg.params?el('span',{class:'chip',title:'Opened from a list, with '+pg.params.join(', '),text:(pg.title||pg.id)}):el('a',{class:'chip go',text:pg.title||pg.id,on:{click:function(){location.hash='#/page/'+encodeURIComponent(pg.id);home()}}})}))));
  var canMark=c.by==='agent'&&(ME.writes.indexOf(c.layer)>=0||ME.admin),mo=el('div');
  box.appendChild(el('h3',{text:'Fields'}));
  // How each field is kept and found: read by all who see the class; changed (class.mark) by those who work in its layer.
@@ -357,7 +360,7 @@ function accountsTab(m){m.appendChild(el('h2',{text:'My accounts'}));
 // A page, drawn into a box: its blocks, each one searched and narrowed where the page lets it be.
 
 // ── what a page's blocks are drawn as: words, numbers that stand alone, a chart, a table ──
-var GO_PAGE=null,HASHAT='';   // set by the front page: opens a page, narrowed
+var GO_PAGE=null,HASHAT='',OPEN_CLASS=null;   // set by the front page: opens a page, narrowed
 function fmt(v){if(typeof v!=='number')return show(v);var a=Math.abs(v);return a>=1e9?(v/1e9).toFixed(a>=1e10?0:1)+'B':a>=1e6?(v/1e6).toFixed(a>=1e7?0:1)+'M':a>=1e4?(v/1e3).toFixed(0)+'K':String(Math.round(v*100)/100)}
 function full(v){return typeof v==='number'?v.toLocaleString('en'):show(v)}
 function sv(tag,attrs,kids){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.keys(attrs||{}).forEach(function(k){if(attrs[k]!=null)e.setAttribute(k,attrs[k])});(kids||[]).forEach(function(k){if(k)e.appendChild(k)});return e}
@@ -527,7 +530,11 @@ function pageInto(id,right,pre){clear(right);var PR=pre&&pre.params?pre.params:n
    layOut(p,right,function(b,holder){
     if(pre&&pre.block===b.block){var st={q:pre.q||'',filters:pre.filters||{}},a={id:id,block:b.block};if(pre.q)a.q=pre.q;if(pre.filters)a.filters=pre.filters;
      call('page.show',withP(a,id)).then(function(n){block(id,n.blocks[0],holder,st)}).catch(function(){block(id,b,holder,{})})}
-    else block(id,b,holder,{})})}).catch(function(e){fail(right,e)})}
+    else block(id,b,holder,{})});
+   // What else there is about the same things: the other pages that show them, and the classes themselves.
+   var more=[];(p.related||[]).forEach(function(r){more.push(el('a',{class:'chip go',text:r.title||r.id,on:{click:function(){if(GO_PAGE)GO_PAGE(r.id)}}}))});
+   (p.classes||[]).forEach(function(k){more.push(el('a',{class:'chip go data',title:'The class and its objects, as the database keeps them',text:'Data: '+k['class'],on:{click:function(){OPEN_CLASS=k['class'];go('classes')}}}))});
+   if(more.length)right.appendChild(el('div',{class:'seealso'},[el('span',{class:'muted',text:'See also'})].concat(more)))}).catch(function(e){fail(right,e)})}
 function block(id,b,holder,st,open){clear(holder);if(b.title)holder.appendChild(el('h3',{},[b.title+' '].concat(open&&b.of?[el('a',{class:'back',text:'in '+b.of,on:{click:open}})]:[])));
   if(b.text!==undefined){holder.appendChild(words(b.text));return}
   var q=null,inputs={};var again=function(offset){var f={};Object.keys(inputs).forEach(function(k){if(inputs[k].value.trim()!=='')f[k]=inputs[k].value.trim()});var next={q:q?q.value:'',filters:f};

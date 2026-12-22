@@ -188,3 +188,9 @@ test('a reader finds the way on a page as on a site: a row leads to the page of 
  await assert.rejects(call('page.create',{id:'bado',data:{title:'B',audience:'members',blocks:[{title:'x',class:'drug',fields:['id'],links:{id:{page:'drug_admin',param:'id'}}}]},reason:'wrong'},out),/its readers could not open it/);
  await assert.rejects(call('page.create',{id:'bado',data:{title:'B',audience:'members',blocks:[{title:'w',text:'See [the desk](page:desk).'}]},reason:'wrong'},out),/page "desk" is for staff/);
 });
+test('a page and the class it shows lead to one another, and to the other pages of the same things',async()=>{
+ const p=await call('page.show',{id:'drug_list'},out);assert.deepEqual(p.classes,[{class:'drug',layer:'data'}]);assert.ok(p.related.length&&p.related.every(r=>r.id!=='drug_list'&&!r.params));
+ // a member is not sent to the database's view of a layer she does not read, nor to a page she may not open
+ const m=await call('page.show',{id:'drug_list'},member);assert.equal(m.classes,undefined);assert.ok(!(m.related||[]).some(r=>r.id==='drug_admin'));
+ const c=await o.describe(db,out,{name:'drug'});assert.ok(c.pages.some(x=>x.id==='drug_list'));assert.deepEqual(c.pages.find(x=>x.id==='drug').params,['id']);
+});
