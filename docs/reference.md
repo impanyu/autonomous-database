@@ -570,7 +570,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `cross` | class, across?, down?, value? | A class counted, or one of its numbers summed, by two of its fields at once: the pattern as a grid of shaded cells, the exact figures as a table with totals — for sales by region and month, cases by clinic and cause. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
 
-### Jobs made ready (45)
+### Jobs made ready (47)
 
 | Job | Layer | Told | Does |
 |---|---|---|---|
@@ -605,6 +605,8 @@ What is at hand before anything is written. Each is asked about in full where it
 | `refine.service` | refine | class, opened, closed?, by?, target_hours?, top?, most? | How fast requests are dealt with, and what is still waiting |
 | `refine.recurring` | refine | class, customer, amount, start, end?, months?, most? | Recurring revenue month by month, and who was lost |
 | `refine.runway` | refine | class, date, amount, balance, months?, most? | How long the money lasts |
+| `refine.attribution` | refine | class, customer, channel, date, value, model?, most? | Which channel gets the credit for the sales |
+| `refine.price` | refine | class, price, quantity, cost?, most? | How the quantity sold moves with the price |
 | `refine.best_sellers` | refine | class, item, value, most? | Which few goods (or customers) carry the trade |
 | `refine.reorder` | refine | class, item, date, quantity, lead_days?, days?, most? | When to order each item again |
 | `refine.adverts` | refine | class, by, spend, clicks?, impressions?, conversions?, revenue?, most? | What each advertising channel brings back |
