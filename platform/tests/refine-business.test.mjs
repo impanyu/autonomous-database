@@ -205,3 +205,13 @@ test('biz.absence: days away shared between the months a spell crosses; who is a
  assert.deepEqual(r.kinds.map(x=>[x.k,x.days,x.spells]),[['Vacation',6,1],['Sick',3,2]]);assert.deepEqual(r.most.map(x=>[x.w,x.days,x.spells,x.short_spells]),[['Lea',6,1,0],['Sam',3,2,1]]);assert.deepEqual(r.often,[]);
  await assert.rejects(t('biz.absence',{rows:[{s:null,e:null}],start:'s',end:'e'}),/No row has dates/);
 });
+
+test('biz.utilization: the billable share of tracked time, in all, by person and by month; what is not yet invoiced; against capacity',async()=>{
+ const R=[{w:'Lea',h:30,b:true,d:'2026-11-10',m:3000,i:true},{w:'Lea',h:10,b:false,d:'2026-11-12',m:0,i:false},{w:'Sam',h:10,b:true,d:'2026-11-20',m:800,i:false},{w:'Sam',h:30,b:false,d:'2026-12-02',m:0,i:false},{w:'Sam',h:'x',b:true,d:'2026-12-02'},{w:'Lea',h:20,b:'yes',d:'2026-12-03',m:2000,i:false}];
+ const r=await t('biz.utilization',{rows:R,hours:'h',billable:'b',by:'w',date:'d',amount:'m',billed:'i',capacity:100,today:'2026-12-15'});
+ assert.deepEqual({n:r.n,sk:r.skipped,h:r.hours,b:r.billable_hours,u:r.utilization,a:r.amount,o:r.not_invoiced,cm:r.capacity_month},{n:5,sk:1,h:100,b:60,u:0.6,a:5800,o:2800,cm:'2026-11'});
+ assert.deepEqual(r.months,[{month:'2026-11',hours:50,billable_hours:40,utilization:0.8,amount:3800,not_invoiced:800},{month:'2026-12',hours:50,billable_hours:20,utilization:0.4,amount:2000,not_invoiced:2000}]);
+ assert.deepEqual(r.groups,[{w:'Lea',hours:60,billable_hours:50,utilization:0.8333,amount:5000,not_invoiced:2000,last_month_billable:30,of_capacity:0.3},{w:'Sam',hours:40,billable_hours:10,utilization:0.25,amount:800,not_invoiced:800,low:true,last_month_billable:10,of_capacity:0.1}]);
+ const q=await t('biz.utilization',{rows:R,hours:'h',billable:'b'});assert.deepEqual([q.hours,q.utilization,q.groups,q.months,q.amount],[100,0.6,undefined,undefined,undefined]);
+ await assert.rejects(t('biz.utilization',{rows:[{h:null,b:true}],hours:'h',billable:'b'}),/No row has hours/);
+});

@@ -205,6 +205,25 @@ export const BUSINESS:Record<string,Tool>={
     const l=[...m].map(([w,g]):Row=>({[wf]:w,days:g.days,spells:g.spells,short_spells:g.short}));out.people_12m=l.length;
     out.most=[...l].sort((x,y)=>(y.days as number)-(x.days as number)).slice(0,top);out.often=l.filter(x=>(x.short_spells as number)>=4).sort((x,y)=>(y.short_spells as number)-(x.short_spells as number)).slice(0,top);}
    return out;}},
+ 'biz.utilization':{args:'{rows, hours, billable, by?, date?, amount?, billed?, capacity?, top?, today?}',title:'How much of the time worked can be invoiced, from the rows of tracked time: each has how long ({hours}) and whether it is billable ({billable}: true or false). Comes back the hours, the billable hours and their share (the utilization), in all and for the last months; with {by} (the person, the project, the client) the same for each, the most hours first, the least utilized flagged; with {amount} the money the billable time is worth, and with {billed} (true once invoiced) what of it is not yet invoiced; with {capacity} (the hours one of {by} can work in a month) the billable hours against it for the last whole month',
+  run:a=>{const rows=rowsOf(a),hf=field(a,'hours'),bf=field(a,'billable'),gf=opt(a,'by'),df=opt(a,'date'),af=opt(a,'amount'),if_=opt(a,'billed');const top=a.top===undefined||a.top===null?30:num(a,'top',30,1,500),cap=a.capacity===undefined||a.capacity===null?null:num(a,'capacity',160,1,744);
+   const truth=(v:unknown)=>v===true||v===1||(typeof v==='string'&&/^(true|yes|y|1|billable)$/i.test(v.trim()));
+   type T={h:number;b:number;m:number;open:number;n:number};const zero=():T=>({h:0,b:0,m:0,open:0,n:0}),all=zero(),groups=new Map<string,{who:unknown;t:T;last:number}>(),months=new Map<number,T>();let skipped=0,latest=-Infinity;
+   const slot=(d:number)=>{const t=new Date(d*86400_000);return t.getUTCFullYear()*12+t.getUTCMonth();},name=(k:number)=>Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');
+   const items:{h:number;b:boolean;m:number;open:boolean;k:string|null;who:unknown;d:number|null}[]=[];
+   for(const r of rows){const h=Number(r[hf]);if(!has(r[hf])||!Number.isFinite(h)||h<0||h>744){skipped++;continue;}const b=truth(r[bf]),m=af&&has(r[af])&&Number.isFinite(Number(r[af]))?Number(r[af]):0,d=df?day(r[df]):null;if(d!==null&&d>latest)latest=d;
+    items.push({h,b,m:b?m:0,open:b&&!!if_&&!truth(r[if_]),k:gf?String(r[gf]??''):null,who:gf?r[gf]??null:null,d});}
+   if(!items.length)fail('No row has hours in "'+hf+'".');const today=df&&latest>-Infinity?todayOf(a,latest):null,lastWhole=today===null?null:slot(today)-1;
+   const add=(t:T,x:typeof items[0])=>{t.h+=x.h;t.n++;if(x.b){t.b+=x.h;t.m+=x.m;if(x.open)t.open+=x.m;}};
+   for(const x of items){add(all,x);if(x.k!==null){let g=groups.get(x.k);if(!g)groups.set(x.k,g={who:x.who,t:zero(),last:0});add(g.t,x);if(x.b&&x.d!==null&&lastWhole!==null&&slot(x.d)===lastWhole)g.last+=x.h;}
+    if(x.d!==null){const k=slot(x.d);let t=months.get(k);if(!t)months.set(k,t=zero());add(t,x);}}
+   const line=(t:T):Row=>({hours:round(t.h,2),billable_hours:round(t.b,2),utilization:t.h>0?round(t.b/t.h,4):null,...(af?{amount:round(t.m,2)}:{}),...(af&&if_?{not_invoiced:round(t.open,2)}:{})});
+   const out:Row={n:items.length,skipped,...(today!==null?{as_of:new Date(today*86400_000).toISOString().slice(0,10)}:{}),...line(all)};
+   if(df)out.months=[...months].sort((x,y)=>x[0]-y[0]).slice(-12).map(([k,t]):Row=>({month:name(k),...line(t)}));
+   if(gf){const u=all.h>0?all.b/all.h:0;out.groups=[...groups.values()].sort((x,y)=>y.t.h-x.t.h).slice(0,top).map((g):Row=>{const l=line(g.t),mine=l.utilization as number|null;
+     return {[gf]:g.who,...l,...(mine!==null&&g.t.h>=8&&mine<u-0.15?{low:true}:{}),...(cap!==null&&lastWhole!==null?{last_month_billable:round(g.last,2),of_capacity:round(g.last/cap,4)}:{})};});
+    if(cap!==null&&lastWhole!==null)out.capacity_month=name(lastWhole);}
+   return out;}},
  'biz.recurring':{args:'{rows, customer, amount, start, end?, today?}',title:'Recurring revenue month by month, from the rows of subscriptions: each has who pays ({customer}), what they pay a month ({amount}), since when ({start}) and, once it stopped, until when ({end}, empty while it runs). Comes back for each month what was running at its end (mrr), how many customers, and what moved it: new customers, those who came back, those who pay more (expansion) or less (contraction), and those lost (churned) — with the share of customers and of revenue lost; and where it stands now: mrr, the same for a year (arr), customers, the average each pays',
   run:a=>{const rows=rowsOf(a),cf=field(a,'customer'),af=field(a,'amount'),sf=field(a,'start'),ef=opt(a,'end');
    type S={who:string;v:number;from:number;to:number|null};const subs:S[]=[];let skipped=0,first=Infinity,latest=-Infinity;

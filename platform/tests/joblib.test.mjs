@@ -368,3 +368,12 @@ test('refine.absence: time off kept as findings — where it stands, each kind, 
  assert.match(f.find(x=>x.kind==='absence kind'&&x.subject==='Sick').says,/Sick: 2 days in 2 spells/);assert.match(f.find(x=>x.kind==='absence person'&&x.subject==='Lea').says,/Lea: 6 days away in 1 spells/);assert.equal(f.filter(x=>x.kind==='absence month').length,5);
  for(const q of ['absence','请假','sick days']){const l=await call('job.library',{q},refine);assert.ok((l.rows||[]).slice(0,3).some(x=>x.id==='refine.absence'),q+' → '+JSON.stringify((l.rows||[]).slice(0,3).map(x=>x.id)));}
 });
+
+test('refine.utilization: tracked time kept as findings — the whole, each person, each month',async()=>{
+ await call('class.define',{reason:'time',source:'class hour_log {\n  @layer data\n  who: text, indexed\n  hours: number\n  billable: flag\n  billed: flag\n  worth: number\n  day: date\n}'});
+ await call('hour_log.create',{reason:'rows',items:[['Lea',30,true,'2026-11-10',3000,true],['Lea',10,false,'2026-11-12',0,false],['Sam',10,true,'2026-11-20',800,false],['Sam',30,false,'2026-12-02',0,false]].map(([who,hours,billable,day,worth,billed],i)=>({id:'h'+i,data:{who,hours,billable,day,worth,billed}}))});
+ await call('job.install',{id:'refine.utilization',params:{class:'hour_log',hours:'hours',billable:'billable',by:'who',date:'day',amount:'worth',billed:'billed'},every:'off'},refine);const r=await run('refine.utilization_hour_log',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ assert.equal(r.returned.utilization,0.5);const f=(await call('finding.list',{where:{about:'hour_log'},limit:20},refine)).rows;
+ assert.equal(f.find(x=>x.subject==='all').says,'hour_log: 80 hours, 40 of them billable (50%), worth 3800, 800 of it not yet invoiced');assert.match(f.find(x=>x.subject==='Sam').says,/Sam: 40 hours, 10 of them billable \(25%\), worth 800, 800 of it not yet invoiced — well below the rest/);assert.equal(f.filter(x=>x.kind==='utilization month').length,2);
+ for(const q of ['utilization','利用率','billable hours']){const l=await call('job.library',{q},refine);assert.ok((l.rows||[]).slice(0,3).some(x=>x.id==='refine.utilization'),q+' → '+JSON.stringify((l.rows||[]).slice(0,3).map(x=>x.id)));}
+});
