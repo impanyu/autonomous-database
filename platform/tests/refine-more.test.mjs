@@ -141,3 +141,10 @@ test('which groups stand out: one bad driver is found once, and a zone that is s
  const flat=await t('calc.standouts',{rows:rows.filter(x=>x.driver!=='Dev'&&!(x.zone==='Millard'&&x.weekday==='Fri')),field:'late',by:['driver','zone','weekday']});assert.equal(flat.found,0);assert.match(flat.note,/None of the \d+ groups tried/);
  await assert.rejects(()=>t('calc.standouts',{rows:rows.slice(0,10),field:'late',by:['driver']}),/at least 16 are needed/);
 });
+
+test('standouts: the words yes and no are a rate, and of a field with two kinds it is the few that stand out',async()=>{
+ // 300 visits: of the 60 booked long ahead 24 are missed, of the 240 others 12
+ const rows=Array.from({length:300},(_,i)=>({lead:i<60?'long':'short',site:Math.floor(i/3)%2?'east':'west',missed:(i<60?i%5<2:i%20===0)?'yes':'no'}));
+ const r=await t('calc.standouts',{rows,field:'missed',by:['lead','site']});
+ assert.deepEqual(r.rows.map(x=>[x.group,x.n,x.mean]),[['lead: long',60,0.4]]);assert.equal(r.rows[0].others,0.05);
+});
