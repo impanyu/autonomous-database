@@ -186,7 +186,9 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
   a business biz.customers (each customer: how lately, how often, how much — and what kind that makes, who is overdue),
              biz.cohorts (do those won in a month still buy), biz.funnel (where people drop out), biz.abc (which few carry
              the trade), biz.reorder (when to order again), biz.ads (what adverts bring back: ctr, cpa, roas, cac),
-             biz.reconcile (which payment belongs to which order, and what is left over)
+             biz.reconcile (which payment belongs to which order, and what is left over),
+             biz.aging (what is owed by how long it is overdue, by customer), biz.lifetime (how long members or
+             customers stay, counting those still there rightly)
 A model is a tool too, when an administrator has set one up (model.served({}) says which): it answers one question in a
 fixed form and decides nothing. What it gives is what a model read, not a fact: store it in its own field, with the model.
   words      model.extract (named fields from a text), classify, summarize, translate, answer (a question from a text, with

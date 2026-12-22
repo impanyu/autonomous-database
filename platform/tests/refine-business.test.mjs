@@ -62,3 +62,22 @@ test('what adverts bring back; which payment belongs to which order',async()=>{
  assert.deepEqual(r.left_over.left.map(x=>x.no),['A-5']);assert.equal(r.only_right,2);assert.equal(r.only_right_amount,1009);                 // the ten came eleven days late: not matched
  assert.equal((await t('biz.reconcile',{left:orders,right:bank,amount:'sum',date:'due',days:14})).matched,4);
 });
+
+test('aged debt: what is owed by how long it is overdue, for all and by customer',async()=>{
+ const rows=[{who:'Ann',due:'2026-12-30',left:100},{who:'Ann',due:'2026-12-12',left:50},{who:'Bo',due:'2026-11-01',left:300},{who:'Bo',due:'2026-08-01',left:40},{who:'Cy',due:'2026-10-10',left:25},{who:'Cy',due:null,left:9},{who:'Cy',due:'2026-12-22',left:5}];
+ const r=await t('biz.aging',{rows,due:'due',amount:'left',today:'2026-12-22',by:'who'});
+ assert.equal(r.total,520);assert.equal(r.overdue,415);assert.equal(r.oldest_days,143);assert.equal(r.left_out,1);
+ assert.deepEqual(r.bands.map(b=>[b.band,b.amount,b.rows]),[['not_due',105,2],['1-30',50,1],['31-60',300,1],['61-90',25,1],['over_90',40,1]]);
+ assert.deepEqual(r.rows.map(x=>[x.who,x.overdue,x.oldest_days]),[['Bo',340,143],['Ann',50,10],['Cy',25,73]]);assert.equal(r.rows[0]['31-60'],300);
+ assert.deepEqual((await t('biz.aging',{rows,due:'due',amount:'left',today:'2026-12-22',edges:[14]})).bands.map(b=>b.band),['not_due','1-14','over_14']);
+ await assert.rejects(t('biz.aging',{rows,due:'due',amount:'left'}),/today is a date/);
+});
+test('how long they stay: those still there count for as long as they were seen, so the young are not taken for the lost',async()=>{
+ // ten began on 1 January: two left after 10 days, three after 100; five are still there on day 200. Ten more began 20 days ago, all still there
+ const old=Array.from({length:10},(_,i)=>({plan:'old',began:'2026-01-01',left:i<2?'2026-01-11':i<5?'2026-04-11':null}));const young=Array.from({length:10},()=>({plan:'new',began:'2026-06-30',left:null}));
+ const r=await t('biz.lifetime',{rows:[...old,...young],start:'began',end:'left',by:'plan',today:'2026-07-20',at:[30,150,365]});
+ assert.equal(r.began,20);assert.equal(r.ended,5);assert.equal(r.still_at_30,0.9);assert.equal(r.still_at_365,null);
+ // 18 of 20 after day 10 (0.9); by day 100 only the ten old ones are still seen: 3 of the 8 left → 0.9 × 5/8
+ assert.equal(r.still_at_150,0.5625);assert.equal(r.median_days,null);
+ const o=r.rows.find(x=>x.plan==='old'),n=r.rows.find(x=>x.plan==='new');assert.equal(o.still_at_150,0.5);assert.equal(o.median_days,100);assert.equal(n.still_at_30,null);assert.equal(n.ended,0);
+});
