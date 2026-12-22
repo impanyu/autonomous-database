@@ -76,3 +76,16 @@ test('keys too long to be an id whole stay apart: two long addresses that begin 
  const r=await tool('longnote.import',{rows,key:'url',reason:'two notices'});assert.equal(r.created,2,JSON.stringify(r).slice(0,300));
  const again=await tool('longnote.import',{rows,key:'url',reason:'the same again'});assert.deepEqual([again.created,(await tool('longnote.list',{})).rows.length],[0,2]);
 });
+
+test('a file named by its name is the newest sent under it: a job that names "stock.csv" follows the file as it is sent again',async()=>{
+ const a=await upload(ivo,'stock.csv','sku,name,on_hand\nS1,Hammer,4\nS2,Saw,9\n');assert.equal(a.ok,true,JSON.stringify(a));
+ await call(dana,'class.define',{reason:'stock',source:'class stock {\n  @layer data\n  name: text\n  on_hand: number\n}'});
+ const one=(await call(dana,'stock.import',{file:'stock.csv',key:'sku',reason:'first'})).result;assert.equal(one.created,2);
+ await new Promise(r=>setTimeout(r,15));
+ const b=await upload(ivo,'stock.csv','sku,name,on_hand\nS1,Hammer,1\nS2,Saw,9\nS3,Level,6\n');assert.notEqual(b.file.id,a.file.id);
+ const two=(await call(dana,'stock.import',{file:'stock.csv',key:'sku',reason:'again'})).result;assert.deepEqual([two.created,two.updated,two.same],[1,1,1]);
+ assert.equal((await call(dana,'stock.get',{id:'S1'})).result.on_hand,1);
+ // the id still names the file as it was sent then
+ assert.equal((await call(dana,'stock.import',{file:a.file.id,key:'sku',reason:'the old one',dry:true})).result.updated,1);
+ assert.match((await call(dana,'stock.import',{file:'nothing.csv',reason:'none'})).error,/No file with the id or the name "nothing.csv"/);
+});

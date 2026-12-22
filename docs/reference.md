@@ -148,7 +148,7 @@ Layer: io_in. A file that came in: its name, the key of its bytes in the file st
 
 | Action | Does | On |
 |---|---|---|
-| `file.inspect` | What a file holds ({id}; {how: {sheet\|table\|entry\|rows\|read}} names a part of a workbook, a page, a Word file, a zip): its columns with their types, the column that names each row, and a class definition written from them to read and change; then <class>.import({file, reason}) takes the rows in | one object ({id}) |
+| `file.inspect` | What a file holds ({id}; {how: {sheet\|table\|entry\|rows\|read}} names a part of a workbook, a page, a Word file, a zip): its columns with their types, the column that names each row, and a class definition written from them to read and change; then <class>.import({file, reason}) takes the rows in. A file is named by its id (that one, as it was sent) or by its name (the newest sent under it — what a job that keeps a class in step with a file names) | one object ({id}) |
 
 ### `source` — Source
 

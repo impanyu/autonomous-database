@@ -147,3 +147,14 @@ test('texts sorted into kinds by meaning: the model is asked once for each text,
  const r2=await run('refine.kinds_by_meaning_notice',refine);assert.deepEqual([r2.returned.sorted,r2.returned.kept_as_before,r2.returned.model_calls],[2,2,1],JSON.stringify(r2).slice(0,600));assert.deepEqual(asked[1],['USB charger','A doll house']);
  assert.equal((await call('finding.get',{id:'meaning.notice.product.n3'},refine)).detail.label,'electrical');assert.equal((await call('finding.list',{where:{found_by:'refine.kinds_by_meaning_notice'}},refine)).rows.length,4);
 });
+
+test('data.from_file: a class follows a file as it is sent again under its name',async()=>{
+ const imp=await at('import');const way=layers.callerFor('io_in','agent:io_in');const enc=s=>new TextEncoder().encode(s);
+ await call('class.define',{reason:'shelf',source:'class shelf_item {\n  @layer data\n  name: text\n  on_hand: number\n}'});
+ await call('job.install',{id:'data.from_file',params:{class:'shelf_item',file:'shelf.csv',key:'sku'}},data);
+ assert.match(JSON.stringify(await run('data.from_file_shelf_item',data)),/No file with the id or the name/);
+ await imp.keep(db,way,{name:'shelf.csv',bytes:enc('sku,name,on_hand\nS1,Hammer,4\nS2,Saw,9\n')});
+ const one=await run('data.from_file_shelf_item',data);assert.equal(one.error,undefined,JSON.stringify(one).slice(0,400));assert.deepEqual(one.returned,{objects:2,created:2,updated:0,same:0});
+ await new Promise(r=>setTimeout(r,15));await imp.keep(db,way,{name:'shelf.csv',bytes:enc('sku,name,on_hand\nS1,Hammer,1\nS2,Saw,9\nS3,Level,6\n')});
+ assert.deepEqual((await run('data.from_file_shelf_item',data)).returned,{objects:3,created:1,updated:1,same:1});
+});

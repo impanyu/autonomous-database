@@ -44,8 +44,12 @@ export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:
 // {how} says which part of a file is meant when it holds more than one, in the words a source's operation uses:
 // {sheet} of a workbook, {table} of a page or a Word file, {entry} of a zip, {rows} of an XML or JSON file, {read: "text"|"links"}.
 async function tableOf(db:Db,c:Caller,fileId:unknown,how:unknown=undefined){
- const {get}=await import('./objects');if(!fileId)throw new Error('Name the file: {file: "<its id>"} (file.list shows them).');
- const f=await get(db,c,{class:'file',id:String(fileId)}) as Row|null;if(!f)throw new Error('No file "'+String(fileId)+'". file.list({}) shows the files.');
+ const {get,list}=await import('./objects');if(!fileId)throw new Error('Name the file: {file: "<its id>"} or {file: "<its name>"} (file.list shows them).');
+ // A file is named by its id — that one, as it was sent — or by its name: then the newest sent under that name, so a job
+ // that names "orders.csv" takes in what was sent last, each time the file is sent again.
+ let f=await get(db,c,{class:'file',id:String(fileId)}) as Row|null;
+ if(!f)f=((await list(db,c,{class:'file',where:{name:String(fileId)},sort:'-updated_at',limit:1}) as {rows:Row[]}).rows[0])||null;
+ if(!f)throw new Error('No file with the id or the name "'+String(fileId)+'". file.list({}) shows the files.');
  const bytes=await (await fileStore()).get(String(f.key));
  if(!bytes)throw new Error('The bytes of the file "'+f.id+'" are not in the file store.');
  if(how!==undefined&&how!==null&&(typeof how!=='object'||Array.isArray(how)))throw new Error('how is an object: {sheet: "2024"}, {table: 2}, {entry: "data.csv"}, {read: "text"}.');
