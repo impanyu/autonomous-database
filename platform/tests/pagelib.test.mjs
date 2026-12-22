@@ -152,5 +152,7 @@ test('spread, top and cross: the fields are found from the class or said, and a 
 test('the page library is found by the words people of the trade use',async()=>{
  const P={distribution:'spread',histogram:'spread',ranking:'top',leaderboard:'top',pivot:'cross',crosstab:'cross',matrix:'cross',dashboard:'overview',kanban:'board',calendar:'timeline',directory:'cards',photos:'gallery',article:'reader',hierarchy:'tree','org chart':'tree',graph:'network',kpi:'overview','control chart':'steady',spc:'steady','time series':'trend',search:'browse',table:'browse',profile:'detail',geography:'map',country:'world'};
  const miss=[];for(const [q,want] of Object.entries(P)){const ids=(await call('page.library',{q},out)).rows.map(x=>x.id);if(!ids.includes(want))miss.push(q+' → '+want+' (got '+ids.slice(0,3).join(', ')+')');}
+ const Z={'看板':'board','仪表盘':'overview','透视表':'cross','排行榜':'top','分布':'spread','地图':'map','组织架构':'tree','时间线':'timeline','详情页':'detail','列表':'browse','图库':'gallery','关系图':'network','控制图':'steady','趋势':'trend','知识库':'reader'};
+ for(const [q,want] of Object.entries(Z)){const ids=(await call('page.library',{q},out)).rows.map(x=>x.id);if(!ids.includes(want))miss.push(q+' → '+want);}
  assert.deepEqual(miss,[]);const lib=await at('pagelib');assert.deepEqual(Object.keys(lib.PATTERNS).filter(id=>!lib.ALSO[id]),[]);
 });

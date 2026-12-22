@@ -274,5 +274,7 @@ test('the job library is found by the words people of the trade use',async()=>{
  assert.deepEqual(miss,[]);
  // a word inside another word is not a hit ("ads" is not in "loads"), and every pattern has its other names
  const ads=(await call('job.library',{q:'ads'})).rows.map(x=>x.id);assert.deepEqual(ads,['refine.adverts']);
+ const Z={'利润':'refine.margin','毛利率':'refine.margin','亏钱':'refine.margin','漏斗':'refine.funnel','转化率':'refine.funnel','应收账款':'refine.aging','逾期':'refine.aging','对账':'refine.reconcile','银行流水':'refine.reconcile','库存':'refine.reorder','补货':'refine.reorder','预测':'refine.forecast','流失':'refine.lifetime','留存率':'refine.cohorts','客户分层':'refine.customers','预算':'refine.variance','季节性':'refine.seasons','购物篮':'refine.pairs','去重':'refine.duplicates','缺失':'audit.completeness','广告':'refine.adverts','同比':'refine.growth','异常':'refine.anomalies','邮件':'io_out.send_rows','导入':'data.from_file'};
+ const zm=[];for(const [q,want] of Object.entries(Z)){const ids=(await call('job.library',{q})).rows.map(x=>x.id);if(!ids.includes(want))zm.push(q+' → '+want);}assert.deepEqual(zm,[]);
  const lib=await at('joblib');assert.deepEqual(Object.keys(lib.PATTERNS).filter(id=>!lib.ALSO[id]),[]);
 });
