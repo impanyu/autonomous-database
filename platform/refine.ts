@@ -3,37 +3,37 @@
 // fields: calc.* for numbers and tables, text.* for words. Each takes rows (a list of objects, as list and source.ask
 // give them) or values (a list), does one thing, and gives back plain values. Nothing is read or written here: what
 // goes in is what the caller already holds, so these reach no layer. No model is asked.
-type Row=Record<string,unknown>;
+export type Row=Record<string,unknown>;
 const MAX_ROWS=100_000;
-const fail=(m:string):never=>{throw new Error(m);};
-function rowsOf(a:Row,name='rows'):Row[]{const v=a[name];
+export const fail=(m:string):never=>{throw new Error(m);};
+export function rowsOf(a:Row,name='rows'):Row[]{const v=a[name];
  if(!Array.isArray(v))fail(name+' is a list of rows (objects), as <class>.list({…}).rows or source.ask({…}).rows gives them.');
  const rows=v as unknown[];if(rows.length>MAX_ROWS)fail(name+' holds '+rows.length+' rows; at most '+MAX_ROWS+' at a time.');
  if(rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))fail(name+' is a list of rows (objects).');return rows as Row[];}
-function valuesOf(a:Row):unknown[]{
+export function valuesOf(a:Row):unknown[]{
  if(a.values!==undefined){if(!Array.isArray(a.values))fail('values is a list.');if((a.values as unknown[]).length>MAX_ROWS)fail('values holds more than '+MAX_ROWS+'.');return a.values as unknown[];}
  if(a.rows!==undefined&&typeof a.field==='string')return rowsOf(a).map(r=>r[a.field as string]);
  return fail('Give values: [1, 2, 3], or rows with the field meant: {rows, field: "amount"}.');}
-const field=(a:Row,name:string):string=>typeof a[name]==='string'&&(a[name] as string)!==''?a[name] as string:fail(name+' is the name of a field of the rows.');
-const fields=(a:Row,name:string):string[]=>{const v=typeof a[name]==='string'?[a[name]]:a[name];return Array.isArray(v)&&v.length>0&&v.length<=20&&v.every(x=>typeof x==='string'&&x)?v as string[]:fail(name+' is a field, or a list of fields, of the rows.');};
+export const field=(a:Row,name:string):string=>typeof a[name]==='string'&&(a[name] as string)!==''?a[name] as string:fail(name+' is the name of a field of the rows.');
+export const fields=(a:Row,name:string):string[]=>{const v=typeof a[name]==='string'?[a[name]]:a[name];return Array.isArray(v)&&v.length>0&&v.length<=20&&v.every(x=>typeof x==='string'&&x)?v as string[]:fail(name+' is a field, or a list of fields, of the rows.');};
 // A number as it is, or as it is written ("1,234.5", "12%"); a date as the days since 1970.
-const numOf=(v:unknown):number|null=>{if(typeof v==='number')return Number.isFinite(v)?v:null;if(typeof v==='boolean'||v===null||v===undefined)return null;
+export const numOf=(v:unknown):number|null=>{if(typeof v==='number')return Number.isFinite(v)?v:null;if(typeof v==='boolean'||v===null||v===undefined)return null;
  const s=String(v).trim();if(s==='')return null;const n=Number(s.replace(/,(?=\d{3}(\D|$))/g,''));return Number.isFinite(n)?n:null;};
-const dayOf=(v:unknown):number|null=>{if(typeof v!=='string'||!/^\d{4}-\d{2}(-\d{2})?/.test(v))return null;const t=Date.parse(v.length===7?v+'-01':v);return Number.isNaN(t)?null:t/86400_000;};
-const xOf=(v:unknown):number|null=>numOf(v)??dayOf(v);
-const round=(n:number,p=6):number=>Number.isFinite(n)?Number(n.toPrecision(p+Math.max(0,Math.floor(Math.log10(Math.abs(n)||1))))):n;
-const quantile=(sorted:number[],q:number):number=>{if(!sorted.length)return NaN;const at=(sorted.length-1)*q,lo=Math.floor(at),hi=Math.ceil(at);return sorted[lo]+(sorted[hi]-sorted[lo])*(at-lo);};
-function describe(values:unknown[]):Row{
+export const dayOf=(v:unknown):number|null=>{if(typeof v!=='string'||!/^\d{4}-\d{2}(-\d{2})?/.test(v))return null;const t=Date.parse(v.length===7?v+'-01':v);return Number.isNaN(t)?null:t/86400_000;};
+export const xOf=(v:unknown):number|null=>numOf(v)??dayOf(v);
+export const round=(n:number,p=6):number=>Number.isFinite(n)?Number(n.toPrecision(p+Math.max(0,Math.floor(Math.log10(Math.abs(n)||1))))):n;
+export const quantile=(sorted:number[],q:number):number=>{if(!sorted.length)return NaN;const at=(sorted.length-1)*q,lo=Math.floor(at),hi=Math.ceil(at);return sorted[lo]+(sorted[hi]-sorted[lo])*(at-lo);};
+export function describe(values:unknown[]):Row{
  const nums=values.map(numOf).filter((n):n is number=>n!==null).sort((x,y)=>x-y);const n=nums.length;
  if(!n)return {n:0,missing:values.length};
  const sum=nums.reduce((s,x)=>s+x,0),mean=sum/n,variance=n>1?nums.reduce((s,x)=>s+(x-mean)**2,0)/(n-1):0;
  return {n,missing:values.length-n,sum:round(sum),mean:round(mean),median:round(quantile(nums,0.5)),min:nums[0],max:nums[n-1],stdev:round(Math.sqrt(variance)),q1:round(quantile(nums,0.25)),q3:round(quantile(nums,0.75))};
 }
 const keyOf=(r:Row,by:string[]):string=>JSON.stringify(by.map(k=>r[k]??null));
-function grouped(rows:Row[],by:string[]):Map<string,Row[]>{const m=new Map<string,Row[]>();for(const r of rows){const k=keyOf(r,by);const g=m.get(k);if(g)g.push(r);else m.set(k,[r]);}return m;}
+export function grouped(rows:Row[],by:string[]):Map<string,Row[]>{const m=new Map<string,Row[]>();for(const r of rows){const k=keyOf(r,by);const g=m.get(k);if(g)g.push(r);else m.set(k,[r]);}return m;}
 // An aggregate, written as list writes it ("count", "sum:amount"), with a few more that a database does not give simply.
 const AGGS=['count','sum','avg','min','max','median','first','last','list'];
-function aggregate(rows:Row[],spec:string):unknown{
+export function aggregate(rows:Row[],spec:string):unknown{
  const [fn,f]=String(spec).split(':');if(!AGGS.includes(fn))fail('An aggregate is one of '+AGGS.join(', ')+', with its field: "sum:amount" ("count" alone counts rows).');
  if(fn==='count')return f?rows.filter(r=>r[f]!==null&&r[f]!==undefined&&r[f]!=='').length:rows.length;
  if(!f)fail('"'+fn+'" names its field: "'+fn+':amount".');
@@ -107,8 +107,8 @@ function parseAs(v:unknown,as:string):unknown{
 }
 
 // A place on the earth: degrees north and east. The distance is along the great circle.
-const place=(v:unknown,name:string):[number,number]=>{const p=v as Row|null;const la=numOf(p?.lat),lo=numOf(p?.lon);if(la===null||lo===null||Math.abs(la)>90||Math.abs(lo)>180)fail(name+' is a place: {lat: 35.68, lon: 139.69} (degrees north and east).');return [la as number,lo as number];};
-const km=(la1:number,lo1:number,la2:number,lo2:number):number=>{const r=Math.PI/180,h=Math.sin((la2-la1)*r/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2;return Math.round(2*6371.0088*Math.asin(Math.min(1,Math.sqrt(h)))*10)/10;};
+export const place=(v:unknown,name:string):[number,number]=>{const p=v as Row|null;const la=numOf(p?.lat),lo=numOf(p?.lon);if(la===null||lo===null||Math.abs(la)>90||Math.abs(lo)>180)fail(name+' is a place: {lat: 35.68, lon: 139.69} (degrees north and east).');return [la as number,lo as number];};
+export const km=(la1:number,lo1:number,la2:number,lo2:number):number=>{const r=Math.PI/180,h=Math.sin((la2-la1)*r/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2;return Math.round(2*6371.0088*Math.asin(Math.min(1,Math.sqrt(h)))*10)/10;};
 export type Tool={title:string;args:string;run:(a:Row)=>unknown};
 export const TOOLS:Record<string,Tool>={
  'calc.stats':{args:'{values?, rows?, field?, by?}',title:'What a list of numbers is like: how many, their sum, mean, median, least, most, spread (stdev) and quartiles; with {by: ["country"]}, the same for each group of rows',

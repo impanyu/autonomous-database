@@ -1,4 +1,4 @@
-import type {Operation,OwnJob} from './application';import type {Value} from './language/interpreter';import {TOOLS} from './refine';
+import type {Operation,OwnJob} from './application';import type {Value} from './language/interpreter';import {TOOLS as FIRST_TOOLS} from './refine';import {MORE} from './refine-more';const TOOLS={...FIRST_TOOLS,...MORE};
 // The platform's own native methods: what its language cannot do for itself and every application needs. An
 // application adds its own (platform/application.ts); everything else is written in the platform's language.
 const n=(v:Value|undefined,d:number,max=1e9)=>{const x=Number(v);return Number.isFinite(x)&&x>0?Math.min(max,x):d;};
