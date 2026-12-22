@@ -94,3 +94,15 @@ export function track(holder,b,w,h){const rows=b.rows||[],pts=[],lines=new Map()
   m.addLayer({id:'line',type:'line',source:'l',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':col,'line-width':2.5}});
   m.addLayer({id:'stops',type:'circle',source:'p',paint:{'circle-color':col,'circle-radius':4,'circle-stroke-color':paper,'circle-stroke-width':1.5}});fit(m,pts);tipFor(m,'stops',h,link);});
  if(w.by&&lines.size>1){const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';[...lines.keys()].forEach((g,i)=>{const s=document.createElement('span'),d=document.createElement('i');d.style.background=cs[i];s.append(d,g||'—');k.appendChild(s);});holder.appendChild(k);}}
+
+// Flows: a curved line from one place to another for each row, thicker for a larger value.
+const placeOf=v=>{if(!v||typeof v!=='object')return null;const la=Number(v.lat),lo=Number(v.lon);return Number.isFinite(la)&&Number.isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180?[lo,la]:null;};
+const arc=(a,c)=>{const n=24,dx=c[0]-a[0],dy=c[1]-a[1],len=Math.hypot(dx,dy)||1,bend=Math.min(len*0.18,18),nx=-dy/len,ny=dx/len,out=[];for(let i=0;i<=n;i++){const t=i/n,k=Math.sin(Math.PI*t)*bend;out.push([a[0]+dx*t+nx*k,Math.max(-85,Math.min(85,a[1]+dy*t+ny*k))]);}return out;};
+export function flows(holder,b,w,h){const rows=b.rows||[],feats=[],ends=[],pts=[];let top=0;
+ for(const [i,r] of rows.entries()){const a=placeOf(r[w.from]),c=placeOf(r[w.to]);if(!a||!c||Math.abs(c[0]-a[0])>180)continue;const v=w.value?Math.max(0,num(r[w.value])||0):1;if(v>top)top=v;const line=arc(a,c);pts.push(...line);
+  feats.push({type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{i,v,title:w.title?h.show(r[w.title]):'',note:w.value?w.value+': '+h.full(r[w.value]):'',go:b.open?1:0}});
+  ends.push({type:'Feature',geometry:{type:'Point',coordinates:c},properties:{}});}
+ if(!feats.length)return say(holder,'Nothing here has both places.');const c1=tone('--s1','#257de0'),paper=tone('--bg','#fff');top=top||1;
+ const m=open(holder,h.opts);m.on('load',()=>{m.addSource('f',{type:'geojson',data:{type:'FeatureCollection',features:feats}});m.addSource('e',{type:'geojson',data:{type:'FeatureCollection',features:ends}});
+  m.addLayer({id:'flow',type:'line',source:'f',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':c1,'line-opacity':feats.length>200?0.35:0.6,'line-width':['+',1,['*',5,['sqrt',['/',['get','v'],top]]]]}});
+  m.addLayer({id:'ends',type:'circle',source:'e',paint:{'circle-color':c1,'circle-radius':3,'circle-stroke-color':paper,'circle-stroke-width':1}});fit(m,pts);tipFor(m,'flow',h,null,b,rows);});}

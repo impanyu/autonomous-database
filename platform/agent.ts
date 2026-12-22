@@ -103,7 +103,7 @@ A block is drawn by a component. It is a table unless show names another, told w
   ranking, progress, tags · list, cards, record (one object), compare (a few objects side by side) · timeline, calendar,
   board (by stage) · gallery, image, video, audio (a field holding an https address or the id of a file kept here) ·
   document, files (files kept here: a PDF, a text, anything to download) · map, density, clusters, track, shapes (places and GeoJSON
-  on a map; these and the scatters read up to 5,000 rows) · scatter3d, model (three dimensions) · text (the first of fields as words: a report kept as an object)
+  on a map; these and the scatters read up to 5,000 rows) · flows (lines between two places) · scatter3d, model (three dimensions) · tree (rows under their parent), network (a row a tie), flow (amounts from → to) · text (the first of fields as words: a report kept as an object)
 component.list({}) gives each with what it suits (fits), what "with" must say (needs) and an example block — read it
 before making a page, and choose by what the reader needs: a figure for one number, a chart for a comparison or a
 trend, a table to look things up, words to explain. One page usually mixes several. A block of words alone
@@ -114,6 +114,7 @@ page a class when one page with params serves them all — "$name" stands wherev
   page.create({id: "drug", reason: "…", data: {title: "Drug $id", audience: "members", params: ["id"], example: {id: "d1"},
     blocks: [{title: "The drug", class: "drug", where: {id: "$id"}, fields: ["name", "maker", "form"], show: "record"}]}})
   … and a list leads to it: links: {name: {page: "drug", param: "id"}} (the value clicked fills the param; with: {…} fills others).
+  The title of such a page may hold a field of what it shows — title: "{name}" (the first row of the first block).
   A whole row leads on with open: {page: "drug", param: "id", field: "id"} (name the field in fields) — a table row, a card,
   a line of a list, a dot on a map. Words link with params too: [Ozempic](page:drug?id=d1). Give readers ways on: a list
   that opens the page of each thing, counts whose bars open the list narrowed, filters for the fields people narrow by
