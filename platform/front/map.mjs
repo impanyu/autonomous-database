@@ -67,3 +67,30 @@ export function shapes(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let l
   fit(m,pts);tipFor(m,'area',h,link);tipFor(m,'spot',h,link);});
  if(w.value&&isFinite(lo)){const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';const s=document.createElement('span');const bar=document.createElement('i');bar.style.cssText='width:90px;border-radius:3px;background:linear-gradient(90deg,'+c+'26,'+c+')';
   s.append(h.fmt(lo)+' ',bar,' '+h.fmt(hi)+' · '+w.value);k.appendChild(s);holder.appendChild(k);}}
+// Many places gathered into circles that say how many; they come apart as the map is brought closer.
+export function clusters(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];const link=w.title?(b.links||{})[w.title]:null;
+ for(const r of rows){const p=pointOf(r,w);if(!p)continue;pts.push(p);feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{title:w.title?h.show(r[w.title]):'',note:w.note?h.show(r[w.note]):'',go:link?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
+ if(!feats.length)return say(holder,'Nothing here has a place.');const c=tone('--s1','#257de0'),paper=tone('--bg','#fff');
+ const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats},cluster:true,clusterRadius:44,clusterMaxZoom:13});
+  m.addLayer({id:'groups',type:'circle',source:'d',filter:['has','point_count'],paint:{'circle-color':c,'circle-opacity':.85,'circle-stroke-color':paper,'circle-stroke-width':2,'circle-radius':['step',['get','point_count'],13,10,17,50,22,250,28]}});
+  m.addLayer({id:'ones',type:'circle',source:'d',filter:['!',['has','point_count']],paint:{'circle-color':c,'circle-radius':5,'circle-stroke-color':paper,'circle-stroke-width':1.5}});
+  // how many are in each circle, written over it (drawn as markers: the map carries no lettering of its own)
+  const marks=new Map();const count=()=>{const seen=new Set();for(const f of m.querySourceFeatures('d',{filter:['has','point_count']})){const id=f.properties.cluster_id;seen.add(id);if(marks.has(id))continue;
+    const d=document.createElement('div');d.className='mapcount';d.textContent=h.fmt(f.properties.point_count);marks.set(id,new ml.Marker({element:d}).setLngLat(f.geometry.coordinates).addTo(m));}
+   for(const [id,mk] of marks)if(!seen.has(id)){mk.remove();marks.delete(id);}};
+  m.on('render',()=>{if(m.isSourceLoaded('d'))count();});
+  m.on('click','groups',ev=>{const f=ev.features[0];m.getSource('d').getClusterExpansionZoom(f.properties.cluster_id).then(z=>m.easeTo({center:f.geometry.coordinates,zoom:z}));});
+  m.on('mouseenter','groups',()=>{m.getCanvas().style.cursor='pointer';});m.on('mouseleave','groups',()=>{m.getCanvas().style.cursor='';});
+  fit(m,pts);tipFor(m,'ones',h,link);});
+ if(feats.length<rows.length)say(holder,(rows.length-feats.length)+' of '+rows.length+' have no place and are not on the map.');}
+// Places joined in the order they are read; one line a group where a field to group by is named.
+export function track(holder,b,w,h){const rows=b.rows||[],pts=[],lines=new Map(),stops=[];const link=w.title?(b.links||{})[w.title]:null;
+ for(const r of rows){const p=pointOf(r,w);if(!p)continue;const g=w.by?h.show(r[w.by]):'';if(!lines.has(g)){if(lines.size>=4)continue;lines.set(g,[]);}lines.get(g).push(p);pts.push(p);
+  stops.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{title:w.title?h.show(r[w.title]):'',note:g,k:[...lines.keys()].indexOf(g),go:link?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
+ if(!pts.length)return say(holder,'Nothing here has a place.');const cs=['--s1','--s2','--s3','--s4'].map((n,i)=>tone(n,['#257de0','#f47230','#00b894','#f2a600'][i])),paper=tone('--bg','#fff');
+ const col=['match',['get','k'],0,cs[0],1,cs[1],2,cs[2],3,cs[3],cs[0]];
+ const m=open(holder,h.opts);m.on('load',()=>{m.addSource('l',{type:'geojson',data:{type:'FeatureCollection',features:[...lines.values()].map((c,k)=>({type:'Feature',geometry:{type:'LineString',coordinates:c},properties:{k}})).filter(f=>f.geometry.coordinates.length>1)}});
+  m.addSource('p',{type:'geojson',data:{type:'FeatureCollection',features:stops}});
+  m.addLayer({id:'line',type:'line',source:'l',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':col,'line-width':2.5}});
+  m.addLayer({id:'stops',type:'circle',source:'p',paint:{'circle-color':col,'circle-radius':4,'circle-stroke-color':paper,'circle-stroke-width':1.5}});fit(m,pts);tipFor(m,'stops',h,link);});
+ if(w.by&&lines.size>1){const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';[...lines.keys()].forEach((g,i)=>{const s=document.createElement('span'),d=document.createElement('i');d.style.background=cs[i];s.append(d,g||'—');k.appendChild(s);});holder.appendChild(k);}}

@@ -102,8 +102,8 @@ A block is drawn by a component. It is a table unless show names another, told w
   (change over time) · pie (2 to 6 shares of a whole) · scatter (two measures) · heatmap (a measure across two kinds) ·
   ranking, progress, tags · list, cards, record (one object), compare (a few objects side by side) · timeline, calendar,
   board (by stage) · gallery, image, video, audio (a field holding an https address or the id of a file kept here) ·
-  document, files (files kept here: a PDF, a text, anything to download) · map, density, shapes (places and GeoJSON on a
-  map) · scatter3d, model (three dimensions) · text (the first of fields as words: a report kept as an object)
+  document, files (files kept here: a PDF, a text, anything to download) · map, density, clusters, track, shapes (places and GeoJSON
+  on a map; these and the scatters read up to 5,000 rows) · scatter3d, model (three dimensions) · text (the first of fields as words: a report kept as an object)
 component.list({}) gives each with what it suits (fits), what "with" must say (needs) and an example block — read it
 before making a page, and choose by what the reader needs: a figure for one number, a chart for a comparison or a
 trend, a table to look things up, words to explain. One page usually mixes several. A block of words alone

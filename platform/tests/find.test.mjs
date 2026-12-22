@@ -117,3 +117,19 @@ test('marks can be added to a class that has objects, and taken away; a class th
  assert.equal((await sql(`select count(*)::int n from object_search where kind='shelf'`))[0].n,0);assert.equal((await sql(`select count(*)::int n from pg_indexes where indexname='ox_shelf_label'`))[0].n,0);
  await call(dana,'shelf.delete',{id:'s1',reason:'empty it'});await call(dana,'class.delete',{id:'shelf',reason:'not kept'});
 });
+test('a class says its methods with their text; one method is written, changed or taken away in a line',async()=>{
+ await call(boss,'class.define',{reason:'to try methods',source:'class peak {\n  @layer data\n  name: text\n  height: number\n  method raise(by_m) "Make it taller" { return self.update({id: args.id, data: {height: this.height + by_m}, reason: "raised"}) }\n}'});
+ const d=await o.describe(db,boss,{name:'peak'});const raise=d.actions.find(a=>a.action==='raise');
+ assert.equal(raise.by,'method');assert.deepEqual(raise.params,['by_m']);assert.match(raise.script,/this\.height \+ by_m/);assert.doesNotMatch(raise.script,/args\.this/);
+ await call(boss,'class.method',{id:'peak',name:'tallest',static:true,params:['n'],means:'The tallest few',script:'return self.list({sort: "-height", limit: n}).rows',reason:'wanted often'});
+ await call(boss,'peak.create',{items:[{id:'a',data:{name:'A',height:10}},{id:'b',data:{name:'B',height:30}}],reason:'two'});
+ assert.deepEqual((await call(boss,'peak.tallest',{n:1})).map(r=>r.name),['B']);
+ await call(boss,'class.method',{id:'peak',name:'tallest',means:'The tallest, highest first',reason:'said better'});
+ const t=(await o.describe(db,boss,{name:'peak'})).actions.find(a=>a.action==='tallest');assert.equal(t.does,'The tallest, highest first');assert.equal(t.static,true);assert.match(t.script,/sort: "-height"/);
+ await assert.rejects(call(boss,'class.method',{id:'peak',name:'broken',script:'return (',reason:'x y z'}),/./);
+ assert.equal((await o.describe(db,boss,{name:'peak'})).actions.some(a=>a.action==='broken'),false);
+ await call(boss,'class.method',{id:'peak',name:'tallest',remove:true,reason:'no longer wanted'});
+ assert.equal((await o.describe(db,boss,{name:'peak'})).actions.some(a=>a.action==='tallest'),false);assert.ok((await o.describe(db,boss,{name:'peak'})).actions.some(a=>a.action==='raise'));
+ await assert.rejects(call(boss,'class.method',{id:'peak',name:'nothing',remove:true,reason:'x y z'}),/no method "nothing" of its own/);
+ await assert.rejects(call(boss,'class.method',{id:'page',name:'x',script:'return 1',reason:'x y z'}),/no class "page" of yours/);
+});

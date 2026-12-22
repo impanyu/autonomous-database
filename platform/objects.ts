@@ -101,7 +101,7 @@ const PLATFORM:Record<string,Kind>={
    fl('needs','json','For a drawn component: what "with" must say — [{"key": "x", "what": "column", "required": true, "means": "…"}].'),fl('params','list','For a made component: the names a use fills in.'),fl('blocks','json','For a made component: its blocks, as a page has them, with "$<param>" where a parameter goes.'),fl('example','json','One use that works: a block (drawn), or the "with" of a use (made).')]},
  page:{name:'page',layer:'io_out',title:'Page',means:'What people are shown: a title and blocks, each block one read of a class (a list, or counts by group) drawn as a table, which the reader may search and narrow where the block allows. The way out keeps it; the platform draws it (the console\'s Pages) and reads for whoever opens it. audience says who may open it: administrators, staff (everyone who works in a layer) or members (everyone signed in); a page for staff or members shows classes of the data layer and of the way out, never what is administrative.',origin:'platform',history:'full',writable:true,
   fields:[fl('title','text','The page\'s name, a few words.',{required:true}),fl('means','text','What a reader learns here, one sentence shown under the title.'),fl('audience','text','Who may open it: administrators (when left out), staff, or members.'),fl('order','number','Where it sits among the pages (smaller first).'),fl('layout','text','How its blocks are laid out: scroll (one under the other; the default), tabs (one at a time, by title) or slides (one at a time, in order — a presentation).'),
-   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). A block is drawn as a table unless show names another component — numbers, bar, column, stacked, line, area, pie, scatter, heatmap, ranking, progress, list, cards, record, compare, tags, timeline, calendar, board, gallery, image, video, audio, document, files, map, density, shapes, scatter3d, model, text — told which columns to draw with "with": {"show": "bar", "with": {"x": "<field>", "y": "<field>"}}; component.list({}) says what each suits and needs. {"use": "<component>", "with": {…}} puts in the blocks of a component the way out made. A block may be words alone, written into the page: {"title": "Summary", "text": "…"} — paragraphs, "# headings", "- lists", "| tables |", and links [words](page:<page id>) or [words](https://…). "links": {"<field>": {"page": "<page id>", "filter": "<field that page is narrowed by>"}} makes a value lead on to another page. search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved.',{required:true})]},
+   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). A block is drawn as a table unless show names another component — numbers, bar, column, stacked, line, area, pie, scatter, heatmap, ranking, progress, list, cards, record, compare, tags, timeline, calendar, board, gallery, image, video, audio, document, files, map, density, clusters, track, shapes, scatter3d, model, text — told which columns to draw with "with": {"show": "bar", "with": {"x": "<field>", "y": "<field>"}}; component.list({}) says what each suits and needs. {"use": "<component>", "with": {…}} puts in the blocks of a component the way out made. A block may be words alone, written into the page: {"title": "Summary", "text": "…"} — paragraphs, "# headings", "- lists", "| tables |", and links [words](page:<page id>) or [words](https://…). "links": {"<field>": {"page": "<page id>", "filter": "<field that page is narrowed by>"}} makes a value lead on to another page. search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved.',{required:true})]},
  job:{name:'job',layer:'work',layerField:'layer',title:'Job',means:'An asynchronous program of a layer: a stored script started by a timer, a message or by hand; each run leaves a report. (What a class\'s objects can do is a method, written in the class.)',origin:'platform',history:'full',writable:true,
   table:{name:'jobs',key:['id']},fields:[fl('id','text','"<layer>.<name>".',{required:true}),fl('layer','text','The layer it belongs to.'),fl('title','text','What it does.'),fl('description','text','More about it.'),
    fl('script','text','The job script.',{required:true}),fl('triggers','json','When it runs: [{"every":"1h"}], [{"on":"topic"}], [] = by hand or as an action.'),fl('status','text','active or paused.'),
@@ -284,10 +284,10 @@ async function readOne(db:EntityDb,k:Kind,id:string):Promise<Row|null>{
 // A class as its users see it: fields, what may be done, its own actions.
 export async function describe(db:EntityDb,c:Caller,a:{name?:string}):Promise<unknown>{
  const {operations:OPS}=await installed();
- const methods=await allMethods(db);
+ const methods=await allMethods(db);const ownMethods=new Map((await db.query<{name:string;methods:Method[]}>(`select name, methods from class_wiring where methods <> '[]'::jsonb`)).rows.map(r=>[r.name,r.methods]));
  const actions=(name:string)=>[
   ...Object.entries(OPS).filter(([op])=>classOf(op)===name).map(([op,o])=>({action:actionOf(op),does:o.title,on:o.id==='required'?'one object ({id})':o.id==='optional'?'one object ({id}) or the whole class':'the whole class',by:'platform',layer:o.layer})),
-  ...(methods.get(name)||[]).map(m=>({action:m.name,does:m.means,on:m.static?'the whole class':'one object ({id})',by:'method'}))];
+  ...(methods.get(name)||[]).map(m=>({action:m.name,does:m.means,on:m.static?'the whole class':'one object ({id})',by:'method',params:m.params||[],script:bodyOf(m),...(m.static?{static:true}:{}),...(ownMethods.get(name)?.some(x=>x.name===m.name)?{}:{inherited:true})}))];
  if(!a.name){
   const kinds=(await allKinds(db)).filter(k=>k.layerField||sees(c,k.layer));
   return {messages:MESSAGE_KINDS,
@@ -659,7 +659,7 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   if(!comp)throw new Error(at+': show names a component: '+Object.keys(comps.COMPONENTS).join(', ')+' (component.list({}) says what each suits and needs).');
   const cols=r.group?[...(r.group as string[]),...Object.keys((r.agg||{}) as Row)]:Array.isArray(r.fields)?r.fields as string[]:null;
   try{comps.checkWith(show,comp,r.with,cols);}catch(e){throw new Error(at+': '+(e as Error).message);}
-  if(show==='map'||show==='density'){const w=(r.with||{}) as Row;if(!(w.place||(w.lat&&w.lon)))throw new Error(at+': "'+show+'" is told where each row is: "with": {"place": "<a field of type place>"}, or {"lat": "<field>", "lon": "<field>"}.');}
+  if(['map','density','clusters','track'].includes(show)){const w=(r.with||{}) as Row;if(!(w.place||(w.lat&&w.lon)))throw new Error(at+': "'+show+'" is told where each row is: "with": {"place": "<a field of type place>"}, or {"lat": "<field>", "lon": "<field>"}.');}
   if(show!=='table'&&r.search)throw new Error(at+': only a table is searched by words (another component may be narrowed: filters).');
   if(show==='text'&&(r.group||!Array.isArray(r.fields)||!r.fields.length))throw new Error(at+': show: "text" shows the first of fields as words (a report kept as an object): name it in fields, without group.');
   if(['numbers','record','compare'].includes(show)&&!cols)throw new Error(at+': "'+show+'" shows named columns: give fields, or group with agg.');
@@ -740,7 +740,12 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
      if(v===null||v===undefined||v==='')continue;if(typeof v==='object')throw new Error('"'+f+'" is narrowed by one value.');where[f]=v;}
     args.where=where;}
    if(a.offset!==undefined)args.offset=a.offset;}      // counts by group go on from an offset as a list does
-  const r=await list(db,reach,{...(args as ListArgs),limit:Math.min(200,Number(read.limit)||50),...(read.group?{}:{count:true})}) as Row;
+  // A component that draws every row as a mark (a map, a cloud of points) may read far more rows than a list shows.
+  const many=!read.group&&(await import('./components')).COMPONENTS[String(show||'table')]?.many===true;
+  const want=many?Math.min(5000,Number(read.limit)||1000):Math.min(200,Number(read.limit)||50);
+  const r=await list(db,reach,{...(args as ListArgs),limit:Math.min(500,want),...(read.group?{}:{count:true})}) as Row;
+  for(let got=(r.rows as Row[]).length;many&&got<want&&got%500===0&&got>0;){const start=Math.max(0,Math.floor(Number((args as Row).offset)||0))+got;
+   const nx=await list(db,reach,{...(args as ListArgs),limit:Math.min(500,want-got),offset:start}) as Row;if(!(nx.rows as Row[]).length)break;(r.rows as Row[]).push(...(nx.rows as Row[]));got+=(nx.rows as Row[]).length;if((nx.rows as Row[]).length<500)break;}
   // more: where the next rows start ("offset: 100"), when there are more — for a list and for counts by group alike
   const at=Math.max(0,Math.floor(Number((args as Row).offset)||0)),had=(r.rows as Row[]).length;const next=r.more||(r.total!==undefined&&Number(r.total)>at+had)?'offset: '+(at+had):null;
   // A reader is shown the fields the block names, in that order — not the bookkeeping of the objects.
@@ -1233,6 +1238,26 @@ export async function markField(db:EntityDb,c:Caller,a:Row):Promise<unknown>{
  for(const m of given){if(typeof a[m]!=='boolean')throw new Error(m+' is true or false.');if(a[m])f[m]=true;else delete f[m];}
  const r=await callTool(db,c,'class.update',{id,data:{fields},reason:a.reason}) as Row;
  return {class:id,field:key,...Object.fromEntries(MARKS.map(m=>[m,!!f[m]])),version:r.version};
+}
+// A method is kept with its opening lines (each parameter and `this` set from what it is called with); what a person
+// reads and writes is the body alone.
+const openingOf=(params:string[])=>params.map(p=>'let '+p+' = args.'+p+'; ').join('')+'let this = args.this; ';
+const bodyOf=(m:Method)=>{const o=openingOf(m.params||[]);return m.script.startsWith(o)?m.script.slice(o.length):m.script;};
+// One method of a class is written, changed or taken away in a line: the rest of the class stays as it is. The script
+// is checked as any method's is (class.update does it), so what is kept can run.
+export async function setMethod(db:EntityDb,c:Caller,a:Row):Promise<unknown>{
+ const id=String(a.id||''),name=String(a.name||'');const k=await kindOf(db,id);if(!k||k.origin==='platform'||!sees(c,k.layer))throw new Error('There is no class "'+id+'" of yours: class.method({id: "<class>", name: "<method>", script: "…", means: "…", reason}).');
+ if(!/^[a-z][a-z0-9_]{0,39}$/.test(name))throw new Error('name is the method\'s name: lowercase letters, digits and _.');
+ const own=((await db.query<{methods:Method[]}>('select methods from class_wiring where name=$1',[id])).rows[0]?.methods||[]).map(m=>({...m}));const at=own.findIndex(m=>m.name===name);
+ if(a.remove===true){if(at<0)throw new Error('Class "'+id+'" has no method "'+name+'" of its own'+(own.length?'. Its own: '+own.map(m=>m.name).join(', ')+'.':'.'));own.splice(at,1);}
+ else{const cur=at>=0?own[at]:null;const script=a.script===undefined||a.script===null?(cur?bodyOf(cur):undefined):String(a.script);
+  if(!script||!script.trim())throw new Error('script is what the method does, in the platform\'s language: "return self.list({sort: \\"-height\\", limit: n}).rows".');
+  const params=a.params===undefined||a.params===null?cur?.params||[]:a.params;if(!Array.isArray(params)||params.some(x=>typeof x!=='string'||!/^[a-z][a-z0-9_]*$/.test(x)||['args','this','self'].includes(x)))throw new Error('params is the names the method takes: ["by_m"] — lowercase, other than args, this and self.');
+  const st=a.static===undefined||a.static===null?!!cur?.static:a.static===true;
+  const m:Method={name,means:a.means===undefined||a.means===null?cur?.means||'':String(a.means).slice(0,400),script:openingOf(params as string[])+script,...(params.length?{params:params as string[]}:{}),...(st?{static:true}:{})};
+  if(at>=0)own[at]=m;else own.push(m);}
+ const r=await callTool(db,c,'class.update',{id,data:{methods:own.length?own:null},reason:a.reason}) as Row;
+ return {class:id,method:name,...(a.remove===true?{removed:true}:{}),version:r.version};
 }
 export async function define(db:EntityDb,c:Caller,a:{source?:unknown;reason?:unknown}):Promise<unknown>{
  const {parseDefs}=await import('./language/define');const defs=parseDefs(String(a.source||''));const reason=reasonOf(a.reason);
