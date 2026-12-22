@@ -76,7 +76,7 @@ const UNITS:Record<string,[string,number,number?]>={
  pa:['pressure',1],kpa:['pressure',1000],bar:['pressure',1e5],psi:['pressure',6894.757293168],atm:['pressure',101325],
  c:['temperature',1,273.15],k:['temperature',1,0],f:['temperature',5/9,459.67*5/9]};
 const unit=(u:unknown):[string,number,number]=>{const k=String(u??'').toLowerCase().replace(/[\s²]/g,m=>m==='²'?'2':'').replace(/^°/,'').replace('/','');const d=UNITS[k==='km/h'?'kmh':k];
- if(u===undefined||u===null||u==='')fail('A unit is named on both sides: {from: "km", to: "mi"}. Units: '+Object.keys(UNITS).join(', ')+'.');
+ if(u===undefined||u===null||u===''||typeof u!=='string')fail('A unit is named on both sides: {from: "km", to: "mi"}. Units: '+Object.keys(UNITS).join(', ')+'.');
  if(!d)fail('"'+String(u)+'" is not a unit known here. Units: '+Object.keys(UNITS).join(', ')+'.');return [d[0],d[1],d[2]??0];};
 const SCALE:Record<string,number>={thousand:1e3,k:1e3,million:1e6,mn:1e6,m:1e6,mio:1e6,billion:1e9,bn:1e9,b:1e9,trillion:1e12,tn:1e12};
 const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];

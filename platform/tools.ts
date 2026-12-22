@@ -59,6 +59,7 @@ async function offered(s:Server):Promise<Offered[]>{
 }
 export async function list(db:Db,_c:Caller,a:{resource?:unknown;q?:unknown}={}):Promise<Row>{
  const all=(await servers(db)).filter(s=>!a.resource||s.id===String(a.resource));
+ if(a.resource!==undefined&&a.resource!==null&&typeof a.resource!=='string')throw new Error('resource names one tool server: a word.');
  if(a.resource&&!all.length)throw new Error('There is no tool server "'+String(a.resource)+'" that is on. An administrator adds one: a resource of kind tools.');
  const words=String(a.q||'').toLowerCase().split(/\s+/).filter(Boolean);const rows:Row[]=[],problems:Row[]=[];
  for(const s of all){try{for(const t of await offered(s))if(!words.length||words.every(w=>(t.name+' '+t.means).toLowerCase().includes(w)))rows.push({resource:s.id,name:t.name,means:t.means,args:t.args});}

@@ -1277,6 +1277,8 @@ export async function callTool(db:EntityDb,c:Caller,tool:string,args:Row):Promis
  if(tool==='message.send')await maySend(db,c,String(args.topic||''));
  if(tool==='request.emit')return sendRequest(db,c,args);
  if(action==='emit'&&!op)throw new Error('emit sends a request to another layer: emit request({to, kind, about, body}). The other kinds of message are sent by the platform.');
+ // What names one thing is a word or a number: a list or an object given there is said so, not read as its letters.
+ if(args.id!==undefined&&args.id!==null&&typeof args.id==='object')throw new Error('id names one thing: a word (got '+(Array.isArray(args.id)?'a list':'an object')+': '+JSON.stringify(args.id).slice(0,40)+'). Nothing was done.');
  for(const f of FLAGS)if(args[f]!==undefined&&args[f]!==null&&typeof args[f]!=='boolean')throw new Error(f+' is true or false (got '+JSON.stringify(args[f]).slice(0,40)+'): nothing was done.');
  if(op?.args){const names=[...op.args.replace(/\[[^\]]*\]/g,'').matchAll(/([a-z_]+)\??\s*(?=[,}:])/g)].map(m=>m[1]);
   for(const key of Object.keys(args))if(!names.includes(key)&&key!=='class')throw new Error('"'+tool+'" takes '+names.join(', ')+'; "'+key+'" is not one of them.');}

@@ -14,3 +14,16 @@ test('no tool of the refinery breaks on nothing, on junk, or on the wrong kind o
    catch(e){const m=String(e&&e.message);if(ugly.test(m)||m==='HUNG'||e instanceof TypeError||e instanceof RangeError)bad.push(name+' ['+label+'] '+m.slice(0,120));}}}
  await db.close();assert.deepEqual(bad,[]);assert.ok(Object.keys(tools).length>=86);
 });
+
+// The same for every operation of the platform, asked as an administrator: nothing, the wrong kinds, odd words, lists
+// where a name belongs, a name of nothing. Left out: what reaches outside (models, sources, outlets, the web).
+test('no operation of the platform breaks on nothing, the wrong kinds, odd words or a name of nothing',async()=>{
+ process.env.PLATFORM_SECRET_KEY||='a-test-master-key-of-enough-length';const {installed}=await at('application');const db=await openDb({memory:true});const boss=layers.callerFor('work','user:admin');const app=await installed();
+ const ugly=/Cannot read|is not a function|is not iterable|undefined|NaN|of null|Maximum call|Invalid array|not defined|\[object|syntax error|violates|relation |column |duplicate key|invalid input/i;const bad=[];
+ for(const name of Object.keys(app.operations).sort()){if(/^(tool\.call|model\.|agent\.run|task\.work|source\.(ask|check|fetch)|feed\.run|outlet\.|message\.send|file\.fetch|web\.|connection\.)/.test(name))continue;
+  const keys=String(app.operations[name].args||'').match(/[a-z_]+/gi)||[];
+  for(const [label,args] of [['nothing',{}],['wrong kinds',Object.fromEntries(keys.map(k=>[k,7]))],['odd words',Object.fromEntries(keys.map(k=>[k,"x'; drop \u0000 \"y\""]))],['lists',Object.fromEntries(keys.map(k=>[k,[null,{a:[1]}]]))],['a name of nothing',{id:'no_such_thing',reason:'a sweep of the operations'}]]){
+   try{await Promise.race([o.callTool(db,boss,name,args),new Promise((_,j)=>setTimeout(()=>j(new Error('HUNG')),15000))]);}
+   catch(e){const m=String(e&&e.message);if(ugly.test(m)||m==='HUNG'||e instanceof TypeError||e instanceof RangeError||e instanceof SyntaxError)bad.push(name+' ['+label+'] '+m.slice(0,120));}}}
+ await db.close();assert.deepEqual(bad,[]);
+});
