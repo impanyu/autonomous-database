@@ -694,7 +694,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'product-shopify',source:'shopify',operation:'products',params:{count:10000},key:'id',map:{name:'title',kind:'product_type',price:'price_min',stock:'total_inventory',address:'url',listed_at:'created_at'},every:'1d'},
    {id:'product-woocommerce',source:'woocommerce',operation:'products',params:{count:10000},key:'id',map:{kind:'type',stock:'stock_quantity',address:'url',listed_at:'created_at'},every:'1d'},
-   {id:'product-stripe',source:'stripe',operation:'products',params:{count:10000},key:'id',map:{address:'url',listed_at:'created'},every:'1d'},
+   {id:'product-stripe',source:'stripe',operation:'products',params:{count:10000},key:'id',map:{address:'url',listed_at:'created',kind:'price_type'},every:'1d'},
    {id:'product-square',source:'square',operation:'catalog_items',params:{count:10000},key:'id',map:{address:'url',listed_at:'created_at'},every:'1d'}]},
  {id:'payment',title:'Payments',also:'payments charges receipts collections 支付 收款 付款',means:'Payments a user\'s own payment accounts took.',needs:['stripe','square','paypal'],
   definition:`class payment {
