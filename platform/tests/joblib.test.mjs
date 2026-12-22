@@ -389,6 +389,10 @@ test('job.library({class}): which jobs could work on a class and with which of i
  const b=await of('plain_row');assert.equal(b['refine.headcount'].ready,undefined,'a date called since alone does not make a staff');assert.match(b['refine.headcount'].note,/found by names any class may have \(since\)/);assert.deepEqual(b['refine.headcount'].with,{class:'plain_row',hired:'since'});
  assert.equal(b['refine.pipeline'].ready,undefined);assert.equal(b['refine.reconcile'].ready,undefined);assert.match(b['refine.reconcile'].note,/Say .*other/);
  const rows=(await call('job.library',{class:'staffer'},refine)).rows;assert.ok(rows[0].ready&&rows.findIndex(r=>r.id==='refine.headcount')<rows.findIndex(r=>!r.fits));assert.match((await call('job.library',{class:'staffer'},refine)).next,/likely, not certain/);
+ // a job told a list of fields is given the one its names find, as a list
+ await call('class.define',{reason:'ads',source:'class ad_line {\n  @layer data\n  campaign: text, indexed\n  day: date\n  spend: number\n  clicks: number\n  impressions: number\n}'});
+ {const ad=(await of('ad_line'))['refine.adverts'];assert.deepEqual([ad.ready,ad.with],[true,{class:'ad_line',by:['campaign'],spend:'spend',clicks:'clicks',impressions:'impressions'}]);
+  await call('ad_line.create',{reason:'rows',items:[{id:'x1',data:{campaign:'A',day:'2026-01-01',spend:10,clicks:5,impressions:100}}]},data);await call('job.install',{id:'refine.adverts',params:ad.with,every:'off'},refine);const r=await run('refine.adverts_ad_line',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,400));}
  assert.equal((await call('job.library',{},refine)).rows[0].fits,undefined);await assert.rejects(call('job.library',{class:'no_such'},refine),/There is no class "no_such"/);
  await call('job.install',{id:'refine.headcount',params:a['refine.headcount'].with,every:'off'},refine);assert.ok((await of('staffer'))['refine.headcount'].here.includes('refine.headcount_staffer'));
 });
