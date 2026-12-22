@@ -858,6 +858,14 @@ function agentsTab(m){m.appendChild(el('h2',{text:'Agents and models'}));
    var d={kind:'model',status:'on',where:mwhere.value.trim(),key_name:mkey.value.trim(),settings:{model:mmodel.value.trim()},serves:[mserves.value]};var cap=Number(mcap.value);if(cap>0)d.limit={calls_per_day:cap};
    out.appendChild(said('resource.create({id: "'+mid.value.trim()+'", data: …, reason})'));call('resource.create',{id:mid.value.trim(),data:d,reason:'model added in the console'}).then(function(){mid.value='';loadModels()}).catch(function(e){fail(out,e)})}}})]));
  m.appendChild(use);
+ // a browser, for pages that show nothing until their scripts have run
+ var browsers=el('div'),bwhere=el('input',{class:'grow',placeholder:'address of its remote debugging (http://127.0.0.1:9222)'});
+ function loadBrowsers(){clear(browsers);call('resource.list',{where:{kind:'browser'},limit:20,sort:'id'}).then(function(r){if(!(r.rows||[]).length)return;
+   browsers.appendChild(table(r.rows.map(function(x){return {id:x.id,status:x.status,where:x.where,reading:show(x.reading)}}),['id','status','where','reading'],function(x){
+     var on=x.status==='on'?'off':'on';clear(out);call('resource.update',{id:x.id,data:{status:on},reason:'turned '+on+' in the console'}).then(loadBrowsers).catch(function(e){fail(out,e)})}))}).catch(function(){})}
+ m.appendChild(el('h3',{text:'Browser'}));m.appendChild(el('p',{class:'note',text:'Some pages show nothing until their scripts have run. A source operation that says render: true is opened in a Chromium run on this machine with remote debugging on. It goes under the platform\'s own name, obeys robots.txt, signs in nowhere and answers no challenge.'}));
+ m.appendChild(browsers);m.appendChild(el('div',{class:'row'},[bwhere,el('button',{class:'act',text:'Add browser',on:{click:function(){clear(out);
+   out.appendChild(said('resource.create({id: "browser", data: {kind: "browser", where: "…"}, reason})'));call('resource.create',{id:'browser',data:{kind:'browser',status:'on',where:bwhere.value.trim()},reason:'browser added in the console'}).then(function(){bwhere.value='';loadBrowsers()}).catch(function(e){fail(out,e)})}}})]));loadBrowsers();
  // a request to a layer's agent
  var to=el('select',{},['data','io_in','refine','io_out','audit','work'].map(function(l){return el('option',{value:l,text:'to '+l})})),what=el('textarea',{rows:3,placeholder:'What you want done, in plain words. The agent of that layer takes it up.'});
  m.appendChild(el('h3',{text:'Ask an agent'}));m.appendChild(what);

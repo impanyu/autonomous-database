@@ -88,6 +88,10 @@ rows of page, line, text — a wide gap in a line is a tab), a zip (entry: the f
 apart by another character say it (separator: "~"). pages says how the next
 page is asked: {param: "page"}, {param: "offset", by: 100}, {next: "meta.cursor", param: "cursor"}, {next: "links.next"}
 or {next: "header:Link"}. path holds no query: what would follow "?" is given as params.
+A page that shows nothing until its scripts have run says render: true — it is then opened in the browser an
+administrator set up (a resource of kind browser), under the same rules: no key, no signing in, robots.txt obeyed.
+The same rows by more than one way: an operation names the others in otherwise: ["<operation>", …] — tried in order
+when it fails (the official interface first, a published file next, the page last); the answer says which way gave it.
 A file someone sent is read the same way: file.list({q: "…"}), file.inspect({id}) shows its rows and a class written
 from them, <class>.import({file: "<id>", reason: "…"}) takes them in ({how: {sheet: "2024"}} names a part).`;
 const NOT_WAY_IN=`Sources and files are kept by the io_in layer: what must come in from outside that no source here gives is asked of it (a request).`;

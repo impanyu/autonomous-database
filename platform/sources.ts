@@ -19,7 +19,7 @@ export type Param={name:string;in?:'path'|'query'|'body';type?:string;required?:
 // {param: "offset", by: 100}), by a mark the answer gives ({next: "meta.cursor", param: "cursor"}), or by the address the
 // answer gives ({next: "links.next"}, or {next: "header:Link"}). post: the parameters are sent as JSON, with these beside.
 export type Pages={param?:string;from?:number;by?:number;next?:string;max?:number};
-export type Operation={path?:string;native?:boolean;means?:string;params?:Param[];rows?:string;format?:string;read?:string;table?:number|string;sheet?:string|number;entry?:string;separator?:string;pages?:Pages;post?:Row;returns?:unknown;examples?:unknown;pitfalls?:unknown};
+export type Operation={path?:string;native?:boolean;means?:string;params?:Param[];rows?:string;format?:string;read?:string;table?:number|string;sheet?:string|number;entry?:string;separator?:string;pages?:Pages;post?:Row;render?:boolean;otherwise?:string[];returns?:unknown;examples?:unknown;pitfalls?:unknown};
 export type Source={id:string;title?:string;base:string;licence?:string;terms?:string;status?:string;per_user?:boolean;key_name?:string;key_in?:string;pace_ms?:number;fresh_s?:number;operations?:Record<string,Operation>;check?:{operation:string;args?:Row;expect?:{minRows?:number;fields?:string[]}}};
 export class FetchError extends Error{
  constructor(public status:number,public host:string,public detail=''){super('The source answered '+status+(status===429?' (too many requests)':status===401||status===403?' (not allowed: a key may be needed)':'')+(detail?': '+detail:'')+'.');this.name='FetchError';}
@@ -83,6 +83,9 @@ export async function checkSource(id:string,next:Row,cur:Row|null=null,c:Caller|
     ||(pg.param!==undefined&&!word.test(String(pg.param)))||(pg.next!==undefined&&!/^(header:Link|[A-Za-z0-9_@]+(\.[A-Za-z0-9_@]+){0,5})$/.test(String(pg.next)))
     ||['from','by','max'].some(k=>pg[k]!==undefined&&!(typeof pg[k]==='number'&&Number.isInteger(pg[k])&&(pg[k] as number)>=0&&(pg[k] as number)<=1_000_000))||pg.by===0||pg.max===0||(pg.next!==undefined&&(pg.from!==undefined||pg.by!==undefined)))
     throw new Error('Operation "'+name+'": pages says how the next page is asked — by a number {"param": "page"} or {"param": "offset", "by": 100} (from: where it starts), by a mark in the answer {"next": "meta.cursor", "param": "cursor"}, or by the address the answer gives {"next": "links.next"} or {"next": "header:Link"}; max: the most pages.');}
+  if(raw.render!==undefined&&typeof raw.render!=='boolean')throw new Error('Operation "'+name+'": render is true when the page shows nothing until its scripts have run (it is then opened in the browser an administrator set up).');
+  if(raw.render&&raw.post!==undefined)throw new Error('Operation "'+name+'": a page that is rendered is asked for, not posted to.');
+  if(raw.otherwise!==undefined&&(!Array.isArray(raw.otherwise)||!raw.otherwise.length||raw.otherwise.length>4||raw.otherwise.some(x=>typeof x!=='string'||x===name||!(x in (ops as Row)))))throw new Error('Operation "'+name+'": otherwise names up to 4 other operations of this source that give the same rows another way, tried in order when this one fails.');
   if(raw.post!==undefined&&(!raw.post||typeof raw.post!=='object'||Array.isArray(raw.post)||JSON.stringify(raw.post).length>8000))throw new Error('Operation "'+name+'": post is what is sent beside the parameters, as JSON: {} or {"query": "…"}.');
   if(!raw.post&&(raw.params||[]).some(p=>p&&p.in==='body'))throw new Error('Operation "'+name+'": a parameter goes in the body only of an operation that posts ("post": {}).');
   if(raw.rows!==undefined&&!/^[A-Za-z0-9_:\-]+(\.[A-Za-z0-9_:\-]+){0,5}$/.test(String(raw.rows)))throw new Error('Operation "'+name+'": rows is where the list of rows is in the answer, for example "data.items".');
@@ -166,10 +169,11 @@ async function paced<T>(key:string,ms:number,fn:()=>Promise<T>):Promise<T>{
 // studied: a source a library brought, whose publisher's terms for programs were read when it was written — the
 // rules for crawling pages (robots.txt) are not what governs its documented interface.
 export type Fetched={bytes:Uint8Array;type:string;status:number;headers:Record<string,string>;url:string;fetched_at:string;cached:boolean};
-export async function fetchFrom(o:{url:string;paceKey?:string;paceMs?:number;freshS?:number;key?:{name:string;where:string;value?:string};own?:boolean;headers?:Record<string,string>;studied?:boolean;timeoutMs?:number;retries?:number;maxBytes?:number;post?:string;toFile?:string;described?:boolean}):Promise<Fetched>{
+export async function fetchFrom(o:{url:string;paceKey?:string;paceMs?:number;freshS?:number;key?:{name:string;where:string;value?:string};own?:boolean;headers?:Record<string,string>;studied?:boolean;timeoutMs?:number;retries?:number;maxBytes?:number;post?:string;toFile?:string;described?:boolean;render?:import('./browser').BrowserResource}):Promise<Fetched>{
  let u=new URL(o.url);const shown=u.toString()+(o.headers?.Range?' '+o.headers.Range:''),max=o.maxBytes||MAX();
  // post: a question sent as a body (some publishers answer queries only so); toFile: a large file written straight to disk.
  // Both are for a library's code, and a body also for an operation an administrator described as one that posts; neither is remembered.
+ if(o.render&&(o.post!==undefined||o.toFile||o.key))throw new Error('A page opened in the browser is asked for plainly: no body, no key, no file.');
  if((o.toFile||(o.post!==undefined&&!o.described))&&!o.studied)throw new Error('Only a source a library brought sends a body or takes a file to disk.');
  const plain=o.post===undefined&&!o.toFile;
  const own=o.own===true||o.key?.value!==undefined;                              // a user's own key: the answer is theirs and is not remembered for anyone else
@@ -182,6 +186,11 @@ export async function fetchFrom(o:{url:string;paceKey?:string;paceMs?:number;fre
   let res:Response|null=null;
   for(let hop=0;hop<5;hop++){
    await publicHost(u);if(!o.studied&&!await allowedByRobots(u))throw new Error('The site\'s robots.txt does not allow fetching '+u.pathname+'.');
+   if(o.render){     // opened in the browser: the same rules, held for every request the page makes
+    const page=await (await import('./browser')).rendered({browser:o.render,url:u,agent:AGENT,maxBytes:max,timeoutMs:o.timeoutMs,allow:async(x,doc)=>{await publicHost(x);if(doc&&!o.studied&&!await allowedByRobots(x))throw new Error('The site\'s robots.txt does not allow fetching '+x.pathname+'.');}});
+    if(page.status>=400)throw new FetchError(page.status,u.hostname,'');
+    const bytes=new TextEncoder().encode(page.html);const got:Fetched={bytes,type:'text/html; charset=utf-8',status:page.status,headers:{},url:page.url,fetched_at:new Date().toISOString(),cached:false};
+    if(bytes.byteLength<=16*1024*1024){had.set(shown,{at:Date.now(),got});hadBytes+=bytes.byteLength;}return got;}
    if(o.post!==undefined&&!headers['content-type'])headers['content-type']='application/json';
    res=await send(u,{headers,signal:AbortSignal.timeout(o.timeoutMs||60_000),...(o.post!==undefined?{method:'POST',body:o.post}:{})});
    if(res.status>=300&&res.status<400&&res.headers.get('location')){const next=new URL(res.headers.get('location')!,u);if(next.origin!==u.origin){for(const h of Object.keys(headers))if(!['user-agent','accept','accept-language','range'].includes(h))delete headers[h];}u=next;res=null;continue;}
@@ -275,12 +284,24 @@ export function addressOf(s:Source,name:string,params:Row):string{
 }
 // Ask a source: one of its operations, with parameters. What comes back is rows with where they came from and under
 // what licence — nothing is stored by asking.
-export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;params?:unknown;limit?:unknown;connection?:unknown},inner:{feed?:boolean}={}):Promise<Row&{table:Table;total:number;licence:string;url:string;fetched_at:string}>{
+export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;params?:unknown;limit?:unknown;connection?:unknown},inner:{feed?:boolean;way?:boolean}={}):Promise<Row&{table:Table;total:number;licence:string;url:string;fetched_at:string}>{
  const {get}=await import('./objects');const s=await get(db,c,{class:'source',id:String(a.id||'')}) as unknown as Source|null;if(!s)throw new Error('No source "'+String(a.id||'')+'" here. source.list({}) lists those installed; source.library({q: "…"}) finds more, and source.install({ids: ["…"]}) brings one in.');
  if(String(s.status||'trial')==='off')throw new Error('The source "'+s.id+'" is turned off.');
  const name=String(a.operation||'');const params=(a.params&&typeof a.params==='object'&&!Array.isArray(a.params)?a.params:{}) as Row;
  const limit=Math.min(500,Math.max(1,Math.floor(Number(a.limit)||50)));let table:Table,url:string,fetched_at:string,cached=false,about:Row={};
  const {op,values}=given(s,name,params);
+ // Other ways to the same rows: when this operation fails, those it names are tried in order; the answer says which gave it.
+ if(op.otherwise?.length&&!inner.way){const tried:Row[]=[];
+  for(const w of [name,...op.otherwise]){const known=((s.operations||{})[w]?.params||[]).map(p=>p.name);
+   try{const r=await ask(db,c,{...a,operation:w,params:w===name?params:Object.fromEntries(Object.entries(params).filter(([k])=>known.includes(k)))},{...inner,way:true});
+    if(tried.length){(r as Row).way=w;(r as Row).tried=tried;}return r;}
+   catch(e){tried.push({operation:w,problem:String((e as Error).message).slice(0,300)});}}
+  throw new Error('No way to "'+name+'" of "'+s.id+'" worked: '+tried.map(t=>t.operation+' — '+t.problem).join('; '));}
+ let browser:import('./browser').BrowserResource|undefined;
+ if(op.render){const {list}=await import('./objects');const all=((await list(db,{writes:['work'],sees:['io_in','data','refine','io_out','audit','work'],by:'platform'} as Caller,{class:'resource',where:{kind:'browser'},limit:20} as never)) as {rows:Row[]}).rows;
+  browser=all.find(b=>String(b.status||'on')==='on') as unknown as import('./browser').BrowserResource|undefined;
+  if(!browser)throw new Error('"'+name+'" of "'+s.id+'" is a page that needs a browser to show, and none is set up. An administrator adds a resource of kind browser.');
+  if(s.per_user||s.key_name)throw new Error('"'+name+'" of "'+s.id+'": a page opened in the browser is asked for plainly — not for a source that takes a key or is asked per user.');}
  // A source asked per user is asked with the key of a connection; what it answers is that user's alone to read, and
  // whatever the caller writes after having read it is too.
  let mine:{secret:string;user:string;settings:Row}|null=null;
@@ -296,7 +317,7 @@ export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;param
  }else{
   url=addressOf(s,name,params);const origin=new URL(url).origin;
   const body=op.post?JSON.stringify({...op.post,...Object.fromEntries(Object.entries(values).filter(([k])=>(op.params||[]).some(p=>p.name===k&&p.in==='body')))}):undefined;
-  const fetchPage=(at:string)=>fetchFrom({url:at,paceKey:'source:'+s.id,paceMs:s.pace_ms,freshS:mine?0:s.fresh_s,...(body!==undefined?{post:body,described:true}:{}),...(mine?{key:{name:keyName,where:s.key_in||'header:Authorization Bearer',value:mine.secret}}:s.key_name?{key:{name:s.key_name,where:s.key_in||'header:Authorization Bearer'}}:{})});
+  const fetchPage=(at:string)=>fetchFrom({url:at,paceKey:'source:'+s.id,paceMs:s.pace_ms,freshS:mine?0:s.fresh_s,...(body!==undefined?{post:body,described:true}:{}),...(browser?{render:browser}:{}),...(mine?{key:{name:keyName,where:s.key_in||'header:Authorization Bearer',value:mine.secret}}:s.key_name?{key:{name:s.key_name,where:s.key_in||'header:Authorization Bearer'}}:{})});
   // Page after page, as the operation says the next one is asked, until there is enough, a page comes back empty or
   // the same, or the most pages are had. (Asked from a script: as many as the rows wanted; by a feed: all, to a ceiling.)
   const pg=op.pages,want=inner.feed?200_000:limit,most=pg?Math.min(500,pg.max||(inner.feed?100:10)):1;
