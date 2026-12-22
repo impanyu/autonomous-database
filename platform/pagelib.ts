@@ -4,7 +4,7 @@
 // which is a date, a number, a place. So any class — one of the class library, one an agent defined a minute ago —
 // gets its pages in one call, and they lead to one another. A page made this way is an ordinary page: it is changed
 // with page.update like any other.
-import type {Db,Row} from './db';import type {Caller} from './layers';
+import type {Db,Row} from './db';import type {Caller} from './layers';import {foundBy} from './joblib';
 type F={key:string;type:string;means?:string;required?:boolean;unique?:boolean;indexed?:boolean;searchable?:boolean;by?:string};
 type Shape={cls:string;title:string;means:string;fields:F[];name:string;listed:string[];narrow:string[];search:boolean;dates:string[];numbers:string[];kinds:string[];where:Row|null;long:string[];links:string[];pictures:string[]};
 // The field of a class that points to the class itself, when there is exactly one: what sits above an object.
@@ -45,6 +45,8 @@ const mapFields=(s:Shape,more:string[]=[])=>[...new Set([...(s.name!=='id'?[s.na
 const countryOf=(s:Shape,p:Row):string|null=>{if(typeof p.country==='string'&&p.country)return s.fields.some(f=>f.key===p.country)?p.country:null;const f=s.fields.find(f=>f.type==='text'&&!f.unique&&f.key!==s.name&&/^(country|country_code|country_name|country_iso|nation|nationality)$/.test(f.key));return f?f.key:null;};
 const pick=(s:Shape,p:Row,key:string,from:string[]):string=>typeof p[key]==='string'&&p[key]?p[key] as string:from[0];
 
+// What people who do this for a living call each page: the words they search by.
+export const ALSO:Record<string,string>={"browse": "table list search filter sort grid data table directory listing", "detail": "profile record page single item view details card", "map": "geography geographic locations pins markers gis where", "world": "country countries choropleth world map by nation international", "overview": "dashboard kpi summary at a glance metrics home report", "cards": "directory cards tiles people companies products catalog", "gallery": "photos images pictures thumbnails portfolio media", "timeline": "calendar history events chronology schedule log feed", "board": "kanban pipeline stages status columns workflow tasks crm", "trend": "time series line chart over time history metric tracking", "steady": "control chart spc statistical process control quality stable out of control six sigma", "spread": "distribution histogram box plot boxplot variance quartiles range percentiles", "top": "ranking leaderboard top 10 best worst pareto 80/20 league table", "cross": "pivot pivot table crosstab cross tabulation matrix heatmap two dimensions breakdown", "reader": "article document text blog knowledge base wiki notes reading long form", "network": "graph relationships connections links who knows whom supply chain nodes edges", "findings": "insights conclusions report statements results narrative", "tree": "hierarchy org chart organisation organization parent child taxonomy categories breakdown structure", "site": "whole site app portal all pages complete set starter"};
 export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
  {id:'browse',title:'A list to search, sort and narrow',means:'Every object of a class in a table: searched by words where the class is searchable, narrowed by the fields it is indexed by, sorted by a click on a column, and counted by each of those fields. A row opens the page of its object when the class has one (the pattern "detail").',params:[CLASS],
   makes:c=>[{id:c.ids.browse,title:cap(things(c.s)),means:c.s.means,blocks:[listBlock(c,'Find '+(/^[aeiou]/i.test(c.s.title)?'an ':'a ')+c.s.title.toLowerCase()),
@@ -145,10 +147,9 @@ export async function library(db:Db,c:Caller,a:{q?:unknown;id?:unknown;class?:un
  const o=await import('./objects');
  if(a.id!==undefined&&a.id!==null&&a.id!==''){const p=PATTERNS[String(a.id)];if(!p)throw new Error('The library has no page "'+String(a.id)+'". page.library({}) lists them.');
   return {id:p.id,title:p.title,means:p.means,params:p.params.map(x=>({key:x.key,means:x.means,...(x.required?{required:true}:{})})),next:'page.install({id: "'+p.id+'", params: {class: "…"}, audience: "members", reason}) makes it.'};}
- const words=String(a.q||'').toLowerCase().split(/\s+/).filter(Boolean);
  // Told a class: which of the patterns fit it, and why the others do not.
  let shape:Shape|null=null;if(a.class!==undefined&&a.class!==null&&a.class!==''){const d=await o.describe(db as never,{writes:[],sees:[...c.sees],by:c.by},{name:String(a.class)}).catch(()=>null) as Row|null;if(!d||!NAME.test(String(a.class)))throw new Error('There is no class "'+String(a.class)+'" that you read.');shape=shapeOf(String(a.class),d as never);}
- const rows=Object.values(PATTERNS).filter(p=>!words.length||words.every(w=>(p.id+' '+p.title+' '+p.means).toLowerCase().includes(w)))
+ const rows=Object.values(PATTERNS).filter(p=>foundBy(a.q,p.id+' '+p.title+' '+p.means+' '+(ALSO[p.id]||'')))
   .map(p=>{const lacks=shape?(p.needs?.(shape,{})||(p.params.some(x=>x.required&&x.key!=='class')?'It is told '+p.params.filter(x=>x.required&&x.key!=='class').map(x=>x.key).join(' and ')+'.':null)):undefined;
    return {id:p.id,title:p.title,means:p.means,params:p.params.map(x=>x.key+(x.required?'':'?')),...(shape?{fits:!lacks||lacks.startsWith('It is told'),...(lacks?{note:lacks}:{})}:{})};});
  return {total:rows.length,rows,next:'page.library({id: "…"}) shows one; page.library({class: "…"}) says which fit a class; page.install({id: "site", params: {class: "…"}, audience: "members", reason}) makes the pages.'};
