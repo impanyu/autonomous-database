@@ -107,3 +107,17 @@ test('biz.breakeven, biz.margin, biz.sample: what must be sold, what is left, ho
  const s=await t('biz.sample',{rate:0.1,change:0.2});assert.equal(s.rate_hoped,0.12);assert.ok(s.each>3700&&s.each<3950,String(s.each));assert.equal(s.both,2*s.each);
  assert.ok((await t('biz.sample',{rate:0.1,change:0.5})).each<s.each/4);assert.ok((await t('biz.sample',{rate:0.1,change:0.2,power:0.9})).each>s.each);await assert.rejects(t('biz.sample',{rate:4,change:0.1}),/rate is the share/);await assert.rejects(t('biz.sample',{rate:0.9,change:0.5}),/not a share between 0 and 1/);
 });
+
+test('biz.pipeline, biz.service: what is open stage by stage and the share won; how fast requests are dealt with and what waits',async()=>{
+ const deals=[['Prospecting',1000,10],['Negotiation',4000,0.5],['Negotiation',2000,50],['Closed Won',3000,100],['Closed Won',5000,100],['Closed Lost',2000,0],[null,5,1],['Proposal','x',1]].map(([stage,amount,chance])=>({stage,amount,chance}));
+ const p=await t('biz.pipeline',{rows:deals,stage:'stage',amount:'amount',probability:'chance'});
+ assert.deepEqual({n:p.n,s:p.skipped,open:p.open,won:p.won,lost:p.lost,wr:p.win_rate,wa:p.win_rate_by_amount},{n:6,s:2,open:{n:3,amount:7000,weighted:3100},won:{n:2,amount:8000,average:4000},lost:{n:1,amount:2000},wr:0.6667,wa:0.8});
+ assert.deepEqual(p.stages.map(x=>[x.stage,x.n,x.amount,x.share,x.weighted]),[['Negotiation',2,6000,0.8571,3000],['Prospecting',1,1000,0.1429,100]]);
+ const named=await t('biz.pipeline',{rows:[{s:'成交',a:10},{s:'流失',a:5},{s:'洽谈',a:7}],stage:'s',amount:'a',won:['成交'],lost:['流失']});assert.deepEqual({o:named.open,w:named.win_rate},{o:{n:1,amount:7},w:0.5});
+ assert.match((await t('biz.pipeline',{rows:[{s:'New',a:1}],stage:'s',amount:'a'})).note,/No deal has ended yet/);await assert.rejects(t('biz.pipeline',{rows:[{s:'New',a:1}],stage:'s',amount:'a',won:'Closed'}),/won is a list of stage names/);await assert.rejects(t('biz.pipeline',{rows:[{s:null,a:1}],stage:'s',amount:'a'}),/No row has both/);
+ const tk=[['a','2026-12-01T08:00:00Z','2026-12-01T10:00:00Z','ana'],['b','2026-12-01T08:00:00Z','2026-12-01T12:00:00Z','ana'],['c','2026-12-01T00:00:00Z','2026-12-03T00:00:00Z','ben'],['d','2026-12-02T00:00:00Z',null,'ben'],['e','2026-11-01T00:00:00Z','','ben'],['f',null,null,'ana'],['g','2026-12-02T00:00:00Z','2026-12-01T00:00:00Z','ana']].map(([id,came,done,who])=>({id,came,done,who}));
+ const s=await t('biz.service',{rows:tk,opened:'came',closed:'done',by:'who',target_hours:4,today:'2026-12-04'});
+ assert.deepEqual({n:s.n,sk:s.skipped,done:s.done,med:s.median_hours,avg:s.average_hours,within:s.within_target,open:s.open,old:s.oldest_days,w:s.waiting},{n:5,sk:2,done:3,med:4,avg:18,within:0.6667,open:2,old:33,w:{under_1_day:0,days_1_to_3:1,days_3_to_7:0,days_7_to_30:0,over_30_days:1}});
+ assert.deepEqual(s.rows.map(x=>[x.who,x.done,x.median_hours,x.within_target,x.open]),[['ben',1,48,0,2],['ana',2,3,1,0]]);
+ const bare=await t('biz.service',{rows:tk,opened:'came'});assert.deepEqual({done:bare.done,open:bare.open,old:bare.oldest_days},{done:0,open:6,old:31});await assert.rejects(t('biz.service',{rows:[{x:1}],opened:'came'}),/No row has a date/);
+});
