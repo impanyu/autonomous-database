@@ -74,6 +74,7 @@ test('what the library offers ready for a shop\'s order lines, a help desk\'s ti
  await def('receivable',['invoice_number: text, indexed','customer_name: text, indexed','issued_on: date','due_date: date, indexed','amount_due: number','total: number']);assert.deepEqual((await ready('receivable')).aging,{class:'receivable',due:'due_date',amount:'amount_due',by:'customer_name'});
  await def('survey_answer',['respondent: text','submitted_at: date, indexed','score: number','segment: text, indexed']);assert.deepEqual((await ready('survey_answer')).satisfaction,{class:'survey_answer',score:'score',date:'submitted_at'});
  await def('budget_line',['department: text, indexed','month: date, indexed','planned: number','actual: number']);assert.deepEqual((await ready('budget_line')).variance,{class:'budget_line',actual:'actual',plan:'planned',by:'department'});
+ await def('shipment',['tracking: text, indexed','carrier: text, indexed','shipped_at: date, indexed','delivered_at: date']);assert.deepEqual((await ready('shipment')).service,{class:'shipment',opened:'shipped_at',closed:'delivered_at'});assert.deepEqual(Object.keys(await ready('survey_answer')),['satisfaction'],'an answer handed in is not work waiting');
  const staff=await ready('staff_member');assert.deepEqual(Object.keys(staff).sort(),['headcount','lifetime']);assert.deepEqual(staff.headcount,{class:'staff_member',hired:'since',left:'left',by:'department'});
 });
 
