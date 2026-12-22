@@ -168,6 +168,8 @@ fixed form and decides nothing. What it gives is what a model read, not a fact: 
              model.read (the writing in a scan or a photograph, as text)
   sound      model.transcribe ({file}: speech to words), model.speak (words to a recording, kept as a file)
   made       model.draw ({prompt}: a picture kept as a file — it illustrates, it is no record)
+             model.world ({files: [photographs of one place]}: a scene in three dimensions kept as a file, shown by the
+             component "world"; slow work comes back as {working, continue} — call again with {continue})
 A tool called wrongly answers with what it takes. model.classify({texts, kinds: [{key, means}]}) sorts texts into kinds
 you name when words alone cannot (text.label first: it costs nothing and gives the same answer every time):
   let r = sale.list({limit: 5000})

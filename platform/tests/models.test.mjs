@@ -6,7 +6,7 @@ const {openDb}=await at('open'),o=await at('objects'),layers=await at('layers'),
 const db=await openDb({memory:true});
 // The stand-in: answers chat and embeddings in the shape most providers share; what it says is set by each test.
 const seen=[];let reply=()=>({status:200,body:{}});
-const server=createServer((req,res)=>{let b='';req.on('data',d=>b+=d);req.on('end',()=>{const body=JSON.parse(b||'{}');seen.push({url:req.url,auth:req.headers.authorization,body});const r=reply(req.url,body);res.writeHead(r.status,{'content-type':'application/json'});res.end(typeof r.body==='string'?r.body:JSON.stringify(r.body));});});
+const server=createServer((req,res)=>{let b='';req.on('data',d=>b+=d);req.on('end',()=>{const body=JSON.parse(b||'{}');seen.push({url:req.url,auth:req.headers.authorization,wlt:req.headers['wlt-api-key'],method:req.method,body});const r=reply(req.url,body);res.writeHead(r.status,{'content-type':'application/json'});res.end(typeof r.body==='string'?r.body:JSON.stringify(r.body));});});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
 test.after(async()=>{server.close();await db.close();});
 const boss=layers.callerFor('work','user:admin'),dana=layers.callerFor('data','user:dana');
@@ -114,4 +114,32 @@ test('more that a model does as a tool: said shortly, translated, answered, name
  await assert.rejects(()=>o.callTool(db,{writes:[],sees:['data','io_in'],by:'user:reader'},'model.draw',{prompt:'A barn'}),/not open to members|only reads/);
  await assert.rejects(()=>call(dana,'model.speak',{text:'Hello'}),/No model answered for "speak"/);   // the stand-in answers JSON, not sound
  const served=await call(dana,'model.served',{});assert.deepEqual([served.see,served.hear,served.speak,served.draw,served.world],[['all'],['all'],['all'],['all'],[]]);
+});
+
+test('a scene in three dimensions from photographs: started, asked after, and kept as a file when it is done',async()=>{
+ process.env.TEST_WORLD_KEY='wk-123';
+ await call(boss,'resource.create',{id:'atlas',data:{kind:'model',status:'on',where:base+'/atlas',key_name:'TEST_WORLD_KEY',serves:['world'],settings:{model:'atlas',poll_ms:5}},reason:'a world model'});
+ const imp=await at('import'),inn=layers.callerFor('io_in','user:ina');const shot=async n=>(await imp.keep(db,inn,{name:'yard'+n+'.jpg',bytes:new Uint8Array([0xff,0xd8,0xff,n,5,6,7,8,9,10])})).id;const a=await shot(1),b=await shot(2);
+ await assert.rejects(()=>call(dana,'model.world',{files:[a]}),/2 to 32 photographs/);await assert.rejects(()=>call(dana,'model.world',{files:[a,b],quality:'best'}),/"draft".*"refined"/);
+ // the stand-in: the placing is done at the second asking; the scene at the first
+ let asked=0;const frame=n=>({imageAsset:{assetId:'img'+n,url:'x'},maskAsset:null,camera:{extrinsics:{position:[n,0,0],quaternion:[0,0,0,1],coordinateSystem:'rub'},intrinsics:{fx:1,fy:1,cx:1,cy:1,width:960,height:720}},depth:{depthAsset:{assetId:'dep'+n,url:'x'},confidenceAsset:{assetId:'conf'+n,url:'x'}},centroidWorld:[0,0,1]});
+ reply=(url,body)=>url.endsWith('/tasks:images2PosedRGBD')?{status:201,body:{id:'op_pose',done:false}}
+  :url.endsWith('/operations/op_pose')?(++asked<2?{status:200,body:{id:'op_pose',done:false}}:{status:200,body:{id:'op_pose',done:true,error:null,response:{frames:[frame(1),frame(2)],poseRefinementAccepted:true}}})
+  :url.endsWith('/tasks:posedImages2Splats')?{status:201,body:{id:'op_splat',done:false}}
+  :url.endsWith('/operations/op_splat')?{status:200,body:{id:'op_splat',done:true,error:null,response:{refinedSplats:{},draftSplat:{assetId:'spl',url:base+'/atlas/download/scene.spz'}}}}
+  :url.endsWith('/download/scene.spz')?{status:200,body:'S'.repeat(300)}:{status:404,body:{error:{message:'no such thing'}}};
+ seen.length=0;
+ // with no time to wait, the work comes back as going; asked after, it is finished
+ const first=await call(dana,'model.world',{files:[a,b],name:'the yard',wait_seconds:0});assert.equal(first.working,true);assert.match(first.step,/where each photograph was taken/);assert.equal(first.model,'atlas');
+ assert.equal(seen[0].wlt,'wk-123');assert.equal(seen[0].auth,undefined);assert.equal(seen[0].body.frames.length,2);assert.match(seen[0].body.frames[0].imageAsset.base64,/^data:image\/jpeg;base64,/);
+ await assert.rejects(()=>call(layers.callerFor('refine','user:eve'),'model.world',{continue:first.continue}),/started by user:dana/);await assert.rejects(()=>call(dana,'model.world',{continue:'nonsense'}),/as it was given/);
+ const done=await call(dana,'model.world',{continue:first.continue});assert.equal(done.working,undefined,JSON.stringify(done).slice(0,300));assert.equal(done.name,'the-yard.spz');assert.equal(done.size,300);assert.equal(done.quality,'draft');
+ const sent=seen.find(x=>x.url.endsWith('/tasks:posedImages2Splats')).body;assert.equal(sent.refine,false);assert.deepEqual(sent.posedFrames[1],{imageAsset:{assetId:'img2'},camera:frame(2).camera,depth:{depthAsset:{assetId:'dep2'},confidenceAsset:{assetId:'conf2'}}});     // nothing the second step does not take
+ assert.match((await call(boss,'file.get',{id:done.file})).note,/A scene made by the model atlas \(draft\) for user:dana from photographs/);
+ // a refined one is not told to be a draft; work that fails says why
+ asked=5;seen.length=0;const fine=await call(dana,'model.world',{files:[a,b],quality:'refined'});assert.equal(fine.quality,'refined');assert.equal('refine' in seen.find(x=>x.url.endsWith('/tasks:posedImages2Splats')).body,false);
+ reply=(url)=>url.endsWith('/tasks:images2PosedRGBD')?{status:201,body:{id:'op_bad',done:false}}:{status:200,body:{id:'op_bad',done:true,error:{code:13,message:'the photographs share too little'}}};
+ await assert.rejects(()=>call(dana,'model.world',{files:[a,b]}),/could not make the scene: the work failed: the photographs share too little/);
+ reply=()=>({status:402,body:{error:{code:'CREDITS_UNAVAILABLE',message:'no credit left'}}});await assert.rejects(()=>call(dana,'model.world',{files:[a,b]}),/402 \(out of credit.*no credit left/);
+ assert.ok((await call(boss,'model.usage',{})).rows.some(r=>r.resource==='atlas'&&r.purpose==='world'&&r.calls>=4));
 });

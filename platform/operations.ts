@@ -98,6 +98,8 @@ export const PLATFORM_OPERATIONS:Record<string,Operation>={
   run:async(db,a,by)=>(await import('./models')).speak(db,by||{writes:[],sees:[],by:'?'},a as never)},
  'model.draw':{layer:'work',open:true,args:'{prompt, size?, name?}',title:'A picture made from words ({prompt}): kept as a file that says a model drew it, whose id comes back. It illustrates; it is no record of anything',
   run:async(db,a,by)=>(await import('./models')).draw(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.world':{layer:'work',open:true,args:'{files?, quality?, name?, about?, continue?, wait_seconds?}',title:'A scene in three dimensions made from photographs of one place ({files: [2 to 32 pictures kept here]}; quality "draft" — about half a minute, the default — or "refined"): kept as a file the component "world" shows, whose id comes back. Work that is not finished comes back as {working, continue}: call again with {continue} to ask after it',
+  run:async(db,a,by)=>(await import('./models')).world(db,by||{writes:[],sees:[],by:'?'},a as never)},
  'model.served':{reads:true,layer:'work',open:true,title:'Which purposes (extract, see, embed, think, hear, speak, draw, world) have a model now',run:async db=>(await import('./models')).served(db)},
  'model.usage':{reads:true,layer:'work',args:'{days?}',title:'How much each model was used, per day, purpose and caller',run:async(db,a)=>(await import('./models')).usage(db,{days:Number(a.days)||undefined})},
  // Keys: how a user proves who it is. Given out and taken back by the manager only; a key is shown once.

@@ -33,6 +33,7 @@ export function checkModel(next:Row):void{
  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&local))throw new Error('A model is reached over https (http only on this machine).');
  if(u.username||u.password||u.search)throw new Error('where must not carry a name, a password or a key: give the address only and name the key (key_name).');
  const s=next.settings as Row|undefined;if(!s||typeof s.model!=='string'||!s.model)throw new Error('settings.model names the model at that address, for example {"model": "the-model-name"}.');
+ if(s.key_header!==undefined&&!/^[A-Za-z][A-Za-z0-9-]{1,40}$/.test(String(s.key_header)))throw new Error('settings.key_header is the name of the header the key is sent in, where it is not the usual one.');
  if(next.key_name!==undefined&&next.key_name!==null&&!/^[A-Z][A-Z0-9_]{2,63}$/.test(String(next.key_name)))throw new Error('key_name is the name of an environment variable, in capitals.');
 }
 // Use is counted per day, model, purpose and caller; a model at its day's ceiling is passed over.
@@ -286,4 +287,64 @@ export async function draw(db:Db,c:Caller,a:{prompt?:unknown;size?:unknown;name?
   if(bytes.byteLength<100)throw new Error('it gave no picture');return {value:bytes,tin:tokens(res,'input_tokens'),tout:tokens(res,'output_tokens')};});
  const b=r.value,ext=b[0]===0x89?'png':b[0]===0xff?'jpg':b[0]===0x52?'webp':'png';
  return {...await kept(db,c,nameOf(a.name,prompt.slice(0,40),ext),b,'Drawn by the model '+r.model+' for '+c.by+' from the words: '+prompt.slice(0,300)),by:'model',model:r.model};
+}
+// ── A scene in three dimensions made from photographs (purpose: world) ───────────────────────────────────────────
+// Spoken to in the way of World Labs' Atlas (https://docs.atlas.worldlabs.ai, studied 2026-12-21; written from its
+// documentation, not yet run against a real account): the photographs are first given their cameras and depths
+// (images2PosedRGBD), then made into a scene of Gaussian splats (posedImages2Splats), kept here as a .spz file that
+// the component "world" shows. A draft takes about half a minute; a refined scene up to half an hour and costs more —
+// so the work is started, and asked after: a call that is not finished gives back {working, continue}, and the same
+// tool called with that {continue} goes on from there. Nothing is kept here in between: the model's side holds the work.
+type Going={step:'poses'|'splats';operation:string;model:string;quality:'draft'|'refined';name:string;by:string};
+async function atlas(m:ModelResource,method:'GET'|'POST',path:string,body?:Row):Promise<Row>{
+ const key=m.key_name?process.env[m.key_name]:undefined;if(m.key_name&&!key)throw new Error('its key ('+m.key_name+') is not set where the platform was started');
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),m.settings?.timeout_ms||120_000);
+ try{const r=await fetch(m.where.replace(/\/+$/,'')+path,{method,signal:ctl.signal,headers:{...(body?{'content-type':'application/json'}:{}),...(key?{[String((m.settings as Row|undefined)?.key_header||'WLT-Api-Key')]:key}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  const text=await r.text();if(!r.ok){let why='';try{const e=JSON.parse(text) as Row;const x=(e.error||e) as Row;why=String(x.message||x.detail||x.code||'').replace(/\s+/g,' ').slice(0,200);}catch{/* not said */}
+   throw new Error('it answered '+r.status+(r.status===402?' (out of credit, or over its spending limit)':r.status===429?' (too many requests)':'')+(why?': '+why:''));}
+  try{return JSON.parse(text) as Row;}catch{throw new Error('its answer was not JSON');}
+ }catch(e){throw new Error((e as Error).name==='AbortError'?'it did not answer in time':(e as Error).message);}finally{clearTimeout(timer);}
+}
+// Asked after for a while: done, or still going when the time is up.
+async function awaited(m:ModelResource,operation:string,forMs:number):Promise<Row|null>{
+ const until=Date.now()+forMs;let wait=Number((m.settings as Row|undefined)?.poll_ms)||2000;
+ for(;;){const op=await atlas(m,'GET','/operations/'+encodeURIComponent(operation));
+  if(op.done===true){const e=op.error as Row|null;if(e&&(e.message||e.code!==undefined&&e.code!==null))throw new Error('the work failed: '+String(e.message||'code '+e.code).slice(0,300));return (op.response||{}) as Row;}
+  if(Date.now()+wait>until)return null;await new Promise(r=>setTimeout(r,wait));wait=Math.min(wait*1.5,15_000);}
+}
+const sealed=(g:Going):string=>Buffer.from(JSON.stringify(g)).toString('base64url');
+const opened=(v:unknown):Going=>{try{const g=JSON.parse(Buffer.from(String(v),'base64url').toString('utf8')) as Going;if((g.step==='poses'||g.step==='splats')&&typeof g.operation==='string'&&/^[\w.:-]{1,200}$/.test(g.operation)&&typeof g.model==='string'&&(g.quality==='draft'||g.quality==='refined'))return g;}catch{/* not one of ours */}
+ throw new Error('continue is what an earlier call of model.world gave back, as it was given.');};
+export async function world(db:Db,c:Caller,a:{files?:unknown;quality?:unknown;name?:unknown;about?:unknown;continue?:unknown;wait_seconds?:unknown}):Promise<Row>{
+ if(!c.writes.length)throw new Error('Someone who only reads has nothing made: this takes a caller that writes a layer.');
+ const forMs=Math.max(0,Math.min(110,a.wait_seconds===undefined?90:Number(a.wait_seconds)||0))*1000;let g:Going,m:ModelResource|undefined;
+ if(a.continue!==undefined&&a.continue!==null&&a.continue!==''){g=opened(a.continue);if(g.by!==c.by)throw new Error('This work was started by '+g.by+': they ask after it.');
+  m=(await modelsFor(db,'world')).find(x=>x.id===g.model);if(!m)throw new Error('The model "'+g.model+'" that this work was started with no longer serves world.');}
+ else{
+  const ids=Array.isArray(a.files)?a.files.map(String):[];if(ids.length<2||ids.length>32)throw new Error('files is 2 to 32 photographs of the same place kept here, taken from different spots with about half of each shared with the next (file.list shows the files). From a video, take sharp frames a step apart.');
+  const quality=a.quality===undefined?'draft':String(a.quality);if(quality!=='draft'&&quality!=='refined')throw new Error('quality is "draft" (about half a minute; the default) or "refined" (up to half an hour, and it costs about ten times as much).');
+  const models=await modelsFor(db,'world');if(!models.length)throw new Error('No model is set up for "world". An administrator adds a resource of kind model that serves it; until then this step needs a person or a program.');
+  const frames:Row[]=[];for(const id of ids){const f=await fileBytes(db,c,id,9),ext=(f.name.split('.').pop()||'').toLowerCase(),type=PICTURES[ext];if(!type||ext==='gif')throw new Error('"'+f.name+'" is not a photograph (png, jpg, webp).');
+   frames.push({imageAsset:{base64:'data:'+type+';base64,'+Buffer.from(f.bytes).toString('base64')}});}
+  const tried:string[]=[];let started:Row|undefined;
+  for(const x of models){const used=await usedToday(db,x.id);if(x.limit?.calls_per_day!==undefined&&used.calls>=x.limit.calls_per_day){tried.push(x.id+' — at its ceiling of '+x.limit.calls_per_day+' calls for today');continue;}
+   try{started=await atlas(x,'POST','/tasks:images2PosedRGBD',{frames,canonicalizeToFirstFrame:true,refinePoses:true});m=x;break;}catch(e){tried.push(x.id+' — '+(e as Error).message);}}
+  if(!m||!started||typeof started.id!=='string')throw new Error('No model answered for "world": '+(tried.join('; ')||'it did not say what it started')+'.');
+  await count(db,m.id,'world',c.by,ids.length,0);
+  g={step:'poses',operation:started.id,model:m.id,quality:quality as 'draft'|'refined',name:nameOf(a.name,typeof a.about==='string'?a.about:'scene','spz'),by:c.by};
+ }
+ const going=(says:string):Row=>({working:true,step:g.step==='poses'?'finding where each photograph was taken from':'making the scene',says,continue:sealed(g),next:'model.world({continue: "…"}) asks after it; a job may ask again on its next run.',by:'model',model:g.model});
+ try{
+  if(g.step==='poses'){const r=await awaited(m,g.operation,forMs);if(!r)return going('The photographs are still being placed.');
+   const posed=(Array.isArray(r.frames)?r.frames:[]) as Row[];if(posed.length<2)throw new Error('it placed fewer than two of the photographs');
+   // what the first step gives goes into the second as it is, but for what the second does not take
+   const next=await atlas(m,'POST','/tasks:posedImages2Splats',{posedFrames:posed.map(f=>({imageAsset:{assetId:(f.imageAsset as Row)?.assetId},camera:f.camera,depth:{depthAsset:{assetId:((f.depth as Row)?.depthAsset as Row)?.assetId},...((f.depth as Row)?.confidenceAsset?{confidenceAsset:{assetId:(((f.depth as Row).confidenceAsset) as Row).assetId}}:{})}})),...(g.quality==='draft'?{refine:false}:{})});
+   if(typeof next.id!=='string')throw new Error('it did not say what it started');await count(db,m.id,'world',c.by,0,g.quality==='refined'?10:1);g={...g,step:'splats',operation:next.id};}
+  const r=await awaited(m,g.operation,forMs);if(!r)return going(g.quality==='refined'?'The scene is being made; a refined one takes up to half an hour.':'The scene is being made.');
+  const refined=(r.refinedSplats&&typeof r.refinedSplats==='object'?r.refinedSplats:{}) as Record<string,Row>,most=Object.keys(refined).sort((x,y)=>Number(y)-Number(x))[0];
+  const made=(most?refined[most]:r.draftSplat) as Row|undefined;if(!made||typeof made.url!=='string'||!/^https:\/\//.test(made.url)&&!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(made.url))throw new Error('it gave no scene');
+  const got=await fetch(made.url);if(!got.ok)throw new Error('its scene could not be fetched ('+got.status+')');const bytes=new Uint8Array(await got.arrayBuffer());
+  const {maxFileBytes}=await import('./files');if(bytes.byteLength>maxFileBytes())throw new Error('the scene is '+Math.round(bytes.byteLength/1048576)+' MB, more than the largest file kept here');
+  return {...await kept(db,c,g.name,bytes,'A scene made by the model '+g.model+' ('+g.quality+') for '+c.by+' from photographs. Distances in it are estimates.'),quality:g.quality,...(most?{points:Number(most)}:{}),shown_by:'the component "world": {show: "world", with: {src: "<the field holding this file\'s id>"}}',by:'model',model:g.model};
+ }catch(e){throw new Error('The model "'+g.model+'" could not make the scene: '+(e as Error).message+'.');}
 }

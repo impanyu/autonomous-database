@@ -30,7 +30,7 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    if(req.method==='GET'&&url.pathname==='/health')return send(200,{ok:true});
    // The console's larger parts (the map and the three-dimensional drawing), built beside the server and asked for only
    // by a page that has such a component. They are the platform's own code: the same for everyone, no key needed.
-   if(req.method==='GET'&&url.pathname.startsWith('/lib/')){const name=url.pathname.slice(5);if(!['map.js','map-worker.js','space.js'].includes(name))return send(404,{ok:false,error:'Not found.'});
+   if(req.method==='GET'&&url.pathname.startsWith('/lib/')){const name=url.pathname.slice(5);if(!['map.js','map-worker.js','space.js','splat.js'].includes(name))return send(404,{ok:false,error:'Not found.'});
     try{const {readFile}=await import('node:fs/promises'),{dirname,join}=await import('node:path');const bytes=await readFile(join(dirname(process.argv[1]||'.'),'lib',name));
      const tag='"'+(await import('node:crypto')).createHash('sha256').update(bytes).digest('hex').slice(0,20)+'"';
      if(req.headers['if-none-match']===tag){res.writeHead(304,{etag:tag,'cache-control':'no-cache'});return res.end();}
@@ -38,7 +38,7 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
     catch{return send(404,{ok:false,error:'This part of the console was not built (npm run build).'});}}
    // The console: one page for people, which does everything through the three calls below, as the user whose key it is given.
    // (/connect/back is where a source sends a person back after they signed in there: the console completes it, as them)
-   if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/console'||url.pathname==='/connect/back')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob:"+tilesOrigin()+"; img-src 'self' blob: data: https:; media-src 'self' blob: https:; frame-src blob:; object-src 'none'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});return res.end(CONSOLE_HTML);}
+   if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/console'||url.pathname==='/connect/back')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:"+tilesOrigin()+"; img-src 'self' blob: data: https:; media-src 'self' blob: https:; frame-src blob:; object-src 'none'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});return res.end(CONSOLE_HTML);}
    // Coming in through the organization's sign-in, where one is set up (signin.ts): there and back, ending in a key.
    if(req.method==='GET'&&url.pathname==='/signin/how')return send(200,{ok:true,...(await import('./signin')).how()});
    if(req.method==='GET'&&url.pathname==='/signin'){res.writeHead(302,{location:await (await import('./signin')).begin(db),'cache-control':'no-store'});return res.end();}

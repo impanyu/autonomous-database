@@ -1,7 +1,7 @@
 {
  "name": "autonomous-database",
  "version": "0.1.0",
- "description": "Autonomous Database: an agent-native data platform — layers of classes and objects, a language to work with them, sources and feeds, jobs and messages, users and keys — with a library of studied sources and of ready-made classes.",
+ "description": "Autonomous Database: an agent-native data platform \u2014 layers of classes and objects, a language to work with them, sources and feeds, jobs and messages, users and keys \u2014 with a library of studied sources and of ready-made classes.",
  "type": "module",
  "private": true,
  "scripts": {
@@ -9,7 +9,7 @@
   "start": "node dist/serve.mjs",
   "typecheck": "tsc --noEmit -p .",
   "test": "node --test platform/tests/*.test.mjs sources/tests/*.test.mjs classes/tests/*.test.mjs",
-  "build:front": "esbuild platform/front/map.mjs platform/front/space.mjs --bundle --format=esm --target=es2022 --minify --loader:.css=text --legal-comments=eof --outdir=dist/lib --log-level=warning && cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs dist/lib/map-worker.js"
+  "build:front": "esbuild platform/front/map.mjs platform/front/space.mjs platform/front/splat.mjs --bundle --format=esm --target=es2022 --minify --loader:.css=text --legal-comments=eof --outdir=dist/lib --log-level=warning && cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs dist/lib/map-worker.js"
  },
  "dependencies": {
   "@electric-sql/pglite": "0.5.17",
@@ -21,6 +21,7 @@
   "zod": "^3.25.76"
  },
  "devDependencies": {
+  "@sparkjsdev/spark": "2.4.0",
   "@types/node": "22.19.19",
   "@types/pg": "8.23.1",
   "@types/yauzl": "^3.4.0",
