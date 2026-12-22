@@ -81,6 +81,9 @@ You describe such a source turned off (status: "off") — an administrator, a pe
 the key would go; say in your answer that this one step is theirs. Everything else is made ready meanwhile.
 The data layer makes one feed of that source without a connection — a pattern: every connected account gets its own
 feed, and what it takes in is that user's alone to read; a page for members then shows each member only their own.
+An account that is the business's own (its shop, its database, its advertising account) is shared by its user, and
+by no one else: connection.share({id, with: "everyone"}), under My accounts — what comes through it is then ordinary
+data, and you may ask it directly ({connection: "<id>"}). When a goal needs that, say in your answer that this step is theirs.
 What an address answers is read as what it is: JSON (rows: where the list is, "data.items"), CSV, XML or a feed (rows:
 the element that repeats), a workbook (sheet: 2 or its name), a page (its largest table; table: 2 or words of its
 caption; read: "links" gives its links as text and href; read: "text" its words), a PDF or a Word file (its words as

@@ -71,6 +71,7 @@ test('an account that is the business\'s own is shared by its user alone: with n
  const e=await call(amy,'connection.share',{id:'shop.amy',with:'everyone'});assert.equal(e.relabelled,3);
  assert.deepEqual((await o.list(db,out('bob'),{class:'order',sort:'id'})).rows.map(r=>r.id),['amy:shop:1001','amy:shop:1002','amy:shop:1003','bob:shop:1001']);
  assert.equal((await call(boss,'source.ask',{id:'shop',operation:'orders',connection:'shop.amy'})).readers,undefined);
+ await assert.rejects(()=>call(dana,'source.ask',{id:'shop',operation:'orders',connection:'shop.bob'}),/unless its user shares it with everyone/);assert.equal((await call(dana,'source.ask',{id:'shop',operation:'orders',connection:'shop.amy'})).total,3);   // those who work in a layer ask a shared account directly
  SHOPS['amy-shop'].orders.push({number:1004,total:7,buyer:'Oz'});assert.deepEqual(await call(dana,'feed.run',{id:'orders-amy'}).then(r=>[r.ok,r.created,r.same]),[true,1,3]);
  assert.equal((await db.query(`select readers from objects where kind='order' and id='amy:shop:1004'`)).rows[0].readers,null);
  // and back to the user alone

@@ -58,7 +58,9 @@ async function establish(db:Db,by:string,s:Row,user:string,settings:Row,secret:s
 // objects that are the user's alone to read — feed:true — without handing the rows to whoever runs the feed.)
 async function mineOrThrow(db:Db,c:Caller,id:string,feed=false):Promise<{w:Caller;row:Row}>{
  const o=await import('./objects');const w=await writer(c.by);const row=await o.get(db,w,{class:'connection',id}).catch(()=>null) as Row|null;const me=personOf(c);
- if(!row||!(feed&&!c.user||row.user===me&&me||c.writes.includes('work')))throw new Error('No connection "'+id+'" of yours.'+(row&&!c.user?' Another user\'s account is asked through a feed (its rows become that user\'s alone to read), not directly.':''));
+ // (an account its user shares with everyone here is ordinary data of the platform: those who work in a layer ask it directly)
+ const open=!!row&&!c.user&&Array.isArray(row.shared_with)&&row.shared_with.includes('everyone');
+ if(!row||!(feed&&!c.user||open||row.user===me&&me||c.writes.includes('work')))throw new Error('No connection "'+id+'" of yours.'+(row&&!c.user?' Another user\'s account is asked through a feed (its rows become that user\'s alone to read), not directly — unless its user shares it with everyone here (connection.share).':''));
  return {w,row};
 }
 export async function disconnect(db:Db,c:Caller,a:{id?:unknown}):Promise<Row>{
