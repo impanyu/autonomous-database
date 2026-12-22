@@ -17,6 +17,14 @@ export async function reference(){
   if((d.actions||[]).length)out.push('| Action | Does | On |','|---|---|---|',...d.actions.map(a=>'| `'+d.class+'.'+a.action+'` | '+cell(a.does)+' | '+cell(a.on)+' |'),'');}
  const jobs=ops.PLATFORM_JOBS;const list=Array.isArray(jobs)?jobs:Object.entries(jobs||{}).map(([id,j])=>({id,...j}));
  if(list.length)out.push('## Jobs the platform starts with','','| Job | Runs | Does |','|---|---|---|',...list.map(j=>'| `'+cell(j.id)+'` | '+cell(j.every||j.schedule||(j.triggers?JSON.stringify(j.triggers):''))+' | '+cell(j.title||j.means||j.does||'')+' |'),'');
+ // The standard library: what is at hand before anything is written — tools, components, pages and jobs made ready.
+ const rf=await at('refine'),rm=await at('refine-more'),rb=await at('refine-business'),rl=await at('refine-learn'),comps=await at('components'),pl=await at('pagelib'),jl=await at('joblib');
+ const tools={...rf.TOOLS,...rm.MORE,...rb.BUSINESS,...rl.LEARN};const first=t=>cell(String(t||'').split(/(?<=[a-z\)])[:.] /)[0]);
+ out.push('## The standard library','','What is at hand before anything is written. Each is asked about in full where it is used: `describe`, `component.list`, `page.library`, `job.library`, `source.library`.','',
+  '### Refinery tools ('+Object.keys(tools).length+')','','| Tool | Told | Does |','|---|---|---|',...Object.keys(tools).sort().map(n=>'| `'+n+'` | `'+cell(tools[n].args)+'` | '+first(tools[n].title)+' |'),'',
+  '### Components ('+Object.keys(comps.COMPONENTS).length+')','','| Component | Shows | Fits |','|---|---|---|',...Object.entries(comps.COMPONENTS).map(([id,c])=>'| `'+id+'` | '+cell(c.means)+' | '+cell(c.fits)+' |'),'',
+  '### Pages made ready ('+Object.keys(pl.PATTERNS).length+')','','| Page | Told | Makes |','|---|---|---|',...Object.values(pl.PATTERNS).map(x=>'| `'+x.id+'` | '+cell(x.params.map(q=>q.key+(q.required?'':'?')).join(', '))+' | '+cell(x.means)+' |'),'',
+  '### Jobs made ready ('+Object.keys(jl.PATTERNS).length+')','','| Job | Layer | Told | Does |','|---|---|---|---|',...Object.values(jl.PATTERNS).map(x=>'| `'+x.id+'` | '+x.layer+' | '+cell(x.params.map(q=>q.key+(q.required?'':'?')).join(', '))+' | '+cell(x.title)+' |'),'');
  await db.close();return out.join('\n');
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){fs.mkdirSync(path.dirname(FILE),{recursive:true});fs.writeFileSync(FILE,await reference());console.log('written',FILE);}

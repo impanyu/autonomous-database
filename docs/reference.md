@@ -367,3 +367,229 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 | `data.feeds` | [{"every":"15m"}] | Every 15 minutes: run the feeds whose time has come; tell the data layer when one keeps failing |
 | `data.vectors` | [{"every":"15m"}] | Every 15 minutes: bring up to date the vectors of what is found by meaning |
 | `work.resources` | [{"every":"1h"}] | Hourly: read again what the platform runs on, and tell the administrators when something does not answer |
+
+## The standard library
+
+What is at hand before anything is written. Each is asked about in full where it is used: `describe`, `component.list`, `page.library`, `job.library`, `source.library`.
+
+### Refinery tools (86)
+
+| Tool | Told | Does |
+|---|---|---|
+| `biz.abc` | `{rows, item, value, a?, b?}` | Which few carry the trade |
+| `biz.ads` | `{rows, by?, spend, impressions?, clicks?, conversions?, revenue?, customers?}` | What adverts bring back |
+| `biz.aging` | `{rows, due, amount, today, by?, edges?}` | How old what is owed is |
+| `biz.cohorts` | `{rows, customer, date, every?, amount?}` | Whether the customers won in one period still buy in the next ones |
+| `biz.customers` | `{rows, customer, date, amount?, today?}` | Each customer from the rows of what they bought (orders, payments, visits) |
+| `biz.funnel` | `{rows, who, step, steps, date?}` | Where people drop out on the way through steps in order ({steps |
+| `biz.lifetime` | `{rows, start, end?, by?, today?, at?}` | How long they stay |
+| `biz.loan` | `{amount, rate, periods, every?, payment?}` | A loan paid off in equal payments |
+| `biz.reconcile` | `{left, right, amount, date?, ref?, days?, tolerance?}` | Which payment belongs to which order |
+| `biz.reorder` | `{rows, item, date, quantity, lead_days, stock?, service?, today?, days?}` | When to order again |
+| `biz.variance` | `{rows, actual, plan, by?, price_actual?, price_plan?}` | What came out against what was planned |
+| `biz.worth` | `{flows?, rows?, amount?, rate?}` | What a run of payments is worth |
+| `calc.anomalies` | `{rows, date, value, window?, k?, by?}` | The moments a number counted over time stepped out of line |
+| `calc.bins` | `{values?, rows?, field?, bins?, width?, edges?}` | How numbers are spread |
+| `calc.change` | `{rows, field, order, by?, lag?}` | How a number moved from one row to the next, the rows taken in {order}: change (the difference from the row before) and change_percent — month on month; with {lag |
+| `calc.cluster` | `{rows, fields, k, as?}` | Rows sorted into {k} groups of rows that are alike in the numbers named ({fields}), each field first put on a common scale (k-means) |
+| `calc.compare` | `{before, after, key, fields?}` | What changed between two versions of a list |
+| `calc.convert` | `{value?, values?, from, to}` | An amount in another unit |
+| `calc.correlate` | `{rows, x, y}` | How two numbers of the rows go together, -1 to 1 (r) |
+| `calc.crosstab` | `{rows, row, column, value?, agg?, share?}` | A table of how two things go together |
+| `calc.duplicates` | `{rows, by, least?}` | Rows that look like the same thing written twice |
+| `calc.fill` | `{rows, field, with, order?, by?}` | Gaps in a field filled in |
+| `calc.filter` | `{rows, where}` | The rows that meet conditions — for rows that are not stored (a source's answer, another tool's result) |
+| `calc.flatten` | `{rows, field}` | A row for each item of a list field |
+| `calc.forecast` | `{rows, date, value, ahead?, season?}` | What a number that has been counted period by period may do next |
+| `calc.group` | `{rows, by, agg}` | Rows gathered by fields, with what is counted for each group — for rows that are not stored (a source's answer, another tool's result) |
+| `calc.growth` | `{rows, field, order, by?}` | How fast a number grew from the first row to the last (taken in {order}) |
+| `calc.index` | `{rows, field, order, by?, base?, as?}` | A number shown against where it started |
+| `calc.join` | `{left, right, on, keep?}` | Two lists of rows put side by side where a field agrees |
+| `calc.learn` | `{rows, target, features, method?, as?}` | A rule learned from the rows whose {target} is known, and used on the rows where it is empty |
+| `calc.moving` | `{rows, field, order, window, agg?, by?, as?}` | A number smoothed over time |
+| `calc.outliers` | `{rows, field, method?, k?}` | The rows whose number in a field stands far from the rest |
+| `calc.periods` | `{rows, date, value, every?, agg?, by?}` | A number over time, gathered into periods ({every}: "month", "quarter" or "year" — year unless said; {agg}: sum, avg, count, min, max, last — sum unless said) |
+| `calc.pivot` | `{rows, row, column, value, agg?}` | Long rows made wide |
+| `calc.profile` | `{rows, top?}` | What a table is like, field by field |
+| `calc.quantiles` | `{values?, rows?, field?, at?, by?}` | The values below which a given share of the numbers fall |
+| `calc.rank` | `{rows, field, by?, as?, lowest?}` | Each row's place when the rows are put in order of a number, largest first ("-field" in {field} is not needed; {field |
+| `calc.ratio` | `{rows, top, bottom, as, per?}` | One number of each row divided by another, as a new field |
+| `calc.reduce` | `{rows, fields, to?, as?}` | Many numbers of each row brought down to {to} (2, or 3) that keep as much of the difference between rows as that many can (principal components) |
+| `calc.regress` | `{rows, y, x}` | How one number depends on several others at once |
+| `calc.rules` | `{rows, group, item, least?, top?}` | What goes together |
+| `calc.running` | `{rows, field, order, by?, as?}` | A running total |
+| `calc.sample` | `{rows, n, seed?}` | A few rows taken by chance, evenly ({n} of them) — the same ones each time for the same {seed}, so that a check can be repeated |
+| `calc.scale` | `{rows, field, method?, by?, as?}` | Numbers put on a common scale so that different measures can be compared or added |
+| `calc.seasons` | `{rows, date, value, period?}` | A number counted over time taken apart into three |
+| `calc.select` | `{rows, keep?, drop?, rename?}` | The same rows with only the fields kept ({keep}), without the fields dropped ({drop}), and fields renamed ({rename |
+| `calc.share` | `{rows, field, by?, as?}` | What part of the whole each row's number is, 0 to 1 (share), and the same in per cent — of all the rows, or with {by} of its own group |
+| `calc.shifts` | `{rows, date, value, by?, least?, most?}` | When a number counted over time moved to a new level and stayed there |
+| `calc.sort` | `{rows, by, top?}` | Rows put in order by fields ("-amount" for largest first; what has no value comes last), and with {top} only the first few |
+| `calc.standouts` | `{rows, field, by, pairs?, least?, top?}` | Which groups stand out |
+| `calc.stats` | `{values?, rows?, field?, by?}` | What a list of numbers is like |
+| `calc.test` | `{rows?, field?, by?, a?, b?}` | Whether two groups really differ in a number, or only by chance |
+| `calc.trend` | `{rows, x, y}` | The straight line through points |
+| `calc.union` | `{lists, tag?}` | Several lists of rows made one ({lists |
+| `calc.unpivot` | `{rows, keep, name, value, columns?}` | Wide rows made long |
+| `date.diff` | `{from?, to?, rows?, unit?, as?, off?}` | How long between two dates, in days (or {unit}: weeks, months, years; "workdays" counts Monday to Friday only, the first day not counted, and leaves out the days of {off |
+| `date.parse` | `{values?, rows?, field?, first?, as?}` | Dates as people write them, read as YYYY-MM-DD: "March 5, 2024", "5 Mar 2024", "05/03/2024" (the month first unless {first |
+| `date.parts` | `{rows, field, parts?}` | What a date is made of, as fields beside it, for counting by them |
+| `date.range` | `{from, to, every?}` | Every date from one to another, a step apart ({every}: "day", "week", "month", "quarter", "year", or "2 weeks"; days when left out) — the full run of periods to lay counts against, so that a period with nothing shows as nothing instead of going missing |
+| `date.shift` | `{date?, values?, rows?, field?, by, as?}` | A date moved by a length of time |
+| `geo.area` | `{shape?, rows?, field?, as?}` | How large an area is, in square kilometres, and where its middle is |
+| `geo.bounds` | `{rows, place?, lat?, lon?}` | Where a set of places lies |
+| `geo.cluster` | `{rows, place?, lat?, lon?, km, least?, as?}` | Places gathered into groups that stand together |
+| `geo.distance` | `{from?, to, rows?, lat?, lon?}` | How far apart two places are over the earth's surface, in km |
+| `geo.grid` | `{rows, place?, lat?, lon?, cell_km?, value?, agg?}` | Places counted square by square |
+| `geo.nearest` | `{left, right, lat, lon, within?, top?}` | For each row of one list, the rows of another nearest to it over the earth's surface ({lat, lon}: the fields that hold the place in both, or {lat |
+| `geo.parse` | `{values?, rows?, field?, as?}` | Places as they are written, read as {lat, lon}: "40.44, -79.99", "40°26′46″N 79°58′56″W", "N 40 26.767 W 079 58.933", "POINT(-79.99 40.44)". With rows, put beside the field as "place" (or {as}); what cannot be read is left empty and counted |
+| `geo.path` | `{rows, place?, lat?, lon?, order?, by?}` | How long a path is |
+| `geo.within` | `{rows, place?, lat?, lon?, center?, km?, box?, shape?}` | The rows that lie inside an area |
+| `graph.degree` | `{rows, from, to, value?}` | How tied-in each thing is, when rows are ties between things (who cites whom, who sells to whom) |
+| `graph.groups` | `{rows, from, to, value?}` | Which things hang together in a web of ties |
+| `graph.path` | `{rows, from, to, value?, start, end, either_way?}` | The shortest way from one thing to another along the ties |
+| `graph.rank` | `{rows, from, to, value?, top?}` | Which things matter most in a web of ties, counting not only how many point to a thing but how much those that point to it matter themselves (PageRank) — the papers most built upon, the accounts most followed by the followed |
+| `graph.tree` | `{rows, id, parent, value?}` | What sits under what, worked out from rows that each name their parent |
+| `text.clean` | `{values?, rows?, field?, drop?}` | Text made plain |
+| `text.count` | `{values?, rows?, field?}` | How long texts are |
+| `text.diff` | `{before, after, by?}` | What changed between two versions of a text |
+| `text.extract` | `{values?, rows?, field?, what}` | What is written inside texts, picked out |
+| `text.fill` | `{rows, template, as}` | A text made for each row from its fields |
+| `text.keywords` | `{values?, rows?, field?, top?, words?, by?}` | The words a set of texts is about |
+| `text.label` | `{values?, rows?, field?, kinds, otherwise?, as?, all?}` | Texts sorted into kinds by the words they contain, by rule — no model asked, the same answer every time |
+| `text.language` | `{texts?, rows?, field?, as?}` | The language each text is written in, as a code (en, zh, es, fr, de, ja, ko, ru, ar, pt, it, nl, sv, pl, tr, id, vi, hi, el, he, th), with how sure — told from its writing and its commonest words, by rule; null where a text is too short or in none of these |
+| `text.normalize` | `{values?, rows?, field?, as?}` | Names as they are compared |
+| `text.parse` | `{values?, rows?, field?, as}` | What texts say, read as |
+| `text.similar` | `{left, right, least?, top?}` | For each text of one list, the texts of another most like it (score 0 to 1, by the letters that differ and the words they share) |
+| `text.split` | `{text?, values?, rows?, field?, into, size?, overlap?}` | A text cut into pieces |
+
+### Components (64)
+
+| Component | Shows | Fits |
+|---|---|---|
+| `table` | Rows and columns, as they are read. | Looking things up; many fields at once; anything, when nothing else fits. |
+| `list` | One line a row: a name, a line under it, a value at the end. | A short list to scan: names with one detail each. |
+| `cards` | Each row a card: a name, a line under it, and a few fields. | Things with several details each, to browse rather than compare. |
+| `record` | One object, field by field. | Everything about one thing (the block reads one object: where {id: …} or limit 1). |
+| `compare` | A few objects as columns, their fields as lines. | Comparing two to five things field by field. |
+| `numbers` | A few figures that stand alone, large. | One headline number, or a handful (totals, counts, averages). |
+| `progress` | How far each value is toward a target. | Shares of a whole or of a goal: done of planned, used of allowed. |
+| `bar` | Horizontal bars, one a name; up to 4 measures side by side. | Amounts by name, many or long names; ranking by size. |
+| `column` | Upright bars along an axis. | Amounts by period or by a few short names (months, years, sizes). |
+| `stacked` | Each bar split into its parts. | A total by name and what it is made of (2 to 4 parts). |
+| `line` | Lines over an ordered axis; up to 4. | Change over time; a trend. |
+| `area` | A line with what is under it filled. | How much over time, where the amount itself matters (one measure). |
+| `pie` | A ring cut into shares; the smallest are folded into "Other". | Parts of one whole, 2 to 6 of them. For more, or to compare sizes closely, use bars. |
+| `scatter` | A dot a row, placed by two numbers. | How two measures go together; outliers. |
+| `heatmap` | A grid of two kinds, each cell shaded by a number. | A measure across two categories at once (region by month). |
+| `ranking` | Numbered from the top, each with its value. | The top few of something (sort the block, largest first). |
+| `tags` | Names as small labels, with a count where there is one. | The kinds there are, at a glance (counts by a field). |
+| `timeline` | Rows down a line of time. | What happened when; what is coming (sort the block by the date). |
+| `calendar` | Months as grids of days, each day shaded by how much falls on it. | When things cluster: deadlines, events, activity by day. |
+| `board` | Columns by a kind, each row a card in its column. | Things by stage or status. |
+| `gallery` | Pictures in a grid, each with a caption. | Objects that have a picture. |
+| `image` | Pictures at full width, one under the other, each with a caption. | One picture or a few to look at closely: a scan, a figure, a photograph. |
+| `video` | Videos to play, each with its name. | Recordings kept as files or at an address (mp4, webm, mov). |
+| `audio` | Sound to play, a line a recording. | Recordings, calls, podcasts (mp3, wav, m4a, ogg). |
+| `document` | A document shown in the page: a PDF in its own frame, a text file as text, a picture as a picture; anything else is offered to download. | Reading a file where it is kept: a report, a contract, a paper. |
+| `files` | Files as a list: name, a note, and a way to open or download each. | The files that belong to something: attachments, sources, exports. |
+| `map` | Places as dots on a map; a value, where one is named, sets the size of each dot, and a kind (by) its colour, with a key. | Where things are: sites, stations, events, customers. The place is a field of type place, or two number fields (lat and lon). |
+| `density` | A map shaded by how much there is in each spot. | Where things cluster when there are too many to show one by one (hundreds or thousands of places). |
+| `clusters` | Places gathered into circles that say how many are there; they come apart as the map is brought closer, down to single places. | Thousands of places where each still matters: every shop, every sensor, every record with an address. |
+| `countries` | A map of the world with each country shaded by a number, light to dark. A row names its country in English or by its ISO code (two letters, three letters or the number); the outlines are the map's own, nothing else is needed. | A measure by country: population, income, cases, how many of something each has (a choropleth). The smallest countries are not on this map. |
+| `gridmap` | The area the places cover cut into equal squares, each shaded by how many places fall in it (or by the sum of a value); every square says its exact figure. | Counts by area when exact figures matter and the places are too many to read one by one: incidents, sightings, sales by square. |
+| `track` | Places joined in the order they are read into a line, with its stops marked; a field to group by draws one line a group. | A path: a trip, a route, a vehicle or an animal followed over time (sort the block by the time). |
+| `shapes` | Areas, lines and points kept as GeoJSON drawn on a map; a value, where one is named, shades each area (light to dark). | GIS data: boundaries, parcels, routes, regions compared by a number (a choropleth). |
+| `scatter3d` | A dot a row placed by three numbers, in a box to turn with the mouse; takes many thousands of points (a point cloud). | How three measures go together; measured points in space. |
+| `bars3d` | Columns standing on a floor, one for each pair of two kinds, as tall as its number; turned with the mouse. | One number across two kinds at once (region by product, weekday by hour) when the shape of the whole matters more than exact reading. For exact reading the heat map or the cross table is better. |
+| `surface` | A surface over a floor whose height at each spot is a number; rows give the two positions and the height and are laid on a grid. Turned with the mouse. | A measure over two continuous ones: terrain, a temperature or yield field, a response over two settings. |
+| `globe` | Places as dots on a globe to turn, with the outlines of the countries; a value, where one is named, sets the size of each. | Things spread over the whole world, where a flat map distorts or splits them: earthquakes, flights, stations, launches. |
+| `world` | A scene in three dimensions to look around in with the mouse: a place as a world model made it from photographs, or as it was scanned (Gaussian splats). | Places and things kept as a scene: a room, a shop, a field, a building site, a product seen from all sides. model.world makes one from photographs. |
+| `model` | A three-dimensional model to turn with the mouse. | Objects that have a model kept as a .glb file: parts, buildings, scans. |
+| `tree` | Rows nested under the row each names as its parent, to open and close. | What sits under what: an organisation, a classification, parts of parts, folders, a family of things. |
+| `network` | Things as dots and what ties them as lines, laid out so that what is tied sits together; the more ties, the larger the dot. | Who or what is linked to what: citations, co-authors, suppliers, interactions, dependencies (a row a tie). |
+| `flow` | Amounts passing from the things on the left to the things on the right, each band as wide as its amount. | Where something goes: money from sources to uses, people between stages, trade between regions (a row a flow; group and sum first). |
+| `flows` | A curved line from one place to another for each row, thicker for a larger value. | Movement between places: routes flown, shipments, migration, calls between sites. |
+| `histogram` | How the values of one number are spread: the range cut into equal steps, a bar for how many fall in each. | The shape of a measure across many rows: where most lie, how wide, one hump or two. |
+| `boxplot` | For each kind a box: the middle value, the half of the rows around it, the reach of the rest, and the ones far out as dots. | Comparing how a measure is spread across a few kinds (price by form, wait by clinic). |
+| `gauge` | A half ring filled as far as a value has come toward its top, with the figure in the middle; one a row, up to 8. | One figure against a limit or a goal: used of allowed, raised of wanted. |
+| `funnel` | Steps one under the other, each as wide as how many are left, with its share of the first and of the step before. | How many get through each stage of something (applied, interviewed, hired); sort the block in the order of the steps. |
+| `treemap` | A rectangle cut into tiles, each as large as its value; larger values are darker. | Parts of a whole when there are many (10 to 100) and their sizes differ widely: spending by item, size by country. |
+| `radar` | Spokes around a centre, one a row; each measure is a shape drawn across them. Up to 4 measures, 3 to 12 rows. | A profile across several aspects, or two or three profiles laid over each other (the measures share one scale). |
+| `pareto` | Bars from the largest down, each as its share of the whole, with a line of the running share and a mark at 80%. | Which few make most of it: defects by kind, sales by product, complaints by cause. |
+| `control` | A number over time with the line of what is usual and limits three typical swings above and below it; what falls outside is marked. | Whether a process is steady: a defect rate by day, a temperature by hour, waiting time by week. With {base: 30} the usual range comes from the first 30 rows, so a later change shows. |
+| `waterfall` | Steps up and down from zero: each bar starts where the one before ended, and the last is the total. | How a total comes about from what was added and taken away (income, costs, what is left). |
+| `gantt` | A bar a row along one line of time, from its start to its end; today is marked. | What runs when and what overlaps: projects, grants, trials, bookings. |
+| `wordcloud` | Words set larger the more they weigh. | Which words or kinds stand out among many (keywords, tags, topics) — an impression; to compare sizes use bars. |
+| `change` | Figures that stand alone, each with how much it rose or fell from what it was. | A handful of headline numbers against the last period or the plan. |
+| `candlestick` | For each day a thin line from the lowest to the highest and a body from the opening to the closing value. | Prices over time: shares, currencies, goods (sort the block by the date). |
+| `sparklines` | A line a kind, one under the other: its name, a small line of its course, its last value and how far it moved. | The course of the same measure for many things at once (20 countries, 40 products), where one chart would be a tangle. Sort the block by the order. |
+| `bubble` | A circle a row, placed by two numbers and sized by a third; coloured by a kind where one is named. | Three measures at once (income, life expectancy, population), up to 5 kinds told apart. |
+| `slope` | Two upright lines, a row joined across from its first value to its second. | How a few things (up to 14) moved between two moments, and which changed places. |
+| `code` | The first field as it is, in fixed-width letters; what is JSON is laid out. | Something to copy or read exactly: a JSON value, a query, a log, a script. |
+| `crosstab` | A table of two kinds: one down the side, one across the top, a number where they meet, and totals. | Exact figures across two categories (the heat map shows the pattern; this shows the numbers). |
+| `layers` | Areas over an ordered axis laid one on another, the top edge their total. | A total over time and what it is made of (2 to 4 parts). |
+| `links` | Tiles that open another site: a name, a line under it, where it leads. | Sources, references, further reading — addresses kept in a field. |
+| `text` | The first field shown as words: paragraphs, headings, lists, tables, links. | A report or a summary kept as an object (what the refinery wrote). |
+
+### Pages made ready (16)
+
+| Page | Told | Makes |
+|---|---|---|
+| `browse` | class | Every object of a class in a table: searched by words where the class is searchable, narrowed by the fields it is indexed by, sorted by a click on a column, and counted by each of those fields. A row opens the page of its object when the class has one (the pattern "detail"). |
+| `detail` | class | One page that serves every object of a class: opened with the id of one (from a list, a map, an address), it is named after that object and shows everything kept about it — its fields, its long text as words, its picture, where it is on a map. |
+| `map` | class | Every object of a class on a map, gathered into numbered circles that come apart as the reader zooms in, then where they are densest, then the list. A dot opens the page of its object when the class has one. |
+| `world` | class, country? | The world with each country shaded by how many objects of a class name it (and by the sum of its first number, when it has one), then the countries with the most as bars. A bar leads to the list narrowed to that country when the class is indexed by it. |
+| `overview` | class | The class at a glance: how many objects it holds, their counts by each field it is indexed by (the largest groups, as bars and as shares), the top few by its first number, and what changed last. |
+| `cards` | class | The objects of a class as cards — its name, a line under it, a few facts — for things people recognise by name: people, organisations, products, places. Narrowed by the fields the class is indexed by. |
+| `gallery` | class, image? | The pictures of a class in a grid, each with its name; a picture opens the page of its object when the class has one. |
+| `timeline` | class, date? | The objects of a class down a line of time, newest first, by one of its dates; and how many there are day by day, as a calendar. |
+| `board` | class, by? | The objects of a class as cards in columns, a column for each value of one field — a status, a stage, a kind — to see what stands where. |
+| `trend` | class, date?, value? | One number of a class followed along one of its dates: as a line, as columns, the largest values, and the days it was highest — for measurements, prices, counts taken again and again. |
+| `steady` | class, date?, value?, kind?, base? | A number of a class watched along one of its dates: as a control chart — what is usual, limits three typical swings off, what falls outside marked — its figures, the rows furthest out, and, when the class tells kinds apart, which kinds make most of the whole (a Pareto chart). For a defect rate, a temperature, a waiting time: is the process steady, and what is behind it when not. |
+| `reader` | class, text? | For a class whose objects are writings — reports, articles, notes: a list to search, and the page of one, named after it, with its text laid out as words (headings, lists, tables, links). |
+| `network` | class, from, to, value? | For a class whose objects are ties between two things — who cites, supplies, follows or pays whom: the web drawn as dots and lines, the amounts passing from one side to the other, and the list. |
+| `findings` | class, text?, part? | For a class whose objects are sentences — findings, conclusions, things to do: each shown as a line to read, in the order the class gives them (a field named position, order or rank), with the part it belongs to under it and a count of each part. What the refinery found reaches a page this way once the data layer keeps it (the class insight). |
+| `tree` | class, parent | For a class whose objects each name the one above them — an organisation, a classification, parts of parts: the whole as a tree to open and close, and the list. |
+| `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
+
+### Jobs made ready (36)
+
+| Job | Layer | Told | Does |
+|---|---|---|---|
+| `refine.duplicates` | refine | class, by, least?, most? | Objects that look like the same thing written twice |
+| `refine.outliers` | refine | class, field, k?, most? | Numbers that stand far from the rest |
+| `refine.summary` | refine | class, field, by, most? | A number summed up, for each group |
+| `refine.trend` | refine | class, x, y, by, most? | How a number moves over time, for each group |
+| `refine.match` | refine | class, field, other, other_field, least?, most? | The same things found in two classes that name them differently |
+| `io_in.source_watch` | io_in | source, operation, params?, least?, columns? | Whether a source still answers as it did |
+| `data.insights` | data |  | What the refinery found, kept in the data layer |
+| `data.refresh` | data | class | A class brought up to date from all its feeds |
+| `data.from_file` | data | class, file, key?, how? | A class kept in step with a file that is sent again |
+| `io_out.send_rows` | io_out | class, fields, outlet, title?, sort?, where?, rows?, date?, days?, on? | A class's rows sent out, by chat or mail |
+| `io_out.page_check` | io_out | page | Whether a page still shows something in every block |
+| `audit.completeness` | audit | class, fields, least?, most? | How much of a class is filled in |
+| `audit.freshness` | audit | class, days? | Whether a class is still being kept up |
+| `refine.anomalies` | refine | class, date, value, window?, k?, most? | The moments a number counted over time stepped out of line |
+| `refine.shifts` | refine | class, date, value, by?, most? | When a number counted over time moved to a new level and stayed |
+| `refine.forecast` | refine | class, date, value, ahead?, most? | What a number counted over time comes to next |
+| `refine.growth` | refine | class, field, order, by, most? | How fast a number grew, for each group |
+| `refine.customers` | refine | class, customer, date, amount, most? | Which customers are worth what, and who is slipping away |
+| `refine.aging` | refine | class, due, amount, by, most? | What is owed, by how long it is overdue and by whom |
+| `refine.variance` | refine | class, actual, plan, by, most? | What came out against what was planned, and where the difference is |
+| `refine.lifetime` | refine | class, start, end, by?, most? | How long members or customers stay, and which kind leaves soonest |
+| `refine.cohorts` | refine | class, customer, date, every?, most? | Whether customers won in one month still buy in the next |
+| `refine.best_sellers` | refine | class, item, value, most? | Which few goods (or customers) carry the trade |
+| `refine.reorder` | refine | class, item, date, quantity, lead_days?, days?, most? | When to order each item again |
+| `refine.adverts` | refine | class, by, spend, clicks?, impressions?, conversions?, revenue?, most? | What each advertising channel brings back |
+| `refine.labels` | refine | class, field, kinds, most? | Texts sorted into kinds by the words they hold |
+| `refine.kinds_by_meaning` | refine | class, field, kinds, about?, where?, most? | Texts sorted into kinds by what they mean |
+| `refine.keywords` | refine | class, field, by, top?, most? | The words that mark each group out |
+| `refine.hotspots` | refine | class, lat?, lon?, km?, least?, most? | Where the objects of a class stand close together |
+| `refine.correlations` | refine | class, fields, most? | Which numbers of a class move together |
+| `refine.difference` | refine | class, field, by, most? | Whether a number differs between two groups |
+| `refine.standouts` | refine | class, field, by, most? | Which groups stand out in a number or a rate |
+| `audit.ranges` | audit | class, field, low, high, most? | Whether a number stays within what is possible |
+| `audit.references` | audit | class, field, other, most? | Whether what a class points to is there |
+| `audit.unique` | audit | class, field, most? | Whether a value that should be one of a kind is |
+| `io_out.pages_check` | io_out |  | Whether every page still opens and shows something |
