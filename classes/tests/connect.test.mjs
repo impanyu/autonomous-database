@@ -14,7 +14,7 @@ const db=await openDb({memory:true});test.after(()=>db.close());
 const boss=layers.callerFor('work','user:admin'),dana=layers.callerFor('data','user:dana');const call=(c,t,a)=>o.callTool(db,c,t,a);
 const amy={writes:[],sees:['io_out'],by:'user:amy',user:'amy'};
 // A secret in the form each source says it takes; all made up.
-const SECRET={mailchimp:'abcdef0123456789-us19',zendesk:'amy@acme.example:tok-1234567',jira:'amy@acme.example:tok-1234567',paypal:'client-id-123456:client-secret-123456',woocommerce:'ck_0123456789abcdef:cs_0123456789abcdef'};
+const SECRET={mailchimp:'abcdef0123456789-us19',zendesk:'amy@acme.example:tok-1234567',jira:'amy@acme.example:tok-1234567',paypal:'client-id-123456:client-secret-123456',woocommerce:'ck_0123456789abcdef:cs_0123456789abcdef',trello:'0123456789abcdef0123456789abcdef:ATTA0123456789abcdef0123456789abcdef'};
 
 test('every per-user source a class is filled from connects through the platform, and its feeds reach its own host',async()=>{
  assert.ok(per.length>=17,String(per.length));await call(boss,'class.install',{all:true,feeds:'off'});const bad=[];let feeds=0;

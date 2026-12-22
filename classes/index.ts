@@ -819,7 +819,7 @@ export const PACKS:ClassPack[]=[
    {id:'support-ticket-zendesk',source:'zendesk',operation:'tickets',params:{count:100000},key:'id',map:{kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d'},
    {id:'support-ticket-zendesk-times',source:'zendesk',operation:'ticket_metrics',params:{count:100000},key:'ticket_id',create:false,map:{first_reply_minutes:'first_reply_minutes',resolution_minutes:'full_resolution_minutes',resolution_business_minutes:'full_resolution_business_minutes',solved_at:'solved_at',replies:'replies',reopens:'reopens'},every:'1d',note:'How long each ticket took: fills the tickets already there.'},
    {id:'support-ticket-salesforce',source:'salesforce',operation:'cases',params:{count:50000},key:'id',map:{kind:'type',channel:'origin',requester_id:'contact_id',assignee_id:'owner_id',organization_id:'account_id',since:'created_at',changed_at:'updated_at',solved_at:'closed_at'},every:'1d'}]},
- {id:'work_item',title:'Work items',also:'tasks issues bugs stories backlog project management 任务 缺陷 需求 项目管理',means:'The tasks, bugs and stories of a user\'s own team, from the trackers they connected.',needs:['jira','asana'],
+ {id:'work_item',title:'Work items',also:'tasks issues bugs stories backlog project management 任务 缺陷 需求 项目管理',means:'The tasks, bugs and stories of a user\'s own team, from the trackers they connected.',needs:['jira','asana','trello'],
   definition:`class work_item {
   @layer data
   @means "One piece of work in a tracker its user connected: a task, a bug, a story, an epic. Named after the user, the platform and the item's key there."
@@ -844,6 +844,7 @@ export const PACKS:ClassPack[]=[
   url: text "Its page on the platform"
 }`,
   feeds:[{id:'work-item-asana',source:'asana',operation:'tasks',params:{count:50000},key:'id',map:{status:'section',status_category:'state',reporter:'created_by',labels:'tags',since:'created_at',changed_at:'updated_at',resolved_at:'completed_at',due:'due_on',spent_hours:'hours_spent'},every:'1d',note:'The tasks of every project in use; subtasks and tasks in no project are not read.'},
+   {id:'work-item-trello',source:'trello',operation:'cards',params:{state:'all',count:50000},key:'id',map:{status:'list',status_category:'state',project:'board',assignee:'members',since:'created_at',changed_at:'updated_at',due:'due_at'},every:'1d',note:'The cards of every open board, archived ones too. A card\'s status is the list it is in.'},
    {id:'work-item-jira',source:'jira',operation:'issues',params:{jql:'created >= -730d ORDER BY updated DESC',count:100000},key:'id',map:{name:'summary',kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d',note:'The issues raised in the last two years (Jira answers no search without a limit of some kind).'}]},
  {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
   definition:`class email_campaign {

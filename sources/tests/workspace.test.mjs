@@ -117,3 +117,24 @@ test('freshdesk: the key goes as the user name of Basic auth to the help desk\'s
  await assert.rejects(run('freshdesk','tickets',{},fd({json:async()=>{throw refusal(401);}})),/did not accept the key/);await assert.rejects(run('freshdesk','tickets',{},fd({json:async()=>{throw refusal(429);}})),/Retry-After/);
  await assert.rejects(run('freshdesk','tickets',{},fd({settings:{}})),/settings \{domain/);await assert.rejects(run('freshdesk','tickets',{},exitsOf({keyName:'FRESHDESK_API_KEY',settings:{domain:'acme'}})),/user's own key/);
 });
+
+test('trello: key and token go in the Authorization header, never the address; cards carry their list and members by name; a full page is followed by the cards made before it',async()=>{
+ const {LIBRARY_SPECS}=await at('sources/registry'),{specProblems}=await at('sources/spec');assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='trello')),[]);
+ const KEYS='0123456789abcdef0123456789abcdef:ATTAmadeup0123456789abcdef0123456789';const tr=o=>exitsOf({key:KEYS,keyName:'TRELLO_KEY_AND_TOKEN',...o});
+ const hex=n=>(0x69300000+n).toString(16)+'0000000000000000';   // ids begin with the second they were made
+ const card=(n,more)=>({id:hex(n),name:'Card '+n,desc:'',closed:false,idList:'l1',idMembers:['m1'],members:[{id:'m1',fullName:'Mia Maker',username:'mia'}],labels:[{id:'x',name:'bug',color:'red'},{id:'y',name:'',color:'green'}],due:'2026-12-20T12:00:00.000Z',dueComplete:false,start:null,dateLastActivity:'2026-12-02T09:00:00.000Z',shortUrl:'https://trello.com/c/'+n,idShort:n,...more});
+ const answer=async url=>{const u=new URL(url),p=u.pathname.replace('/1/','');
+  if(p==='members/me/boards')return [{id:hex(1),name:'Roadmap',desc:'What is next',closed:false,starred:true,idOrganization:'org1',dateLastActivity:'2026-12-02T09:00:00.000Z',shortUrl:'https://trello.com/b/abc'}];
+  if(p.endsWith('/lists'))return [{id:'l1',name:'Doing',closed:false},{id:'l2',name:'Done',closed:false}];
+  if(p.endsWith('/cards/open'))return u.searchParams.get('before')?[card(5,{idList:'l2',dueComplete:true,members:[],labels:[]})]:Array.from({length:1000},(_,i)=>card(1000+i,{}));
+  throw new Error('no answer for '+url);};
+ let x=tr({json:answer});let r=await run('trello','cards',{count:5000},x);
+ assert.deepEqual(x.calls.map(c=>new URL(c.url).pathname),['/1/members/me/boards','/1/boards/'+hex(1)+'/lists','/1/boards/'+hex(1)+'/cards/open','/1/boards/'+hex(1)+'/cards/open']);
+ assert.ok(x.calls.every(c=>c.url.startsWith('https://api.trello.com/1/')&&c.o.headers.Authorization==='OAuth oauth_consumer_key="0123456789abcdef0123456789abcdef", oauth_token="ATTAmadeup0123456789abcdef0123456789"'&&c.o.noCache===true&&!/0123456789abcdef0123|ATTA|key=|token=/.test(c.url)));
+ assert.deepEqual([q(x.calls[2].url).get('limit'),q(x.calls[2].url).get('members'),q(x.calls[2].url).get('before'),q(x.calls[3].url).get('before')],['1000','true',null,hex(1000)]);assert.equal(r.rows.length,1001);
+ const a=r.rows[0];assert.deepEqual({n:a.name,l:a.list,b:a.board,m:a.members,t:a.labels,d:a.due_at,s:a.state,u:a.url,c:a.created_at},{n:'Card 1000',l:'Doing',b:'Roadmap',m:'Mia Maker',t:'bug, green',d:'2026-12-20T12:00:00.000Z',s:null,u:'https://trello.com/c/1000',c:new Date((0x69300000+1000)*1000).toISOString()});
+ const z=r.rows[1000];assert.deepEqual([z.list,z.state,z.members,z.labels,z.due_done],['Done','Done',null,null,true]);
+ r=await run('trello','boards',{},tr({json:answer}));assert.deepEqual([r.rows[0].name,r.rows[0].starred,r.rows[0].workspace_id,r.rows[0].url],['Roadmap',true,'org1','https://trello.com/b/abc']);
+ await assert.rejects(run('trello','boards',{},tr({json:async()=>{throw refusal(401);}})),/did not accept the key and token/);await assert.rejects(run('trello','boards',{},tr({key:'only-one-part'})),/<API key>:<token>/);
+ await assert.rejects(run('trello','boards',{},exitsOf({keyName:'TRELLO_KEY_AND_TOKEN'})),/user's own key/);
+});
