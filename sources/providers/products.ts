@@ -64,7 +64,20 @@ return {id:'cpsc',name:'CPSC product recalls',description:'US Consumer Product S
    const r=await http.json('https://www.saferproducts.gov/RestWebServices/Recall?'+p,{cacheMs:24*3600_000,timeoutMs:90_000}) as any[];
    const units=(v:string)=>{const m=String(v||'').replace(/,/g,'').match(/\d+(\.\d+)?/);return m?Number(m[0])*(/million/i.test(v)?1e6:1):null;};
    return {source:'CPSC recalls',rows:(r||[]).map(x=>({recall:x.RecallNumber,date:String(x.RecallDate||'').slice(0,10),title:x.Title,product:(x.Products||[]).map((p:any)=>p.Name).join('; '),productType:(x.Products||[]).map((p:any)=>p.Type).filter(Boolean).join('; '),units:units((x.Products||[])[0]?.NumberOfUnits),unitsText:(x.Products||[])[0]?.NumberOfUnits||null,
-    manufacturers:(x.Manufacturers||[]).map((m:any)=>m.Name).join('; '),madeIn:(x.ManufacturerCountries||[]).map((m:any)=>m.Country).join('; '),retailers:(x.Retailers||[]).map((m:any)=>m.Name).join('; '),hazard:(x.Hazards||[]).map((h:any)=>h.Name).join(' '),injuries:(x.Injuries||[]).map((h:any)=>h.Name).join(' '),remedy:(x.Remedies||[]).map((h:any)=>h.Name).join(' '),url:x.URL}))};}),
+    manufacturers:(x.Manufacturers||[]).map((m:any)=>m.Name).join('; '),madeIn:(x.ManufacturerCountries||[]).map((m:any)=>m.Country).join('; '),retailers:(x.Retailers||[]).map((m:any)=>m.Name).join('; '),hazard:(x.Hazards||[]).map((h:any)=>h.Name).join(' '),injuries:(x.Injuries||[]).map((h:any)=>h.Name).join(' '),remedy:(x.Remedies||[]).map((h:any)=>h.Name).join(' '),url:x.URL}))};}), // Safety warnings are not recalls: CPSC warns the public itself when a seller will not recall. They are published as one
+ // listing file (studied 2026-12-22: ~400 warnings since 1977, linked from the recalls page), newest first.
+ tool('warnings','Product safety warnings — what CPSC tells the public to stop using when the seller has not recalled it (not in recalls) — optionally since a date or with words.',{since:opt(str('Only warnings on or after this date YYYY-MM-DD.',10,/^\d{4}-\d{2}-\d{2}$/)),until:opt(str('Only warnings on or before this date YYYY-MM-DD.',10,/^\d{4}-\d{2}-\d{2}$/)),words:opt(str('Words in the title, the product or the hazard.',80))},
+  async(a,{http})=>{const rows=await remembered<Record<string,unknown>[]>('cpsc_warnings',12*3600_000,async()=>{const {csvRows}=await import('../formats');
+    const x:string=await http.text!('https://www.cpsc.gov/s3fs-public/recall-data/product_safety_warning_listing.csv',{cacheMs:12*3600_000,timeoutMs:90_000});
+    const plain=(v:unknown)=>String(v??'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/\s+/g,' ').trim();
+    const day=(v:unknown)=>{const t=Date.parse(String(v||'')+' UTC');return Number.isNaN(t)?null:new Date(t).toISOString().slice(0,10);};
+    const units=(v:string)=>{const m=String(v||'').replace(/,/g,'').match(/\d+(\.\d+)?/);return m?Number(m[0])*(/million/i.test(v)?1e6:1):null;};
+    const out=csvRows(x.replace(/^\uFEFF/,'')).map(r=>({warning:plain(r['Product Safety Warning Number']),date:day(r['Product Safety Warning Date']),title:plain(r['Product Safety Warning Title']),product:plain(r['Name of product']),description:plain(r.Description),hazard:plain(r['Hazard Description']),action:plain(r['Consumer Action']),
+     units:units(plain(r.Units)),unitsText:plain(r.Units)||null,incidents:plain(r.Incidents)||null,soldAt:plain(r['Sold At'])||null,importers:plain(r.Importers)||null,manufacturers:plain(r.Manufacturers)||null,distributors:plain(r.Distributors)||null,madeIn:plain(r['Manufactured In'])||null})).filter(r=>r.warning&&r.title);
+    if(out.length<100)throw Error('The CPSC warnings listing parsed to only '+out.length+' warnings.');return out.sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.warning).localeCompare(String(x.warning)));});
+   const w=a.words?String(a.words).toLowerCase().split(/\s+/).filter(Boolean):[];
+   const r=rows.filter(x=>(!a.since||(x.date&&String(x.date)>=a.since))&&(!a.until||(x.date&&String(x.date)<=a.until))&&w.every(k=>(x.title+' '+x.product+' '+x.hazard).toLowerCase().includes(k)));
+   return {source:'CPSC product safety warnings',total:r.length,rows:r};}),
 ]};
 })();
 

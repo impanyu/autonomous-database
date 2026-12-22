@@ -6,7 +6,7 @@ export type Column={key:string;name:string;type:'text'|'number'|'date'|'flag';fi
 const text=(bytes:Uint8Array):string=>{const t=new TextDecoder('utf-8').decode(bytes);return t.charCodeAt(0)===0xFEFF?t.slice(1):t;};
 
 // Delimited text: fields may be quoted, a quote inside a quoted field is doubled, a quoted field may hold line breaks.
-export function parseDelimited(src:string,sep:string):string[][]{
+export function parseDelimited(src:string,sep:string,cut=false):string[][]{
  const out:string[][]=[];let row:string[]=[],cell='',quoted=false,i=0;const n=src.length;
  while(i<n){const ch=src[i];
   if(quoted){if(ch==='"'){if(src[i+1]==='"'){cell+='"';i+=2;continue;}quoted=false;i++;continue;}cell+=ch;i++;continue;}
@@ -14,13 +14,14 @@ export function parseDelimited(src:string,sep:string):string[][]{
   if(ch===sep){row.push(cell);cell='';i++;continue;}
   if(ch==='\n'||ch==='\r'){if(ch==='\r'&&src[i+1]==='\n')i++;row.push(cell);cell='';if(row.length>1||row[0]!=='')out.push(row);row=[];i++;continue;}
   cell+=ch;i++;}
+ if(quoted&&cut)return out;             // a piece cut from a longer text may end inside a quoted cell: its whole rows are what counts
  if(quoted)throw new Error('A quote (") is opened and never closed, in or after row '+(out.length+1)+': the rest of the file would be read as one cell.');
  row.push(cell);if(row.length>1||row[0]!=='')out.push(row);return out;
 }
 // The separator is the one that splits the first lines into the same number of fields, more than one.
 export function separatorOf(src:string):string{
  const head=src.slice(0,20_000);let best=',',score=0;
- for(const sep of [',',';','\t','|','~']){const rows=parseDelimited(head,sep).slice(0,20);if(rows.length<1)continue;
+ for(const sep of [',',';','\t','|','~']){const rows=parseDelimited(head,sep,src.length>head.length).slice(0,20);if(rows.length<1)continue;
   const w=rows[0].length;if(w<2)continue;const same=rows.filter(r=>r.length===w).length/rows.length;const s=same*w;if(s>score){score=s;best=sep;}}
  return best;
 }

@@ -89,3 +89,9 @@ test('a file named by its name is the newest sent under it: a job that names "st
  assert.equal((await call(dana,'stock.import',{file:a.file.id,key:'sku',reason:'the old one',dry:true})).result.updated,1);
  assert.match((await call(dana,'stock.import',{file:'nothing.csv',reason:'none'})).error,/No file with the id or the name "nothing.csv"/);
 });
+
+test('a table whose long quoted cells run past where the separator is judged is still read (an official listing was not)',()=>{
+ const long='"'+'They said ""stop""; and then, more. '.repeat(900)+'"';const csv='"No","Title",Text\n'+Array.from({length:6},(_,i)=>'W-'+i+',"Warning, '+i+'",'+long).join('\n')+'\n';
+ assert.ok(csv.length>20000*6);assert.equal(fmt.separatorOf(csv),',');const t=fmt.readTable(new TextEncoder().encode(csv),'w.csv');assert.equal(t.rows.length,6);assert.deepEqual(t.columns,['no','title','text']);assert.equal(t.rows[5].title,'Warning, 5');
+ assert.throws(()=>fmt.parseDelimited('a,b\n1,"never closed\n2,3\n',','),/opened and never closed/);
+});
