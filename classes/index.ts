@@ -784,7 +784,7 @@ export const PACKS:ClassPack[]=[
   description: text, searchable "What it was for"
 }`,
   feeds:[{id:'money-movement-stripe',source:'stripe',operation:'balance_transactions',params:{count:10000},key:'id',map:{on:'created',kind:'type'},every:'1d'},
-   {id:'money-movement-paypal',source:'paypal',operation:'transactions',params:{count:50000},key:'id',map:{on:'made_at',kind:'event_code',description:'subject'},every:'1d'},
+   {id:'money-movement-paypal',source:'paypal',operation:'transactions',params:{days:365,count:50000},key:'id',map:{on:'made_at',kind:'event_code',description:'subject'},every:'1d'},
    {id:'money-movement-xero',source:'xero',operation:'bank_transactions',params:{count:50000},key:'id',map:{on:'date',kind:'type',description:'reference'},every:'1d',note:'Money spent and received on the bank accounts outside invoices.'}]},
  {id:'support_ticket',title:'Support tickets',also:'tickets cases helpdesk help desk customer support service requests 工单 客服 售后',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce'],
   definition:`class support_ticket {
