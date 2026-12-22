@@ -65,3 +65,9 @@ test('a reader narrows a number or a date by a range as well as by one value',as
  assert.deepEqual(await names({first_climbed:'>= 1860-01-01'}),['Fuji']);assert.deepEqual(await names({country:'Japan',height:'> 2000'}),['Fuji']);
  assert.deepEqual(await names({country:'>= nowhere'}),[]);       // not a number or a date: the value as written
 });
+
+test('a chart over months may name its column either way, and the reader is given the name the rows carry',async()=>{
+ for(const [id,x] of [['by_month_a','taken:month'],['by_month_b','taken_month']]){
+  await call('page.create',{id,data:{title:'Readings by month',audience:'members',blocks:[{title:'By month',class:'reading',group:['taken:month'],agg:{n:'count'},sort:'taken_month',show:'column',with:{x,y:'n'}}]},reason:'months'},out);
+  const b=(await call('page.show',{id},member)).blocks[0];assert.deepEqual([b.with.x,b.rows[0].taken_month,b.rows[0].n],['taken_month','2024-01',2]);}
+});

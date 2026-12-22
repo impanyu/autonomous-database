@@ -5,7 +5,7 @@ import type {Db} from './db';
 // carried them before the platform had a schema of its own) is left as it is.
 // Later changes are added as further entries; each runs once, in order, recorded in platform_schema.
 type Step={version:number;name:string;statements:string[]};
-const STEPS:Step[]=[
+export const STEPS:Step[]=[
  {version:1,name:'classes, objects, change records, jobs, messages, queues',statements:[
   // Classes: every class is a row — the platform's own, an application's native ones (origin platform, with where
   // their objects are stored) and those agents define. class_wiring: a class's methods and what it sends and hears.
@@ -60,8 +60,6 @@ const STEPS:Step[]=[
   'create index if not exists platform_keys_user on platform_keys(user_id)',
  ]},
  {version:3,name:'how much each model is used',statements:[
-  // what an outlet has sent under a name given by the sender, so that the same word is not sent twice
-  `create table if not exists outlet_once(outlet text not null, key text not null, by text not null default '', at timestamptz not null default now(), primary key (outlet, key))`,
   `create table if not exists platform_usage(day date not null, resource text not null, purpose text not null, by text not null default '', calls integer not null default 0, tokens_in bigint not null default 0, tokens_out bigint not null default 0, primary key (day, resource, purpose, by))`,
  ]},
  // What is kept beside the objects so they can be found: who points to whom (every ref field, every object of class
@@ -127,6 +125,44 @@ end $f$`,
   `insert into platform_signins(address,user_id) select lower(data->>'email'), id from objects where kind='user' and coalesce(data->>'email','')<>'' on conflict do nothing`,
   `update objects set data=data-'email' where kind='user' and data ? 'email'`,
   `update object_changes set changes=changes-'email' where kind='user' and changes ? 'email'`,
+ ]},
+ {version:10,name:'a message is not sent twice under one name; words are indexed as a search cuts them',statements:[
+  // what an outlet has sent under a name given by the sender, so that the same word is not sent twice
+  `create table if not exists outlet_once(outlet text not null, key text not null, by text not null default '', at timestamptz not null default now(), primary key (outlet, key))`,
+  // A search cuts its words at every sign ("2606-0133" is asked as 2606 and 0133); the index is now cut the same way —
+  // the database's own reading kept "-0133" as one number, and a notice was not found by its reference.
+  `create or replace function adp_index() returns trigger language plpgsql as $f$
+declare f jsonb; fs jsonb; txt text := ''; v jsonb; a text; b text;
+begin
+ if tg_op <> 'INSERT' then delete from object_links where by_kind=old.kind and by_id=old.id; delete from object_search where kind=old.kind and id=old.id; end if;
+ if tg_op = 'DELETE' then delete from object_vectors where kind=old.kind and id=old.id; return old; end if;
+ if new.kind = 'link' then
+  a := new.data->>'from'; b := new.data->>'to';
+  if position(':' in coalesce(a,'')) > 1 and position(':' in coalesce(b,'')) > 1 then
+   insert into object_links values (new.kind, new.id, split_part(a,':',1), substr(a, position(':' in a)+1), coalesce(nullif(new.data->>'rel',''),'related'), split_part(b,':',1), substr(b, position(':' in b)+1)) on conflict do nothing;
+  end if;
+ end if;
+ with recursive up(name, fields, parent, n) as (select k.name, k.fields, k.parent, 0 from object_kinds k where k.name=new.kind
+   union all select k.name, k.fields, k.parent, up.n+1 from object_kinds k join up on k.name=up.parent where up.n < 8)
+  select jsonb_agg(e) into fs from up, jsonb_array_elements(up.fields) e;
+ if fs is null then return new; end if;
+ for f in select * from jsonb_array_elements(fs) loop
+  v := new.data->(f->>'key');
+  if v is null or jsonb_typeof(v)='null' then continue; end if;
+  if f->>'type'='ref' and jsonb_typeof(v)='string' and (v#>>'{}') <> '' then insert into object_links values (new.kind, new.id, new.kind, new.id, f->>'key', f->>'ref', v#>>'{}') on conflict do nothing; end if;
+  if coalesce((f->>'searchable')::boolean, false) then txt := txt||' '||(case when jsonb_typeof(v)='string' then v#>>'{}' else v::text end); end if;
+ end loop;
+ if txt <> '' then insert into object_search(kind, id, tsv) values (new.kind, new.id, to_tsvector('simple', regexp_replace(new.id||' '||txt, '[!-/:-@\\[-\`{-~]+', ' ', 'g'))); end if;
+ return new;
+end $f$`,
+  // The word index is made again from what is there, without writing the objects themselves.
+  `delete from object_search`,
+  `insert into object_search(kind, id, tsv)
+   select o.kind, o.id, to_tsvector('simple', regexp_replace(o.id||' '||string_agg(case when jsonb_typeof(o.data->(e->>'key'))='string' then o.data->>(e->>'key') else (o.data->(e->>'key'))::text end, ' '), '[!-/:-@\\[-\`{-~]+', ' ', 'g'))
+   from objects o join lateral (with recursive up(name, fields, parent, n) as (select k.name, k.fields, k.parent, 0 from object_kinds k where k.name=o.kind
+     union all select k.name, k.fields, k.parent, up.n+1 from object_kinds k join up on k.name=up.parent where up.n < 8) select x from up, jsonb_array_elements(up.fields) x) f(e) on true
+   where coalesce((e->>'searchable')::boolean, false) and o.data->(e->>'key') is not null and jsonb_typeof(o.data->(e->>'key')) <> 'null'
+   group by o.kind, o.id on conflict (kind, id) do update set tsv=excluded.tsv`,
  ]},
 ];
 export async function migratePlatform(db:Db):Promise<{applied:number[];version:number}>{

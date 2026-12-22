@@ -133,3 +133,14 @@ test('a class says its methods with their text; one method is written, changed o
  await assert.rejects(call(boss,'class.method',{id:'peak',name:'nothing',remove:true,reason:'x y z'}),/no method "nothing" of its own/);
  await assert.rejects(call(boss,'class.method',{id:'page',name:'x',script:'return 1',reason:'x y z'}),/no class "page" of yours/);
 });
+
+test('a title is found by its reference and by itself whole: the index cuts words where a search does, and is made again from what is there',async()=>{
+ await call(dana,'class.define',{reason:'notices',source:'class safety_note {\n  @layer data\n  title: text, required, searchable\n}'});
+ const title='Product Safety Report: GEU 45W Laptop Charger sold via Amazon (2606-0133)';
+ await call(dana,'safety_note.create',{id:'n1',data:{title},reason:'one'});await call(dana,'safety_note.create',{id:'n2',data:{title:'Recall: e-bike battery/charger (2606-0200)'},reason:'two'});
+ const found=async q=>ids(await call(dana,'safety_note.list',{q}));
+ assert.deepEqual(await found(title),['n1']);assert.deepEqual(await found('2606-0133'),['n1']);assert.deepEqual(await found('(2606-0133)'),['n1']);assert.deepEqual(await found('0200'),['n2']);assert.deepEqual((await found('charger')).sort(),['n1','n2']);assert.deepEqual(await found('e-bike battery'),['n2']);
+ // the step that makes the index again gives the same index
+ const {STEPS}=await at('schema');const step=STEPS.find(s=>s.version===10);const before=await sql(`select kind,id,tsv::text t from object_search order by kind,id`);
+ for(const s of step.statements.slice(-2))await db.query(s);assert.deepEqual(await sql(`select kind,id,tsv::text t from object_search order by kind,id`),before);
+});

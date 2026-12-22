@@ -674,7 +674,8 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   if(r.chart!==undefined)throw new Error(at+': say the component with show and tell it with "with": {"show": "bar", "with": {"x": …, "y": …}}.');
   const show=r.show===undefined?'table':String(r.show);const comp=comps.COMPONENTS[show];
   if(!comp)throw new Error(at+': show names a component: '+Object.keys(comps.COMPONENTS).join(', ')+' (component.list({}) says what each suits and needs).');
-  const cols=r.group?[...(r.group as string[]),...Object.keys((r.agg||{}) as Row)]:Array.isArray(r.fields)?r.fields as string[]:null;
+  // A group by a date's month or year gives the column placed_month: a component may be told either way of writing it.
+  const cols=r.group?[...new Set([...(r.group as string[]).map(colOf),...(r.group as string[])]),...Object.keys((r.agg||{}) as Row)]:Array.isArray(r.fields)?r.fields as string[]:null;
   try{comps.checkWith(show,comp,r.with,cols);}catch(e){throw new Error(at+': '+(e as Error).message);}
   if(['map','density','clusters','track','gridmap','globe'].includes(show)){const w=(r.with||{}) as Row;if(!(w.place||(w.lat&&w.lon)))throw new Error(at+': "'+show+'" is told where each row is: "with": {"place": "<a field of type place>"}, or {"lat": "<field>", "lon": "<field>"}.');}
   if(show!=='table'&&r.search)throw new Error(at+': only a table is searched by words (another component may be narrowed: filters).');
@@ -765,6 +766,13 @@ async function pageParams(p:Row,v:unknown):Promise<Row|null>{const names=(Array.
 // members reads the data layer and the way out, and an object that names its readers is shown to those only. The reader
 // gives words to search and values to narrow by, where a block allows it — never the class, the fields or the rule.
 const PAGE_REACH=['io_out','data'];
+// The column a group gives: "placed:month" is the column placed_month in the rows. What a block tells its component
+// (with) and what its columns lead to (links) may be written either way; the reader is given the rows' own names.
+const colOf=(g:string):string=>g.replace(/:(month|year)$/,'_$1');
+function colsOf<T>(v:T):T{
+ if(typeof v==='string')return colOf(v) as unknown as T;if(Array.isArray(v))return v.map(x=>typeof x==='string'?colOf(x):x) as unknown as T;
+ if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v as Row).map(([k,x])=>[colOf(k),typeof x==='string'||Array.isArray(x)?colsOf(x):x])) as unknown as T;return v;
+}
 // What a reader writes to narrow by a number or a date: one value, or a range — ">= 6", "> 6", "<= 10", "< 10",
 // "6..7" (both ends counted), with numbers or dates (2026-12-01). Anything else is the value as written.
 function rangeOf(v:unknown):unknown{
@@ -798,7 +806,7 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
    return {id:p.id,block:i,field:f,options:g.rows.filter(x=>x[f]!==null&&x[f]!==undefined&&x[f]!=='').map(x=>({value:x[f],n:x.n}))};}
   if(only===i){
    // A reader may put the rows in another order, by a column the block shows.
-   if(a.sort!==undefined&&a.sort!==null&&a.sort!==''){const by=String(a.sort),col=by.replace(/^-/,'');const shown=read.group?[...(read.group as string[]),...Object.keys((read.agg||{}) as Row)]:Array.isArray(read.fields)?read.fields as string[]:null;
+   if(a.sort!==undefined&&a.sort!==null&&a.sort!==''){const by=String(a.sort),col=by.replace(/^-/,'');const shown=read.group?[...(read.group as string[]).map(colOf),...Object.keys((read.agg||{}) as Row)]:Array.isArray(read.fields)?read.fields as string[]:null;
     if(!shown||!shown.includes(col))throw new Error('"'+String(title)+'" is put in order by a column it shows'+(shown?': '+shown.join(', '):'')+'.');args.sort=by;}
    if(a.q!==undefined&&a.q!==null&&String(a.q).trim()!==''){if(!search)throw new Error('"'+String(title)+'" is not searched by words.');args.q=String(a.q).slice(0,200);delete args.sort;}
    if(a.filters!==undefined&&a.filters!==null){if(typeof a.filters!=='object'||Array.isArray(a.filters))throw new Error('filters is an object: {<field>: <value>}.');const where:Row={...((read.where as Row)||{})};
@@ -817,7 +825,7 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
   // A reader is shown the fields the block names, in that order — not the bookkeeping of the objects.
   const named=Array.isArray(read.fields)&&!read.group?(read.fields as string[]):null;
   const rows=named?(r.rows as Row[]).map(x=>Object.fromEntries(named.map(f=>[f,x[f]??null]))):r.rows;
-  out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{}),...(show&&show!=='table'?{show}:{}),...(told?{with:told}:{}),...(links?{links}:{}),...(leads?{open:leads}:{})});}
+  out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{}),...(show&&show!=='table'?{show}:{}),...(told?{with:colsOf(told)}:{}),...(links?{links:colsOf(links)}:{}),...(leads?{open:leads}:{})});}
  // What else there is about the same things: the classes this page shows (with the layer of each), and the other pages that show them.
  const shows=[...new Set(blocks.map(b=>b&&b.class).filter(x=>typeof x==='string') as string[])];const about:Row[]=[];
  if(only===null){for(const n of shows){const k=await kindOf(db,n).catch(()=>null);if(k&&sees(c,k.layer))about.push({class:n,layer:k.layer});}}
