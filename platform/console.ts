@@ -732,7 +732,9 @@ function block(id,b,holder,st,open){clear(holder);if(b.title)holder.appendChild(
    if(b.search){q=el('input',{class:'grow',placeholder:'Words to find',value:st.q||''});q.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});row.push(q)}
    (b.filters||[]).forEach(function(f){var cur=(st.filters||{})[f]||'',i=el('input',{placeholder:f,value:cur,title:'A value; for a number or a date also a range: >= 6, < 10, 6..7'}),slot=el('span',{},[i]);i.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});inputs[f]=i;row.push(slot);
     // the values there are, to choose from — when they are few enough to read
-    call('page.show',withP({id:id,block:b.block,options:f},id)).then(function(o){var ops=o.options||[];if(!ops.length||ops.length>120)return;var sel=el('select',{title:f},[el('option',{value:'',text:f+': all'})].concat(ops.map(function(x){return el('option',{value:String(x.value),text:show(x.value)+'  ('+fmt(x.n)+')'})})));
+    call('page.show',withP({id:id,block:b.block,options:f},id)).then(function(o){var ops=o.options||[];if(!ops.length||ops.length>120)return;
+      // numbers and dates are narrowed by a range as well (>= 6, 2026-12-01..2026-12-31): they stay a box to write in
+      if(ops.every(function(x){return typeof x.value==='number'||/^\d{4}-\d\d(-\d\d)?([T ].*)?$/.test(String(x.value))})){inputs[f].placeholder=f+' (6, >= 6, 6..7)';return}var sel=el('select',{title:f},[el('option',{value:'',text:f+': all'})].concat(ops.map(function(x){return el('option',{value:String(x.value),text:show(x.value)+'  ('+fmt(x.n)+')'})})));
       sel.value=String(inputs[f].value||'');if(sel.value!==String(inputs[f].value||''))return;sel.addEventListener('change',function(){again(0)});inputs[f]=sel;clear(slot).appendChild(sel)}).catch(function(){})});
    row.push(el('button',{class:'act primary',text:'Find',on:{click:function(){again(0)}}}));holder.appendChild(el('div',{class:'row'},row))}
   b.page=id;b.params=PAGEPR[id]||null;var d=b.show&&DRAW[b.show];if(d){try{holder.appendChild(d(b,b['with']||{}))}catch(e){holder.appendChild(table(b.rows||[],null,null,b.links))}}
