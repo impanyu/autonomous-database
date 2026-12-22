@@ -26,3 +26,9 @@ test('yearly figures: from annual reports only, the usual concept first, a resta
  assert.equal((await all.sec.run('financials',{cik:1234,years:1},x)).rows.length,1);
  await assert.rejects(()=>all.sec.run('financials',{ticker:'NOPE'},x),/No listed company has the ticker "NOPE"/);await assert.rejects(()=>all.sec.run('financials',{},x),/Give a ticker/);
 });
+test('one concept of a company: the value of a period is what the periodic report gave, not what a proxy statement repeated',async()=>{
+ const one={entityName:'Shop Co',units:{USD:[{start:'2023-02-01',end:'2024-01-31',val:90,form:'10-K',filed:'2024-03-20',fy:2023,fp:'FY'},{start:'2023-02-01',end:'2024-01-31',val:95,form:'DEF 14A',filed:'2024-05-01',fy:2023,fp:'FY',frame:'CY2023'},
+  {start:'2022-02-01',end:'2023-01-31',val:-40,form:'10-K',filed:'2023-03-20',fy:2022,fp:'FY',frame:'CY2022'},{start:'2021-02-01',end:'2022-01-31',val:71,form:'DEF 14A',filed:'2022-05-01',fy:2021,fp:'FY',frame:'CY2021'}]}};
+ const x={settings:{},env:()=>undefined,http:{json:async()=>one}};const r=await all.sec.run('company',{cik:1234,concept:'NetIncomeLoss'},x);
+ assert.deepEqual(r.rows.map(y=>[y.period,y.value,y.form]),[['CY2023',90,'10-K'],['CY2022',-40,'10-K'],['CY2021',71,'DEF 14A']]);
+});

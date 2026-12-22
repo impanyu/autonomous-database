@@ -44,8 +44,13 @@ return {id:'sec',name:'SEC EDGAR financial data',description:'Financial statemen
  tool('company','Every value of one concept a company has reported, by CIK.',{cik:int('SEC CIK number, e.g. 320193 (Apple).',1,9999999999),concept:str('XBRL concept.',120,/^[A-Za-z0-9]+$/),taxonomy:opt(oneOf(['us-gaap','ifrs-full','dei'],'Default us-gaap.'))},
   async(a,{http,env})=>{
    const ua=env('SEC_USER_AGENT');const cik=String(a.cik).padStart(10,'0');
-   const r=await http.json('https://data.sec.gov/api/xbrl/companyconcept/CIK'+cik+'/'+(a.taxonomy||'us-gaap')+'/'+a.concept+'.json',{cacheMs:24*3600_000,headers:ua?{'User-Agent':ua}:undefined}) as {entityName:string;units:Record<string,{start?:string;end:string;val:number;fy:number;fp:string;form:string;frame?:string}[]>};
-   const rows=Object.entries(r.units||{}).flatMap(([unit,v])=>v.filter(x=>x.frame).map(x=>({unit,period:x.frame,start:x.start||null,end:x.end,value:x.val,form:x.form})));
+   const r=await http.json('https://data.sec.gov/api/xbrl/companyconcept/CIK'+cik+'/'+(a.taxonomy||'us-gaap')+'/'+a.concept+'.json',{cacheMs:24*3600_000,headers:ua?{'User-Agent':ua}:undefined}) as {entityName:string;units:Record<string,{start?:string;end:string;val:number;fy:number;fp:string;form:string;filed?:string;frame?:string}[]>};
+   // one value a period: the one a periodic report gave (10-K, 10-Q, 20-F, 40-F; the latest filed), and only where no
+   // such report has the period, what another filing said (a proxy statement repeats net income, sometimes differently)
+   const report=(f:string)=>/^(10-K|10-KT|10-Q|20-F|40-F)(\/A)?$/.test(f);
+   const rows=Object.entries(r.units||{}).flatMap(([unit,v])=>{const by=new Map<string,typeof v>();for(const x of v){const k=(x.start||'')+'>'+x.end;by.set(k,[...(by.get(k)||[]),x]);}
+     return [...by.values()].map(g=>{const framed=g.find(x=>x.frame);if(!framed)return null;const best=g.filter(x=>report(x.form)).sort((x,y)=>String(y.filed||'').localeCompare(String(x.filed||'')))[0]||framed;
+       return {unit,period:framed.frame,start:best.start||null,end:best.end,value:best.val,form:best.form,filed:best.filed||null};}).filter(x=>x!==null);});
    return {title:r.entityName+' '+a.concept,source:'SEC EDGAR companyconcept',rows};
   }),
  tool('lookup','Find a listed company by its ticker or words of its name: its SEC number (CIK), ticker and name.',{query:str('A ticker ("WMT") or words of the name ("home depot").',80),count:opt(int('How many (default 10).',1,100))},
