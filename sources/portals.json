@@ -484,16 +484,6 @@
   "title": "Coronavirus Response in Zimbabwe",
   "type": "arcgis_hub"
  },
- "covid19.esriuk.com": {
-  "base": "https://covid19.esriuk.com",
-  "country": null,
-  "datasets": 52,
-  "languages": [],
-  "probed": "2026-12-01",
-  "publisher": null,
-  "title": "Technical Resources - COVID-19 GIS Hub - Esri UK & Ireland",
-  "type": "arcgis_hub"
- },
  "covid19.tempe.gov": {
   "base": "https://covid19.tempe.gov",
   "country": "US",
@@ -1931,18 +1921,6 @@
   "probed": "2026-12-01",
   "publisher": "City of Mesa, Arizona",
   "title": "Mesa Open Data",
-  "type": "socrata"
- },
- "data.michigan.gov": {
-  "base": "https://data.michigan.gov",
-  "country": "US",
-  "datasets": 241,
-  "languages": [
-   "en"
-  ],
-  "probed": "2026-12-01",
-  "publisher": "State of Michigan",
-  "title": "Michigan",
   "type": "socrata"
  },
  "data.mo.gov": {
@@ -6696,16 +6674,6 @@
   "publisher": "Gobierno de Colombia",
   "title": "Catálogo de Datos del Estado Colombiano\n",
   "type": "socrata"
- },
- "www.dawoodtechnologies.net": {
-  "base": "https://www.dawoodtechnologies.net",
-  "country": null,
-  "datasets": 25,
-  "languages": [],
-  "probed": "2026-12-01",
-  "publisher": null,
-  "title": "Dawood - Geospatial Technologies",
-  "type": "arcgis_hub"
  },
  "www.donneesquebec.ca": {
   "base": "https://www.donneesquebec.ca",
