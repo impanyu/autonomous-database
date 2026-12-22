@@ -162,5 +162,7 @@ export async function install(db:Db,c:Caller,a:{id?:unknown;params?:unknown;name
  for(const m of made){const {id,...rest}=m;const data:Row={...rest,audience};
   if(exists.has(id)){await o.callTool(db as never,c,'page.update',{id,data,reason});out.push({id,title:rest.title,renewed:true});}
   else{await o.callTool(db as never,c,'page.create',{id,data,reason});out.push({id,title:rest.title,...(rest.params?{params:rest.params}:{})});}}
- return {made:out,audience,next:'Each is an ordinary page: page.show({id}) shows it, page.update({id, data, reason}) changes it.'+(audience==='administrators'?' They are for administrators until given an audience: {audience: "staff"} or "members".':'')};
+ // A page of one object made after the lists of its class: those lists do not lead to it yet, and their maker is told how they will.
+ const one=made.find(m=>m.params?.length===1);const apart=one&&!detail?pages.filter(pg=>!made.some(m=>m.id===pg.id)&&((pg.data.blocks||[]) as Row[]).some(b=>b&&b.class===cls&&Array.isArray(b.fields)&&!b.open&&!b.where)).map(pg=>pg.id):[];
+ return {made:out,audience,...(apart.length?{apart,note:'The pages '+apart.join(', ')+' list '+things(s)+' and were made before this one: their rows do not lead to it. Laid out again from the library ({renew: true}), or given {open: {page: "'+one!.id+'", param: "id"}} on their block, they do.'}:{}),next:'Each is an ordinary page: page.show({id}) shows it, page.update({id, data, reason}) changes it.'+(audience==='administrators'?' They are for administrators until given an audience: {audience: "staff"} or "members".':'')};
 }

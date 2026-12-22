@@ -90,3 +90,10 @@ test('steady: a number against its usual range, with the kinds that make most of
  await assert.rejects(call('page.install',{id:'steady',params:{class:'qcheck',base:'six'}},out),/base is a number above zero/);await call('page.install',{id:'steady',params:{class:'qcheck',base:6},audience:'members',renew:true},out);assert.equal((await call('page.get',{id:'qcheck_steady'},out)).blocks[0].with.base,6);
  await call('class.define',{reason:'words only',source:'class remark {\n  @layer data\n  said: text\n  on: date\n}'});await assert.rejects(call('page.install',{id:'steady',params:{class:'remark'}},out),/no number to watch/);
 });
+
+test('a page of one object made after the lists of its class: the maker is told which lists do not lead to it yet',async()=>{
+ await call('class.define',{reason:'late',source:'class late_thing {\n  @layer data\n  name: text\n  size: number\n}'});await call('late_thing.create',{reason:'one',items:[{id:'t1',data:{name:'A',size:1}}]});
+ await call('page.install',{id:'browse',params:{class:'late_thing'},audience:'members'},out);const r=await call('page.install',{id:'detail',params:{class:'late_thing'},audience:'members'},out);
+ assert.deepEqual(r.apart,['late_thing_list']);assert.match(r.note,/do not lead to it/);
+ const again=await call('page.install',{id:'browse',params:{class:'late_thing'},audience:'members',renew:true},out);assert.equal(again.apart,undefined);assert.deepEqual((await call('page.get',{id:'late_thing_list'},out)).blocks[0].open,{page:'late_thing_page',param:'id'});
+});
