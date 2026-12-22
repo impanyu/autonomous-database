@@ -65,3 +65,21 @@ return {id:'ncei_hazards',name:'NOAA NCEI significant natural hazards',descripti
    return {source:src('significant volcanic eruptions',total,items.length),rows:rows.slice(0,a.count||50).map((x,i)=>({rank:i+1,...x}))};}),
 ]};
 })();
+
+// USGS earthquake catalogue (studied 2026-12-22, live): earthquake.usgs.gov/fdsnws/event/1/query?format=geojson — every
+// located earthquake worldwide, minutes after it happens, revised as it is reviewed. Public domain. At most 20,000
+// events an answer; offset (from 1) and limit read further. Asked newest first or by magnitude; a circle around a point
+// (latitude, longitude, maxradiuskm) narrows to a place.
+export const usgsEarthquakes:ProviderDef=(()=>{
+const {str,int,num,opt,oneOf}=A;const D=/^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d)?)?$/;
+const B='https://earthquake.usgs.gov/fdsnws/event/1/';
+const q=(a:any)=>{const u=new URLSearchParams();u.set('starttime',a.since||new Date(Date.now()-30*86400_000).toISOString().slice(0,10));if(a.until)u.set('endtime',a.until);u.set('minmagnitude',String(a.minMagnitude??4.5));
+ if(a.latitude!=null||a.longitude!=null||a.radiusKm!=null){if(a.latitude==null||a.longitude==null)throw Error('A place is latitude and longitude together (and radiusKm, 100 if left out).');u.set('latitude',String(a.latitude));u.set('longitude',String(a.longitude));u.set('maxradiuskm',String(a.radiusKm??100));}return u;};
+return {id:'usgs_earthquakes',name:'USGS earthquake catalogue',description:'Every located earthquake worldwide from the US Geological Survey, minutes after it happens and revised as it is reviewed: time, magnitude, depth, place, coordinates, tsunami flag, PAGER alert colour, felt reports. Since a date, above a magnitude, around a point.',tools:[
+ ehTool('search','Earthquakes since a date, above a magnitude, optionally within a distance of a point; newest first or strongest first.',{since:opt(str('From this day or time, UTC (YYYY-MM-DD; default 30 days ago).',19,D)),until:opt(str('Up to this day or time, UTC.',19,D)),minMagnitude:opt(num('Smallest magnitude (default 4.5; below about 2.5 only parts of the world are covered).',-1,10)),latitude:opt(num('Latitude of a point.',-90,90)),longitude:opt(num('Longitude of the point.',-180,180)),radiusKm:opt(num('Within this many km of the point (default 100).',1,20000)),order:opt(oneOf(['newest','strongest'],'Order (default newest).')),count:opt(int('How many (default 50).',1,2000)),skip:opt(int('How many to pass over first: with count, the whole list is read in turns (total says how many there are).',0,1000000))},
+  async(a,{http})=>{const u=q(a);const cj=await http.json(B+'count?format=geojson&'+u,{cacheMs:300_000,timeoutMs:60_000});const total=Number(cj?.count)||0;
+   u.set('format','geojson');u.set('orderby',a.order==='strongest'?'magnitude':'time');u.set('limit',String(a.count||50));u.set('offset',String((a.skip||0)+1));
+   if((a.skip||0)>=total)return {source:'US Geological Survey, earthquake catalogue',total,rows:[]};
+   const j=await http.json(B+'query?'+u,{cacheMs:300_000,timeoutMs:120_000});
+   return {source:'US Geological Survey, earthquake catalogue',total,rows:(j.features||[]).map((f:any)=>{const p=f.properties||{},c=f.geometry?.coordinates||[];return {id:f.id,time:p.time?new Date(p.time).toISOString():null,magnitude:p.mag??null,magnitudeType:p.magType??null,place:p.place??null,latitude:c[1]??null,longitude:c[0]??null,depthKm:c[2]??null,tsunami:p.tsunami?'yes':'no',alert:p.alert??null,felt:p.felt??null,significance:p.sig??null,status:p.status??null,updated:p.updated?new Date(p.updated).toISOString():null,url:p.url??null};})};}),
+]};})();
