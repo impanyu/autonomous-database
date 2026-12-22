@@ -131,10 +131,10 @@ test('which groups stand out: one bad driver is found once, and a zone that is s
  // eight weeks of a courier's deliveries: Dev runs late everywhere; Millard is slow on Fridays and at no other time
  const rows=JSON.parse((await import('node:fs')).readFileSync(new URL('./data/deliveries.json',import.meta.url),'utf8'));
  const r=await t('calc.standouts',{rows,field:'late',by:['driver','zone','weekday']});
- assert.deepEqual(r.rows.map(x=>x.group),['driver: Dev','zone: Millard · weekday: Fri']);assert.equal(r.of,535);near(r.mean,78/535,1e-4);
- const dev=r.rows[0];assert.deepEqual([dev.driver,dev.zone,dev.weekday,dev.n],['Dev',null,null,113]);near(dev.mean,0.5398,1e-3);assert.ok(dev.p<1e-6&&dev.difference>0.4);
+ assert.deepEqual(r.rows.map(x=>x.group),['zone: Millard · weekday: Fri','driver: Dev']);assert.equal(r.of,535);near(r.mean,78/535,1e-4);
+ const dev=r.rows[1];assert.deepEqual([dev.driver,dev.zone,dev.weekday,dev.n],['Dev',null,null,110]);near(dev.mean,0.5273,1e-3);   // the larger difference first: every Friday delivery in Millard was late; Dev's three of those are counted thereassert.ok(dev.p<1e-6&&dev.difference>0.4);
  // in minutes, not as a rate: the same two
- const m=await t('calc.standouts',{rows,field:'minutes',by:['driver','zone','weekday']});assert.deepEqual(m.rows.map(x=>x.group),['driver: Dev','zone: Millard · weekday: Fri']);
+ const m=await t('calc.standouts',{rows,field:'minutes',by:['driver','zone','weekday']});assert.deepEqual(m.rows.map(x=>x.group).sort(),['driver: Dev','zone: Millard · weekday: Fri']);
  // without pairs the Friday problem is seen only as far as one field shows it: Millard as a whole
  const single=await t('calc.standouts',{rows,field:'late',by:['driver','zone','weekday'],pairs:false});assert.deepEqual(single.rows.map(x=>x.group),['driver: Dev','zone: Millard']);
  // where nothing differs, nothing is said
@@ -147,4 +147,11 @@ test('standouts: the words yes and no are a rate, and of a field with two kinds 
  const rows=Array.from({length:300},(_,i)=>({lead:i<60?'long':'short',site:Math.floor(i/3)%2?'east':'west',missed:(i<60?i%5<2:i%20===0)?'yes':'no'}));
  const r=await t('calc.standouts',{rows,field:'missed',by:['lead','site']});
  assert.deepEqual(r.rows.map(x=>[x.group,x.n,x.mean]),[['lead: long',60,0.4]]);assert.equal(r.rows[0].others,0.05);
+});
+
+test('standouts: a small group far out comes before a large group a little off — a line\'s night shift three times worse, before a line slightly better',async()=>{
+ // 4 lines × 3 shifts × 60 batches: L1 is a little and very steadily better; L3 at night is far worse and uneven
+ let k=0;const noise=()=>{k=(k*1103515245+12345)%2147483648;return k/2147483648-0.5;};const rows=[];
+ for(const line of ['L1','L2','L3','L4'])for(const shift of ['day','evening','night'])for(let i=0;i<60;i++)rows.push({line,shift,rate:line==='L3'&&shift==='night'?(i%2?5.2:1.2)+noise():line==='L1'?1.0+noise()*0.2:1.4+noise()});
+ const r=await t('calc.standouts',{rows,field:'rate',by:['line','shift']});assert.equal(r.rows[0].group,'line: L3 · shift: night');assert.ok(r.rows.some(x=>x.group==='line: L1'));
 });

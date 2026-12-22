@@ -214,8 +214,10 @@ export const MORE:Record<string,Tool>={
     let best:{g:G;p:number;z:number}|null=null;
     for(const g of judged){const raw=chance(g.n,g.s,g.q,N-g.n,S-g.s,Q-g.q),p=Math.min(1,raw*Math.max(tried,judged.length));if(p>=0.05)continue;
      if(g.at.length===2&&!g.at.every(x=>{const par=one(x);return par.n-g.n<least||chance(g.n,g.s,g.q,par.n-g.n,par.s-g.s,par.q-g.q)<0.05;}))continue;
-     // the strongest: by the size of the difference against its own uncertainty; of two as strong, the simpler (one kind before a pair)
-     const m1=g.s/g.n,m2=(S-g.s)/(N-g.n),pp=S/N,se=rate?Math.sqrt(pp*(1-pp)*(1/g.n+1/(N-g.n))):Math.sqrt(Math.max(0,(g.q-g.n*m1*m1)/(g.n-1))/g.n+Math.max(0,((Q-g.q)-(N-g.n)*m2*m2)/(N-g.n-1))/(N-g.n)),z=se?Math.abs(m1-m2)/se:Infinity;
+     // the one that stands out most: by the size of its difference from the others — every group here has already passed the
+     // test of chance, and among those a small, sure difference of a large group (one line a little better than the rest)
+     // must not come before a large one of a small group (one line's night shift three times worse). Of two as far out, the simpler
+     const z=Math.abs(g.s/g.n-(S-g.s)/(N-g.n));
      // …and of two as strong and as simple, the smaller: a field of two kinds gives the same difference from either side, and it is
      // the few that stand out from the many — setting the many aside would leave too little to look further in
      const tie=!!best&&Math.abs(z-best.z)<=1e-9*Math.max(1,z);
