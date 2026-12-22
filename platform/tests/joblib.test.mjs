@@ -83,3 +83,29 @@ test('a pattern does not answer from a part of a class: more objects than it may
  const whole=await call('job.install',{id:'refine.summary',name:'summary_whole',params:{class:'reading',field:'value',by:['site']},reason:'the default ceiling'},refine);
  const ok=await run(whole.id||whole.job||'refine.summary_whole',refine);assert.equal(ok.ok,true,JSON.stringify(ok).slice(0,300));assert.equal(ok.returned.groups,7);
 });
+test('more patterns of the refinery and of the auditor: what stepped out of line, what comes next, growth, kinds, words, hot spots, what moves together, two groups; ranges, links, repeats; every page',async()=>{
+ const out=layers.callerFor('io_out','agent:io_out');
+ await call('class.define',{reason:'more to try',source:'class count {\n  @layer data\n  day: date\n  n: number\n  site: text, indexed\n  note: text\n  maker: text\n  code: text\n  lat: number\n  lon: number\n}'});
+ const notes=['clean air rules for plants','air emission limits','drinking water safety','water and wetland care','a meeting notice'];
+ await call('count.create',{reason:'counts',items:Array.from({length:24},(_,i)=>({id:'c'+String(i).padStart(2,'0'),data:{day:'2024-01-'+String(i+1).padStart(2,'0'),n:i===18?90:10+i%3,site:i%2?'east':'west',note:notes[i%5],maker:i===5?'m99':'m'+(i%4+1),code:i===7?'K3':'K'+i,lat:i<12?40+i*0.01:10+i,lon:i<12?-96+i*0.01:20+i*3}}))});
+ const ok=async(id,params,c,name)=>{await call('job.install',{id,params,every:'off',...(name?{name}:{})},c);const r=await run((id.split('.')[0])+'.'+(name||id.split('.')[1]+(params.class?'_'+params.class:'')),c);return r;};
+ const an=await ok('refine.anomalies',{class:'count',date:'day',value:'n'},refine);assert.equal(an.error,undefined,JSON.stringify(an).slice(0,500));assert.equal(an.returned.anomalies,1);assert.match((await call('finding.get',{id:'anomaly.count.n.c18'},refine)).says,/n was 90 on 2024-01-19.*above the 1[01] expected/);
+ const fc=await ok('refine.forecast',{class:'output',date:'year',value:'units',ahead:2},refine);assert.equal(fc.error,undefined,JSON.stringify(fc).slice(0,500));assert.equal((await call('finding.list',{where:{kind:'forecast'}},refine)).rows.length,2);
+ const gr=await ok('refine.growth',{class:'output',field:'units',order:'year',by:['maker']},refine);assert.equal(gr.error,undefined,JSON.stringify(gr).slice(0,500));assert.equal(gr.returned.series,1);const g1=await call('finding.get',{id:'growth.output.units.m1'},refine);assert.equal(g1.detail.change,15);assert.match(g1.says,/went from 10 \(2019\) to 25 \(2022\)/);
+ const lb=await ok('refine.labels',{class:'count',field:'note',kinds:{air:['air','emission'],water:['water','wetland']}},refine);assert.equal(lb.error,undefined,JSON.stringify(lb).slice(0,500));assert.deepEqual(lb.returned.counts,{air:10,water:10,other:4});assert.equal((await call('finding.get',{id:'label.count.note.c02'},refine)).detail.label,'water');
+ const kw=await ok('refine.keywords',{class:'count',field:'note',by:['site'],top:3},refine);assert.equal(kw.error,undefined,JSON.stringify(kw).slice(0,500));assert.equal(kw.returned.groups,2);
+ const hs=await ok('refine.hotspots',{class:'count',km:20,least:5},refine);assert.equal(hs.error,undefined,JSON.stringify(hs).slice(0,500));assert.equal(hs.returned.groups,1);assert.equal((await call('finding.get',{id:'hotspot.count.c00'},refine)).detail.n,12);
+ const co=await ok('refine.correlations',{class:'count',fields:['lat','lon','n']},refine);assert.equal(co.error,undefined,JSON.stringify(co).slice(0,500));assert.equal(co.returned.pairs,3);assert.match((await call('finding.get',{id:'correlation.count.lat.lon'},refine)).says,/lat and lon of count (rise together|tend to|move|hardly)/);
+ const df=await ok('refine.difference',{class:'count',field:'n',by:'site'},refine);assert.equal(df.error,undefined,JSON.stringify(df).slice(0,500));assert.equal(df.returned.differ,false);
+ // the auditor's
+ assert.match(JSON.stringify(await ok('audit.ranges',{class:'count',field:'n',low:0,high:50},audit)),/1 values of n lie outside 0 to 50/);
+ assert.deepEqual((await ok('audit.ranges',{class:'count',field:'n',low:0,high:100},audit,'n_possible')).returned,{checked:24,outside:0});
+ assert.match(JSON.stringify(await ok('audit.references',{class:'count',field:'maker',other:'maker'},audit)),/1 objects point by maker to a maker that is not there.*m99/);
+ assert.match(JSON.stringify(await ok('audit.unique',{class:'count',field:'code'},audit)),/1 values of code are held by more than one object/);
+ assert.deepEqual((await ok('audit.unique',{class:'count',field:'day'},audit,'days_once')).returned,{checked:24,repeated:0});
+ // the whole site
+ await call('page.create',{id:'counts',data:{title:'Counts',audience:'staff',blocks:[{title:'All',class:'count',fields:['day','n']}]},reason:'a page'},out);
+ // one page shows rows, one (left empty by an earlier test) shows nothing: the check stops and names it
+ const pc=await ok('io_out.pages_check',{},out);assert.deepEqual(pc.stopped,{reason:'0 pages cannot be opened, 1 show nothing',evidence:{broken:[],empty:['trends'],fine:1}});
+ assert.ok((await call('job.library',{})).total>=22);
+});
