@@ -23,6 +23,10 @@ return {id:'bls',name:'US Bureau of Labor Statistics',description:'US labour sta
 ]};
 })();
 
+// The SEC's list of listed companies: ticker, name and number (CIK).
+async function secTickers(http:{json:(u:string,o?:any)=>Promise<unknown>},env:(n:string)=>string|undefined):Promise<{ticker:string;cik:number;company:string}[]>{
+ const ua=env('SEC_USER_AGENT');const j=await http.json('https://www.sec.gov/files/company_tickers.json',{cacheMs:24*3600_000,headers:ua?{'User-Agent':ua}:undefined}) as Record<string,{cik_str:number;ticker:string;title:string}>;
+ return Object.values(j||{}).map(x=>({ticker:String(x.ticker).toUpperCase(),cik:Number(x.cik_str),company:String(x.title)}));}
 export const sec:ProviderDef=(()=>{
 const {str,int,list,oneOf,opt}=A;
 const tool=(name:string,description:string,args:Record<string,Arg>,run:ToolDef['run']):ToolDef=>({name,description,args,run});
@@ -44,6 +48,41 @@ return {id:'sec',name:'SEC EDGAR financial data',description:'Financial statemen
    const rows=Object.entries(r.units||{}).flatMap(([unit,v])=>v.filter(x=>x.frame).map(x=>({unit,period:x.frame,start:x.start||null,end:x.end,value:x.val,form:x.form})));
    return {title:r.entityName+' '+a.concept,source:'SEC EDGAR companyconcept',rows};
   }),
+ tool('lookup','Find a listed company by its ticker or words of its name: its SEC number (CIK), ticker and name.',{query:str('A ticker ("WMT") or words of the name ("home depot").',80),count:opt(int('How many (default 10).',1,100))},
+  async(a,{http,env})=>{const all=await secTickers(http,env);const q=String(a.query).trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
+   const hit=all.filter(c=>c.ticker.toLowerCase()===q);const rest=all.filter(c=>c.ticker.toLowerCase()!==q&&words.every(w=>c.company.toLowerCase().includes(w)));
+   return {title:'SEC companies matching "'+a.query+'"',source:'SEC company_tickers.json',rows:[...hit,...rest].slice(0,a.count||10)};}),
+ tool('financials','A company\'s yearly figures as it reported them in its annual reports (10-K; 20-F and 40-F for foreign filers): revenue, net income, operating income, assets, liabilities, equity, cash, cash from operations and diluted earnings per share, one row a fiscal year, latest first. Each figure says the XBRL concept it was taken from; a year restated in a later annual report shows the later figure.',
+  {ticker:opt(str('Ticker, e.g. "WMT" (or give cik).',12,/^[A-Za-z0-9.-]+$/)),cik:opt(int('SEC CIK number (or give ticker).',1,9999999999)),years:opt(int('How many fiscal years, latest first (default 10).',1,20))},
+  async(a,{http,env})=>{
+   let cikN=a.cik as number|undefined,ticker=a.ticker?String(a.ticker).toUpperCase():undefined;
+   if(!cikN){if(!ticker)throw Error('Give a ticker ("WMT") or a cik (lookup finds one by name).');const c=(await secTickers(http,env)).find(x=>x.ticker===ticker);if(!c)throw Error('No listed company has the ticker "'+ticker+'" at the SEC: lookup({query}) finds one by name.');cikN=c.cik;}
+   const ua=env('SEC_USER_AGENT');const cik=String(cikN).padStart(10,'0');
+   type F={start?:string;end:string;val:number;fy?:number;fp?:string;form:string;filed:string;accn:string};
+   const r=await http.json('https://data.sec.gov/api/xbrl/companyfacts/CIK'+cik+'.json',{cacheMs:24*3600_000,headers:ua?{'User-Agent':ua}:undefined}) as {entityName:string;facts:Record<string,Record<string,{units:Record<string,F[]>}>>};
+   const annual=(f:F)=>/^(10-K|10-KT|20-F|40-F)(\/A)?$/.test(f.form);const tax=r.facts?.['us-gaap']||r.facts?.['ifrs-full']||{};
+   // what each figure may be called, the usual name first
+   const MEASURES:[string,string[],boolean][]=[
+    ['revenue',['Revenues','RevenueFromContractWithCustomerExcludingAssessedTax','RevenueFromContractWithCustomerIncludingAssessedTax','SalesRevenueNet','SalesRevenueGoodsNet','Revenue'],true],
+    ['net_income',['NetIncomeLoss','ProfitLoss','NetIncomeLossAvailableToCommonStockholdersBasic'],true],
+    ['operating_income',['OperatingIncomeLoss','ProfitLossFromOperatingActivities'],true],
+    ['operating_cash_flow',['NetCashProvidedByUsedInOperatingActivities','CashFlowsFromUsedInOperatingActivities'],true],
+    ['eps_diluted',['EarningsPerShareDiluted','DilutedEarningsLossPerShare'],true],
+    ['assets',['Assets'],false],['liabilities',['Liabilities'],false],
+    ['equity',['StockholdersEquity','StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest','Equity'],false],
+    ['cash',['CashAndCashEquivalentsAtCarryingValue','CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents','CashAndCashEquivalents'],false]];
+   // by the day the period ends: of one concept, the figure of the annual report filed last
+   const byEnd=(tag:string,whole:boolean)=>{const m=new Map<string,F&{unit:string}>();for(const [unit,list] of Object.entries(tax[tag]?.units||{}))for(const f of list){if(!annual(f)||typeof f.val!=='number')continue;
+      if(whole){if(!f.start)continue;const days=(Date.parse(f.end)-Date.parse(f.start))/86400000+1;if(days<350||days>380)continue;}else if(f.start)continue;
+      const had=m.get(f.end);if(!had||f.filed>had.filed)m.set(f.end,{...f,unit});}return m;};
+   const got=MEASURES.map(([name,tags,whole])=>({name,series:tags.map(t=>({tag:t,at:byEnd(t,whole)}))}));
+   // the fiscal years: the days on which a year of revenue or of income ended
+   const ends=new Set<string>();for(const g of got.filter(x=>x.name==='revenue'||x.name==='net_income'))for(const sr of g.series)for(const e of sr.at.keys())ends.add(e);
+   const years=[...ends].sort().reverse().slice(0,(a.years as number)||10);if(!years.length)throw Error((r.entityName||'This company')+' has reported no yearly revenue or income as XBRL in an annual report (10-K, 20-F, 40-F).');
+   const rows=years.map(end=>{const row:Record<string,unknown>={fiscal_year_end:end};const from:Record<string,string>={};let form='',filed='',unit='';
+     for(const g of got){const sr=g.series.find(x=>x.at.has(end));const f=sr?.at.get(end);row[g.name]=f?f.val:null;if(sr&&f){from[g.name]=sr.tag;if(f.filed>filed){filed=f.filed;form=f.form;}if(g.name==='revenue'||!unit&&g.name==='net_income')unit=f.unit;}}
+     return {...row,currency:unit||null,form:form||null,filed:filed||null,taken_from:from};});
+   return {title:(r.entityName||'CIK '+cikN)+' — yearly figures from its annual reports',source:'SEC EDGAR companyfacts',company:r.entityName,cik:cikN,filings:'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK='+cik+'&type=10-K&dateb=&owner=include&count=40',rows};}),
 ]};
 })();
 
