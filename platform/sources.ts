@@ -224,13 +224,38 @@ export async function fetchFrom(o:{url:string;paceKey?:string;paceMs?:number;fre
  throw last;
 }
 function causeOf(e:unknown):string{let c=(e as {cause?:unknown})?.cause as {code?:string;cause?:unknown}|undefined;for(let i=0;c&&i<3;i++){if(c.code)return String(c.code);c=c.cause as typeof c;}return '';}
+// A database outside, asked by a source's own code. The same rules as any address: a public one only (the address
+// that was checked is the address connected to), and encrypted — its certificate checked, unless the account's owner
+// said it comes from an authority of its own ({tls: "encrypted"}: still encrypted, not checked). The session is
+// read-only and a question has thirty seconds; what is asked is written by the source's code, never by the caller.
+const openSql=async(at:import('./application').SqlAt):Promise<import('./application').SqlDoor>=>{
+ if(at.engine!=='postgres')throw new Error('Only PostgreSQL is spoken here.');
+ if(at.tls!==undefined&&at.tls!=='verified'&&at.tls!=='encrypted')throw new Error('tls is "verified" (the default: the server\'s certificate is checked) or "encrypted" (encrypted, the certificate not checked — for a server whose certificate comes from an authority of its own).');
+ const port=at.port||5432;if(!Number.isInteger(port)||port<1||port>65535)throw new Error('port is the number the database listens at, 5432 when left out.');
+ const here=local()&&['127.0.0.1','localhost'].includes(at.host);let address=at.host;const net=await import('node:net');
+ if(!here){const {lookup}=await import('node:dns/promises');let found:{address:string}[];try{found=net.isIP(at.host)?[{address:at.host}]:await lookup(at.host,{all:true});}catch{throw new Error('The address '+at.host+' is not found.');}
+  if(!found.length||found.some(a=>privateIp(a.address)))throw new Error('The address '+at.host+' is on this machine or a private network: only a database at a public address is connected to.');address=found[0].address;}
+ const {default:pg}=await import('pg');
+ const client=new pg.Client({host:address,port,database:at.database,user:at.user,password:at.password,ssl:here?false:{...(net.isIP(at.host)?{}:{servername:at.host}),rejectUnauthorized:at.tls!=='encrypted'},connectionTimeoutMillis:15_000,statement_timeout:30_000,query_timeout:35_000,application_name:'autonomous-data-platform'});
+ const told=(e:unknown):Error=>{const x=e as {code?:string;message?:string};const m=String(x.message||e);
+  if(x.code==='28P01'||x.code==='28000')return new Error('The database did not accept the name and password of this connection.');
+  if(x.code==='3D000')return new Error('The server has no database "'+at.database+'".');
+  if(/SELF_SIGNED|UNABLE_TO_VERIFY|CERT_|certificate/i.test(String(x.code)+' '+m))return new Error('The certificate of '+at.host+' could not be checked ('+(x.code||'certificate')+'). When it comes from an authority of the provider\'s own, connect with settings {"tls": "encrypted"}: the connection is still encrypted.');
+  if(/does not support SSL/i.test(m))return new Error('The database at '+at.host+' does not offer an encrypted connection: it is not connected to.');
+  if(x.code==='57014'||/timeout/i.test(m))return new Error('The database did not answer in time.');
+  if(/ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|ECONNRESET/.test(String(x.code)+' '+m))return new Error('No connection to the database at '+at.host+':'+port+' ('+(x.code||'no answer')+'). It must accept connections from outside.');
+  return new Error('The database refused: '+m.replace(/\s+/g,' ').slice(0,200));};
+ client.on('error',()=>{});
+ try{await client.connect();await client.query('set default_transaction_read_only = on');}catch(e){await client.end().catch(()=>{});throw told(e);}
+ return {ask:async(text,values=[])=>{try{return (await client.query(text,values as unknown[])).rows as Record<string,unknown>[];}catch(e){throw told(e);}},close:async()=>{await client.end().catch(()=>{});}};
+};
 // What a library's code is handed to reach the outside: this door, and the keys its source names.
 export function exitsFor(lib:import('./application').NativeSource,keys:string[],own:Record<string,string>={},settings:Record<string,string>={}):import('./application').SourceExits{
  const mine=Object.keys(own).length>0;                             // a user's own key is in play: nothing is remembered
  const get=(url:string,o:import('./application').SourceHttpOptions={})=>fetchFrom({url,studied:true,own:mine,headers:o.headers,timeoutMs:o.timeoutMs,freshS:o.noCache?0:(o.cacheMs??600_000)/1000,retries:o.retries??2,
   paceMs:lib.paces?.[new URL(url).hostname]??lib.paces?.['*']??100,maxBytes:(Number(process.env.PLATFORM_SOURCE_MAX_MB)||256)*1024*1024});
  const text=async(url:string,o?:import('./application').SourceHttpOptions)=>new TextDecoder().decode((await get(url,o)).bytes);
- return {settings,env:name=>own[name]!==undefined?own[name]:keys.includes(name)?process.env[name]||undefined:undefined,
+ return {settings,sql:openSql,env:name=>own[name]!==undefined?own[name]:keys.includes(name)?process.env[name]||undefined:undefined,
   http:{text,raw:async(url,o)=>{const g=await get(url,o);return {status:g.status,headers:g.headers,bytes:g.bytes,url:g.url};},
    post:async(url,body,o={})=>{const g=await fetchFrom({url,studied:true,own:mine,post:typeof body==='string'?body:JSON.stringify(body),headers:{accept:'application/json','accept-language':'en',...(o.headers||{})},timeoutMs:o.timeoutMs,retries:o.retries??1,paceMs:lib.paces?.[new URL(url).hostname]??lib.paces?.['*']??100,maxBytes:(o.maxMB||8)*1024*1024});
     const t=new TextDecoder().decode(g.bytes);try{return JSON.parse(t);}catch{throw new Error('Invalid JSON from '+new URL(url).hostname+'.');}},

@@ -37,7 +37,11 @@ export type AgentDef={id:string;works_in:Layer[];does:string};
 export type ClassPack={id:string;title:string;means:string;definition:string;needs?:string[];with?:string[];feeds?:Row[]};
 export type SourceHttpOptions={headers?:Record<string,string>;timeoutMs?:number;cacheMs?:number;noCache?:boolean;retries?:number};
 export type SourceExits={settings?:Record<string,string>;http:{json(url:string,o?:SourceHttpOptions):Promise<any>;text(url:string,o?:SourceHttpOptions):Promise<string>;raw(url:string,o?:SourceHttpOptions):Promise<{status:number;headers:Record<string,string>;bytes:Uint8Array;url:string}>;
-  post(url:string,body:unknown,o?:{headers?:Record<string,string>;timeoutMs?:number;retries?:number;maxMB?:number}):Promise<any>;download(url:string,path:string,o?:{headers?:Record<string,string>;timeoutMs?:number;maxMB?:number}):Promise<void>};env:(name:string)=>string|undefined};
+  post(url:string,body:unknown,o?:{headers?:Record<string,string>;timeoutMs?:number;retries?:number;maxMB?:number}):Promise<any>;download(url:string,path:string,o?:{headers?:Record<string,string>;timeoutMs?:number;maxMB?:number}):Promise<void>};env:(name:string)=>string|undefined;
+ // A database of the user's own, read only: asked in SQL that the source's code writes (never the caller), over a connection that is encrypted.
+ sql?:(at:SqlAt)=>Promise<SqlDoor>};
+export type SqlAt={engine:'postgres';host:string;port?:number;database:string;user:string;password:string;tls?:string};
+export type SqlDoor={ask(text:string,values?:unknown[]):Promise<Record<string,unknown>[]>;close():Promise<void>};
 export type NativeSource={describe:Row;run:(operation:string,params:Row,exits:SourceExits)=>Promise<unknown>;paces?:Record<string,number>};
 export type Application={operations:Record<string,Operation>;workKinds:Record<string,WorkKind>;classes:Record<string,Kind>;jobs:OwnJob[];agents:AgentDef[];messages:Record<string,{class:string;means:string}>;hooks:Hooks;sources:Record<string,NativeSource>;packs:Record<string,ClassPack>};
 type Slot={own?:string[];app:Application;boot:(()=>Promise<unknown>)|null;booted:Promise<unknown>|null};

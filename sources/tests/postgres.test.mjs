@@ -1,0 +1,45 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {scratch} from './_emit.mjs';
+// A database of the user's own (PostgreSQL): no database is asked here — the code runs against a stand-in for the
+// door the platform hands it, which records each question. Nobody writes SQL: the questions are put together by the
+// source from names checked against the catalogue, with every value apart.
+const {at}=scratch('postgres-test');
+const lib=await at('sources/index'),{LIBRARY_SPECS}=await at('sources/registry'),{specProblems}=await at('sources/spec');
+const all=lib.sourceLibrary();
+const COLUMNS=[['id','integer','NO'],['email','text','YES'],['total','numeric','YES'],['status','text','YES'],['created_at','timestamp with time zone','YES'],['meta','jsonb','YES'],['odd"name','text','YES']];
+const exitsOf=(settings={host:'db.example.com',database:'shop',user:'reader'},key='pw')=>{const asked=[],opened=[];let closed=0;
+ return {asked,opened,closed:()=>closed,settings,env:n=>n==='OWN_POSTGRES_PASSWORD'?key:undefined,http:{},
+  sql:async at=>{opened.push(at);return {close:async()=>{closed++;},ask:async(text,values=[])=>{asked.push({text,values});
+   if(/information_schema\.tables/.test(text))return [{table_schema:'public',table_name:'orders',table_type:'BASE TABLE',about_rows:'1200'},{table_schema:'sales',table_name:'by_month',table_type:'VIEW',about_rows:null}];
+   if(/information_schema\.columns/.test(text))return values[1]==='orders'&&values[0]==='public'?COLUMNS.map(([column_name,data_type,is_nullable],i)=>({column_name,data_type,is_nullable,ordinal_position:i+1})):[];
+   const m=/limit (\d+) offset (\d+)/.exec(text),n=Number(m[1]),off=Number(m[2]);const total=7000;
+   return Array.from({length:Math.max(0,Math.min(n,total-off))},(_,i)=>({id:off+i+1,email:'a'+(off+i)+'@example.org',total:'19.90',status:'paid',created_at:new Date('2026-12-01T10:00:00Z'),meta:{tags:['x']},'odd"name':null}));}};}};};
+
+test('the source is described as asked per user, and its description holds',()=>{
+ const d=all.postgres.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'OWN_POSTGRES_PASSWORD');assert.equal(d.base,'https://{host}');
+ assert.deepEqual(Object.keys(d.operations).sort(),['columns','rows','tables']);assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='postgres')),[]);
+});
+
+test('tables and columns are read from the database\'s own catalogue; the connection is closed after each question',async()=>{
+ const x=exitsOf({host:'db.example.com',database:'shop',user:'reader',port:'6543',tls:'encrypted'});
+ const t=await all.postgres.run('tables',{},x);assert.deepEqual(t.rows,[{schema:'public',table:'orders',name:'orders',kind:'table',about_rows:1200},{schema:'sales',table:'by_month',name:'sales.by_month',kind:'view',about_rows:null}]);
+ assert.deepEqual(x.opened[0],{engine:'postgres',host:'db.example.com',port:6543,database:'shop',user:'reader',password:'pw',tls:'encrypted'});assert.equal(x.closed(),1);
+ const c=await all.postgres.run('columns',{table:'orders'},x);assert.deepEqual(c.rows[2],{column:'total',type:'numeric',may_be_empty:true,position:3});assert.equal(x.closed(),2);
+ await assert.rejects(()=>all.postgres.run('columns',{table:'nothing'},x),/no table "public\.nothing" that this user may read/);assert.equal(x.closed(),3);
+ await assert.rejects(()=>all.postgres.run('tables',{},exitsOf({host:'db.example.com'})),/does not say its database/);
+ await assert.rejects(()=>all.postgres.run('tables',{},exitsOf(undefined,'')),/asked with a user's own account/);
+});
+
+test('rows are asked by names checked against the catalogue, values apart; what is not a column is refused before anything is asked',async()=>{
+ const x=exitsOf();const r=await all.postgres.run('rows',{table:'orders',columns:['id','total','created_at','meta'],where_column:'status',where_value:"paid' or 1=1 --",since_column:'created_at',since:'2026-12-01',order_by:'-created_at',count:3},x);
+ assert.deepEqual(r.rows[0],{id:1,total:19.9,created_at:'2026-12-01T10:00:00.000Z',meta:'{"tags":["x"]}'});assert.equal(r.rows.length,3);
+ const asked=x.asked[1];assert.equal(asked.text,'select "id", "total", "created_at", "meta" from "public"."orders" where "status"::text = $1 and "created_at" >= $2 order by "created_at" desc limit 3 offset 0');
+ assert.deepEqual(asked.values,["paid' or 1=1 --",'2026-12-01']);        // a value never becomes part of the question
+ for(const bad of [{columns:['id','password; drop table orders']},{where_column:'x"; --',where_value:'1'},{order_by:'-nothing'},{since_column:'1=1',since:'0'}]){const y=exitsOf();
+  await assert.rejects(()=>all.postgres.run('rows',{table:'orders',...bad},y),/has no column/);assert.equal(y.asked.length,1);}
+ await assert.rejects(()=>all.postgres.run('rows',{table:'orders',where_column:'status'},exitsOf()),/where_column and where_value go together/);
+ // a name with a quote in it is still one name
+ const z=exitsOf();await all.postgres.run('rows',{table:'orders',columns:['odd"name'],count:1},z);assert.match(z.asked[1].text,/^select "odd""name" from "public"\."orders" limit 1 offset 0$/);
+ // many rows come a part at a time
+ const big=exitsOf();const all7=await all.postgres.run('rows',{table:'orders',columns:['id'],order_by:'id',count:20000},big);assert.equal(all7.rows.length,7000);
+ assert.deepEqual(big.asked.slice(1).map(a=>/limit \d+ offset \d+/.exec(a.text)[0]),['limit 5000 offset 0','limit 5000 offset 5000']);assert.equal(big.closed(),1);
+});

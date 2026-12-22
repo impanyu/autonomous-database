@@ -4,7 +4,7 @@ import type {Db,Row} from './db';import type {Caller} from './layers';
 // sealed (AES-256-GCM under PLATFORM_SECRET_KEY, which is only where the platform is started), is handed to nothing
 // but the door, and is never given back: not to its owner, not to an administrator, not to a program or an agent.
 // What is asked through a connection belongs to its user: the rows are theirs alone to read (sources.ts, feeds.ts).
-const NAME=/^[a-z][a-z0-9_]{1,40}$/,SETTING=/^[A-Za-z0-9]([A-Za-z0-9-]|\.(?!\.)){0,120}$/;
+const NAME=/^[a-z][a-z0-9_]{1,40}$/,SETTING=/^[A-Za-z0-9]([A-Za-z0-9_-]|\.(?!\.)){0,120}$/;
 async function master():Promise<Buffer>{
  const k=process.env.PLATFORM_SECRET_KEY||'';if(k.length<24)throw new Error('The platform keeps no keys of users until PLATFORM_SECRET_KEY (24 characters or more) is set where it is started.');
  const {createHash}=await import('node:crypto');return createHash('sha256').update('adp-connections:'+k).digest();
@@ -37,7 +37,7 @@ export async function connect(db:Db,c:Caller,a:{source?:unknown;secret?:unknown;
 }
 function checkSettings(s:Row,given:unknown):Row{
  const settings=(given&&typeof given==='object'&&!Array.isArray(given)?given:{}) as Row;
- for(const [k,v] of Object.entries(settings))if(!NAME.test(k)||!SETTING.test(String(v)))throw new Error('settings are plain names of your account, for example {"shop": "my-shop"}: letters, digits, "-" and ".".');
+ for(const [k,v] of Object.entries(settings))if(!NAME.test(k)||!SETTING.test(String(v)))throw new Error('settings are plain names of your account, for example {"shop": "my-shop"}: letters, digits, "-", "_" and ".".');
  for(const need of [...String(s.base).matchAll(/\{([a-z][a-z0-9_]*)\}/g)].map(m=>m[1]))if(settings[need]===undefined)throw new Error('The source "'+s.id+'" needs {settings: {"'+need+'": "…"}}: its address is '+s.base+'.');
  return settings;
 }

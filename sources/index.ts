@@ -38,7 +38,7 @@ export function sourceLibrary():Record<string,NativeSource>{
    const tool=p.tools.find(t=>t.name===operation);if(!tool)throw new Error('The source "'+s.id+'" has no code for "'+operation+'".');
    // A source served through a shared adapter (an open data portal) is that adapter with the portal fixed.
    const args=parseToolArgs(s.id,tool,{...params,...(s.via?.args||{})});
-   return throughDoor({text:(u,o)=>exits.http.text(u,o).catch(known),post:(u,b,o)=>exits.http.post(u,b,o).catch(known),download:(u,f,o)=>exits.http.download(u,f,o)},()=>tool.run(args,{http:httpOf(exits),env:exits.env,settings:exits.settings||{}}));}};
+   return throughDoor({text:(u,o)=>exits.http.text(u,o).catch(known),post:(u,b,o)=>exits.http.post(u,b,o).catch(known),download:(u,f,o)=>exits.http.download(u,f,o)},()=>tool.run(args,{http:httpOf(exits),env:exits.env,settings:exits.settings||{},sql:exits.sql}));}};
  }
  return built=out;
 }

@@ -9,7 +9,7 @@ import {flattenSparql,compactClaims,wikidataIds,labelIds,commonsFileUrl,wbCountr
 // settings: for a source asked per user, the plain settings of that user's account ({shop: "my-shop"}); env then gives
 // that user's own key under the name the source says.
 export type SavedTable={datasetId:string;rowCount:number;preview:unknown[]};
-export type ToolCtx={http:Http;env:(name:string)=>string|undefined;settings?:Record<string,string>;save?:(input:{title:string;source:string;rows:Record<string,unknown>[];notes?:string})=>Promise<SavedTable>};
+export type ToolCtx={http:Http;env:(name:string)=>string|undefined;settings?:Record<string,string>;sql?:(at:{engine:'postgres';host:string;port?:number;database:string;user:string;password:string;tls?:string})=>Promise<{ask(text:string,values?:unknown[]):Promise<Record<string,unknown>[]>;close():Promise<void>}>;save?:(input:{title:string;source:string;rows:Record<string,unknown>[];notes?:string})=>Promise<SavedTable>};
 export type Arg={zod:z.ZodTypeAny;json:Record<string,unknown>;optional?:boolean};
 export type ToolDef={name:string;description:string;args:Record<string,Arg>;run:(a:any,c:ToolCtx)=>Promise<unknown>};
 export type ProviderDef={id:string;name:string;description:string;tools:ToolDef[];available?:(env:(name:string)=>string|undefined)=>boolean};
