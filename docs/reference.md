@@ -284,6 +284,7 @@ Layer: work. What was sent, once per sending: who sent it, its topic, the object
 | Action | Does | On |
 |---|---|---|
 | `message.map` | Who listens to what: every notice jobs wait for (a class's changes, the platform's own), which jobs, and what does not connect | the whole class |
+| `message.traffic` | How the messages are flowing: what was sent by topic and sender, what waits in each queue and how long, what merged, what expired unread, the limits, and what to watch | the whole class |
 | `message.send` | Send a message ({topic, to?, target, body, priority}): published to every subscriber of the topic, or to one layer when {to} names it | the whole class |
 
 ### `resource` — Resource

@@ -41,6 +41,7 @@ export function triggerProblems(triggers:unknown):string[]{
   if(t.action!==undefined&&!['create','update','delete'].includes(t.action))out.push('"action" is create, update or delete.');
   if((t.action!==undefined||t.field!==undefined)&&!String(t.on||'').endsWith('.changed'))out.push('"action" and "field" narrow a "<class>.changed" trigger.');
   if(t.field!==undefined&&!/^[a-z][a-z0-9_]*$/.test(String(t.field)))out.push('"field" is the name of one field.');
+  if(t.least!==undefined&&!(t.on&&Number.isInteger(t.least)&&t.least>=1&&t.least<=100))out.push('"least" is the lowest priority of message a trigger takes, 1 to 100 (a message is 50 unless its sender says otherwise): {"on": "job.failed", "least": 60}.');
   if(t.merge!==undefined&&!['object','topic','none'].includes(t.merge))out.push('"merge" is "object" (same topic and object), "topic" (same topic, any object) or "none".');
   if(t.max!==undefined&&!(Number.isInteger(t.max)&&t.max>=1&&t.max<=500))out.push('"max" is how many objects one merged message may list, 1 to 500.');
   if(t.settle!==undefined&&!(settleMs(t.settle)>0&&settleMs(t.settle)<=3600_000))out.push('"settle" is a wait such as "30s" or "5m", at most 1h: "'+t.settle+'".');
@@ -73,7 +74,7 @@ export async function emit(db:Queryable,name:string,payload:Row={},priority=50,m
   const mid=message??await record(db,{topic:name,about:object,body:payload,from:String(payload.from||'platform'),priority});
   const subs=(await db.query<{id:string;triggers:Trigger[]}>(`select id, triggers from jobs where status='active' and triggers::text like '%"on"%'`)).rows;
   for(const j of subs){
-   const t=j.triggers.find(t=>t.on&&matches(t.on,name)&&narrow(t,payload));if(!t)continue;
+   const t=j.triggers.find(t=>t.on&&matches(t.on,name)&&narrow(t,payload)&&(!t.least||priority>=t.least));if(!t)continue;
    // A job does not listen to its own results (it would start itself for ever).
    if((name==='job.done'||name==='job.failed')&&payload.job===j.id)continue;
    const merge=t.merge||'topic';const key=merge==='topic'?'*':merge==='none'?'#'+Date.now().toString(36)+Math.random().toString(36).slice(2,8):object;
@@ -131,6 +132,9 @@ export type Sent={topic:string;message?:number;queued:{agents?:string;task?:stri
 // The queue of the administrators (people).
 export const ADMIN='admin';
 // How much may wait in one queue before the platform's own lesser messages are no longer added to it.
+// How many things one piece of work may ask of others before it must end and say what it did: an agent that keeps
+// asking is not getting anywhere, and every ask is work for someone else.
+export const MAX_ASKS=Number(process.env.MAX_ASKS)||12;
 export const QUEUE_FULL=Number(process.env.QUEUE_FULL)||400;
 // How long a message waits before it is taken out, unread (days): what the platform sent (found again by the next
 // check if it is still true), what agents asked each other. What is before people never expires.
@@ -165,6 +169,8 @@ export async function send(db:Queryable,m:{topic:string;to?:string;target?:strin
   const {enqueue}=await import('./queue');const own=kind&&kind.pool===pool;
   // What an agent asks for while it works on a piece of work belongs to that piece: when it ends, the asker goes on.
   const {currentAuthor}=await import('./db');const within=m.parent??currentAuthor()?.task;const parentId=within&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(String(within))?String(within):null;
+  if(parentId&&pool!==ADMIN){const asked=Number((await db.query<{n:number}>(`select count(*)::int n from work_tasks where parent_id=$1::uuid`,[parentId])).rows[0]?.n||0);
+   if(asked>=MAX_ASKS)return {topic,queued:{},jobs:false,refused:'this piece of work has already asked '+asked+' things of others (the most is '+MAX_ASKS+'): end it now and say what was done and what is left'};}
   const message=await record(db,{topic,about:target,body,from:m.from||'message',priority:m.priority});
   const r=await enqueue(db,own?{kind:topic,pool,target,priority:m.priority,payload:{...body,chain},requestedBy:m.from||'message',message,parentId}
    :{kind:'message',pool,target:topic+(target?':'+target:''),priority:m.priority,payload:{...body,topic,about:target,chain},requestedBy:m.from||'message',message,parentId});
@@ -343,3 +349,18 @@ export async function dispatch(db:EntityDb,limit=Math.max(1,Number(process.env.J
 export async function jobBoard(db:EntityDb,layer?:string){
  return (await listJobs(db,{layer})).map(j=>({id:j.id,layer:j.layer,title:j.title,triggers:j.triggers,status:j.status,owner:j.owner,edited:j.edited,lastRunAt:j.lastRunAt,lastStatus:j.lastStatus,running:!!j.runningUntil&&Date.parse(j.runningUntil)>Date.now()}));
 }
+
+// How the messages are flowing, for whoever looks after the platform: what was sent (by topic and sender), what waits in
+// each queue and for how long, how much merged into work already waiting, what expired unread. Much sent and little
+// done, old messages waiting, things expiring: someone sends what nobody needs.
+export async function traffic(db:EntityDb,days=1):Promise<Row>{const d=Math.min(30,Math.max(1,Math.floor(days)||1));
+ const sent=(await db.query<Row>(`select topic, sender, count(*)::int sent from messages where at > now() - $1::int * interval '1 day' group by 1,2 order by 3 desc limit 40`,[d])).rows;
+ const total=Number((await db.query<{n:number}>(`select count(*)::int n from messages where at > now() - $1::int * interval '1 day'`,[d])).rows[0]?.n||0);
+ const queues=(await db.query<Row>(`select pool queue, count(*) filter (where status='queued')::int waiting, count(*) filter (where status='running')::int running,
+   count(*) filter (where status='done' and finished_at > now() - $1::int * interval '1 day')::int done, count(*) filter (where status='failed' and finished_at > now() - $1::int * interval '1 day')::int failed,
+   count(*) filter (where status='cancelled' and result->>'expired'='true' and finished_at > now() - $1::int * interval '1 day')::int expired_unread,
+   coalesce(round(extract(epoch from now()-min(created_at) filter (where status='queued'))/3600)::int,0) oldest_waiting_hours,
+   coalesce(sum(greatest(jsonb_array_length(messages)-1,0)) filter (where created_at > now() - $1::int * interval '1 day'),0)::int merged
+   from work_tasks where kind<>'timer' and (status in ('queued','running') or finished_at > now() - $1::int * interval '1 day' or created_at > now() - $1::int * interval '1 day') group by 1 order by 2 desc, 1 limit 60`,[d])).rows;
+ const watch:string[]=[];for(const q of queues){if(Number(q.waiting)>=QUEUE_FULL/4)watch.push(q.queue+': '+q.waiting+' waiting');if(Number(q.oldest_waiting_hours)>=24&&q.queue!==ADMIN)watch.push(q.queue+': the oldest has waited '+q.oldest_waiting_hours+' hours');if(Number(q.expired_unread)>0)watch.push(q.queue+': '+q.expired_unread+' expired unread');}
+ return {days:d,sent:total,by_topic:sent,queues,limits:{chain:MAX_CHAIN,asks_per_piece_of_work:MAX_ASKS,queue_full:QUEUE_FULL,kept_days:KEEP_DAYS},watch};}

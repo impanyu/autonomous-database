@@ -12,7 +12,7 @@ test('the platform starts on an empty database, with no application',async()=>{
  const m=await schema.migratePlatform(db);assert.deepEqual(m.applied,[1,2,3,4,5,6,7,8,9]);assert.deepEqual((await schema.migratePlatform(db)).applied,[]);
  const a=await app.installed();assert.deepEqual([Object.keys(a.classes),a.jobs.map(j=>j.id)],[[],['data.feeds','data.vectors','work.resources']]);
  // The native methods the platform itself brings: what its language cannot do for itself.
- assert.deepEqual(Object.keys(a.operations).filter(n=>!a.operations[n].tool).sort(),['agent.work','change.back_to','class.define','class.embed','class.install','class.library','class.mark','class.method','connection.begin','connection.connect','connection.disconnect','connection.finish','connection.mine','feed.due','feed.run','feed.state','file.inspect','job.install','job.library','job.run','message.map','message.send','model.classify','model.embed','model.extract','model.served','model.usage','page.show','resource.check','source.ask','source.check','source.install','source.library','task.cleanup','task.undo','tool.call','tool.list','user.issue_key','user.keys','user.revoke_key','user.revoke_keys']);
+ assert.deepEqual(Object.keys(a.operations).filter(n=>!a.operations[n].tool).sort(),['agent.work','change.back_to','class.define','class.embed','class.install','class.library','class.mark','class.method','connection.begin','connection.connect','connection.disconnect','connection.finish','connection.mine','feed.due','feed.run','feed.state','file.inspect','job.install','job.library','job.run','message.map','message.send','message.traffic','model.classify','model.embed','model.extract','model.served','model.usage','page.show','resource.check','source.ask','source.check','source.install','source.library','task.cleanup','task.undo','tool.call','tool.list','user.issue_key','user.keys','user.revoke_key','user.revoke_keys']);
  // Only the classes the platform is made of exist.
  const names=(await o.describe(db,manager,{})).classes.map(c=>c.class);
  assert.deepEqual(names.sort(),['agent','change','class','component','connection','feed','file','job','layer','link','message','page','resource','source','task','user']);
@@ -71,4 +71,24 @@ test('with no application the platform has one agent per layer, named after its 
  const {installed,agentsOf,queuesOf}=await at('application');const app=await installed();
  assert.deepEqual(agentsOf(app).map(a=>a.id),['io_in','data','refine','io_out','audit','work']);
  assert.deepEqual(queuesOf(app),{io_in:'io_in',data:'data',refine:'refine',io_out:'io_out',audit:'audit',work:'work'});
+});
+test('messages stay few: a piece of work asks others only so often, a subscription may take only what matters, and the traffic is there to read',async()=>{
+ // a piece of work that keeps asking is stopped (every ask is work for someone else)
+ const parent=(await db.query(`insert into work_tasks(kind,pool,target,status) values ('message','work','request:busy','running') returning id`)).rows[0].id;
+ for(let i=0;i<jobs.MAX_ASKS;i++){const r=await jobs.send(db,{topic:'request',to:'data',target:'ask'+i,body:{what:'thing '+i},from:'agent:work',parent});assert.equal(r.queued.created,true);}
+ const over=await jobs.send(db,{topic:'request',to:'data',target:'one_more',body:{what:'again'},from:'agent:work',parent});
+ assert.match(over.refused,/has already asked 12 things of others.*end it now/);assert.equal(over.message,undefined);
+ // the people may still be told
+ assert.equal((await jobs.send(db,{topic:'request',to:'admin',target:'key',body:{title:'A key is needed',tried:'Asked the way in to connect, twice.',cannot:'No agent holds the key of that service.',needed:'Enter the key of the service in the console.'},from:'agent:work',parent})).queued.created,true);
+ // a subscription that takes only what matters
+ assert.match((await jobs.setJob(db,{id:'work.loud',layer:'work',script:'return 1',triggers:[{on:'job.failed',least:0}],by:'work'})).problems.join(' '),/"least" is the lowest priority/);
+ assert.equal((await jobs.setJob(db,{id:'work.loud',layer:'work',script:'return 1',triggers:[{on:'thing.happened',least:60,merge:'none'}],by:'work'})).ok,true);
+ const waiting=async()=>Number((await db.query(`select count(*)::int n from work_tasks where pool='work.loud' and status='queued'`)).rows[0].n);
+ await jobs.emit(db,'thing.happened',{target:'quiet'},50);assert.equal(await waiting(),0);
+ await jobs.emit(db,'thing.happened',{target:'loud'},70);assert.equal(await waiting(),1);
+ // the traffic: what was sent, what waits where, the limits
+ const t=await o.callTool(db,manager,'message.traffic',{});
+ assert.ok(t.sent>=jobs.MAX_ASKS+2);assert.ok(t.by_topic.some(x=>x.topic==='request'&&x.sender==='agent:work'&&x.sent>=jobs.MAX_ASKS));
+ assert.ok(t.queues.find(q=>q.queue==='data').waiting>=jobs.MAX_ASKS);assert.deepEqual(t.limits.asks_per_piece_of_work,12);assert.deepEqual(t.limits.chain,8);
+ await assert.rejects(o.callTool(db,data,'message.traffic',{}),/work/);
 });

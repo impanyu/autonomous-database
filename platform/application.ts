@@ -10,7 +10,7 @@ export type Operation={layer:Layer;title:string;args?:string;id?:'required'|'opt
 // A kind of work: the queue (an agent's id) that takes it.
 export type WorkKind={pool:string};
 // A job the application brings with it: stored at start, then run, rescheduled, changed or paused like any other.
-export type Trigger={every?:string;on?:string;action?:'create'|'update'|'delete';field?:string;merge?:'object'|'topic'|'none';max?:number;settle?:string};
+export type Trigger={every?:string;on?:string;action?:'create'|'update'|'delete';field?:string;merge?:'object'|'topic'|'none';max?:number;settle?:string;least?:number};
 export type OwnJob={project?:boolean;id:string;layer:Layer;title:string;description?:string;triggers:Trigger[];script:string;budget?:Record<string,number>};
 // What the platform asks the application to do for it, until the platform does these itself:
 // redirectWork: send a piece of work somewhere else first (null: queue it as asked); raiseIssue: record a problem for the operators; notifyAdmins: tell the
