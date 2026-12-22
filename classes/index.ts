@@ -130,6 +130,506 @@ export const PACKS:ClassPack[]=[
   discovered: number, indexed "The year it was discovered"
 }`,
   feeds:[{id:'exoplanet-list',source:'exoplanets',operation:'planets',params:{order:'disc_year',desc:'yes',count:8000},key:'pl_name',map:{mass_earths:'pl_bmasse',radius_earths:'pl_rade',period_days:'pl_orbper',distance_parsec:'sy_dist',discovered:'disc_year'},every:'30d'}]},
+ {id:'earthquake',title:'Earthquakes',means:'Significant earthquakes of history: the deadly, the damaging and the strong.',needs:['ncei_hazards'],
+  definition:`class earthquake {
+  @layer data
+  @means "A significant earthquake, as NOAA's hazard database lists it. Its id is NOAA's event number."
+  location: text, required, searchable "Where it struck"
+  country: text, indexed "The country, as NOAA writes it"
+  year: number, indexed "The year (negative: before the common era)"
+  date: text "The date, as exactly as it is known"
+  magnitude: number "Magnitude"
+  intensity: number "Modified Mercalli intensity"
+  depth_km: number "Depth, kilometres"
+  deaths: number "People killed, with what followed from it"
+  injuries: number "People injured"
+  damage_million_usd: number "Damage, million US dollars of the time"
+  houses_destroyed: number "Houses destroyed"
+  tsunami: flag "It caused a tsunami"
+  lat: number "Latitude, degrees"
+  lon: number "Longitude, degrees"
+}`,
+  feeds:[{id:'earthquake-list',source:'ncei_hazards',operation:'earthquakes',params:{order:'newest',count:400},key:'eventId',
+   map:{depth_km:'depthKm',damage_million_usd:'damageMillionUSD',houses_destroyed:'housesDestroyed',lat:'latitude',lon:'longitude'},every:'7d',note:'The 400 latest significant earthquakes.'}]},
+ {id:'space_launch',title:'Space launches',means:'The latest launches to orbit, with rocket, mission and outcome.',needs:['launches'],
+  definition:`class space_launch {
+  @layer data
+  @means "One launch attempt to orbit. Its id is its Launch Library id."
+  name: text, required, searchable "Rocket and mission"
+  date: date, indexed "When it lifted off (UTC)"
+  status: text, indexed "How it went: Success, Failure, Partial Failure …"
+  provider: text, indexed "Who launched it"
+  rocket: text, searchable "The rocket"
+  mission: text, searchable "The mission"
+  orbit: text "The orbit it aimed for"
+  pad: text "The pad it left from"
+  country: text, indexed "The country of the pad, ISO 3166-1 alpha-3"
+}`,
+  feeds:[{id:'space-launch-list',source:'launches',operation:'launches',params:{when:'previous',count:100},key:'id',every:'1d',note:'The 100 latest launches.'}]},
+ {id:'satellite',title:'Satellites',means:'Payloads now in orbit around the Earth.',needs:['celestrak'],
+  definition:`class satellite {
+  @layer data
+  @means "A payload in orbit, as the satellite catalogue lists it. Its id is its NORAD catalogue number."
+  name: text, required, searchable "Its name"
+  designator: text, indexed "International designator: launch year, launch number and piece"
+  status: text, indexed "Operational status code (+ operational, - not)"
+  owner: text, indexed "Owner code (US, PRC, CIS …)"
+  launched: date "When it was launched"
+  site: text "Launch site code"
+  period_min: number "Time of one orbit, minutes"
+  inclination: number "Inclination of the orbit, degrees"
+  apogee_km: number "Highest point of the orbit, kilometres"
+  perigee_km: number "Lowest point of the orbit, kilometres"
+}`,
+  feeds:[{id:'satellite-list',source:'celestrak',operation:'objects',params:{type:'PAY',active:true,count:20000},key:'norad',
+   map:{designator:'intlId',period_min:'periodMin',apogee_km:'apogeeKm',perigee_km:'perigeeKm'},every:'7d',note:'Payloads still in orbit, up to 20,000 of them.'}]},
+ {id:'star',title:'Stars',means:'The stars one can see without a telescope.',needs:['hyg_stars'],
+  definition:`class star {
+  @layer data
+  @means "A star of apparent magnitude 6.5 or brighter. Its id is its number in the HYG database."
+  name: text, searchable "Its proper name, when it has one"
+  bayer: text, searchable "Bayer designation"
+  constellation: text, indexed "Constellation, abbreviated"
+  magnitude: number "Apparent visual magnitude (lower is brighter)"
+  abs_magnitude: number "Absolute magnitude"
+  distance_ly: number "Distance, light years"
+  spectral_type: text, indexed "Spectral type"
+  color_index: number "B-V colour index"
+  ra: number "Right ascension, hours"
+  dec: number "Declination, degrees"
+  hip: text "Hipparcos number"
+  hd: text "Henry Draper number"
+}`,
+  feeds:[{id:'star-list',source:'hyg_stars',operation:'stars',params:{maxMagnitude:6.5,order:'brightest',count:10000},key:'id',
+   map:{abs_magnitude:'absMagnitude',distance_ly:'distanceLy',spectral_type:'spectralType',color_index:'colorIndex'},every:'180d'}]},
+ {id:'drug',title:'Drugs',means:'Approved drugs of the world, with the year of first approval and what kind of molecule each is.',needs:['chembl'],
+  definition:`class drug {
+  @layer data
+  @means "An approved drug. Its id is its ChEMBL id."
+  name: text, required, searchable "Its preferred name"
+  kind: text, indexed "Kind of molecule: Small molecule, Antibody, Protein …"
+  first_approval: number, indexed "The year it was first approved"
+  atc_codes: text "ATC codes"
+  atc_group: text, indexed "ATC anatomical main group of the first code"
+  routes: text "How it is given: oral, parenteral, topical"
+  first_in_class: flag "The first of its class"
+  boxed_warning: flag "Carries a boxed warning"
+  withdrawn: flag "Withdrawn somewhere"
+  natural_product: flag "A natural product or derived from one"
+  formula: text "Molecular formula"
+  molecular_weight: number "Molecular weight"
+  address: text "Its ChEMBL page"
+}`,
+  feeds:[{id:'drug-list',source:'chembl',operation:'drugs',params:{order:'name',count:4500},key:'chemblId',
+   map:{name:'drug',kind:'type',first_approval:'firstApproval',atc_codes:'atcCodes',atc_group:'atcGroup',first_in_class:'firstInClass',boxed_warning:'blackBoxWarning',natural_product:'naturalProduct',molecular_weight:'molecularWeight',address:'url'},every:'90d'}]},
+ {id:'bank',title:'Banks',means:'The insured banks and savings institutions of the United States, with their latest figures.',needs:['fdic'],
+  definition:`class bank {
+  @layer data
+  @means "A bank or savings institution insured by the FDIC. Its id is its FDIC certificate number."
+  name: text, required, searchable "Its name"
+  state: text, indexed "The state of its head office, two letters"
+  assets_usd: number "Total assets, US dollars"
+  deposits_usd: number "Total deposits, US dollars"
+  net_income_usd: number "Net income of the year so far, US dollars"
+  offices: number "How many offices it has"
+  established: text "When it was established (month/day/year)"
+  reported: text "The date of these figures"
+}`,
+  feeds:[{id:'bank-list',source:'fdic',operation:'institutions',params:{count:6000},key:'CERT',
+   map:{name:'NAME',state:'STALP',assets_usd:'ASSET',deposits_usd:'DEP',net_income_usd:'NETINC',offices:'OFFICES',established:'ESTYMD',reported:'REPDTE'},every:'30d',note:'Active institutions, largest first.'}]},
+ {id:'charity',title:'Charities',means:'The largest registered charities of England and Wales, with income and spending.',needs:['uk_charities'],
+  definition:`class charity {
+  @layer data
+  @means "A charity on the register of England and Wales. Its id is its registered charity number."
+  name: text, required, searchable "Its name"
+  status: text, indexed "Registered or Removed"
+  kind: text, indexed "Kind of charity: charitable company, CIO, trust …"
+  registered: date "When it was registered"
+  income_gbp: number "Latest yearly income, pounds"
+  spending_gbp: number "Latest yearly spending, pounds"
+  year_end: date "The end of the year those figures are for"
+  company_number: text "Its Companies House number"
+  website: text "Its website"
+  activities: text, searchable "What it does, in its own words"
+}`,
+  feeds:[{id:'charity-list',source:'uk_charities',operation:'charities',params:{count:10000},key:'number',
+   map:{kind:'type',income_gbp:'incomeGbp',spending_gbp:'expenditureGbp',year_end:'yearEnd',company_number:'companyNumber',website:'web'},every:'30d',note:'The 10,000 with the largest income.'}]},
+ {id:'nonprofit',title:'Nonprofits',means:'The largest tax-exempt organisations of the United States, with the figures of their latest return.',needs:['irs_eo'],
+  definition:`class nonprofit {
+  @layer data
+  @means "An organisation the IRS recognises as tax-exempt. Its id is its employer identification number."
+  name: text, required, searchable "Its name"
+  city: text, searchable "City"
+  state: text, indexed "State, two letters"
+  subsection: text, indexed "Subsection of section 501(c) it is exempt under"
+  ntee: text, indexed "NTEE code of what it does"
+  ruling: text "The year its exemption was granted"
+  tax_period: text "The period of its latest return, year and month"
+  revenue_usd: number "Revenue, US dollars"
+  assets_usd: number "Total assets, US dollars"
+  income_usd: number "Gross income, US dollars"
+}`,
+  feeds:[{id:'nonprofit-list',source:'irs_eo',operation:'organizations',params:{by:'revenue',count:10000},key:'ein',
+   map:{tax_period:'taxPeriod',revenue_usd:'revenueUsd',assets_usd:'assetsUsd',income_usd:'incomeUsd'},every:'30d',note:'The 10,000 with the largest revenue.'}]},
+ {id:'film',title:'Films',means:'Feature films many people have rated.',needs:['imdb'],
+  definition:`class film {
+  @layer data
+  @means "A feature film with at least 10,000 votes on IMDb. Its id is its IMDb title id."
+  title: text, required, searchable "Its title"
+  original_title: text, searchable "Its title in the original language"
+  year: number, indexed "The year it came out"
+  runtime_minutes: number "How long it runs, minutes"
+  genres: list "Up to three genres"
+  rating: number "IMDb users' rating, 1 to 10"
+  votes: number "How many users voted"
+}`,
+  feeds:[{id:'film-list',source:'imdb',operation:'ratings',params:{types:['movie'],minVotes:10000,sort:'votes',count:20000},key:'imdb',
+   map:{original_title:'originalTitle',year:'startYear',runtime_minutes:'runtimeMinutes'},every:'30d'}]},
+ {id:'tv_show',title:'TV shows',means:'The most followed television shows.',needs:['tvmaze'],
+  definition:`class tv_show {
+  @layer data
+  @means "A television show. Its id is its TVmaze id."
+  name: text, required, searchable "Its name"
+  kind: text, indexed "Scripted, Animation, Reality …"
+  premiered: date "When it was first aired"
+  ended: date "When it was last aired, if it has ended"
+  rating: number "TVmaze users' rating, 1 to 10"
+  weight: number "How much it is followed, 0 to 100"
+  network: text, indexed "The network or web channel that shows it"
+  country: text, indexed "The country of the network, ISO 3166-1 alpha-2"
+  imdb: text "Its IMDb id"
+}`,
+  feeds:[{id:'tv-show-list',source:'tvmaze',operation:'shows',params:{count:5000},key:'tvmaze',map:{kind:'type'},every:'30d',note:'The 5,000 most followed.'}]},
+ {id:'legislator',title:'Legislators',means:'The sitting members of the United States Congress.',needs:['congress_legislators'],
+  definition:`class legislator {
+  @layer data
+  @means "A sitting member of the US Congress. Its id is the member's Bioguide id."
+  name: text, required, searchable "Their name"
+  chamber: text, indexed "House or Senate"
+  state: text, indexed "The state they sit for"
+  district: number "The district, for a member of the House"
+  party: text, indexed "Party"
+  birthday: date "Date of birth"
+  gender: text "Gender"
+  first_took_office: date "When they first took office"
+  term_ends: date "When the current term ends"
+  years_served: number "Years in Congress"
+  terms: number "How many terms"
+  website: text "Official website"
+  wikipedia: text "Title of their Wikipedia article"
+}`,
+  feeds:[{id:'legislator-list',source:'congress_legislators',operation:'current',params:{by:'name',count:600},key:'bioguideId',
+   map:{first_took_office:'firstTook',term_ends:'lastTermEnds',years_served:'yearsServed'},every:'7d'}]},
+ {id:'ski_area',title:'Ski areas',means:'The largest ski areas of the world, with runs, lifts and elevation.',needs:['openskimap'],
+  definition:`class ski_area {
+  @layer data
+  @means "A ski area in operation. Its id is its OpenSkiMap id."
+  name: text, required, searchable "Its name"
+  country: text, indexed "The country it is in"
+  region: text, indexed "Region or state"
+  status: text "operating, abandoned or disused"
+  runs: number "Downhill runs"
+  run_km: number "Length of the downhill runs, kilometres"
+  lifts: number "Lifts"
+  top_m: number "Highest point of runs and lifts, metres"
+  bottom_m: number "Lowest point, metres"
+  vertical_m: number "Vertical drop, metres"
+  snowmaking_km: number "Runs with snowmaking, kilometres"
+  nordic_km: number "Nordic trails, kilometres"
+  website: text "Its website"
+  lat: number "Latitude, degrees"
+  lon: number "Longitude, degrees"
+}`,
+  feeds:[{id:'ski-area-list',source:'openskimap',operation:'areas',params:{by:'runKm',count:1000},key:'id',
+   map:{name:'skiArea',runs:'downhillRuns',run_km:'downhillKm',top_m:'topM',bottom_m:'bottomM',vertical_m:'verticalM',snowmaking_km:'snowmakingKm',nordic_km:'nordicKm'},every:'30d',note:'The 1,000 with the most kilometres of runs.'}]},
+ {id:'wildfire',title:'Wildfires',means:'The largest wildland fires of the United States since 2014.',needs:['nifc_wildfires'],
+  definition:`class wildfire {
+  @layer data
+  @means "A wildland fire reported in the United States. Its id is its unique fire identifier."
+  name: text, required, searchable "The name of the incident"
+  acres: number "Its size, final or latest, acres"
+  state: text, indexed "The state it started in"
+  county: text, searchable "The county it started in"
+  discovered: date, indexed "When it was discovered"
+  contained: date "When it was contained"
+  cause: text, indexed "Human, Natural, Undetermined or Unknown"
+  estimated_cost: number "Estimated cost so far, US dollars"
+  personnel: number "People assigned to it, latest count"
+  lat: number "Latitude of where it started, degrees"
+  lon: number "Longitude of where it started, degrees"
+}`,
+  feeds:[{id:'wildfire-list',source:'nifc_wildfires',operation:'largest',params:{count:2000},key:'fireId',map:{name:'fire',estimated_cost:'estimatedCost'},every:'1d',note:'The 2,000 largest.'}]},
+ {id:'tropical_cyclone',title:'Tropical cyclones',means:'Hurricanes, typhoons and cyclones since 1980, strongest first.',needs:['ibtracs'],
+  definition:`class tropical_cyclone {
+  @layer data
+  @means "A tropical cyclone. Its id is its IBTrACS storm id."
+  name: text, searchable "Its name, when it was given one"
+  season: number, indexed "The season (year) it belongs to"
+  basin: text, indexed "The basin it formed in: NA, EP, WP, NI, SI, SP or SA"
+  max_wind_kt: number "Peak one-minute sustained wind, knots"
+  min_pressure_mb: number "Lowest central pressure, millibars"
+  category: number, indexed "Peak Saffir-Simpson category, 1 to 5"
+  started: date "First record of it"
+  ended: date "Last record of it"
+  made_landfall: flag "Its track touched land"
+}`,
+  feeds:[{id:'tropical-cyclone-list',source:'ibtracs',operation:'storms',params:{by:'wind',count:5000},key:'sid',
+   map:{name:'storm',max_wind_kt:'maxWindKt',min_pressure_mb:'minPressureMb',category:'saffirSimpson',started:'start',ended:'end',made_landfall:'madeLandfall'},every:'7d'}]},
+ {id:'glacier',title:'Glaciers',means:'Glaciers whose mass balance is measured, and how much they lose or gain.',needs:['wgms_glaciers'],
+  definition:`class glacier {
+  @layer data
+  @means "A glacier with measured mass balance. Its id is its World Glacier Monitoring Service id."
+  name: text, required, searchable "Its name"
+  country: text, indexed "The country it is in"
+  region: text, indexed "Glacier region"
+  years_measured: number "Years with a measured balance in the last ten"
+  mean_balance_mwe: number "Mean yearly mass balance over those years, metres of water equivalent"
+  total_balance_mwe: number "Sum of the yearly balances over those years, metres of water equivalent"
+  latest_year: number "The latest year measured"
+  latest_balance_mwe: number "The balance of that year, metres of water equivalent"
+  lat: number "Latitude, degrees"
+  lon: number "Longitude, degrees"
+}`,
+  feeds:[{id:'glacier-list',source:'wgms_glaciers',operation:'glaciers',params:{count:600},key:'wgmsId',
+   map:{name:'glacier',years_measured:'yearsMeasured',mean_balance_mwe:'meanAnnualBalanceMwe',total_balance_mwe:'cumulativeBalanceMwe',latest_year:'latestYear',latest_balance_mwe:'latestBalanceMwe',lat:'latitude',lon:'longitude'},every:'90d'}]},
+ {id:'sanctioned_party',title:'Sanctioned parties',means:'People, organisations, vessels and aircraft under United States sanctions.',needs:['ofac_sdn'],
+  definition:`class sanctioned_party {
+  @layer data
+  @means "An entry on the US Treasury's list of specially designated nationals. Its id is the entry's number there."
+  name: text, required, searchable "Its name"
+  kind: text, indexed "entity, individual, vessel or aircraft"
+  programs: text, indexed "The sanctions programs it is listed under"
+  countries: text, indexed "The countries of its addresses"
+  nationality: text "Nationality, for a person"
+  vessel_flag: text "Flag, for a vessel"
+  vessel_type: text "Kind of vessel"
+  address: text "Its record at the Treasury"
+}`,
+  feeds:[{id:'sanctioned-party-list',source:'ofac_sdn',operation:'search',params:{count:2000},key:'entryId',map:{kind:'type',vessel_flag:'vesselFlag',vessel_type:'vesselType',address:'url'},every:'7d',note:'Up to 2,000 entries at a time.'}]},
+ {id:'dam',title:'Dams',means:'The tallest dams of the United States, with what they are for and how they stand.',needs:['nid_dams'],
+  definition:`class dam {
+  @layer data
+  @means "A dam in the US National Inventory of Dams. Its id is its inventory id."
+  name: text, required, searchable "Its name"
+  state: text, indexed "State"
+  county: text "County"
+  river: text, searchable "The river or stream it stands on"
+  owner: text, searchable "Who owns it"
+  owner_type: text "Kind of owner"
+  purpose: text, indexed "What it is mainly for"
+  kind: text "How it is built: earth, gravity, arch …"
+  height_ft: number "Height, feet"
+  length_ft: number "Length of the crest, feet"
+  storage_acre_ft: number "Storage, acre-feet"
+  surface_acres: number "Surface of the reservoir, acres"
+  year_completed: number "The year it was completed"
+  hazard: text, indexed "What would be at stake if it failed: High, Significant or Low (not its condition)"
+  condition: text "How its condition was last assessed"
+  lat: number "Latitude, degrees"
+  lon: number "Longitude, degrees"
+}`,
+  feeds:[{id:'dam-list',source:'nid_dams',operation:'dams',params:{by:'height',count:5000},key:'nidId',
+   map:{name:'dam',owner_type:'ownerType',kind:'damType',height_ft:'heightFt',length_ft:'lengthFt',storage_acre_ft:'storageAcreFt',surface_acres:'surfaceAcres',year_completed:'yearCompleted'},every:'90d',note:'The 5,000 tallest.'}]},
+ {id:'brewery',title:'Breweries',means:'Breweries, mostly of the United States, with where they are.',needs:['openbrewerydb'],
+  definition:`class brewery {
+  @layer data
+  @means "A brewery. Its id is its Open Brewery DB id."
+  name: text, required, searchable "Its name"
+  kind: text, indexed "micro, brewpub, regional, large …"
+  city: text, searchable "City"
+  state: text, indexed "State or province"
+  country: text, indexed "Country"
+  website: text "Its website"
+  lat: number "Latitude, degrees"
+  lon: number "Longitude, degrees"
+}`,
+  feeds:[{id:'brewery-list',source:'openbrewerydb',operation:'breweries',params:{count:2000},key:'id',map:{kind:'type'},every:'90d'}]},
+ {id:'vulnerability',title:'Exploited vulnerabilities',means:'Software vulnerabilities known to have been used in attacks.',needs:['cisa_kev'],
+  definition:`class vulnerability {
+  @layer data
+  @means "A software vulnerability that has been exploited, as CISA lists it. Its id is its CVE id."
+  name: text, required, searchable "What the vulnerability is"
+  vendor: text, indexed "Who makes the product"
+  product: text, searchable "The product it is in"
+  added: date, indexed "When it was added to the catalogue"
+  due: date "When US federal agencies must have fixed it"
+  ransomware: text, indexed "Whether it is known to be used in ransomware"
+  weaknesses: text "The kinds of weakness (CWE ids)"
+}`,
+  feeds:[{id:'vulnerability-list',source:'cisa_kev',operation:'vulnerabilities',params:{count:5000},key:'cve',map:{weaknesses:'cwes'},every:'1d'}]},
+ {id:'mine',title:'Mines',means:'Active mines, quarries and mills of the United States, largest by people employed.',needs:['msha_mines'],
+  definition:`class mine {
+  @layer data
+  @means "A mine, quarry or mill under the US Mine Safety and Health Administration. Its id is its MSHA mine id."
+  name: text, required, searchable "Its name"
+  kind: text, indexed "Coal or metal/nonmetal"
+  setting: text "Surface, underground or facility"
+  status: text "Whether it is worked now"
+  controller: text, searchable "The company that controls it"
+  operator: text, searchable "Who operates it"
+  state: text, indexed "State, two letters"
+  county: text "County"
+  commodity: text, indexed "What it mainly produces"
+  employees: number "People employed, as last reported"
+  lat: number "Latitude, degrees"
+  lon: number "Longitude, degrees"
+}`,
+  feeds:[{id:'mine-list',source:'msha_mines',operation:'mines',params:{count:5000},key:'mineId',map:{name:'mine',kind:'type'},every:'30d',note:'The 5,000 active mines with the most employees.'}]},
+ {id:'university',title:'Universities',means:'Universities and colleges of the world.',needs:['ror'],
+  definition:`class university {
+  @layer data
+  @means "A university, college or other place of education that does research. Its id is its Research Organization Registry id."
+  name: text, required, searchable "Its name"
+  country: text, indexed "The country it is in, ISO 3166-1 alpha-2"
+  city: text, searchable "City"
+  region: text, indexed "Region or state"
+  established: number "The year it was founded"
+  website: text "Its website"
+  wikidata: text "Its Wikidata id"
+}`,
+  feeds:[{id:'university-list',source:'ror',operation:'organizations',params:{type:'education',count:1000},key:'ror',every:'90d',note:'Up to 1,000 at a time.'}]},
+ {id:'clinical_trial',title:'Clinical trials',means:'Clinical studies that are taking in participants now.',needs:['clinicaltrials'],
+  definition:`class clinical_trial {
+  @layer data
+  @means "A clinical study registered at ClinicalTrials.gov. Its id is its NCT number."
+  title: text, required, searchable "Its short title"
+  status: text, indexed "Where it stands: RECRUITING, COMPLETED …"
+  started: date "When it started"
+  completion: date "When it ended or is expected to end"
+  sponsor: text, searchable "Who leads it"
+  sponsor_kind: text, indexed "INDUSTRY, NIH, OTHER …"
+  phases: text, indexed "Its phases"
+  kind: text "INTERVENTIONAL or OBSERVATIONAL"
+  enrolment: number "People enrolled, or expected"
+  conditions: text, searchable "The conditions studied"
+  interventions: text, searchable "What is given or done"
+  countries: text "The countries of its sites"
+}`,
+  feeds:[{id:'clinical-trial-list',source:'clinicaltrials',operation:'studies',params:{status:'RECRUITING',count:1000},key:'nct',map:{started:'start',sponsor_kind:'sponsorClass',kind:'type'},every:'7d',note:'Up to 1,000 recruiting studies at a time.'}]},
+ {id:'disaster_declaration',title:'Disaster declarations',means:'Disasters and emergencies declared by the President of the United States since 1953.',needs:['fema_disasters'],
+  definition:`class disaster_declaration {
+  @layer data
+  @means "A federal disaster, emergency or fire-management declaration. Its id is its FEMA disaster number."
+  name: text, required, searchable "The title of the declaration"
+  state: text, indexed "State or territory, two letters"
+  kind: text, indexed "Major Disaster, Emergency or Fire Management"
+  incident: text, indexed "What happened: Hurricane, Flood, Fire …"
+  declared: date "When it was declared"
+  began: date "When the incident began"
+  ended: date "When the incident ended"
+  households_approved: number "Households approved for help"
+  individual_assistance_usd: number "Money approved for people and households, US dollars"
+  public_assistance_usd: number "Money committed to rebuilding what is public, US dollars"
+  hazard_mitigation_usd: number "Money committed to lessening later harm, US dollars"
+  total_assistance_usd: number "The three together, US dollars"
+  address: text "Its page at FEMA"
+}`,
+  feeds:[{id:'disaster-declaration-list',source:'fema_disasters',operation:'disasters',params:{by:'date',count:6000},key:'disaster',
+   map:{kind:'type',incident:'incidentType',began:'begin',ended:'end',households_approved:'householdsApproved',individual_assistance_usd:'individualAssistance',public_assistance_usd:'publicAssistance',hazard_mitigation_usd:'hazardMitigation',total_assistance_usd:'totalAssistance',address:'url'},every:'7d'}]},
+ {id:'weather_station',title:'Weather stations',means:'Weather stations of the world with a record of daily observations.',needs:['meteostat'],
+  definition:`class weather_station {
+  @layer data
+  @means "A weather station. Its id is its Meteostat station id."
+  name: text, required, searchable "Its name"
+  country: text, indexed "The country it is in, ISO 3166-1 alpha-2"
+  region: text, indexed "Region or state code"
+  wmo: text "World Meteorological Organization id"
+  icao: text "ICAO code of the airport it stands at"
+  elevation_m: number "Elevation, metres"
+  daily_from: date "The first day on record"
+  daily_to: date "The last day on record"
+  lat: number "Latitude, degrees"
+  lon: number "Longitude, degrees"
+}`,
+  feeds:[{id:'weather-station-list',source:'meteostat',operation:'stations',params:{count:5000},key:'id',map:{elevation_m:'elevationM',daily_from:'dailyFrom',daily_to:'dailyTo'},every:'90d',note:'Up to 5,000 at a time.'}]},
+ {id:'chemical_element',title:'Chemical elements',means:'The 118 chemical elements with their properties.',needs:['pubchem'],
+  definition:`class chemical_element {
+  @layer data
+  @means "A chemical element. Its id is its symbol."
+  name: text, required, searchable "Its name"
+  number: number, indexed "Atomic number"
+  atomic_weight: number "Standard atomic weight"
+  electron_configuration: text "Electron configuration"
+  electronegativity: number "Electronegativity, Pauling scale"
+  atomic_radius_pm: number "Atomic radius, picometres"
+  ionization_energy_ev: number "First ionization energy, electronvolts"
+  oxidation_states: text "Oxidation states"
+  state: text, indexed "Solid, liquid or gas at standard conditions"
+  melting_point_k: number "Melting point, kelvin"
+  boiling_point_k: number "Boiling point, kelvin"
+  density_g_cm3: number "Density, grams per cubic centimetre"
+  block: text, indexed "Its group: Alkali metal, Noble gas …"
+  discovered: text "The year it was discovered, or Ancient"
+}`,
+  feeds:[{id:'chemical-element-list',source:'pubchem',operation:'elements',key:'symbol',
+   map:{atomic_weight:'atomicWeight',electron_configuration:'electronConfiguration',atomic_radius_pm:'atomicRadiusPm',ionization_energy_ev:'ionizationEnergyEv',oxidation_states:'oxidationStates',melting_point_k:'meltingPointK',boiling_point_k:'boilingPointK',density_g_cm3:'densityGcm3'},every:'180d'}]},
+ {id:'product_recall',title:'Product recalls',means:'Dangerous products other than food reported in the European Union in the last half year.',needs:['eu_safety_gate'],
+  definition:`class product_recall {
+  @layer data
+  @means "An alert about a dangerous product on the EU's Safety Gate. Its id is the alert's case number."
+  product: text, required, searchable "What kind of product it is"
+  brand: text, searchable "Brand"
+  name: text, searchable "The product's name"
+  model: text "Type or model number"
+  date: date, indexed "When the alert was published"
+  category: text, indexed "Category of product"
+  risk: text, indexed "The kind of risk"
+  level: text, indexed "How serious the risk is"
+  danger: text "What is dangerous about it and which rules it breaks"
+  measures: text "What was done about it"
+  notified_by: text "The country that reported it"
+  origin: text, indexed "The country it was made in"
+  address: text "The alert's page"
+}`,
+  feeds:[{id:'product-recall-list',source:'eu_safety_gate',operation:'search',params:{weeks:26,count:5000},key:'caseNumber',map:{risk:'riskType',notified_by:'notifyingCountry',address:'url'},every:'7d'}]},
+ {id:'book',title:'Books',means:'The free e-books of Project Gutenberg that are read most.',needs:['gutendex'],
+  definition:`class book {
+  @layer data
+  @means "A book in Project Gutenberg. Its id is its Gutenberg number."
+  title: text, required, searchable "Its title"
+  authors: text, searchable "Who wrote it (last name first)"
+  author_born: number "The year its first author was born"
+  languages: text, indexed "The languages it is in"
+  subjects: text, searchable "Its subjects, as the Library of Congress names them"
+  downloads_30d: number "Times it was downloaded in the last 30 days"
+  address: text "Its page at Project Gutenberg"
+}`,
+  feeds:[{id:'book-list',source:'gutendex',operation:'books',params:{count:640},key:'gutenbergId',map:{author_born:'authorBorn',downloads_30d:'downloads30d',address:'url'},every:'30d',note:'The 640 most downloaded.'}]},
+ {id:'protected_area',title:'Protected areas',means:'The national parks of the world.',needs:['wdpa'],
+  definition:`class protected_area {
+  @layer data
+  @means "A protected area of land or sea. Its id is its number in the World Database on Protected Areas."
+  name: text, required, searchable "Its name in English"
+  designation: text, indexed "What it is designated as: National Park …"
+  iucn_category: text, indexed "IUCN management category"
+  area_km2: number "Area as reported, square kilometres"
+  mapped_area_km2: number "Area worked out from its boundary, square kilometres"
+  year: number, indexed "The year it got its present status"
+  countries: text, indexed "The country it lies in, ISO 3166-1 alpha-3 (several separated by ;)"
+}`,
+  feeds:[{id:'protected-area-list',source:'wdpa',operation:'areas',params:{designation:'National Park',count:5000},key:'site_id',
+   map:{name:'name_eng',designation:'desig_eng',iucn_category:'iucn_cat',area_km2:'rep_area',mapped_area_km2:'gis_area',year:'status_yr',countries:'iso3'},every:'90d',note:'Areas designated National Park, largest first.'}]},
+ {id:'charging_station',title:'Charging stations',means:'Public charging stations for electric vehicles in Germany, the most powerful first.',needs:['bnetza_charging'],
+  definition:`class charging_station {
+  @layer data
+  @means "A public charging device for electric vehicles in Germany's register. Its id is the device's number there."
+  operator: text, required, searchable "Who operates it"
+  display_name: text, searchable "The name shown on the map"
+  kind: text, indexed "normal or fast"
+  points: number "Charging points"
+  rated_kw: number "Rated power of the device, kilowatts"
+  plugs: text "Kinds of plug"
+  commissioned: date "When it was put into service"
+  postcode: text "Postcode"
+  city: text, searchable "City"
+  district: text "District"
+  state: text, indexed "Federal state"
+  payment: text "How one can pay"
+  opening_hours: text "When it is open"
+  lat: number "Latitude, degrees"
+  lon: number "Longitude, degrees"
+}`,
+  feeds:[{id:'charging-station-list',source:'bnetza_charging',operation:'search',params:{fast:true,order:'power',count:5000},key:'deviceId',map:{display_name:'displayName',kind:'type',rated_kw:'ratedKw',opening_hours:'openingHours'},every:'30d',note:'The 5,000 most powerful fast chargers.'}]},
  // What belongs to a user: filled only through that user's own connected accounts (one feed per account), and theirs
  // alone to read. Written from each platform's documentation; none has been run against a real account yet.
  {id:'order',title:'Orders',means:'Orders of a user\'s own shops, from every shop platform they connected.',needs:['shopify','woocommerce'],
