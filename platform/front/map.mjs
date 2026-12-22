@@ -6,6 +6,15 @@ import css from 'maplibre-gl/dist/maplibre-gl.css';
 import land110 from 'world-atlas/countries-110m.json';
 import {feature} from 'topojson-client';
 const LAND=feature(land110,land110.objects.countries);
+// An outline that crosses the 180th meridian (Russia, Fiji, the Aleutians) would be drawn as a band across the whole
+// map: it is laid out unbroken past 180°, and once more a turn to the west, so each edge of the map shows its part.
+function mend(g){if(!g||(g.type!=='Polygon'&&g.type!=='MultiPolygon'))return g;const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates,out=[];let changed=false;
+ for(const poly of polys){const ring=poly[0];let jumps=0;for(let i=1;i<ring.length;i++)if(Math.abs(ring[i][0]-ring[i-1][0])>180)jumps++;
+  if(jumps<2){out.push(poly);continue;}changed=true;const east=poly.map(r=>r.map(([x,y])=>[x<0?x+360:x,y]));out.push(east,east.map(r=>r.map(([x,y])=>[x-360,y])));}
+ return changed?{type:'MultiPolygon',coordinates:out}:g;}
+for(const f of LAND.features)f.geometry=mend(f.geometry);
+import CODES from 'i18n-iso-countries/codes.json';
+import EN from 'i18n-iso-countries/langs/en.json';
 let ready=false;
 function setUp(){if(ready)return;ready=true;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);ml.setWorkerUrl('/lib/map-worker.js');}
 const tone=(n,fallback)=>{const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return /^#[0-9a-f]{3,8}$/i.test(v)?v:fallback;};
@@ -106,3 +115,42 @@ export function flows(holder,b,w,h){const rows=b.rows||[],feats=[],ends=[],pts=[
  const m=open(holder,h.opts);m.on('load',()=>{m.addSource('f',{type:'geojson',data:{type:'FeatureCollection',features:feats}});m.addSource('e',{type:'geojson',data:{type:'FeatureCollection',features:ends}});
   m.addLayer({id:'flow',type:'line',source:'f',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':c1,'line-opacity':feats.length>200?0.35:0.6,'line-width':['+',1,['*',5,['sqrt',['/',['get','v'],top]]]]}});
   m.addLayer({id:'ends',type:'circle',source:'e',paint:{'circle-color':c1,'circle-radius':3,'circle-stroke-color':paper,'circle-stroke-width':1}});fit(m,pts);tipFor(m,'flow',h,null,b,rows);});}
+
+// Countries shaded by a number: each row names a country — by its name in English or its ISO code (two letters, three
+// letters or the number) — and the outline of that country is shaded, light to dark. The outlines are the map's own
+// (Natural Earth, 1:110m: the smallest countries are not on it), so nothing but the name and the number is needed.
+const plain=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+let KNOWN=null;
+function known(){if(KNOWN)return KNOWN;KNOWN=new Map();const onMap=new Map();LAND.features.forEach((f,i)=>{f.properties.k=i;if(f.id!==undefined&&f.id!==null)onMap.set(String(f.id).padStart(3,'0'),i);KNOWN.set(plain(f.properties.name),i);});
+ for(const [a2,a3,n] of CODES){const i=onMap.get(String(n).padStart(3,'0'));if(i===undefined)continue;KNOWN.set(a2.toLowerCase(),i);KNOWN.set(a3.toLowerCase(),i);KNOWN.set(String(n),i);KNOWN.set(String(Number(n)),i);
+  const names=EN.countries[a2];for(const nm of Array.isArray(names)?names:[names])if(nm)KNOWN.set(plain(nm),i);}
+ const a3=new Map();for(const [,c3,n] of CODES){const i=onMap.get(String(n).padStart(3,'0'));if(i!==undefined)a3.set(c3,i);}
+ for(const [nm,c] of [['united states','USA'],['america','USA'],['uk','GBR'],['great britain','GBR'],['britain','GBR'],['russia','RUS'],['south korea','KOR'],['korea','KOR'],['north korea','PRK'],['iran','IRN'],['syria','SYR'],['vietnam','VNM'],['laos','LAO'],['tanzania','TZA'],['bolivia','BOL'],['venezuela','VEN'],['moldova','MDA'],['czech republic','CZE'],['czechia','CZE'],['ivory coast','CIV'],['cote d ivoire','CIV'],['dr congo','COD'],['drc','COD'],['democratic republic of the congo','COD'],['congo kinshasa','COD'],['republic of the congo','COG'],['congo brazzaville','COG'],['turkey','TUR'],['turkiye','TUR'],['burma','MMR'],['swaziland','SWZ'],['macedonia','MKD'],['cape verde','CPV'],['east timor','TLS'],['brunei','BRN'],['palestine','PSE'],['taiwan','TWN'],['the bahamas','BHS'],['the gambia','GMB'],['uae','ARE'],['holland','NLD'],['the netherlands','NLD'],['micronesia','FSM'],['st lucia','LCA']])if(a3.has(c))KNOWN.set(nm,a3.get(c));
+ return KNOWN;}
+export function countries(holder,b,w,h){const rows=b.rows||[],K=known(),got=new Map(),lost=[];const link=(b.links||{})[w.country];
+ for(const [i,r] of rows.entries()){const raw=r[w.country];if(raw===null||raw===undefined||raw==='')continue;const k=K.get(plain(raw))??K.get(String(raw).trim().toLowerCase());if(k===undefined){if(lost.length<200&&!lost.includes(h.show(raw)))lost.push(h.show(raw));continue;}
+  const v=w.value?num(r[w.value]):1;const cur=got.get(k)||{i,raw,v:0,n:0,has:false};if(v!==null){cur.v+=v;cur.has=true;}cur.n++;got.set(k,cur);}
+ if(!got.size)return say(holder,rows.length?'None of these names a country the map knows (a name in English, or an ISO code).':'Nothing here.');
+ let lo=Infinity,hi=-Infinity;for(const g of got.values())if(g.has){if(g.v<lo)lo=g.v;if(g.v>hi)hi=g.v;}if(!(hi>lo))hi=lo+1;const what=w.value||'rows';
+ const feats=[...got].map(([k,g])=>({type:'Feature',geometry:LAND.features[k].geometry,properties:{i:g.i,title:LAND.features[k].properties.name,note:g.has?what+': '+h.full(Math.round(g.v*100)/100)+(g.n>1&&w.value?' ('+g.n+' rows)':''):'',v:g.has?g.v:0,has:g.has?1:0,go:link||b.open?1:0,raw:JSON.stringify(g.raw??null)}}));
+ const c=tone('--s1','#257de0'),paper=tone('--bg','#fff');
+ const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+  m.addLayer({id:'area',type:'fill',source:'d',paint:{'fill-color':['case',['==',['get','has'],1],['interpolate',['linear'],['get','v'],lo,c+'26',hi,c],tone('--soft','#eee')],'fill-outline-color':paper}});
+  const pts=[];feats.forEach(f=>walk(f.geometry,p=>pts.push(p)));if(got.size<40)fit(m,pts);tipFor(m,'area',h,link,b,rows);});
+ const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';const s=document.createElement('span');const bar=document.createElement('i');bar.style.cssText='width:90px;border-radius:3px;background:linear-gradient(90deg,'+c+'26,'+c+')';
+ s.append(h.fmt(lo)+' ',bar,' '+h.fmt(hi)+' · '+what);k.appendChild(s);holder.appendChild(k);
+ if(lost.length)say(holder,lost.length+(lost.length===200?'+':'')+' named here are not on the map (too small for it, or not a country it knows): '+lost.slice(0,12).join(', ')+(lost.length>12?' …':''));}
+// Places counted in squares: the area the places cover is cut into equal cells, each shaded by how many fall in it (or by
+// the sum of a value). Unlike the density map, every cell says its exact figure.
+export function gridmap(holder,b,w,h){const rows=b.rows||[],pts=[];const vals=[];
+ for(const r of rows){const p=pointOf(r,w);if(!p)continue;pts.push(p);vals.push(w.value?Math.max(0,num(r[w.value])||0):1);}
+ if(!pts.length)return say(holder,'Nothing here has a place.');let x0=180,x1=-180,y0=90,y1=-90;for(const [x,y] of pts){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+ const across=Math.max(4,Math.min(120,Math.round(typeof w.cells==='number'?w.cells:36))),size=Math.max(0.002,Math.max(x1-x0,(y1-y0)*1.4,0.02)/across),cells=new Map();
+ pts.forEach(([x,y],i)=>{const cx=Math.floor((x-x0)/size),cy=Math.floor((y-y0)/size),k=cx+':'+cy;const c=cells.get(k)||{cx,cy,n:0,v:0};c.n++;c.v+=vals[i];cells.set(k,c);});
+ let top=0;for(const c of cells.values())if(c.v>top)top=c.v;const col=tone('--s1','#257de0'),paper=tone('--bg','#fff'),what=w.value||'places';
+ const feats=[...cells.values()].map(c=>{const a=x0+c.cx*size,d=y0+c.cy*size;return {type:'Feature',geometry:{type:'Polygon',coordinates:[[[a,d],[a+size,d],[a+size,d+size],[a,d+size],[a,d]]]},properties:{title:(w.value?what+': '+h.full(Math.round(c.v*100)/100):h.full(c.n)+' '+(c.n===1?'place':'places')),note:w.value?h.full(c.n)+' '+(c.n===1?'place':'places'):'',v:c.v}};});
+ const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+  m.addLayer({id:'cell',type:'fill',source:'d',paint:{'fill-color':['interpolate',['linear'],['sqrt',['/',['get','v'],top||1]],0,col+'22',1,col],'fill-opacity':.86,'fill-outline-color':paper}});fit(m,pts);tipFor(m,'cell',h,null);});
+ const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';const s=document.createElement('span');const bar=document.createElement('i');bar.style.cssText='width:90px;border-radius:3px;background:linear-gradient(90deg,'+col+'22,'+col+')';
+ s.append('0 ',bar,' '+h.fmt(top)+' · '+what+' in a square of about '+h.fmt(Math.round(size*111))+' km');k.appendChild(s);holder.appendChild(k);
+ if(pts.length<rows.length)say(holder,(rows.length-pts.length)+' of '+rows.length+' have no place and are not on the map.');}

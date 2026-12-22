@@ -1,7 +1,7 @@
 {
  "name": "autonomous-database",
  "version": "0.1.0",
- "description": "Autonomous Database: an agent-native data platform \u2014 layers of classes and objects, a language to work with them, sources and feeds, jobs and messages, users and keys \u2014 with a library of studied sources and of ready-made classes.",
+ "description": "Autonomous Database: an agent-native data platform — layers of classes and objects, a language to work with them, sources and feeds, jobs and messages, users and keys — with a library of studied sources and of ready-made classes.",
  "type": "module",
  "private": true,
  "scripts": {
@@ -25,6 +25,7 @@
   "@types/pg": "8.23.1",
   "@types/yauzl": "^3.4.0",
   "esbuild": "^0.21.0",
+  "i18n-iso-countries": "7.14.0",
   "maplibre-gl": "6.23.1",
   "three": "0.188.0",
   "topojson-client": "3.1.0",

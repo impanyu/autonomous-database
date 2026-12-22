@@ -104,6 +104,7 @@ A block is drawn by a component. It is a table unless show names another, told w
   board (by stage) · gallery, image, video, audio (a field holding an https address or the id of a file kept here) ·
   document, files (files kept here: a PDF, a text, anything to download) · map, density, clusters, track, shapes (places and GeoJSON
   on a map; these and the scatters read up to 5,000 rows) · flows (lines between two places) · scatter3d, model (three dimensions) · tree (rows under their parent), network (a row a tie), flow (amounts from → to) · text (the first of fields as words: a report kept as an object)
+  countries (each country shaded by a number: rows name a country or its ISO code) · gridmap (places counted in squares)
   how values are spread: histogram, boxplot · against a goal: gauge, change (now and before) · steps and parts: funnel, waterfall,
   treemap, layers (stacked area) · several at once: radar, bubble (three measures), slope (before and after), sparklines (a small
   line a kind), crosstab (exact figures of two kinds) · time: gantt (bars from start to end), candlestick (prices) · wordcloud,
