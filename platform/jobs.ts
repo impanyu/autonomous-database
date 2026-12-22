@@ -124,7 +124,7 @@ export async function jobQueue(db:EntityDb,id:string){
 // an agent finishes, the result is a message too (task.done / task.failed), so the sender — or any job — can follow up.
 // A message carries the chain that caused it; a chain longer than MAX_CHAIN is refused (a loop).
 export const MAX_CHAIN=8;
-export type Sent={topic:string;message?:number;queued:{agents?:string;task?:string;created?:boolean};jobs:boolean;refused?:string};
+export type Sent={topic:string;message?:number;queued:{agents?:string;task?:string;created?:boolean};jobs:boolean;refused?:string;waits?:string};
 // Two ways to send, one message either way:
 //   · no receiver: the message is published; the router delivers a copy to every queue subscribed to its topic
 //     (the agents of the layer that does that kind of work, every job listening) — one to many, by the subscriptions;
@@ -176,7 +176,9 @@ export async function send(db:Queryable,m:{topic:string;to?:string;target?:strin
    :{kind:'message',pool,target:topic+(target?':'+target:''),priority:m.priority,payload:{...body,topic,about:target,chain},requestedBy:m.from||'message',message,parentId});
   // The people are told of a new message through the configured channels (they are not watching the page).
   if(pool===ADMIN&&r.created){const {notifyAdmins}=(await installed()).hooks;await notifyAdmins?.({from:m.from||'manager',about:target,title:String(body.title||target||'A message from the manager'),detail:String(body.detail||JSON.stringify(body)).slice(0,4000),severity:String(body.severity||'major')});}
-  return {topic,message,queued:{agents:pool,task:r.id,created:r.created},jobs:false};
+  // Work for an agent, and no model to think with: it will wait — say so now, to whoever sent it.
+  const idle=pool!==ADMIN&&!(await (await import('./models')).modelsFor(db as never,'think').catch(()=>[{}])).length;
+  return {topic,message,queued:{agents:pool,task:r.id,created:r.created},jobs:false,...(idle?{waits:'No model serves "think" yet, so no agent can take this up: it waits in the queue. An administrator adds one — resource.create({id, data: {kind: "model", where: "<the address of the model service>", key_name: "<the name of its key in the environment>", serves: ["think"], settings: {model: "<its name>"}}, reason}) — and the agents begin.'}:{})};
  }
  if(kind&&m.notWithinDays&&(await db.query(`select 1 from work_tasks where kind=$1 and target=$2 and created_at > now() - $3::float8 * interval '1 day' limit 1`,[topic,target,m.notWithinDays])).rows.length)return {topic,queued:{},jobs:false,refused:'already sent within the last '+m.notWithinDays+' days'};
  const message=await record(db,{topic,about:target,body,from:m.from||'message',priority:m.priority});out.message=message;

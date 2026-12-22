@@ -78,6 +78,8 @@ test('messages stay few: a piece of work asks others only so often, a subscripti
  for(let i=0;i<jobs.MAX_ASKS;i++){const r=await jobs.send(db,{topic:'request',to:'data',target:'ask'+i,body:{what:'thing '+i},from:'agent:work',parent});assert.equal(r.queued.created,true);}
  const over=await jobs.send(db,{topic:'request',to:'data',target:'one_more',body:{what:'again'},from:'agent:work',parent});
  assert.match(over.refused,/has already asked 12 things of others.*end it now/);assert.equal(over.message,undefined);
+ // nothing thinks here yet (no model): whoever sends work to an agent is told it will wait
+ assert.match(over.waits??(await jobs.send(db,{topic:'request',to:'refine',target:'first',body:{what:'x'},from:'user:1'})).waits,/No model serves "think" yet.*resource\.create/);
  // the people may still be told
  assert.equal((await jobs.send(db,{topic:'request',to:'admin',target:'key',body:{title:'A key is needed',tried:'Asked the way in to connect, twice.',cannot:'No agent holds the key of that service.',needed:'Enter the key of the service in the console.'},from:'agent:work',parent})).queued.created,true);
  // a subscription that takes only what matters
