@@ -355,11 +355,11 @@ function accountsTab(m){m.appendChild(el('h2',{text:'My accounts'}));
 // A page, drawn into a box: its blocks, each one searched and narrowed where the page lets it be.
 
 // ── what a page's blocks are drawn as: words, numbers that stand alone, a chart, a table ──
-var GO_PAGE=null;   // set by the front page: opens a page, narrowed
+var GO_PAGE=null,HASHAT='';   // set by the front page: opens a page, narrowed
 function fmt(v){if(typeof v!=='number')return show(v);var a=Math.abs(v);return a>=1e9?(v/1e9).toFixed(a>=1e10?0:1)+'B':a>=1e6?(v/1e6).toFixed(a>=1e7?0:1)+'M':a>=1e4?(v/1e3).toFixed(0)+'K':String(Math.round(v*100)/100)}
 function full(v){return typeof v==='number'?v.toLocaleString('en'):show(v)}
 function sv(tag,attrs,kids){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.keys(attrs||{}).forEach(function(k){if(attrs[k]!=null)e.setAttribute(k,attrs[k])});(kids||[]).forEach(function(k){if(k)e.appendChild(k)});return e}
-function leadOn(link,v){if(!GO_PAGE||!link)return null;return function(){var pre={page:link.page};if(link.filter){pre.block=Number(link.block)||0;pre.filters={};pre.filters[link.filter]=v}else if(link.q){pre.block=Number(link.block)||0;pre.q=String(v)}GO_PAGE(link.page,pre)}}
+function leadOn(link,v){if(!GO_PAGE||!link)return null;return function(){var pre={page:link.page};if(link.param){pre.params={};for(var k in (link['with']||{}))pre.params[k]=link['with'][k];pre.params[link.param]=v}else if(link.filter){pre.block=Number(link.block)||0;pre.filters={};pre.filters[link.filter]=v}else if(link.q){pre.block=Number(link.block)||0;pre.q=String(v)}GO_PAGE(link.page,pre)}}
 // Words: paragraphs, # headings, - lists, | tables |, and links [words](page:<id>) or [words](https://…) — always text, never markup.
 function inline(text,into){var re=/\[([^\]]+)\]\((page:[a-z0-9_\-]+|https?:\/\/[^\s)]+)\)/g,last=0,m;text=String(text).replace(/\*\*/g,'').replace(/\x60/g,'');
  while((m=re.exec(text))){if(m.index>last)into.appendChild(document.createTextNode(text.slice(last,m.index)));
@@ -467,7 +467,7 @@ DRAW.board=function(b,w){var rows=b.rows||[];if(!rows.length)return none();var c
 // asked for as the reader (the key goes in a header, so they are fetched and handed on as a blob).
 function isUrl(v){return /^https:\/\/\S+$/.test(show(v))}
 var BLOBS={};
-function bytesOf(b,v){var id=show(v),k=b.page+'|'+b.block+'|'+id;if(!BLOBS[k])BLOBS[k]=fetch('/files/'+encodeURIComponent(id)+'?page='+encodeURIComponent(b.page)+'&block='+b.block,{headers:{authorization:'Bearer '+KEY}}).then(function(r){if(!r.ok)throw new Error('not there');var type=(r.headers.get('content-type')||'').split(';')[0];return r.blob().then(function(bl){return {type:type,blob:bl,url:URL.createObjectURL(bl)}})});BLOBS[k].catch(function(){delete BLOBS[k]});return BLOBS[k]}
+function bytesOf(b,v){var id=show(v),k=b.page+'|'+b.block+'|'+JSON.stringify(b.params||0)+'|'+id;if(!BLOBS[k])BLOBS[k]=fetch('/files/'+encodeURIComponent(id)+'?page='+encodeURIComponent(b.page)+'&block='+b.block+Object.keys(b.params||{}).map(function(k){return '&p.'+encodeURIComponent(k)+'='+encodeURIComponent(b.params[k])}).join(''),{headers:{authorization:'Bearer '+KEY}}).then(function(r){if(!r.ok)throw new Error('not there');var type=(r.headers.get('content-type')||'').split(';')[0];return r.blob().then(function(bl){return {type:type,blob:bl,url:URL.createObjectURL(bl)}})});BLOBS[k].catch(function(){delete BLOBS[k]});return BLOBS[k]}
 function srcInto(node,b,v,want){if(isUrl(v)){node.src=show(v);return node}var hold=el('div',{class:'media wait',text:'…'});bytesOf(b,v).then(function(f){if(want&&f.type.indexOf(want)!==0){hold.textContent='Not '+(want==='image/'?'a picture':want==='video/'?'a video':'a recording')+'.';hold.className='media none';return}node.src=f.url;hold.parentNode&&hold.parentNode.replaceChild(node,hold)}).catch(function(){hold.textContent='Not there.';hold.className='media none'});return hold}
 function has(v){return v!==null&&v!==undefined&&show(v)!==''}
 DRAW.gallery=function(b,w){var rows=(b.rows||[]).filter(function(r){return has(r[w.image])}).slice(0,60);if(!rows.length)return none();
@@ -510,21 +510,29 @@ function layOut(p,right,each){var hs=p.blocks.map(function(b){var h=el('div');ea
   else{bar.appendChild(el('button',{class:'act',text:'←',disabled:at===0,on:{click:function(){go(at-1)}}}));bar.appendChild(el('span',{class:'muted',text:(at+1)+' / '+hs.length}));bar.appendChild(el('button',{class:'act',text:'→',disabled:at===hs.length-1,on:{click:function(){go(at+1)}}}))}}
  if(p.layout==='slides'){stage.tabIndex=0;stage.addEventListener('keydown',function(e){if(e.target!==stage)return;if(e.key==='ArrowRight'||e.key===' ')go(at+1);if(e.key==='ArrowLeft')go(at-1)})}
  right.appendChild(p.layout==='tabs'?bar:stage);right.appendChild(p.layout==='tabs'?stage:bar);go(0)}
-function pageInto(id,right,pre){clear(right);call('page.show',{id:id}).then(function(p){right.appendChild(el('h2',{text:p.title}));if(p.means)right.appendChild(el('p',{class:'note',text:p.means}));
+// A page is a template; a visit may fill in its params. They go with every read of the page, and into its address.
+var PAGEPR={};
+function withP(a,id){if(PAGEPR[id])a.params=PAGEPR[id];return a}
+function hashOf(id,pre){var q=[];pre=pre||{};for(var k in (pre.params||{}))q.push(encodeURIComponent(k)+'='+encodeURIComponent(pre.params[k]));if(pre.block!==undefined&&(pre.q||pre.filters)){q.push('_block='+pre.block);if(pre.q)q.push('_q='+encodeURIComponent(pre.q));for(var f in (pre.filters||{}))q.push('_f.'+encodeURIComponent(f)+'='+encodeURIComponent(pre.filters[f]))}
+ return '#/page/'+encodeURIComponent(id)+(q.length?'?'+q.join('&'):'')}
+function fromHash(){var m=/^#\/page\/([^?]+)(?:\?(.*))?$/.exec(location.hash);if(!m)return null;var pre={},any=false;(m[2]||'').split('&').filter(Boolean).forEach(function(kv){var i=kv.indexOf('='),k=decodeURIComponent(kv.slice(0,i)),v=decodeURIComponent(kv.slice(i+1));
+  if(k==='_block')pre.block=Number(v)||0;else if(k==='_q')pre.q=v;else if(k.indexOf('_f.')===0){pre.filters=pre.filters||{};pre.filters[k.slice(3)]=v}else{pre.params=pre.params||{};pre.params[k]=/^-?\d+(\.\d+)?$/.test(v)?Number(v):v}any=true});
+ if(pre.block===undefined&&(pre.q||pre.filters))pre.block=0;return {id:decodeURIComponent(m[1]),pre:any?pre:null}}
+function pageInto(id,right,pre){clear(right);var PR=pre&&pre.params?pre.params:null;PAGEPR[id]=PR;call('page.show',withP({id:id},id)).then(function(p){right.appendChild(el('h2',{text:p.title}));if(p.means)right.appendChild(el('p',{class:'note',text:p.means}));
    layOut(p,right,function(b,holder){
     if(pre&&pre.block===b.block){var st={q:pre.q||'',filters:pre.filters||{}},a={id:id,block:b.block};if(pre.q)a.q=pre.q;if(pre.filters)a.filters=pre.filters;
-     call('page.show',a).then(function(n){block(id,n.blocks[0],holder,st)}).catch(function(){block(id,b,holder,{})})}
+     call('page.show',withP(a,id)).then(function(n){block(id,n.blocks[0],holder,st)}).catch(function(){block(id,b,holder,{})})}
     else block(id,b,holder,{})})}).catch(function(e){fail(right,e)})}
 function block(id,b,holder,st,open){clear(holder);if(b.title)holder.appendChild(el('h3',{},[b.title+' '].concat(open&&b.of?[el('a',{class:'back',text:'in '+b.of,on:{click:open}})]:[])));
   if(b.text!==undefined){holder.appendChild(words(b.text));return}
   var q=null,inputs={};var again=function(offset){var f={};Object.keys(inputs).forEach(function(k){if(inputs[k].value.trim()!=='')f[k]=inputs[k].value.trim()});var next={q:q?q.value:'',filters:f};
    var args={id:id,block:b.block};if(next.q)args.q=next.q;if(Object.keys(f).length)args.filters=f;if(offset)args.offset=offset;
-   call('page.show',args).then(function(p){var nb=p.blocks[0];nb.of=b.of;if(open&&b.title)nb.title=b.title;block(id,nb,holder,next,open)}).catch(function(e){fail(holder,e)})};
+   call('page.show',withP(args,id)).then(function(p){var nb=p.blocks[0];nb.of=b.of;if(open&&b.title)nb.title=b.title;block(id,nb,holder,next,open)}).catch(function(e){fail(holder,e)})};
   if(b.search||b.filters){var row=[];
    if(b.search){q=el('input',{class:'grow',placeholder:'Words to find',value:st.q||''});q.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});row.push(q)}
    (b.filters||[]).forEach(function(f){var i=el('input',{placeholder:f,value:(st.filters||{})[f]||''});i.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});inputs[f]=i;row.push(i)});
    row.push(el('button',{class:'act primary',text:'Find',on:{click:function(){again(0)}}}));holder.appendChild(el('div',{class:'row'},row))}
-  b.page=id;var d=b.show&&DRAW[b.show];if(d){try{holder.appendChild(d(b,b['with']||{}))}catch(e){holder.appendChild(table(b.rows||[],null,null,b.links))}}
+  b.page=id;b.params=PAGEPR[id]||null;var d=b.show&&DRAW[b.show];if(d){try{holder.appendChild(d(b,b['with']||{}))}catch(e){holder.appendChild(table(b.rows||[],null,null,b.links))}}
   else holder.appendChild(table(b.rows||[],null,null,b.links));
   var foot=[];if(b.total!==undefined&&(!b.show||b.total>(b.rows||[]).length))foot.push(el('span',{class:'muted',text:b.total+' in all '}));
   if(b.more){var off=Number(String(b.more).replace(/\D+/g,''))||0;foot.push(el('button',{class:'act',text:'More',on:{click:function(){again(off)}}}))}
@@ -536,11 +544,12 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
  var said2=el('div'),out=el('div');var hero=el('div',{class:'hero'},[el('h1',{text:'What would you like to know?'}),el('p',{text:ME.conversation?'Ask in your own words: the page that answers is opened, and when there is none it is answered from the data you may read.':'Search the data, or open a page.'})]);m.appendChild(hero);m.appendChild(el('div',{class:'ask'},[box]));m.appendChild(said2);m.appendChild(out);
  var pages=[],shown={},seq=0,timer=null;
  function tile(title,small,click){return el('div',{class:'tile',on:{click:click}},[el('b',{text:title}),el('small',{text:small||''})])}
- function back(){return el('a',{class:'back',text:'← Everything',on:{click:function(){box.value='';front()}}})}
- function openPage(id,pre){seq++;hero.hidden=true;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);pageInto(id,h,pre);window.scrollTo(0,0)}
+ function back(){return el('a',{class:'back',text:'← Everything',on:{click:function(){box.value='';HASHAT='';if(location.hash)history.pushState(null,'',location.pathname+location.search);front()}}})}
+ function openPage(id,pre){seq++;hero.hidden=true;clear(out);out.appendChild(back());var h=el('div');out.appendChild(h);var hs=hashOf(id,pre);HASHAT=hs;if(location.hash!==hs)location.hash=hs;pageInto(id,h,pre);window.scrollTo(0,0)}
+ window.onhashchange=function(){if(location.hash===HASHAT)return;var t=fromHash();if(t)openPage(t.id,t.pre);else{HASHAT='';box.value='';front()}};
  GO_PAGE=openPage;
  function front(){seq++;hero.hidden=false;trail(null);clear(out);
-  if(pages.length){out.appendChild(el('h3',{text:'Pages'}));out.appendChild(el('div',{class:'tiles'},pages.map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})})))}
+  if(pages.length){out.appendChild(el('h3',{text:'Pages'}));out.appendChild(el('div',{class:'tiles'},pages.filter(function(p){return !p.params}).map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})})))}
   if(!pages.length)out.appendChild(el('p',{class:'muted',text:ME.writes.length?'No pages yet. The classes and their objects are under your account (top right); the way out makes pages from them.':'Nothing is open to you here yet.'}))}
  // Words typed: the pages named so, and what their searchable blocks find. (The classes themselves are under the account.)
  function find(q,keep){var my=keep?seq:++seq;hero.hidden=true;if(!keep)clear(out);var none=el('p',{class:'muted',text:'Looking…'});out.appendChild(none);var found=0;
@@ -548,7 +557,7 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
   var words=q.toLowerCase();var named=pages.filter(function(p){return ((p.title||'')+' '+(p.means||'')+' '+p.id).toLowerCase().indexOf(words)>=0});
   if(named.length)got(el('div',{},[el('h3',{text:'Pages'}),el('div',{class:'tiles'},named.map(function(p){return tile(p.title||p.id,p.means||'',function(){openPage(p.id)})}))]));
   var waits=[];
-  pages.slice(0,12).forEach(function(p){waits.push((shown[p.id]?Promise.resolve(shown[p.id]):call('page.show',{id:p.id}).then(function(r){shown[p.id]=r;return r})).then(function(r){
+  pages.filter(function(p){return !p.params}).slice(0,12).forEach(function(p){waits.push((shown[p.id]?Promise.resolve(shown[p.id]):call('page.show',{id:p.id}).then(function(r){shown[p.id]=r;return r})).then(function(r){
     return Promise.all((r.blocks||[]).filter(function(b){return b.search}).slice(0,3).map(function(b){return call('page.show',{id:p.id,block:b.block,q:q}).then(function(x){var bl=x.blocks[0];if(!(bl.rows||[]).length)return;
       got(el('div',{},[el('h3',{},[b.title+' ',el('a',{class:'back',text:'in '+(p.title||p.id),on:{click:function(){openPage(p.id)}}})]),table(bl.rows.slice(0,6))]))})}))}).catch(function(){}))});
   Promise.all(waits).then(function(){if(my===seq&&!found)none.textContent='Nothing found for these words.'})}
@@ -573,7 +582,7 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
   .catch(function(e){if(my===seq){clear(wait);fail(wait,e)}})}
  box.addEventListener('input',function(){clearTimeout(timer);var q=box.value.trim();timer=setTimeout(function(){if(q.length>1)find(q);else front()},300)});
  box.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var q=box.value.trim();if(!q)return;clearTimeout(timer);var same=pages.filter(function(p){return (p.title||'').toLowerCase()===q.toLowerCase()||p.id===q.toLowerCase()});if(same.length===1){openPage(same[0].id);return}if(ME.conversation)askIt(q);else find(q)});
- call('page.show',{}).then(function(r){pages=r.pages||[]}).catch(function(){}).then(front);
+ call('page.show',{}).then(function(r){pages=r.pages||[]}).catch(function(){}).then(function(){var t=fromHash();if(t)openPage(t.id,t.pre);else front()});
  box.focus()}
 function jobsTab(m){m.appendChild(el('h2',{text:'Jobs'}));
  m.appendChild(el('p',{class:'note',text:'A job is a stored script of a layer, started by a timer, by a message or by hand. Each run leaves a report.'}));

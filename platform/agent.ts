@@ -109,6 +109,11 @@ before making a page, and choose by what the reader needs: a figure for one numb
 trend, a table to look things up, words to explain. One page usually mixes several. A block of words alone
 ({title, text}) is a report or an introduction written into the page: paragraphs, "# headings", "- lists",
 "| tables |", links [words](page:<id>). links: {<field>: {page, filter}} makes a value lead on to another page.
+A page is a template: what it shows is read when it is opened, never copied into it. Do not make one page an object or one
+page a class when one page with params serves them all — "$name" stands wherever the value goes:
+  page.create({id: "drug", reason: "…", data: {title: "Drug $id", audience: "members", params: ["id"], example: {id: "d1"},
+    blocks: [{title: "The drug", class: "drug", where: {id: "$id"}, fields: ["name", "maker", "form"], show: "record"}]}})
+  … and a list leads to it: links: {name: {page: "drug", param: "id"}} (the value clicked fills the param; with: {…} fills others).
 layout: "tabs" or "slides" shows the blocks one at a time (slides: a presentation, in order). Blocks you put together
 often are kept as a component of your own and used by name:
   component.create({id: "kind_overview", reason: "…", data: {title: "Counts of a kind", means: "…", params: ["class", "field"], example: {class: "drug", field: "form"},

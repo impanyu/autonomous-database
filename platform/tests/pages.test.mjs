@@ -141,3 +141,28 @@ test('a file\'s bytes are opened by whoever reads files, and by whoever is shown
  // what a file is served as goes by its name, and only to kinds that run nothing
  assert.equal(comps.kindOf('a.html'),'application/octet-stream');assert.equal(comps.kindOf('a.SVG'),'image/svg+xml');assert.equal(comps.kindOf('clip.mp4'),'video/mp4');
 });
+test('a page is a template: a visit fills in its params, so one page serves every object of a kind — and a list leads to it',async()=>{
+ await call('page.create',{id:'drug',data:{title:'Drug $id',audience:'members',params:['id'],example:{id:'d1'},blocks:[{title:'The drug',class:'drug',where:{id:'$id'},fields:['name','ingredient','form'],show:'record'},{title:'Same form',class:'drug',where:{form:'injection'},fields:['name']}]},reason:'one page for every drug'},out);
+ const a=await call('page.show',{id:'drug',params:{id:'d2'}},member);assert.equal(a.title,'Drug d2');assert.deepEqual(a.params,{id:'d2'});assert.deepEqual(a.blocks[0].rows,[{name:'Rybelsus',ingredient:'semaglutide',form:'tablet'}]);
+ assert.equal((await call('page.show',{id:'drug',params:{id:'d3'}},member)).blocks[0].rows[0].name,'Humira');
+ // what only one reader may see stays so, whatever the address says
+ assert.equal((await call('page.show',{id:'drug',params:{id:'d4'}},member)).blocks[0].rows.length,1);assert.equal((await call('page.show',{id:'drug',params:{id:'d4'}},other)).blocks[0].rows.length,0);
+ await assert.rejects(call('page.show',{id:'drug'},member),/is opened with params: \{"id": …\}.*it lacks id.*For example \{"id":"d1"\}/);
+ await assert.rejects(call('page.show',{id:'drug',params:{id:'d1',form:'x'}},member),/it takes no form/);
+ await assert.rejects(call('page.show',{id:'drug',params:{id:{gte:''}}},member),/it lacks id/);
+ await assert.rejects(call('page.show',{id:'lookup',params:{id:'d1'}},member),/takes no params/);
+ // the list of pages says which take params; a list leads to the page, the value clicked filling the param
+ const listed=(await call('page.show',{},member)).pages.find(p=>p.id==='drug');assert.deepEqual(listed.params,['id']);assert.deepEqual(listed.example,{id:'d1'});
+ await call('page.create',{id:'drugs',data:{title:'Drugs',audience:'members',blocks:[{title:'All',class:'drug',fields:['id','name'],links:{id:{page:'drug',param:'id'}}}]},reason:'leads to each'},out);
+ assert.deepEqual((await call('page.show',{id:'drugs'},member)).blocks[0].links,{id:{page:'drug',param:'id'}});
+ const bad=(data,re)=>assert.rejects(call('page.create',{id:'badp',data:{title:'B',audience:'members',...data},reason:'wrong'},out),re);
+ await bad({blocks:[{title:'x',class:'drug',where:{id:'$id'},fields:['name']}]},/uses \$id, which params does not name/);
+ await bad({params:['id'],blocks:[{title:'x',class:'drug',where:{id:'$id'},fields:['name']}]},/gives an example/);
+ await bad({params:['kind'],example:{kind:'nothing'},blocks:[{title:'x',class:'$kind',fields:['name']}]},/there is no class "nothing"/);
+ await bad({blocks:[{title:'x',class:'drug',fields:['name'],links:{name:{page:'drug',param:'nope'}}}]},/page "drug" takes no "nope"\. It takes: id/);
+ await bad({blocks:[{title:'x',class:'drug',fields:['name'],links:{name:{page:'drug'}}}]},/page "drug" takes id: the link says which the value fills/);
+ // one page for every class of a kind: the class itself is a param — read, as ever, with the reader's own reach
+ await call('page.create',{id:'any',data:{title:'All of $class',audience:'members',params:['class'],example:{class:'drug'},blocks:[{title:'Rows',class:'$class',limit:3}]},reason:'one list page'},out);
+ assert.equal((await call('page.show',{id:'any',params:{class:'drug'}},member)).blocks[0].rows.length,3);
+ await assert.rejects(call('page.show',{id:'any',params:{class:'note'}},member),/./);
+});

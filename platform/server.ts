@@ -58,7 +58,7 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    // The bytes of a file kept here, for whoever may read files or is shown this one on a page (objects.openFile).
    // Served so that nothing in it runs: its kind by its name, never sniffed, and shut in a sandbox.
    if(req.method==='GET'&&url.pathname.startsWith('/files/')){const id=decodeURIComponent(url.pathname.slice(7));const page=url.searchParams.get('page');
-    let f;try{f=await o.openFile(db,caller,{id,...(page?{page,block:Number(url.searchParams.get('block'))}:{})});}catch(e){return send(404,{ok:false,error:(e as Error).message});}
+    let f;try{f=await o.openFile(db,caller,{id,...(page?{page,block:Number(url.searchParams.get('block')),params:Object.fromEntries([...url.searchParams].filter(([k])=>k.startsWith('p.')).map(([k,v])=>[k.slice(2),/^-?\d+(\.\d+)?$/.test(v)?Number(v):v]))}:{})});}catch(e){return send(404,{ok:false,error:(e as Error).message});}
     res.writeHead(200,{'content-type':f.type,'content-length':String(f.bytes.length),'content-disposition':(f.type==='application/octet-stream'?'attachment':'inline')+"; filename*=UTF-8''"+encodeURIComponent(f.name),'cache-control':'private, no-store','x-content-type-options':'nosniff','content-security-policy':"sandbox; default-src 'none'",'referrer-policy':'no-referrer'});return res.end(Buffer.from(f.bytes));}
    // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
    if(req.method==='POST'&&url.pathname==='/files'){const chunks:Buffer[]=[];let size=0;const {maxFileBytes}=await import('./files');

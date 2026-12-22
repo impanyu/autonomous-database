@@ -100,8 +100,8 @@ const PLATFORM:Record<string,Kind>={
   fields:[fl('title','text','Its name, a few words.',{required:true}),fl('means','text','What it shows, one sentence.'),fl('fits','text','What it suits: the kind of data and the question it answers.'),fl('kind','text','drawn (the platform\'s: a way of drawing) or made (the way out\'s: blocks put together).'),
    fl('needs','json','For a drawn component: what "with" must say — [{"key": "x", "what": "column", "required": true, "means": "…"}].'),fl('params','list','For a made component: the names a use fills in.'),fl('blocks','json','For a made component: its blocks, as a page has them, with "$<param>" where a parameter goes.'),fl('example','json','One use that works: a block (drawn), or the "with" of a use (made).')]},
  page:{name:'page',layer:'io_out',title:'Page',means:'What people are shown: a title and blocks, each block one read of a class (a list, or counts by group) drawn as a table, which the reader may search and narrow where the block allows. The way out keeps it; the platform draws it (the console\'s Pages) and reads for whoever opens it. audience says who may open it: administrators, staff (everyone who works in a layer) or members (everyone signed in); a page for staff or members shows classes of the data layer and of the way out, never what is administrative.',origin:'platform',history:'full',writable:true,
-  fields:[fl('title','text','The page\'s name, a few words.',{required:true}),fl('means','text','What a reader learns here, one sentence shown under the title.'),fl('audience','text','Who may open it: administrators (when left out), staff, or members.'),fl('order','number','Where it sits among the pages (smaller first).'),fl('layout','text','How its blocks are laid out: scroll (one under the other; the default), tabs (one at a time, by title) or slides (one at a time, in order — a presentation).'),
-   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). A block is drawn as a table unless show names another component — numbers, bar, column, stacked, line, area, pie, scatter, heatmap, ranking, progress, list, cards, record, compare, tags, timeline, calendar, board, gallery, image, video, audio, document, files, map, density, clusters, track, shapes, scatter3d, model, text — told which columns to draw with "with": {"show": "bar", "with": {"x": "<field>", "y": "<field>"}}; component.list({}) says what each suits and needs. {"use": "<component>", "with": {…}} puts in the blocks of a component the way out made. A block may be words alone, written into the page: {"title": "Summary", "text": "…"} — paragraphs, "# headings", "- lists", "| tables |", and links [words](page:<page id>) or [words](https://…). "links": {"<field>": {"page": "<page id>", "filter": "<field that page is narrowed by>"}} makes a value lead on to another page. search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved.',{required:true})]},
+  fields:[fl('title','text','The page\'s name, a few words.',{required:true}),fl('means','text','What a reader learns here, one sentence shown under the title.'),fl('audience','text','Who may open it: administrators (when left out), staff, or members.'),fl('order','number','Where it sits among the pages (smaller first).'),fl('params','list','Names a visit fills in (from the address, or from the link that led here): "$name" stands wherever the value goes — in where, in a title, even as the class. One page then serves every object of a kind.'),fl('example','json','For a page with params: one visit that works, {"id": "d1"} — the page is checked with it.'),fl('layout','text','How its blocks are laid out: scroll (one under the other; the default), tabs (one at a time, by title) or slides (one at a time, in order — a presentation).'),
+   fl('blocks','json','The page\'s parts, 1 to 12: [{"title":"Find a drug","class":"drug","fields":["name","ingredient","maker"],"search":true,"filters":["form"],"sort":"name","limit":50}] or with counts: {"title":"Drugs by form","class":"drug","group":["form"],"agg":{"n":"count"}}. where, fields, sort, limit, group and agg are those of list; a date may be given as "-1d", "-6h", "-30m" (that long ago). A block is drawn as a table unless show names another component — numbers, bar, column, stacked, line, area, pie, scatter, heatmap, ranking, progress, list, cards, record, compare, tags, timeline, calendar, board, gallery, image, video, audio, document, files, map, density, clusters, track, shapes, scatter3d, model, text — told which columns to draw with "with": {"show": "bar", "with": {"x": "<field>", "y": "<field>"}}; component.list({}) says what each suits and needs. {"use": "<component>", "with": {…}} puts in the blocks of a component the way out made. A page is a template: with params (names a visit fills in) and "$name" where a value goes, one page serves every object of a kind — a link leads to it with {"page": …, "param": "id"}. A block may be words alone, written into the page: {"title": "Summary", "text": "…"} — paragraphs, "# headings", "- lists", "| tables |", and links [words](page:<page id>) or [words](https://…). "links": {"<field>": {"page": "<page id>", "filter": "<field that page is narrowed by>"}} makes a value lead on to another page. search: true lets the reader type words (the class has a text field; one marked searchable is found by whole words, best match first); filters are fields the reader may narrow by. Each block is tried when the page is saved.',{required:true})]},
  job:{name:'job',layer:'work',layerField:'layer',title:'Job',means:'An asynchronous program of a layer: a stored script started by a timer, a message or by hand; each run leaves a report. (What a class\'s objects can do is a method, written in the class.)',origin:'platform',history:'full',writable:true,
   table:{name:'jobs',key:['id']},fields:[fl('id','text','"<layer>.<name>".',{required:true}),fl('layer','text','The layer it belongs to.'),fl('title','text','What it does.'),fl('description','text','More about it.'),
    fl('script','text','The job script.',{required:true}),fl('triggers','json','When it runs: [{"every":"1h"}], [{"on":"topic"}], [] = by hand or as an action.'),fl('status','text','active or paused.'),
@@ -625,6 +625,7 @@ const BLOCK_KEYS=['title','class','where','fields','sort','limit','group','agg',
 
 const AUDIENCES=['administrators','staff','members'];
 export type AdminBlock={title:string;class:string;where?:unknown;fields?:string[];sort?:unknown;limit?:number;group?:string[];agg?:unknown};
+const scalar=(v:unknown)=>(typeof v==='string'&&v.length>0&&v.length<=400)||(typeof v==='number'&&isFinite(v));
 async function checkPage(db:EntityDb,a:Row):Promise<void>{
  const audience=String(a.audience||'administrators');if(!AUDIENCES.includes(audience))throw new Error('audience is who may open the page: '+AUDIENCES.join(', ')+'.');
  const comps=await import('./components');
@@ -640,7 +641,17 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   if(lacks.length||extra.length)throw new Error('blocks['+i+']: "'+String(b.use)+'" is used with "with": {'+params.map(n=>'"'+n+'": …').join(', ')+'}'+(lacks.length?' — it lacks '+lacks.join(', '):'')+(extra.length?' — it has no '+extra.join(', '):'')+'.');
   put.push(...(comps.fill(made.blocks,given) as unknown[]));}
  a.blocks=put;
- const bs=a.blocks;if(!Array.isArray(bs)||!bs.length||bs.length>12)throw new Error('blocks is a list of 1 to 12 parts: [{"title": …, "class": …, "where": …, "fields": […], "sort": …, "limit": …}].');
+ // A page is a template: what it shows is read when it is opened. It may take parameters — names a visit fills in, from
+ // the address or from the link that led there — written as "$name" wherever a value goes: one page then serves every
+ // object, or every class, of a kind. It is checked once with its example, so that what is kept can be opened.
+ for(const b of a.blocks as Row[])if(b&&typeof b==='object'&&b.show==='chart'&&b.chart&&typeof b.chart==='object'){const ch=b.chart as Row;b.show=String(ch.type||'bar');b.with={x:ch.x,y:ch.y};delete b.chart;}
+ const params=(a.params===undefined||a.params===null?[]:a.params) as string[];
+ if(!Array.isArray(params)||params.length>12||params.some(n=>typeof n!=='string'||!/^[a-z][a-z0-9_]{0,30}$/.test(n)))throw new Error('params is the names a visit fills in, up to 12: ["id"] — then "$id" stands wherever its value goes.');
+ const usedNames=new Set([...JSON.stringify([a.title,a.means,a.blocks]).matchAll(/\$([a-z][a-z0-9_]*)/g)].map(m=>m[1]));const unnamed=[...usedNames].filter(n=>!params.includes(n));
+ if(unnamed.length)throw new Error('The page uses $'+unnamed.join(', $')+', which params does not name: "params": ['+[...usedNames].map(n=>'"'+n+'"').join(', ')+'].');
+ if(params.length){const ex=a.example as Row;if(!ex||typeof ex!=='object'||Array.isArray(ex)||params.some(n=>!scalar(ex[n])))throw new Error('A page with params gives an example — one visit that works: "example": {'+params.map(n=>'"'+n+'": …').join(', ')+'} (each a text or a number).');a.params=params;}
+ else{delete a.params;delete a.example;}
+ const bs=(params.length?comps.fill(a.blocks,a.example as Row):a.blocks) as Row[];if(!Array.isArray(bs)||!bs.length||bs.length>12)throw new Error('blocks is a list of 1 to 12 parts: [{"title": …, "class": …, "where": …, "fields": […], "sort": …, "limit": …}].');
  for(const [i,b] of bs.entries()){const at='blocks['+i+']';
   if(!b||typeof b!=='object'||Array.isArray(b))throw new Error(at+' is an object.');
   const bad=Object.keys(b).filter(k=>!BLOCK_KEYS.includes(k));if(bad.length)throw new Error(at+': unknown '+bad.join(', ')+'. A block has: '+BLOCK_KEYS.join(', ')+'.');
@@ -652,8 +663,6 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
    continue;}
   if(r.text!==undefined)throw new Error(at+': text is for a block of words alone; to show the text of a field of the objects read, say show: "text" and name the field first in fields.');
   if(!String(r.title||'').trim()||!String(r.class||'').trim())throw new Error(at+' needs a title and a class (or is words alone: {"title": …, "text": "…"}).');
-  // The old way of saying a chart is read as the new one.
-  if(r.show==='chart'&&r.chart&&typeof r.chart==='object'){const ch=r.chart as Row;r.show=String(ch.type||'bar');r.with={x:ch.x,y:ch.y};delete r.chart;}
   if(r.chart!==undefined)throw new Error(at+': say the component with show and tell it with "with": {"show": "bar", "with": {"x": …, "y": …}}.');
   const show=r.show===undefined?'table':String(r.show);const comp=comps.COMPONENTS[show];
   if(!comp)throw new Error(at+': show names a component: '+Object.keys(comps.COMPONENTS).join(', ')+' (component.list({}) says what each suits and needs).');
@@ -668,6 +677,10 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
    for(const [f,l0] of Object.entries(r.links as Row)){const l=(l0&&typeof l0==='object'?l0:{}) as Row;if(cols&&!cols.includes(f)&&f!=='id')throw new Error(at+': links names "'+f+'", which the block does not show.');
     const pid=String(l.page||'');const to=pid===String(a.id||'')?a:(await db.query<{data:Row}>(`select data from objects where kind='page' and id=$1`,[pid])).rows[0]?.data;
     if(!to)throw new Error(at+': links leads to a page "'+pid+'" that is not there (make that page first).');
+    if(l.param!==undefined){if(!(Array.isArray(to.params)&&(to.params as string[]).includes(String(l.param))))throw new Error(at+': page "'+pid+'" takes no "'+String(l.param)+'"'+(Array.isArray(to.params)&&to.params.length?'. It takes: '+(to.params as string[]).join(', ')+'.':' (it has no params).'));
+     const rest=(to.params as string[]).filter(n=>n!==String(l.param)),w=(l.with&&typeof l.with==='object'&&!Array.isArray(l.with)?l.with:{}) as Row;const lacks=rest.filter(n=>!scalar(w[n]));
+     if(lacks.length)throw new Error(at+': page "'+pid+'" also takes '+lacks.join(', ')+': give them in the link — "with": {'+lacks.map(n=>'"'+n+'": …').join(', ')+'}.');continue;}
+    if(Array.isArray(to.params)&&to.params.length)throw new Error(at+': page "'+pid+'" takes '+(to.params as string[]).join(', ')+': the link says which the value fills — {"page": "'+pid+'", "param": "'+String((to.params as string[])[0])+'"}.');
     const tb=((to.blocks||[]) as Row[])[Number(l.block)||0];if(l.filter!==undefined&&!(tb&&Array.isArray(tb.filters)&&(tb.filters as string[]).includes(String(l.filter))))throw new Error(at+': page "'+pid+'" is not narrowed by "'+String(l.filter)+'" in its block '+(Number(l.block)||0)+'.');
     if(l.filter===undefined&&l.q!==undefined&&!(tb&&tb.search))throw new Error(at+': page "'+pid+'" is not searched by words in its block '+(Number(l.block)||0)+'.');}}
   const k=await kindOf(db,String(r.class)).catch(()=>null);if(!k)throw new Error(at+': there is no class "'+String(r.class)+'".');
@@ -682,12 +695,13 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
 }
 // The bytes of a file kept here. They are opened by whoever may read the class "file" — and by whoever is shown the
 // file on a page they may open: the page's block reads an object, as that reader, whose column names this file.
-export async function openFile(db:EntityDb,c:Caller,a:{id:string;page?:string;block?:number}):Promise<{name:string;type:string;bytes:Uint8Array}>{
+export async function openFile(db:EntityDb,c:Caller,a:{id:string;page?:string;block?:number;params?:unknown}):Promise<{name:string;type:string;bytes:Uint8Array}>{
  const comps=await import('./components');const sys:Caller={writes:[],sees:[...LAYERS],by:'page'};const no=()=>new Error('There is no file "'+a.id+'" for you.');
  if(a.page!==undefined){
   const admin=c.writes.includes('work'),staff=c.writes.length>0;const p=await get(db,sys,{class:'page',id:a.page}) as Row|null;
   const au=String(p?.audience||'administrators');if(!p||!(admin||(au==='staff'&&staff)||au==='members'))throw no();
-  const b=(p.blocks as Row[])[Number(a.block)];if(!b||b.class===undefined||b.group)throw no();
+  let given:Row|null;try{given=await pageParams(p,a.params);}catch{throw no();}
+  const b=((given?comps.fill(p.blocks,given):p.blocks) as Row[])[Number(a.block)];if(!b||b.class===undefined||b.group)throw no();
   const told=(b.with||{}) as Row;const cols=b.class==='file'?['id']:comps.mediaKeys(String(b.show||'table')).map(k=>told[k]).filter(x=>typeof x==='string') as string[];
   const reach:Caller={writes:[],sees:au==='administrators'?[...LAYERS]:PAGE_REACH,by:c.by,...(c.user?{user:c.user}:{}),...(c.seen?{seen:c.seen}:{})};
   let shown=false;for(const col of cols){const r=await list(db,reach,{class:String(b.class),where:{...((b.where as Row)||{}),[col]:a.id},limit:1} as ListArgs) as {rows:Row[]};if(r.rows.length){shown=true;break;}}
@@ -712,21 +726,28 @@ async function checkComponent(db:EntityDb,id:string,a:Row,c:Caller):Promise<void
  if(a.example!==undefined&&a.example!==null){if(typeof a.example!=='object'||Array.isArray(a.example))throw new Error('example is the "with" of one use that works: {"class": "drug", …}.');
   await checkPage(db,{audience:'administrators',blocks:comps.fill(a.blocks,a.example as Row)});}
 }
+// What a visit fills in: every name the page takes, each a text or a number — nothing else is taken from a visit.
+async function pageParams(p:Row,v:unknown):Promise<Row|null>{const names=(Array.isArray(p.params)?p.params:[]) as string[];if(!names.length){if(v&&typeof v==='object'&&Object.keys(v as Row).length)throw new Error('Page "'+String(p.id)+'" takes no params.');return null;}
+ const g=(v&&typeof v==='object'&&!Array.isArray(v)?v:{}) as Row;const lacks=names.filter(n=>!scalar(g[n])),extra=Object.keys(g).filter(n=>!names.includes(n));
+ if(lacks.length||extra.length)throw new Error('Page "'+String(p.id)+'" is opened with params: {'+names.map(n=>'"'+n+'": …').join(', ')+'} (each a text or a number)'+(lacks.length?' — it lacks '+lacks.join(', '):'')+(extra.length?' — it takes no '+extra.join(', '):'')+'. For example '+JSON.stringify(p.example||{})+'.');
+ return Object.fromEntries(names.map(n=>[n,g[n]]));}
 // A page is opened by a person. It is read for them: a page for administrators reads every layer; one for staff or
 // members reads the data layer and the way out, and an object that names its readers is shown to those only. The reader
 // gives words to search and values to narrow by, where a block allows it — never the class, the fields or the rule.
 const PAGE_REACH=['io_out','data'];
-export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknown;q?:unknown;filters?:unknown;offset?:unknown}):Promise<Row>{
+export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknown;q?:unknown;filters?:unknown;offset?:unknown;params?:unknown}):Promise<Row>{
  // A page is opened by a person — or tried by those who make and check pages (the way out, the auditor, the manager),
  // who see it as its readers would: the same blocks, the same reach.
  if(!c.by.startsWith('user:')&&!['io_out','audit','work'].some(l=>c.writes.includes(l)))throw new Error('A page is opened by a person, or tried by the way out, the auditor or the manager; another program reads the classes themselves.');
  const admin=c.writes.includes('work'),staff=c.writes.length>0,sys:Caller={writes:[],sees:[...LAYERS],by:'page'};
  const may=(p:Row)=>{const au=String(p.audience||'administrators');return admin||(au==='staff'&&staff)||au==='members';};
  if(a.id===undefined||a.id===null||a.id===''){const all=(await list(db,sys,{class:'page',limit:500} as ListArgs) as {rows:Row[]}).rows.filter(may);
-  return {pages:all.sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0)||String(x.title).localeCompare(String(y.title))).map(p=>({id:p.id,title:p.title,means:p.means||'',audience:p.audience||'administrators'}))};}
+  return {pages:all.sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0)||String(x.title).localeCompare(String(y.title))).map(p=>({id:p.id,title:p.title,means:p.means||'',audience:p.audience||'administrators',...(Array.isArray(p.params)&&p.params.length?{params:p.params,example:p.example}:{})}))};}
  const p=await get(db,sys,{class:'page',id:String(a.id)}) as Row|null;if(!p||!may(p))throw new Error('There is no page "'+String(a.id)+'" for you. page.show({}) lists the pages you may open.');
  const audience=String(p.audience||'administrators');const reach:Caller={writes:[],sees:audience==='administrators'?[...LAYERS]:PAGE_REACH,by:c.by,...(c.user?{user:c.user}:{}),...(c.seen?{seen:c.seen}:{})};
- const blocks=p.blocks as Row[];const only=a.block===undefined||a.block===null?null:Number(a.block);
+ const given=await pageParams(p,a.params);
+ const blocks=(given?(await import('./components')).fill(p.blocks,given):p.blocks) as Row[];if(given){p.title=(await import('./components')).fill(p.title,given);p.means=(await import('./components')).fill(p.means||'',given);}
+ const only=a.block===undefined||a.block===null?null:Number(a.block);
  if(only!==null&&!(Number.isInteger(only)&&only>=0&&only<blocks.length))throw new Error('block is the number of a part of the page, from 0 to '+(blocks.length-1)+'.');
  if(only===null&&(a.q!==undefined||a.filters!==undefined||a.offset!==undefined))throw new Error('Words, values to narrow by and an offset are for one part of the page: name it with block.');
  const out:Row[]=[];
@@ -752,7 +773,7 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
   const named=Array.isArray(read.fields)&&!read.group?(read.fields as string[]):null;
   const rows=named?(r.rows as Row[]).map(x=>Object.fromEntries(named.map(f=>[f,x[f]??null]))):r.rows;
   out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{}),...(show&&show!=='table'?{show}:{}),...(told?{with:told}:{}),...(links?{links}:{})});}
- return {id:p.id,title:p.title,means:p.means||'',audience,...(p.layout&&p.layout!=='scroll'?{layout:p.layout}:{}),blocks:out};
+ return {id:p.id,title:p.title,means:p.means||'',audience,...(given?{params:given}:{}),...(p.layout&&p.layout!=='scroll'?{layout:p.layout}:{}),blocks:out};
 }
 async function checkAgent(db:EntityDb,id:string,a:Row,isNew:boolean):Promise<void>{
  void isNew;if(!NAME.test(id))throw new Error('An agent\'s id is a lowercase word, for example translator.');
