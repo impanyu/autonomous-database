@@ -215,3 +215,29 @@ test('clickup: the token goes in Authorization as it is; tasks are read Workspac
  await assert.rejects(run('clickup','workspaces',{},cu({json:async()=>{throw refusal(401);}})),/did not accept the token/);await assert.rejects(run('clickup','tasks',{workspace:'9001'},cu({json:async()=>{throw refusal(429);}})),/too fast/);
  await assert.rejects(run('clickup','tasks',{},cu({json:answer,settings:{workspace:'acme'}})),/digits alone/);await assert.rejects(run('clickup','workspaces',{},exitsOf({keyName:'CLICKUP_API_TOKEN'})),/user's own key/);
 });
+
+test('github: the token goes as Bearer with the version said; issues and pull requests come from one list, repository by repository, page by page; why each was closed is told',async()=>{
+ const {LIBRARY_SPECS}=await at('sources/registry'),{specProblems}=await at('sources/spec');assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='github_account')),[]);
+ const gh=o=>exitsOf({key:'github_pat_madeup0123456789',keyName:'GITHUB_ACCOUNT_TOKEN',...o});
+ const issue=(n,more)=>({number:n,title:'Thing '+n,state:'open',state_reason:null,user:{login:'ben'},assignees:[],labels:[],milestone:null,comments:0,created_at:'2026-12-01T09:00:00Z',updated_at:'2026-12-02T09:00:00Z',closed_at:null,html_url:'https://github.com/acme/site/issues/'+n,...more});
+ const answer=async url=>{const u=new URL(url),p=u.pathname.slice(1),page=u.searchParams.get('page');
+  if(p==='user/repos')return [{full_name:'acme/site',name:'site',owner:{login:'acme'},private:true,archived:false,fork:false,description:'The site',language:'TypeScript',stargazers_count:4,open_issues_count:2,default_branch:'main',created_at:'2025-01-01T00:00:00Z',updated_at:'2026-12-02T00:00:00Z',pushed_at:'2026-12-02T00:00:00Z',html_url:'https://github.com/acme/site',has_issues:true},
+   {full_name:'acme/old',name:'old',owner:{login:'acme'},archived:true,has_issues:true},{full_name:'acme/docs',name:'docs',owner:{login:'acme'},archived:false,has_issues:true}];
+  if(p==='repos/acme/site/issues')return page==='1'?Array.from({length:100},(_,i)=>issue(i+1,i===0?{assignees:[{login:'ana'},{login:'chen'}],labels:[{name:'bug'},'ui'],milestone:{title:'v2'},comments:3,type:{name:'Bug'}}:i===1?{state:'closed',state_reason:'not_planned',closed_at:'2026-12-03T09:00:00Z'}:i===2?{pull_request:{merged_at:null},draft:true}:{})):[issue(101,{state:'closed',pull_request:{merged_at:'2026-12-05T10:00:00Z'},closed_at:'2026-12-05T10:00:00Z'}),issue(102,{state:'closed',pull_request:{merged_at:null},closed_at:'2026-12-06T10:00:00Z'})];
+  if(p==='repos/acme/docs/issues')return [issue(1,{pull_request:{merged_at:null},draft:false})];
+  throw new Error('the stand-in has no answer for '+url);};
+ let x=gh({json:answer});let r=await run('github_account','issues',{since:'2026-12-01',count:400},x);assert.equal(r.rows.length,103);assert.match(r.note,/Of the 2 repositories pushed to last/);
+ assert.deepEqual(x.calls.map(c=>new URL(c.url).pathname.slice(1)+'#'+q(c.url).get('page')),['user/repos#1','repos/acme/site/issues#1','repos/acme/site/issues#2','repos/acme/docs/issues#1']);
+ assert.ok(x.calls.every(c=>c.url.startsWith('https://api.github.com/')&&c.o.headers.Authorization==='Bearer github_pat_madeup0123456789'&&c.o.headers.Accept==='application/vnd.github+json'&&c.o.headers['X-GitHub-Api-Version']==='2022-11-28'&&c.o.noCache===true&&!c.url.includes('madeup')));
+ assert.deepEqual([...q(x.calls[1].url)].sort().map(e=>e.join('=')),['direction=desc','page=1','per_page=100','since=2026-12-01T00:00:00Z','sort=updated','state=all']);
+ const by=Object.fromEntries(r.rows.map(i=>[i.id,i]));
+ assert.deepEqual([by['acme/site#1'].kind,by['acme/site#1'].state_category,by['acme/site#1'].assignee,by['acme/site#1'].labels,by['acme/site#1'].milestone,by['acme/site#1'].comments,by['acme/site#1'].resolution],['Bug','In Progress','ana, chen','bug, ui','v2',3,null]);
+ assert.deepEqual([by['acme/site#2'].kind,by['acme/site#2'].state_category,by['acme/site#2'].resolution,by['acme/site#4'].state_category],['Issue','Done','Not planned','To Do']);
+ assert.deepEqual([by['acme/site#3'].kind,by['acme/site#3'].state_category,by['acme/site#3'].draft,by['acme/docs#1'].state_category],['Pull request','To Do',true,'In Progress']);
+ assert.deepEqual([by['acme/site#101'].resolution,by['acme/site#101'].merged_at,by['acme/site#102'].resolution,by['acme/site#102'].state_category],['Merged','2026-12-05T10:00:00Z','Closed without merging','Done']);
+ x=gh({json:answer,settings:{repository:'acme/docs'}});r=await run('github_account','issues',{open:true,kind:'issue'},x);assert.equal(x.calls.length,1);assert.equal(q(x.calls[0].url).get('state'),'open');assert.equal(r.rows.length,0);assert.equal(r.note,undefined);
+ r=await run('github_account','issues',{repository:'acme/site',kind:'pull request'},gh({json:answer}));assert.deepEqual(r.rows.map(i=>i.number),[3,101,102]);
+ r=await run('github_account','repositories',{},gh({json:answer}));assert.deepEqual([r.rows.length,r.rows[0].id,r.rows[0].private,r.rows[0].language,r.rows[0].stars,r.rows[0].open_issues,r.rows[1].archived],[3,'acme/site',true,'TypeScript',4,2,true]);
+ await assert.rejects(run('github_account','repositories',{},gh({json:async()=>{throw refusal(401);}})),/did not accept the token/);await assert.rejects(run('github_account','issues',{repository:'acme/site'},gh({json:async()=>{throw refusal(403);}})),/Issues, Pull requests and Metadata/);
+ await assert.rejects(run('github_account','issues',{repository:'acme/gone'},gh({json:async()=>{throw refusal(404);}})),/no the repository acme\/gone|has no/);await assert.rejects(run('github_account','issues',{},gh({json:answer,settings:{repository:'site'}})),/owner\/name/);await assert.rejects(run('github_account','repositories',{},exitsOf({keyName:'GITHUB_ACCOUNT_TOKEN'})),/user's own key/);
+});
