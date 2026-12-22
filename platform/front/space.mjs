@@ -15,6 +15,11 @@ function stage(holder){const box=document.createElement('div');box.className='sp
  return {box,scene,camera,controls,renderer};}
 function label(text,color){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='28px system-ui,sans-serif';g.fillStyle=color;g.textAlign='center';g.fillText(String(text).slice(0,18),128,40);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));s.scale.set(.62,.155,1);return s;}
+// What is under the mouse among some meshes: says(index) gives the lines to show.
+function hover(st,targets,says){const tip=document.createElement('div');tip.className='tip';tip.hidden=true;st.box.appendChild(tip);const ray=new THREE.Raycaster(),m=new THREE.Vector2();
+ st.renderer.domElement.addEventListener('mousemove',ev=>{const bx=st.renderer.domElement.getBoundingClientRect();m.set((ev.clientX-bx.left)/bx.width*2-1,-((ev.clientY-bx.top)/bx.height)*2+1);ray.setFromCamera(m,st.camera);const hit=ray.intersectObjects(targets)[0];
+  const lines=hit?says(hit):null;if(!lines){tip.hidden=true;return;}tip.textContent='';lines.forEach((t,i)=>{const d=document.createElement(i?'div':'b');d.textContent=t;tip.appendChild(d);});tip.hidden=false;tip.style.left=(ev.clientX-bx.left)+'px';tip.style.top=(ev.clientY-bx.top)+'px';});
+ st.renderer.domElement.addEventListener('mouseleave',()=>{tip.hidden=true;});}
 const say=(holder,t)=>{const p=document.createElement('p');p.className='muted';p.textContent=t;holder.appendChild(p);};
 // A dot a row, placed by three numbers; turn it with the mouse.
 export function scatter3d(holder,b,w,h){const rows=(b.rows||[]).slice(0,20000);if(!rows.length)return say(holder,'Nothing here.');
@@ -47,3 +52,56 @@ export function model(holder,b,w,h){const rows=(b.rows||[]).filter(r=>r[w.src]!=
    obj.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();for(const m of [].concat(o.material)){m.side=THREE.DoubleSide;if(m.flatShading!==undefined&&!o.geometry.index)m.flatShading=true;if(!m.map&&m.color&&m.color.getHex()===0xffffff&&!o.geometry.attributes.color)m.color.set(0x8fa3b8);m.needsUpdate=true;}});
    obj.position.sub(mid);const hold=new THREE.Group();hold.add(obj);hold.scale.setScalar(s);st.scene.add(hold);})
    .catch(()=>{st.box.remove();say(wrap,'This model cannot be shown (a .glb file is shown).');});}}
+
+// Columns standing on a floor: one for each pair of two kinds, as tall as its number.
+export function bars3d(holder,b,w,h){const rows=b.rows||[];if(!rows.length)return say(holder,'Nothing here.');
+ const xs=[],ys=[],cell=new Map();for(const r of rows){const x=h.show(r[w.x]),y=h.show(r[w.y]);if(!xs.includes(x))xs.push(x);if(!ys.includes(y))ys.push(y);const k=x+'\u0000'+y;cell.set(k,(cell.get(k)||0)+num(r[w.value]));}
+ const X=xs.slice(0,24),Y=ys.slice(0,24);let top=0;for(const x of X)for(const y of Y){const v=cell.get(x+'\u0000'+y)||0;if(v>top)top=v;}if(!(top>0))return say(holder,'Nothing here is above zero.');
+ const st=stage(holder),muted=tone('--muted','#6b7280'),line=tone('--line','#d5dae3'),c=new THREE.Color(tone('--s1','#257de0')),pale=new THREE.Color(tone('--soft','#eef1f5'));
+ const sx=1/X.length,sy=1/Y.length,geo=new THREE.BoxGeometry(1,1,1),mesh=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial(),X.length*Y.length),m4=new THREE.Matrix4(),info=[];let i=0;
+ X.forEach((x,ix)=>Y.forEach((y,iy)=>{const v=Math.max(0,cell.get(x+'\u0000'+y)||0),t=v/top,hgt=Math.max(.002,t*.9);m4.compose(new THREE.Vector3((ix+.5)*sx-.5,hgt/2-.5,(iy+.5)*sy-.5),new THREE.Quaternion(),new THREE.Vector3(sx*.72,hgt,sy*.72));
+  mesh.setMatrixAt(i,m4);mesh.setColorAt(i,pale.clone().lerp(c,.25+.75*t));info.push([x+' · '+y,w.value+': '+h.full(Math.round(v*100)/100)]);i++;}));
+ mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;st.scene.add(mesh);
+ const grid=new THREE.GridHelper(1,Math.min(12,Math.max(X.length,Y.length)),new THREE.Color(line),new THREE.Color(line));grid.position.y=-.5;st.scene.add(grid);
+ const put=(t,x,y,z)=>{const sp=label(t,muted);sp.position.set(x,y,z);st.scene.add(sp);};
+ const some=(arr,n)=>arr.length<=n?arr.map((v,k)=>[v,k]):arr.map((v,k)=>[v,k]).filter(([,k])=>k%Math.ceil(arr.length/n)===0);
+ some(X,8).forEach(([x,k])=>put(x,(k+.5)*sx-.5,-.58,.62));some(Y,8).forEach(([y,k])=>put(y,.78,-.58,(k+.5)*sy-.5));put('↑ '+w.value,-.8,.5,-.5);put('to '+h.fmt(top),-.8,.4,-.5);
+ hover(st,[mesh],hit=>info[hit.instanceId]);
+ say(holder,X.length+' by '+Y.length+(xs.length>24||ys.length>24?' (the first 24 of each)':'')+' · drag to turn, click then scroll to zoom');}
+// A surface over a floor: the height at each spot is the number there (rows give x, y and the height; they are laid on a grid).
+export function surface(holder,b,w,h){const rows=(b.rows||[]).slice(0,50000);if(!rows.length)return say(holder,'Nothing here.');
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const r of rows){const x=num(r[w.x]),y=num(r[w.y]);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}if(x1===x0)x1=x0+1;if(y1===y0)y1=y0+1;
+ const ux=new Set(rows.map(r=>num(r[w.x]))).size,uy=new Set(rows.map(r=>num(r[w.y]))).size,N=Math.max(2,Math.min(80,ux)),M=Math.max(2,Math.min(80,uy)),sum=new Float64Array(N*M),cnt=new Uint32Array(N*M);
+ for(const r of rows){const i=Math.min(N-1,Math.round((num(r[w.x])-x0)/(x1-x0)*(N-1))),j=Math.min(M-1,Math.round((num(r[w.y])-y0)/(y1-y0)*(M-1)));sum[j*N+i]+=num(r[w.z]);cnt[j*N+i]++;}
+ let lo=Infinity,hi=-Infinity;const z=new Float64Array(N*M);for(let k=0;k<N*M;k++)if(cnt[k]){z[k]=sum[k]/cnt[k];if(z[k]<lo)lo=z[k];if(z[k]>hi)hi=z[k];}if(!(hi>lo))hi=lo+1;
+ // a spot no row fell on takes the mean of the filled spots around it (looked for ever wider), so the surface has no holes
+ for(let j=0;j<M;j++)for(let i=0;i<N;i++){if(cnt[j*N+i])continue;let got=0,tot=0;for(let rad=1;rad<Math.max(N,M)&&!got;rad++)for(let dj=-rad;dj<=rad;dj++)for(let di=-rad;di<=rad;di++){const a=i+di,c=j+dj;if(a<0||c<0||a>=N||c>=M||!cnt[c*N+a])continue;tot+=sum[c*N+a]/cnt[c*N+a];got++;}z[j*N+i]=got?tot/got:lo;}
+ const st=stage(holder),muted=tone('--muted','#6b7280'),line=tone('--line','#d5dae3'),c=new THREE.Color(tone('--s1','#257de0')),pale=new THREE.Color(tone('--soft','#eef1f5'));
+ const geo=new THREE.PlaneGeometry(1,1,N-1,M-1),pos=geo.attributes.position,col=new Float32Array(N*M*3);
+ for(let j=0;j<M;j++)for(let i=0;i<N;i++){const k=j*N+i,t=(z[k]-lo)/(hi-lo);pos.setXYZ(k,i/(N-1)-.5,t*.8-.4,-(j/(M-1)-.5));const cc=pale.clone().lerp(c,.15+.85*t);col[k*3]=cc.r;col[k*3+1]=cc.g;col[k*3+2]=cc.b;}
+ geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));st.scene.add(mesh);
+ if(N*M<=1600)st.scene.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo),new THREE.LineBasicMaterial({color:new THREE.Color(line),transparent:true,opacity:.5})));
+ st.scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,.8,1)),new THREE.LineBasicMaterial({color:new THREE.Color(line)})));
+ const put=(t,x,y,zz)=>{const sp=label(t,muted);sp.position.set(x,y,zz);st.scene.add(sp);};
+ put(w.x+' →',0,-.5,.62);put(w.y+' →',.72,-.5,0);put('↑ '+w.z,-.72,.05,.5);put(h.fmt(x0),-.5,-.46,.56);put(h.fmt(x1),.5,-.46,.56);put(h.fmt(lo),-.62,-.4,.5);put(h.fmt(hi),-.62,.4,.5);
+ hover(st,[mesh],hit=>{const p=hit.point,i=Math.max(0,Math.min(N-1,Math.round((p.x+.5)*(N-1)))),j=Math.max(0,Math.min(M-1,Math.round((-p.z+.5)*(M-1))));
+  return [w.z+': '+h.full(Math.round(z[j*N+i]*1000)/1000),w.x+': '+h.full(Math.round((x0+i/(N-1)*(x1-x0))*1000)/1000),w.y+': '+h.full(Math.round((y0+j/(M-1)*(y1-y0))*1000)/1000)];});
+ say(holder,N+' by '+M+' spots from '+rows.length+' rows · drag to turn, click then scroll to zoom');}
+// Places on a globe to turn: the outlines of the countries, a dot a place, sized by a value where one is named.
+import land110 from 'world-atlas/countries-110m.json';
+import {mesh as borders} from 'topojson-client';
+export function globe(holder,b,w,h){const rows=(b.rows||[]).slice(0,20000),pts=[];let top=0;
+ for(const r of rows){let la=null,lo=null;if(w.place&&r[w.place]&&typeof r[w.place]==='object'){la=Number(r[w.place].lat);lo=Number(r[w.place].lon);}else if(w.lat&&w.lon&&r[w.lat]!==null&&r[w.lon]!==null&&r[w.lat]!==undefined&&r[w.lon]!==undefined){la=Number(r[w.lat]);lo=Number(r[w.lon]);}
+  if(la===null||!isFinite(la)||!isFinite(lo)||Math.abs(la)>90||Math.abs(lo)>180)continue;const v=w.value?Math.max(0,num(r[w.value])):1;if(v>top)top=v;pts.push({la,lo,v,r});}
+ if(!pts.length)return say(holder,'Nothing here has a place.');
+ const st=stage(holder),line=tone('--line','#d5dae3'),R=.8;st.camera.position.set(0,.6,2.3);
+ const xyz=(la,lo,rad)=>{const a=la*Math.PI/180,o=lo*Math.PI/180;return [rad*Math.cos(a)*Math.sin(o),rad*Math.sin(a),rad*Math.cos(a)*Math.cos(o)];};
+ st.scene.add(new THREE.Mesh(new THREE.SphereGeometry(R,48,32),new THREE.MeshLambertMaterial({color:new THREE.Color(tone('--soft','#eef1f5'))})));
+ const seg=[];for(const ln of borders(land110,land110.objects.countries).coordinates)for(let i=1;i<ln.length;i++){seg.push(...xyz(ln[i-1][1],ln[i-1][0],R*1.002),...xyz(ln[i][1],ln[i][0],R*1.002));}
+ const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(seg),3));st.scene.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:new THREE.Color(tone('--muted','#6b7280')),transparent:true,opacity:.55})));
+ const dots=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:new THREE.Color(tone('--s1','#257de0')),transparent:true,opacity:.85}),pts.length),m4=new THREE.Matrix4(),base=pts.length>3000?.006:pts.length>300?.011:.018;
+ pts.forEach((p,i)=>{const s=w.value&&top>0?base*(.6+2.4*Math.sqrt(p.v/top)):base,[x,y,z]=xyz(p.la,p.lo,R*1.004);m4.compose(new THREE.Vector3(x,y,z),new THREE.Quaternion(),new THREE.Vector3(s,s,s));dots.setMatrixAt(i,m4);});dots.instanceMatrix.needsUpdate=true;st.scene.add(dots);
+ // the globe is turned to face the middle of its places
+ let mx=0,my=0,mz=0;for(const p of pts){const [x,y,z]=xyz(p.la,p.lo,1);mx+=x;my+=y;mz+=z;}const len=Math.hypot(mx,my,mz);if(len>pts.length*.2)st.camera.position.set(mx/len*2.4,my/len*2.4+.2,mz/len*2.4);
+ hover(st,[dots],hit=>{const p=pts[hit.instanceId];if(!p)return null;return [w.title?h.show(p.r[w.title]):p.la.toFixed(2)+', '+p.lo.toFixed(2),...(w.value?[w.value+': '+h.full(p.r[w.value])]:[])];});
+ say(holder,pts.length+' places'+(pts.length<rows.length?' ('+(rows.length-pts.length)+' have no place)':'')+' · drag to turn, click then scroll to zoom');}

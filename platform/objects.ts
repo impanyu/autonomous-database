@@ -676,7 +676,7 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   if(!comp)throw new Error(at+': show names a component: '+Object.keys(comps.COMPONENTS).join(', ')+' (component.list({}) says what each suits and needs).');
   const cols=r.group?[...(r.group as string[]),...Object.keys((r.agg||{}) as Row)]:Array.isArray(r.fields)?r.fields as string[]:null;
   try{comps.checkWith(show,comp,r.with,cols);}catch(e){throw new Error(at+': '+(e as Error).message);}
-  if(['map','density','clusters','track','gridmap'].includes(show)){const w=(r.with||{}) as Row;if(!(w.place||(w.lat&&w.lon)))throw new Error(at+': "'+show+'" is told where each row is: "with": {"place": "<a field of type place>"}, or {"lat": "<field>", "lon": "<field>"}.');}
+  if(['map','density','clusters','track','gridmap','globe'].includes(show)){const w=(r.with||{}) as Row;if(!(w.place||(w.lat&&w.lon)))throw new Error(at+': "'+show+'" is told where each row is: "with": {"place": "<a field of type place>"}, or {"lat": "<field>", "lon": "<field>"}.');}
   if(show!=='table'&&r.search)throw new Error(at+': only a table is searched by words (another component may be narrowed: filters).');
   if(show==='text'&&(r.group||!Array.isArray(r.fields)||!r.fields.length))throw new Error(at+': show: "text" shows the first of fields as words (a report kept as an object): name it in fields, without group.');
   if(['numbers','record','compare'].includes(show)&&!cols)throw new Error(at+': "'+show+'" shows named columns: give fields, or group with agg.');
