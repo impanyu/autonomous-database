@@ -357,3 +357,18 @@ test('bigcommerce: the token in X-Auth-Token at the shop\'s own path; orders by 
  await assert.rejects(run('bigcommerce','orders',{},bc({json:async()=>{throw refusal(401);}})),/did not accept the token/);await assert.rejects(run('bigcommerce','products',{},bc({json:async()=>{throw refusal(403);}})),/lacks the read-only scope/);
  await assert.rejects(run('bigcommerce','orders',{},exitsOf({key:'k-made-up-123',keyName:'BIGCOMMERCE_ACCESS_TOKEN',settings:{store:'a/b'}})),/says the shop/);await assert.rejects(run('bigcommerce','orders',{},exitsOf({keyName:'BIGCOMMERCE_ACCESS_TOKEN',settings:{store:'abc123'}})),/user's own token/);
 });
+
+test('gorgias: the email and key as Basic at the shop\'s own address; tickets by cursor the latest changed first, read back to the day asked for; the trash left out',async()=>{
+ const {LIBRARY_SPECS}=await at('sources/registry'),{specProblems}=await at('sources/spec');assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='gorgias')),[]);
+ const gg=o=>exitsOf({key:'amy@acme.example:key-made-up-1234567',keyName:'GORGIAS_API_KEY',settings:{domain:'acme'},...o});
+ const tk=(id,upd,more)=>({id,subject:'Ticket '+id,excerpt:'Hello',status:'open',priority:'normal',channel:'chat',via:'chat',language:'en',spam:false,from_agent:false,messages_count:2,customer:{id:88,email:'kim@buyer.example',firstname:'Kim',lastname:'Lee'},assignee_user:null,assignee_team:null,tags:[],created_datetime:'2026-11-30T10:00:00Z',updated_datetime:upd,closed_datetime:null,...more});
+ const answer=async url=>{const u=new URL(url);if(u.pathname!=='/api/tickets')throw new Error('the stand-in has no answer for '+url);
+  return u.searchParams.get('cursor')==='c2'?{data:[tk(3,'2026-12-02T09:00:00Z',{status:'closed',closed_datetime:'2026-12-02T09:00:00Z',assignee_user:{id:3,name:'Ana Agent'},tags:[{name:'refund'}]}),tk(4,'2026-11-20T09:00:00Z',{})],meta:{next_cursor:'c3'}}:{data:[tk(1,'2026-12-10T09:00:00Z',{}),tk(2,'2026-12-05T09:00:00Z',{status:'closed',closed_datetime:'2026-11-29T09:00:00Z'})],meta:{next_cursor:'c2'}};};
+ let x=gg({json:answer});let r=await run('gorgias','tickets',{since:'2026-12-01'},x);assert.equal(x.calls.length,2,'the reading stops at the first ticket older than what was asked for');
+ assert.ok(x.calls.every(c=>c.url.startsWith('https://acme.gorgias.com/api/tickets?')&&c.o.headers.Authorization==='Basic '+Buffer.from('amy@acme.example:key-made-up-1234567').toString('base64')&&c.o.noCache===true&&!c.url.includes('made-up')));
+ assert.deepEqual([...q(x.calls[0].url)].map(e=>e.join('=')),['limit=100','order_by=updated_datetime:desc','trashed=false']);assert.equal(q(x.calls[1].url).get('cursor'),'c2');
+ assert.deepEqual(r.rows.map(t=>[t.id,t.status,t.closed,t.requester,t.requester_id,t.assignee,t.tags,t.closed_at,t.resolution_minutes]),[['1','open',false,'Kim Lee','88',null,null,null,null],['2','closed',true,'Kim Lee','88',null,null,'2026-11-29T09:00:00Z',null],['3','closed',true,'Kim Lee','88','Ana Agent','refund','2026-12-02T09:00:00Z',2820]]);
+ x=gg({json:answer});r=await run('gorgias','tickets',{since:'2026-12-01',status:'closed'},x);assert.deepEqual(r.rows.map(t=>t.id),['2','3']);
+ await assert.rejects(run('gorgias','tickets',{},gg({json:async()=>{throw refusal(401);}})),/did not accept the email and key/);await assert.rejects(run('gorgias','tickets',{},exitsOf({key:'just-a-key-123456',keyName:'GORGIAS_API_KEY',settings:{domain:'acme'}})),/<account email>:<API key>/);
+ await assert.rejects(run('gorgias','tickets',{},exitsOf({key:'amy@acme.example:key-1234567',keyName:'GORGIAS_API_KEY',settings:{domain:'a.b/c'}})),/says the help desk/);await assert.rejects(run('gorgias','tickets',{},exitsOf({keyName:'GORGIAS_API_KEY',settings:{domain:'acme'}})),/user's own key/);
+});

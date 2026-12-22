@@ -16,7 +16,7 @@ const ANSWERS=[
  [/acme\.my\.salesforce\.com\/services\/data\/v64\.0\/query\?q=SELECT.*FROM%20Case/,{done:true,records:[{Id:'500K',CaseNumber:'00001026',Subject:'Broken',Status:'Closed',Priority:'High',Origin:'Email',Type:'Problem',IsClosed:true,ClosedDate:'2026-12-02T00:00:00.000+0000',AccountId:'001A',ContactId:'003C',OwnerId:'005B',CreatedDate:'2026-12-01T00:00:00.000+0000',LastModifiedDate:'2026-12-02T00:00:00.000+0000'}]}]];
 const asked=[];const door={json:async url=>{asked.push(url);const hit=ANSWERS.find(([re])=>re.test(url));if(!hit)throw new Error('the stand-in has no answer for '+url);return hit[1];}};
 // The four sources as they are, their requests answered here; every other source is left out (nothing else is asked).
-const stood=Object.fromEntries(['zendesk','jira','salesforce','hubspot','pipedrive','asana','freshdesk','trello','intercom','linear','clickup','github_account','calendly','monday','bamboohr','harvest'].map(id=>[id,{describe:real[id].describe,run:(op,params,exits)=>real[id].run(op,params,{...exits,http:{...exits.http,...door}})}]));
+const stood=Object.fromEntries(['zendesk','jira','salesforce','hubspot','pipedrive','asana','freshdesk','trello','intercom','linear','clickup','github_account','calendly','monday','bamboohr','harvest','gorgias'].map(id=>[id,{describe:real[id].describe,run:(op,params,exits)=>real[id].run(op,params,{...exits,http:{...exits.http,...door}})}]));
 app.install({sources:stood,packs:Object.fromEntries(['support_ticket','work_item','deal','company'].map(id=>[id,packs[id]]))});
 const db=await openDb({memory:true});test.after(()=>db.close());
 const boss=layers.callerFor('work','user:admin'),dana=layers.callerFor('data','user:dana');const call=(c,t,a)=>o.callTool(db,c,t,a);
