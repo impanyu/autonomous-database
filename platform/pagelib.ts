@@ -17,6 +17,8 @@ const LONG=/^(body|text|content|description|summary|abstract|notes?|comment|deta
 const NAMES=['name','title','label','headline','subject','full_name','display_name'];
 const PICS=/^(image|photo|picture|thumbnail|logo|poster|cover|avatar|icon|image_url|photo_url)$/;
 const LINKS=/^(url|link|website|homepage|wikipedia|source_url|doi)$/;
+// The names by which a class is known to hold a score people gave, or a day its work was done: a page fits on its own only then.
+const SCORE=/^(score|rating|satisfaction|nps|stars|csat)$/,DONE=/^(resolved|closed|completed|done|solved|finished|shipped|delivered|fulfilled|ended)(_at|_on|_date)?$/;
 const cap=(s:string)=>s.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const plural=(s:string)=>/(s|x|ch|sh)$/.test(s)?s+'es':/[^aeiou]y$/.test(s)?s.slice(0,-1)+'ies':s+'s';
 // What a class is like, for laying pages out.
@@ -149,8 +151,8 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
     leading(c,{title:'Each month',class:s.cls,group:[m],agg,sort:'-'+mc,limit:240}),
     {title:'Each year',class:s.cls,group:[d+':year'],agg,sort:'-'+d+'_year',limit:60}]}];}},
  {id:'ratings',title:'Scores people gave',means:'For a class whose objects carry a score someone gave — survey answers, rated tickets, reviews: how many gave each score, the average, the average by product, agent or channel with the lowest first, how it moved month by month, and the lowest-scored ones to read.',params:[CLASS,{key:'score',type:'field',of:'number',means:'The score given (a number called score, rating, satisfaction, nps or stars, else the first number, when left out).'},{key:'by',type:'field',of:'text',means:'What the average is told by (the first indexed field when left out).'},{key:'date',type:'field',of:'date',means:'When it was given (the first date field when left out).'}],
-  needs:(s,p)=>p.score||s.numbers.length?null:no('no number: a rating has a score.')(s),
-  makes:c=>{const s=c.s,v=typeof c.p.score==='string'&&c.p.score?c.p.score:s.numbers.find(f=>/^(score|rating|satisfaction|nps|stars|csat)$/.test(f))||s.numbers[0],k=typeof c.p.by==='string'&&c.p.by?c.p.by:s.kinds[0]||null,d=typeof c.p.date==='string'&&c.p.date?c.p.date:s.dates[0]||null,say=(x:string)=>x.replace(/_/g,' ');
+  needs:(s,p)=>p.score||s.numbers.some(f=>SCORE.test(f))?null:no(s.numbers.length?'no number called score, rating, satisfaction, nps, stars or csat: say which number is the score people gave — score: "'+s.numbers[0]+'".':'no number: a rating has a score.')(s),
+  makes:c=>{const s=c.s,v=typeof c.p.score==='string'&&c.p.score?c.p.score:s.numbers.find(f=>SCORE.test(f))||s.numbers[0],k=typeof c.p.by==='string'&&c.p.by?c.p.by:s.kinds[0]||null,d=typeof c.p.date==='string'&&c.p.date?c.p.date:s.dates[0]||null,say=(x:string)=>x.replace(/_/g,' ');
    return [{id:c.ids.ratings,title:cap(things(s))+': the '+say(v)+' given',means:'How the '+things(s)+' were scored: how many gave each '+say(v)+', the average, and where it is lowest.',blocks:[
     {title:'How many gave each '+say(v),class:s.cls,where:{[v]:{gte:0}},group:[v],agg:{counted:'count'},sort:v,limit:120,show:'column',with:{x:v,y:'counted'}},
     {title:'In all',class:s.cls,where:{[v]:{gte:0}},group:[],agg:{average:'avg:'+v,counted:'count',lowest:'min:'+v,highest:'max:'+v},show:'numbers'},
@@ -158,10 +160,10 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
     ...(d?[{title:'Month by month',class:s.cls,where:{[v]:{gte:0}},group:[d+':month'],agg:{average:'avg:'+v,counted:'count'},sort:d+'_month',limit:240,show:'line',with:{x:d+'_month',y:'average'}}]:[]),
     leading(c,{title:'The lowest-scored',class:s.cls,where:{[v]:{gte:0}},fields:[...new Set([s.name,v,...(k?[k]:[]),...(d?[d]:[]),...s.listed])].slice(0,6),sort:v,limit:25})]}];}},
  {id:'workload',title:'Work coming in and getting done',means:'For a class whose objects are pieces of work with a day they came and a day they were done — tasks, tickets, orders, cases: how many are open now and since when, how many came and how many were done month by month, the open ones by who has them or what kind they are, and the ones open longest.',params:[CLASS,{key:'opened',type:'field',of:'date',means:'When it came (a date called since, created, opened or received, else the first date, when left out).'},{key:'closed',type:'field',of:'date',means:'When it was done, empty while open (a date called resolved, closed, completed, done or solved, else the second date, when left out).'},{key:'by',type:'field',of:'text',means:'What the open ones are told by: who has them, the kind, the state (the first indexed field when left out).'}],
-  needs:(s,p)=>(p.opened&&p.closed)||s.dates.length>=2||(s.dates.length===1&&(p.opened||p.closed))?null:no('not two dates: a piece of work has a day it came and a day it was done — say them: opened, closed.')(s),
+  needs:(s,p)=>s.dates.length+(p.opened&&!s.dates.includes(String(p.opened))?1:0)+(p.closed&&!s.dates.includes(String(p.closed))?1:0)<2?no('not two dates: a piece of work has a day it came and a day it was done — say them: opened, closed.')(s):p.closed||s.dates.some(f=>DONE.test(f))?null:no('no date called resolved, closed, completed, done, solved, finished, shipped, delivered or ended: say which date is the day it was done — closed: "'+s.dates[s.dates.length-1]+'".')(s),
   makes:c=>{const s=c.s,say=(x:string)=>x.replace(/_/g,' '),given=(k:string)=>typeof c.p[k]==='string'&&c.p[k]?c.p[k] as string:null;
-   const o=given('opened')||s.dates.find(f=>/^(since|created|opened|received|placed|came)(_at|_on)?$/.test(f)&&f!==given('closed'))||s.dates.find(f=>f!==given('closed'))!,
-    d=given('closed')||s.dates.find(f=>/^(resolved|closed|completed|done|solved|finished|shipped|ended)(_at|_on)?$/.test(f)&&f!==o)||s.dates.find(f=>f!==o)!,k=given('by')||s.kinds[0]||null,open={[d]:{empty:true}},shut={[d]:{empty:false}};
+   const o=given('opened')||s.dates.find(f=>/^(since|created|opened|received|placed|came)(_at|_on)?$/.test(f)&&f!==given('closed'))||s.dates.find(f=>f!==given('closed')&&!DONE.test(f))||s.dates.find(f=>f!==given('closed'))!,
+    d=given('closed')||s.dates.find(f=>DONE.test(f)&&f!==o)||s.dates.find(f=>f!==o)!,k=given('by')||s.kinds[0]||null,open={[d]:{empty:true}},shut={[d]:{empty:false}};
    return [{id:c.ids.workload,title:cap(things(s))+': coming in and getting done',means:'How many '+things(s)+' are open, how many came and how many were done month by month, and which have been open longest.',blocks:[
     {title:'Open now',class:s.cls,where:open,group:[],agg:{open:'count',oldest:'min:'+o},show:'numbers'},
     {title:'Came, month by month',class:s.cls,group:[o+':month'],agg:{came:'count'},sort:o+'_month',limit:240,show:'column',with:{x:o+'_month',y:'came'}},
