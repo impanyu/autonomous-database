@@ -267,3 +267,28 @@ test('calendly: the token goes as Bearer; meetings are those of the token\'s own
  await assert.rejects(run('calendly','meetings',{},ca({json:async()=>{throw refusal(401);}})),/did not accept the token/);await assert.rejects(run('calendly','meetings',{},ca({json:async url=>{if(url.includes('users/me'))return {resource:{uri:B+'users/U1'}};throw refusal(403);}})),/may not see meetings/);
  await assert.rejects(run('calendly','meetings',{},ca({json:async()=>({resource:{}})})),/did not say whose token/);await assert.rejects(run('calendly','meetings',{},exitsOf({keyName:'CALENDLY_ACCESS_TOKEN'})),/user's own key/);
 });
+
+test('monday: one question as a body, the token in Authorization as it is, the version said; items are read board by board and on by the cursor; the first status, people and date column are told',async()=>{
+ const {LIBRARY_SPECS}=await at('sources/registry'),{specProblems}=await at('sources/spec');assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='monday')),[]);
+ const mo=o=>exitsOf({key:'monday-token-made-up-0123456789',keyName:'MONDAY_API_TOKEN',...o});
+ const item=(id,cols,more)=>({id,name:'Item '+id,state:'active',created_at:'2026-12-01T09:00:00Z',updated_at:'2026-12-02T09:00:00Z',url:'https://acme.monday.com/boards/5/pulses/'+id,group:{title:'This week'},creator:{name:'Ben'},parent_item:null,column_values:cols,...more});
+ const st=(label,done)=>({id:'status',type:'status',text:label,label,is_done:done,column:{title:'Status'}});
+ const post=async(url,body)=>{const qy=body.query;
+  if(/next_items_page\(cursor: "cur-2"/.test(qy))return {data:{next_items_page:{cursor:null,items:[item('3',[st('Done',true)],{parent_item:{id:'1'}})]}}};
+  if(/boards\(ids: \[5\]\)/.test(qy))return {data:{boards:[{id:'5',name:'Launch',items_page:{cursor:'cur-2',items:[item('1',[{id:'text',type:'text',text:'',column:{title:'Notes'}},{id:'p0',type:'people',text:'',column:{title:'Helper'}},{id:'p1',type:'people',text:'Ana, Chen',column:{title:'Owner'}},st('Working on it',false),{id:'d',type:'date',text:'2026-12-10 09:00',date:'2026-12-10',column:{title:'Due'}},{id:'n',type:'numbers',text:'5',column:{title:'Points'}}]),item('2',[st('Not started',false)])]}}]}};
+  if(/boards\(ids: \[6\]\)/.test(qy))return {data:{boards:[{id:'6',name:'Ideas',items_page:{cursor:null,items:[item('9',[])]}}]}};
+  if(/boards\(ids: \[404\]\)/.test(qy))return {data:{boards:[]}};
+  if(/boards\(limit:/.test(qy))return {data:{boards:[{id:'5',name:'Launch',state:'active',board_kind:'public',description:null,items_count:3,updated_at:'2026-12-02T09:00:00Z',url:'https://acme.monday.com/boards/5',type:'board',workspace:null},{id:'6',name:'Ideas',state:'active',board_kind:'private',items_count:1,type:'board',workspace:{id:'2',name:'Product'}},{id:'7',name:'Empty',items_count:0,type:'board'},{id:'8',name:'A doc',type:'document'}]}};
+  throw new Error('the stand-in has no answer for '+qy);};
+ let x=mo({post});let r=await run('monday','items',{},x);assert.equal(x.calls.length,4);assert.match(r.note,/Of the 2 boards used last/);
+ assert.ok(x.calls.every(c=>c.how==='post'&&c.url==='https://api.monday.com/v2'&&c.o.headers.Authorization==='monday-token-made-up-0123456789'&&c.o.headers['API-Version']==='2026-10'&&Object.keys(c.body).join()==='query'));
+ assert.match(x.calls[0].body.query,/^query \{ boards\(limit: 25, page: 1, order_by: used_at\) \{ id name /);assert.match(x.calls[1].body.query,/^query \{ boards\(ids: \[5\]\) \{ id name items_page\(limit: 100\) \{ cursor items \{ id name .*\.\.\. on StatusValue \{ label is_done \}/);assert.match(x.calls[2].body.query,/^query \{ next_items_page\(cursor: "cur-2", limit: 100\) \{ cursor items \{/);
+ assert.deepEqual(r.rows.map(i=>[i.id,i.board,i.status,i.done,i.status_category,i.assignee,i.due,i.parent]),[['1','Launch','Working on it',false,'In Progress','Ana, Chen','2026-12-10',null],['2','Launch','Not started',false,'To Do',null,null,null],['3','Launch','Done',true,'Done',null,null,'1'],['9','Ideas',null,false,'To Do',null,null,null]]);
+ assert.deepEqual([r.rows[0].columns,r.rows[0].group,r.rows[0].creator,r.rows[0].board_id,r.rows[0].url],['Owner: Ana, Chen\nStatus: Working on it\nDue: 2026-12-10 09:00\nPoints: 5','This week','Ben','5','https://acme.monday.com/boards/5/pulses/1']);
+ x=mo({post,settings:{board:'6'}});r=await run('monday','items',{},x);assert.equal(x.calls.length,1);assert.equal(r.rows.length,1);assert.equal(r.note,undefined);
+ r=await run('monday','boards',{},mo({post}));assert.deepEqual(r.rows.map(b=>[b.id,b.name,b.workspace,b.kind,b.items]),[['5','Launch','Main workspace','public',3],['6','Ideas','Product','private',1],['7','Empty','Main workspace',null,0]]);
+ await assert.rejects(run('monday','items',{board:'404'},mo({post})),/no board 404/);await assert.rejects(run('monday','items',{},mo({post,settings:{board:'launch'}})),/digits alone/);
+ await assert.rejects(run('monday','boards',{},mo({post:async()=>({errors:[{message:'Complexity budget exhausted',extensions:{code:'COMPLEXITY_BUDGET_EXHAUSTED',retry_in_seconds:12}}]})})),/too much for now \(COMPLEXITY_BUDGET_EXHAUSTED\): it says to wait 12 seconds/);
+ await assert.rejects(run('monday','boards',{},mo({post:async()=>({errors:[{message:'x',extensions:{code:'API_VERSION_REQUIRED'}}]})})),/no longer takes the API version 2026-10/);await assert.rejects(run('monday','boards',{},mo({post:async()=>{throw refusal(401);}})),/did not accept the token/);
+ await assert.rejects(run('monday','boards',{},mo({post:async()=>{throw refusal(429);}})),/200 calls a day on a free account/);await assert.rejects(run('monday','boards',{},exitsOf({keyName:'MONDAY_API_TOKEN'})),/user's own key/);
+});
