@@ -911,6 +911,7 @@ export const PACKS:ClassPack[]=[
   @means "An invoice sent to a customer, from an accounting or billing account its user connected. Named after the user, the platform and the invoice's id there."
   number: text, indexed "The invoice's number as the customer sees it"
   customer: text, searchable "Who it was sent to"
+  customer_id: text, indexed "Who it was sent to, by their id on the platform"
   customer_email: text, indexed "Their e-mail address, where the platform gives it"
   issued_at: date, indexed "The invoice's date"
   due_at: date, indexed "When it is due"
@@ -921,7 +922,7 @@ export const PACKS:ClassPack[]=[
   currency: text "The currency of the amounts"
 }`,
   feeds:[{id:'invoice-quickbooks',source:'quickbooks',operation:'invoices',params:{count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer_email:'email'},every:'6h',note:'QuickBooks keeps no status: paid, open or overdue is worked out from what is owed and the due day.'},
-   {id:'invoice-xero',source:'xero',operation:'invoices',params:{kind:'sales',count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer:'contact',balance:'amount_due'},every:'6h',note:'Sales invoices only; bills from suppliers are left out.'},
+   {id:'invoice-xero',source:'xero',operation:'invoices',params:{kind:'sales',count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer:'contact',customer_id:'contact_id',balance:'amount_due'},every:'6h',note:'Sales invoices only; bills from suppliers are left out.'},
    {id:'invoice-stripe',source:'stripe',operation:'invoices',params:{count:10000},key:'id',map:{issued_at:'created',due_at:'due_date',customer:'customer_name',balance:'amount_remaining'},every:'6h'}]},
 ];
 export function classLibrary():Record<string,ClassPack>{return Object.fromEntries(PACKS.map(p=>[p.id,p]));}
