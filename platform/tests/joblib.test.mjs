@@ -157,4 +157,8 @@ test('data.from_file: a class follows a file as it is sent again under its name'
  const one=await run('data.from_file_shelf_item',data);assert.equal(one.error,undefined,JSON.stringify(one).slice(0,400));assert.deepEqual(one.returned,{objects:2,created:2,updated:0,same:0});
  await new Promise(r=>setTimeout(r,15));await imp.keep(db,way,{name:'shelf.csv',bytes:enc('sku,name,on_hand\nS1,Hammer,1\nS2,Saw,9\nS3,Level,6\n')});
  assert.deepEqual((await run('data.from_file_shelf_item',data)).returned,{objects:3,created:1,updated:1,same:1});
+ // a part of the file is named the way file.inspect takes it
+ await call('class.define',{reason:'bins',source:'class bin_item {\n  @layer data\n  name: text\n}'});await imp.keep(db,way,{name:'bins.txt',bytes:enc('code;name\nB1;Nails\nB2;Screws\n')});
+ await call('job.install',{id:'data.from_file',params:{class:'bin_item',file:'bins.txt',key:'code',how:{separator:';'}}},data);
+ const bins=await run('data.from_file_bin_item',data);assert.equal(bins.error,undefined,JSON.stringify(bins).slice(0,400));assert.equal(bins.returned.created,2);
 });

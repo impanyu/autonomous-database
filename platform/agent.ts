@@ -100,7 +100,8 @@ A file someone sent is read the same way: file.list({q: "…"}), file.inspect({i
 from them, <class>.import({file: "<id>", reason: "…"}) takes them in ({how: {sheet: "2024"}} names a part).
 A file sent again under the same name is a new file with a new id. {file: "orders.csv"} — the name instead of the id —
 means the newest sent under it: a job that keeps a class in step with a file names the file that way
-(job.install({id: "data.from_file", params: {class: "order", file: "orders.csv", key: "order_no"}}) is that job).`;
+(job.install({id: "data.from_file", params: {class: "order", file: "orders.csv", key: "order_no"}}) is that job;
+for a workbook, one a sheet: params {…, how: {sheet: "Invoices"}}, name: "invoices").`;
 const NOT_WAY_IN=`Sources and files are kept by the io_in layer: what must come in from outside that no source here gives is asked of it (a request).`;
 // What only the way out does: pages.
 const WAY_OUT=`What people are shown is a page (the io_out layer): blocks, each one read of a class, which the reader may search and narrow:
