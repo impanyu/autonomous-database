@@ -27,3 +27,20 @@ test('no operation of the platform breaks on nothing, the wrong kinds, odd words
    catch(e){const m=String(e&&e.message);if(ugly.test(m)||m==='HUNG'||e instanceof TypeError||e instanceof RangeError||e instanceof SyntaxError)bad.push(name+' ['+label+'] '+m.slice(0,120));}}}
  await db.close();assert.deepEqual(bad,[]);
 });
+
+// A member who was given nothing asks every operation about a class and a row that are not theirs: nothing of it comes
+// back, in an answer or in a refusal, nothing breaks, and the row stands as it was.
+test('a member given nothing learns nothing of what is not theirs, from any operation',async()=>{
+ process.env.PLATFORM_SECRET_KEY||='a-test-master-key-of-enough-length';const {installed}=await at('application');const db=await openDb({memory:true});const boss=layers.callerFor('work','user:admin');
+ await o.callTool(db,boss,'class.define',{reason:'a trial',source:'class secret {\n  @layer data\n  name: text, required, searchable\n  pay: number\n}'});
+ await o.callTool(db,boss,'secret.create',{id:'s1',data:{name:'hidden one',pay:9},reason:'a trial'});
+ const member={writes:[],sees:[],by:'user:m',user:'m'};const app=await installed();const bad=[];
+ const ugly=/Cannot read|is not a function|is not iterable|undefined|NaN|of null|Maximum call|not defined|\[object|syntax error|violates|relation |column |duplicate key|invalid input/i;
+ for(const name of Object.keys(app.operations).sort()){if(/^(tool\.call|model\.|agent\.run|task\.work|source\.(ask|check|fetch)|feed\.run|outlet\.|message\.send|file\.fetch|web\.|connection\.)/.test(name))continue;
+  const keys=String(app.operations[name].args||'').match(/[a-z_]+/gi)||[];
+  for(const [label,args] of [['nothing',{}],['the class',{id:'secret',class:'secret',reason:'a member tries'}],['the row',{id:'s1',reason:'a member tries'}],['wrong kinds',Object.fromEntries(keys.map(k=>[k,7]))]]){
+   try{const r=await o.callTool(db,member,name,args);if(/hidden one/.test(JSON.stringify(r)||''))bad.push(name+' ['+label+'] told');}
+   catch(e){const m=String(e&&e.message);if(/hidden one/.test(m))bad.push(name+' ['+label+'] told in refusing');if(ugly.test(m)||e instanceof TypeError||e instanceof RangeError)bad.push(name+' ['+label+'] '+m.slice(0,120));}}}
+ const still=(await o.callTool(db,boss,'secret.list',{})).rows;await db.close();
+ assert.deepEqual(bad,[]);assert.equal(still.length,1);assert.equal(still[0].name,'hidden one');assert.equal(still[0].version,1);
+});
