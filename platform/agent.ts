@@ -167,7 +167,7 @@ they lead to one another; then change what the work asks for with page.update:
   page.install({id: "site", params: {class: "drug"}, audience: "members", reason: "…"})
       → the page of one drug, the list whose rows open it, the class at a glance, the map and the timeline when it has them
   also: browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree, findings, steady (a number against its usual range), spread (how a number is distributed), top (ranking and which few make most), cross (two kinds against each other), stages (how much stands at each stage: a pipeline, tickets by status),
-        monthly (a number added up month by month), money (money in and out month by month, what was left), ratings (the scores people gave: how many each, the average, where it is lowest)
+        monthly (a number added up month by month), money (money in and out month by month, what was left), ratings (the scores people gave: how many each, the average, where it is lowest), workload (work coming in and getting done: open now, came and done month by month, open longest)
   page.install({id: "findings", params: {class: "brief"}, audience: "members", reason: "…"})
       → what was found, in plain sentences: a class of sentences (sentence, section, position) as a page to read, each
         section counted — the page people ask for as "your findings in plain words"`;
