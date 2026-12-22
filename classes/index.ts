@@ -656,7 +656,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'order-shopify',source:'shopify',operation:'orders',params:{count:10000},key:'id',map:{number:'name',placed_at:'created_at',status:'financial_status',fulfillment:'fulfillment_status'},every:'6h'},
    {id:'order-woocommerce',source:'woocommerce',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',discounts:'discount',note:'customer_note'},every:'6h'},
    {id:'order-square',source:'square',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',status:'state',fulfillment:'fulfillment_state',discounts:'discount'},every:'6h'}]},
- {id:'customer',title:'Customers',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp'],
+ {id:'customer',title:'Customers',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks'],
   definition:`class customer {
   @layer data
   @means "A customer of a business its user connected. Named after the user, the platform and the customer's id there."
@@ -676,7 +676,8 @@ export const PACKS:ClassPack[]=[
    {id:'customer-square',source:'square',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
    {id:'customer-hubspot',source:'hubspot',operation:'contacts',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The contacts of the CRM, whether or not they have bought.'},
    {id:'customer-klaviyo',source:'klaviyo',operation:'profiles',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'Every profile the account knows, whether or not they have bought.'},
-   {id:'customer-mailchimp',source:'mailchimp',operation:'members',params:{count:50000},key:'id',map:{since:'opted_in_at'},every:'1d',note:'The members of every audience; a person on several is one customer.'}]},
+   {id:'customer-mailchimp',source:'mailchimp',operation:'members',params:{count:50000},key:'id',map:{since:'opted_in_at'},every:'1d',note:'The members of every audience; a person on several is one customer.'},
+   {id:'customer-quickbooks',source:'quickbooks',operation:'customers',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The active customers of the books.'}]},
  {id:'product',title:'Products',means:'What a user\'s own shops sell.',needs:['shopify','woocommerce','stripe','square'],
   definition:`class product {
   @layer data
@@ -765,5 +766,71 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'email-campaign-mailchimp',source:'mailchimp',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d'},
    {id:'email-campaign-klaviyo',source:'klaviyo',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d',note:'Numbers for the campaigns of the last twelve months; Klaviyo gives no subject line.'}]},
+ {id:'ad_result',title:'Advertising results',means:'What a user\'s own advertising did each day, campaign by campaign, from every advertising platform they connected.',needs:['google_ads','meta_ads'],
+  definition:`class ad_result {
+  @layer data
+  @means "What one advertising campaign did on one day, in an advertising account its user connected. Named after the user, the platform, the account, the campaign and the day."
+  channel: text, indexed "The advertising platform (Google Ads, Meta Ads)"
+  account: text, indexed "The advertising account's name"
+  account_id: text, indexed "The advertising account's number there"
+  campaign: text, searchable "The campaign's name"
+  campaign_id: text, indexed "The campaign's number there"
+  day: date, indexed "The day, by the account's clock"
+  spend: number "What the advertising cost that day"
+  impressions: number "How many times an ad was shown"
+  clicks: number "How many times an ad was clicked"
+  conversions: number "What the platform credits to the ads: conversions as the account counts them, or purchases"
+  revenue: number "What those conversions were worth, as the account values them"
+  currency: text "The account's currency, of spend and usually of revenue"
+}`,
+  feeds:[{id:'ad-result-google-ads',source:'google_ads',operation:'campaigns',params:{count:20000},key:'id',map:{day:'date',spend:'cost',revenue:'conversion_value'},every:'6h',note:'The last 30 days, a row a campaign and day; conversions are whatever the account counts as such.'},
+   {id:'ad-result-meta-ads',source:'meta_ads',operation:'insights',params:{level:'campaign',count:20000},key:'id',map:{day:'date',conversions:'purchases',revenue:'purchase_value'},every:'6h',note:'The last 30 days, a row a campaign and day; conversions are purchases only.'}]},
+ {id:'web_traffic',title:'Website traffic',means:'Visits to a user\'s own websites and apps each day, by the channel they came through, from the analytics they connected.',needs:['google_analytics'],
+  definition:`class web_traffic {
+  @layer data
+  @means "The visits to one website or app on one day that came through one channel, from an analytics account its user connected. Named after the user, the platform, the property, the day and the channel."
+  property: text, indexed "The website or app, by its number in the analytics"
+  day: date, indexed "The day, by the property's clock"
+  channel: text, indexed "How the visitors came (Organic Search, Paid Search, Direct, Email …)"
+  sessions: number "Visits that began"
+  users: number "People who visited; not to be added up across days or channels"
+  new_users: number "People seen for the first time"
+  conversions: number "Key events: what the site's owner marked as mattering (a purchase, a sign-up)"
+  revenue: number "What the visits brought in, where the site reports it"
+  currency: text "The currency of revenue"
+}`,
+  feeds:[{id:'web-traffic-google-analytics',source:'google_analytics',operation:'report',params:{by:'channel',count:20000},key:'id',map:{day:'date',conversions:'key_events'},every:'6h',note:'The last 28 days of the connection\'s property, a row a day and channel.'}]},
+ {id:'search_query',title:'Search queries',means:'What people searched for when a user\'s own website was shown in Google Search, day by day, from the search consoles they connected.',needs:['search_console'],
+  definition:`class search_query {
+  @layer data
+  @means "One query for which one page of a website was shown in Google Search on one day, from a search console its user connected. Named after the user, the platform, the site, the day, the query and the page."
+  site: text, indexed "The website, as the search console writes it"
+  day: date, indexed "The day, Pacific Time"
+  query: text, searchable "What was searched for"
+  page: text, searchable "The address of the page that was shown"
+  clicks: number "How many times the result was clicked"
+  impressions: number "How many times the result was shown"
+  ctr: number "Clicks as a share (0 to 1) of impressions"
+  position: number "Average position of the result, 1 being the top"
+}`,
+  feeds:[{id:'search-query-search-console',source:'search_console',operation:'performance',params:{by:['date','query','page'],count:50000},key:'id',map:{day:'date'},every:'1d',note:'The last 28 settled days of the connection\'s site: the most clicked queries and pages of each day, not the rare ones Google withholds.'}]},
+ {id:'invoice',title:'Invoices',means:'Invoices a user\'s own business sent to its customers, from every accounting and billing platform they connected.',needs:['quickbooks','xero','stripe'],
+  definition:`class invoice {
+  @layer data
+  @means "An invoice sent to a customer, from an accounting or billing account its user connected. Named after the user, the platform and the invoice's id there."
+  number: text, indexed "The invoice's number as the customer sees it"
+  customer: text, searchable "Who it was sent to"
+  customer_email: text, indexed "Their e-mail address, where the platform gives it"
+  issued_at: date, indexed "The invoice's date"
+  due_at: date, indexed "When it is due"
+  total: number "What it comes to, tax included"
+  tax: number "Tax in the total"
+  balance: number "What is still owed on it"
+  status: text, indexed "Where it stands, in the platform's own words (paid, open, overdue, AUTHORISED, draft, void …)"
+  currency: text "The currency of the amounts"
+}`,
+  feeds:[{id:'invoice-quickbooks',source:'quickbooks',operation:'invoices',params:{count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer_email:'email'},every:'6h',note:'QuickBooks keeps no status: paid, open or overdue is worked out from what is owed and the due day.'},
+   {id:'invoice-xero',source:'xero',operation:'invoices',params:{kind:'sales',count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer:'contact',balance:'amount_due'},every:'6h',note:'Sales invoices only; bills from suppliers are left out.'},
+   {id:'invoice-stripe',source:'stripe',operation:'invoices',params:{count:10000},key:'id',map:{issued_at:'created',due_at:'due_date',customer:'customer_name',balance:'amount_remaining'},every:'6h'}]},
 ];
 export function classLibrary():Record<string,ClassPack>{return Object.fromEntries(PACKS.map(p=>[p.id,p]));}

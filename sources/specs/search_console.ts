@@ -1,0 +1,36 @@
+import type {SourceSpec,FieldSpec} from '../spec';
+// Google Search Console, studied 2026-12-21 from the documentation only (developers.google.com/webmaster-tools/v1:
+// sites.list, searchanalytics.query, "getting all your data", usage limits, errors): there was no account to ask, so
+// the live check has never run. A per-user source connected by signing in at Google; the platform's operator
+// registers it there once (see notes).
+const n=(name:string,means:string,unit?:string):FieldSpec=>({name,means,type:'number',...(unit?{unit}:{})});
+export const searchConsoleSpec:SourceSpec={
+ id:'search_console',name:'Google Search Console',publisher:'Google LLC',firstHand:true,
+ homepage:'https://search.google.com/search-console',docs:'https://developers.google.com/webmaster-tools/v1/searchanalytics/query',base:'https://www.googleapis.com',
+ terms:{licence:'The user\'s own account data, under the Google Terms of Service and the Google APIs Terms of Service (with its User Data Policy)',use:'The numbers belong to the account holder who connected them and are read with a sign-in that allows reading only (webmasters.readonly); they are theirs alone to see among the platform\'s users. Read-only: nothing here changes a site or its settings. The user may withdraw the platform\'s access at any time in their Google account, and connection.disconnect forgets the token here.'},
+ access:{auth:'key',keyEnv:'SEARCH_CONSOLE_ACCESS_TOKEN',perUser:true,settings:['site?'],
+  signIn:{authorize:'https://accounts.google.com/o/oauth2/v2/auth',token:'https://oauth2.googleapis.com/token',scopes:['https://www.googleapis.com/auth/webmasters.readonly'],clientIdEnv:'GOOGLE_DRIVE_CLIENT_ID',clientSecretEnv:'GOOGLE_DRIVE_CLIENT_SECRET',extra:{access_type:'offline',prompt:'consent'}},
+  rateLimit:'Search analytics: 1,200 requests a minute for a site and for a user; heavy questions (by query and page over long periods) also use up a load quota of ten minutes and of a day. Over it Google answers HTTP 403 or 429; after the short one, wait 15 minutes.',
+  notes:'Connected by signing in (connection.begin). It uses the same Google OAuth client as Google Drive: the operator creates one OAuth client (type "Web application") in a Google Cloud project with the redirect address <PLATFORM_URL>/connect/back, enables the Google Search Console API in that project, adds the scope webmasters.readonly to the consent screen, and sets GOOGLE_DRIVE_CLIENT_ID and GOOGLE_DRIVE_CLIENT_SECRET where the platform is started. Settings: {site} — optional, the bare domain of the site this connection is for ("example.com"); left out, performance names its site, or the account has only one. Access tokens last an hour and are renewed by the platform. API v3 (webmasters/v3).'},
+ updates:'Google adds a day\'s numbers two to three days after it; each request reads what is there at that moment.',
+ coverage:'The sites the signed-in Google account has in Search Console, and how each did in Google Search: clicks, impressions, click-through rate and average position, by day, query, page, country and device.',
+ operations:{
+  sites:{means:'The sites (properties) of the account in Search Console, and what the account may do with each.',params:{},
+   returns:{shape:'records',fields:[{name:'site',means:'The site as Search Console writes it: "sc-domain:example.com" (a domain property: every address of the domain) or "https://example.com/" (a URL-prefix property: addresses beginning so)',type:'string'},{name:'kind',means:'domain or url_prefix',type:'string'},
+    {name:'permission',means:'siteOwner, siteFullUser, siteRestrictedUser, or siteUnverifiedUser (who cannot read its numbers)',type:'string'}]},
+   examples:[{args:{},finds:'Every site of the signed-in account.'}],
+   pitfalls:['The same website may be there twice or more — as a domain property and as URL-prefix properties (http and https, with and without www): their numbers overlap and are not to be added.']},
+  performance:{means:'How a site did in Google Search: clicks, impressions, click-through rate and average position, a row for each combination of the dimensions asked — by default a day and a query.',
+   params:{site:{type:'string',means:'The site: as Search Console writes it, or its bare domain. Default: the connection\'s own setting, or the only one the account has.',example:'sc-domain:example.com'},
+    by:{type:'list',means:'What a row is of: one or more of date, query, page, country, device. Default: date, query.',values:['date','query','page','country','device'],example:'date,query,page'},
+    type:{type:'string',means:'Where in Google the results were shown. Default: web.',values:['web','image','video','news','discover','googleNews']},
+    from:{type:'string',means:'First day, YYYY-MM-DD, Pacific Time. Default: 28 days up to `to`.',example:'2026-11-01'},to:{type:'string',means:'Last day, included. Default: three days ago, the last day whose numbers are settled.',example:'2026-11-30'},
+    count:{type:'integer',means:'How many rows (default 1000, up to 50,000). Each 25,000 is one request.'}},
+   returns:{shape:'records',paging:'25,000 a request (rowLimit), the next from startRow=<rows had>, until a page is not full',limits:'Google gives the top rows only: at most 50,000 a day of data and type, the most clicked first.',fields:[{name:'id',means:'Names the row: site, type and the values of its dimensions (by a hash when they are long)',type:'id'},{name:'site',means:'The site, as Search Console writes it',type:'string'},
+    {name:'date',means:'The day (by: date)',unit:'YYYY-MM-DD, Pacific Time',type:'date'},{name:'query',means:'What was searched for (by: query)',type:'string'},{name:'page',means:'The address of the page shown (by: page)',type:'url'},{name:'country',means:'Where the searcher was: ISO 3166-1 alpha-3, in capitals (by: country)',type:'string'},{name:'device',means:'DESKTOP, MOBILE or TABLET (by: device)',type:'string'},
+    n('clicks','Times a result of the site was clicked'),n('impressions','Times a result of the site was shown'),n('ctr','Clicks over impressions','a share, 0–1'),n('position','Average position of the site\'s topmost result, 1 being the top; empty for discover and googleNews')]},
+   examples:[{args:{},finds:'The last 28 settled days of the connection\'s site, a row a day and query, days in order.'},{args:{site:'example.com',by:['query'],from:'2026-11-01',to:'2026-11-30',count:500},finds:'The 500 most clicked queries of November 2026.'},{args:{by:['date','query','page'],count:50000},finds:'Which page was shown for which query each day.'}],
+   pitfalls:['Queries made by very few people are withheld to protect them: rows by query add up to less than the site\'s total (ask by date alone for the total).','With date among the dimensions the rows come in order of day; without it, the most clicked first — a small count then shows only the top.','Google adds numbers up by page when page is among the dimensions and by site otherwise (aggregationType auto): totals by page and totals by query need not agree.','position is an average weighted by impressions: averaging it again over rows needs the impressions as weights.','The last two or three days are missing or still changing.']},
+ },
+ check:{operation:'sites',args:{},expect:{minRows:1,fields:['site','permission']}},
+};
