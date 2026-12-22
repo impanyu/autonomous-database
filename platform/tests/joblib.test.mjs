@@ -203,3 +203,20 @@ test('refine.shifts: the day a line went bad is kept as a finding, each line loo
  await call('job.install',{id:'refine.shifts',params:{class:'check',date:'day',value:'rate',by:['line']},every:'off'},refine);const r=await run('refine.shifts_check',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
  assert.equal(r.returned.series,2);assert.equal(r.returned.shifts,1);const f=(await call('finding.list',{where:{about:'check'},limit:10},refine)).rows;assert.equal(f.length,1);assert.match(f[0].says,new RegExp('^L3: rate went up from 1\\.\\d+ to 5\\.\\d+ from '+day(40)+' \\(40 rows before, 20 since\\)'));
 });
+
+// A pattern brought in before its class has anything in it (the usual order: the job first, the rows later) stops and
+// says so; it does not fail. And what a tool refuses with is said in its own words, not as a record.
+test('every pattern of the refine layer stops in words on a class that holds nothing yet',async()=>{
+ const f='  name: text\n  kind: text\n  who: text\n  day: date\n  till: date\n  amount: number\n  plan: number\n  lat: number\n  lon: number\n  note: text\n';
+ await call('class.define',{reason:'to try',source:'class void_ {\n  @layer data\n'+f+'}\nclass lone_ {\n  @layer data\n'+f+'}'});
+ await call('lone_.create',{reason:'one row',id:'one',data:{name:'only',kind:'k',who:'w',day:'2026-01-01',till:'2026-02-01',amount:5,plan:5,lat:1,lon:1,note:'n'}});
+ const pick={x:'day',y:'amount',date:'day',due:'till',start:'day',end:'till',value:'amount',amount:'amount',actual:'amount',plan:'plan',customer:'who',item:'name',order:'day',lat:'lat',lon:'lon',quantity:'amount',spend:'amount'};
+ const fill=(P,cls)=>{const a={};for(const x of P){if(x.type==='class')a[x.key]=x.key==='other'?'lone_':cls;else if(x.type==='field')a[x.key]=x.key==='by'?'kind':x.key==='field'?(/text|name/i.test(x.means)?'note':'amount'):pick[x.key]||'amount';else if(x.type==='fields')a[x.key]=x.key==='by'?['kind']:['amount','plan'];else if(x.required&&x.type==='number')a[x.key]=1;else if(x.required&&x.type==='json')a[x.key]={a:['x'],b:['n']};else if(x.required)a[x.key]='x';}return a;};
+ const lib=(await call('job.library',{})).rows.filter(p=>p.layer==='refine');assert.ok(lib.length>=20);const odd=[];
+ for(const row of lib){const P=(await call('job.library',{id:row.id})).params;if(!P.some(x=>x.key==='class'))continue;
+  const m=await call('job.install',{id:row.id,params:fill(P,'void_'),every:'off',reason:'before any row'});const r=await run(m.job).catch(e=>({threw:e.message}));
+  if(!r.stopped||!/void_ holds nothing yet/.test(String(r.stopped.reason)))odd.push(row.id+': '+JSON.stringify(r).slice(0,160));}
+ assert.deepEqual(odd,[]);
+ const fc=await call('job.library',{id:'refine.forecast'});const m=await call('job.install',{id:'refine.forecast',params:fill(fc.params,'lone_'),every:'off',reason:'one row'});const r=await run(m.job);
+ assert.match(r.stopped.reason,/cannot be carried forward: .*needs at least 4/);assert.doesNotMatch(r.stopped.reason,/\{"message"/);
+});
