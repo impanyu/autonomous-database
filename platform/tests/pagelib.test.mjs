@@ -56,3 +56,12 @@ test('each pattern fits the classes it is for, and says so when it does not',asy
  await assert.rejects(call('page.install',{id:'browse',params:{class:'nothing'}},out),/There is no class "nothing"/);
  await assert.rejects(call('page.install',{id:'browse',params:{class:'peak',colour:'red'}},out),/is not told colour/);
 });
+
+test('a reader narrows a number or a date by a range as well as by one value',async()=>{
+ const out=layers.callerFor('io_out','agent:io_out');
+ await call('page.create',{id:'peak_heights',data:{title:'Peaks by height',audience:'members',blocks:[{title:'Peaks',class:'peak',fields:['name','height','first_climbed'],filters:['height','first_climbed','country'],sort:'name',limit:50}]},reason:'to narrow by numbers'},out);
+ const names=async f=>(await call('page.show',{id:'peak_heights',block:0,filters:f},member)).blocks[0].rows.map(x=>x.name);
+ assert.deepEqual(await names({height:'>= 3776'}),['Eiger','Fuji']);assert.deepEqual(await names({height:'< 3000'}),['Aso']);assert.deepEqual(await names({height:'3700..3800'}),['Fuji']);assert.deepEqual(await names({height:3967}),['Eiger']);
+ assert.deepEqual(await names({first_climbed:'>= 1860-01-01'}),['Fuji']);assert.deepEqual(await names({country:'Japan',height:'> 2000'}),['Fuji']);
+ assert.deepEqual(await names({country:'>= nowhere'}),[]);       // not a number or a date: the value as written
+});

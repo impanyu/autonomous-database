@@ -765,6 +765,14 @@ async function pageParams(p:Row,v:unknown):Promise<Row|null>{const names=(Array.
 // members reads the data layer and the way out, and an object that names its readers is shown to those only. The reader
 // gives words to search and values to narrow by, where a block allows it — never the class, the fields or the rule.
 const PAGE_REACH=['io_out','data'];
+// What a reader writes to narrow by a number or a date: one value, or a range — ">= 6", "> 6", "<= 10", "< 10",
+// "6..7" (both ends counted), with numbers or dates (2026-12-01). Anything else is the value as written.
+function rangeOf(v:unknown):unknown{
+ if(typeof v!=='string')return v;const t=v.trim();const side=(x:string):number|string|null=>{const y=x.trim();return /^-?\d+(\.\d+)?$/.test(y)?Number(y):/^\d{4}-\d\d(-\d\d)?([T ][\d:.]+Z?)?$/.test(y)?y:null;};
+ const one=t.match(/^(>=|<=|>|<|≥|≤)\s*(.+)$/);if(one){const x=side(one[2]);if(x!==null)return {[({'>=':'gte','≥':'gte','<=':'lte','≤':'lte','>':'gt','<':'lt'} as Record<string,string>)[one[1]]]:x};}
+ const two=t.match(/^(.+?)\s*\.\.\s*(.+)$/);if(two){const lo=side(two[1]),hi=side(two[2]);if(lo!==null&&hi!==null)return {gte:lo,lte:hi};}
+ return v;
+}
 export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknown;q?:unknown;filters?:unknown;offset?:unknown;params?:unknown;sort?:unknown;options?:unknown}):Promise<Row>{
  // A page is opened by a person — or tried by those who make and check pages (the way out, the auditor, the manager),
  // who see it as its readers would: the same blocks, the same reach.
@@ -795,7 +803,7 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
    if(a.q!==undefined&&a.q!==null&&String(a.q).trim()!==''){if(!search)throw new Error('"'+String(title)+'" is not searched by words.');args.q=String(a.q).slice(0,200);delete args.sort;}
    if(a.filters!==undefined&&a.filters!==null){if(typeof a.filters!=='object'||Array.isArray(a.filters))throw new Error('filters is an object: {<field>: <value>}.');const where:Row={...((read.where as Row)||{})};
     for(const [f,v] of Object.entries(a.filters as Row)){if(!allowed.includes(f))throw new Error('"'+String(title)+'" is not narrowed by "'+f+'"'+(allowed.length?'. It is narrowed by: '+allowed.join(', ')+'.':'.'));
-     if(v===null||v===undefined||v==='')continue;if(typeof v==='object')throw new Error('"'+f+'" is narrowed by one value.');where[f]=v;}
+     if(v===null||v===undefined||v==='')continue;if(typeof v==='object')throw new Error('"'+f+'" is narrowed by one value, or a range written ">= 6", "< 10" or "6..7".');where[f]=rangeOf(v);}
     args.where=where;}
    if(a.offset!==undefined)args.offset=a.offset;}      // counts by group go on from an offset as a list does
   // A component that draws every row as a mark (a map, a cloud of points) may read far more rows than a list shows.

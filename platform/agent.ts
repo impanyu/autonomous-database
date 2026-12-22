@@ -142,6 +142,8 @@ reader type words (the class needs a text field; class.mark({id, field, searchab
 narrows by. A page for staff or members shows classes of the data layer and of io_out. Each block is tried when the
 page is saved; people open it under Pages in the console. Try it as a reader would see it:
   page.show({id: "drug_lookup", block: 0, q: "aspirin", filters: {form: "tablet"}})
+A reader narrows a number or a date by one value or by a range written ">= 6", "< 10" or "6..7" (page.show takes the same:
+filters: {magnitude: ">= 6"}).
 Word is sent out by an outlet — a chat channel, a webhook, mail — that an administrator set up; who receives is
 fixed in the outlet, and each has a ceiling a day:
   outlet.list({})                                                  the outlets there are

@@ -730,7 +730,7 @@ function block(id,b,holder,st,open){clear(holder);if(b.title)holder.appendChild(
    call('page.show',withP(args,id)).then(function(p){var nb=p.blocks[0];nb.of=b.of;if(open&&b.title)nb.title=b.title;block(id,nb,holder,next,open)}).catch(function(e){fail(holder,e)})};
   if(b.search||b.filters){var row=[];
    if(b.search){q=el('input',{class:'grow',placeholder:'Words to find',value:st.q||''});q.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});row.push(q)}
-   (b.filters||[]).forEach(function(f){var cur=(st.filters||{})[f]||'',i=el('input',{placeholder:f,value:cur}),slot=el('span',{},[i]);i.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});inputs[f]=i;row.push(slot);
+   (b.filters||[]).forEach(function(f){var cur=(st.filters||{})[f]||'',i=el('input',{placeholder:f,value:cur,title:'A value; for a number or a date also a range: >= 6, < 10, 6..7'}),slot=el('span',{},[i]);i.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});inputs[f]=i;row.push(slot);
     // the values there are, to choose from — when they are few enough to read
     call('page.show',withP({id:id,block:b.block,options:f},id)).then(function(o){var ops=o.options||[];if(!ops.length||ops.length>120)return;var sel=el('select',{title:f},[el('option',{value:'',text:f+': all'})].concat(ops.map(function(x){return el('option',{value:String(x.value),text:show(x.value)+'  ('+fmt(x.n)+')'})})));
       sel.value=String(inputs[f].value||'');if(sel.value!==String(inputs[f].value||''))return;sel.addEventListener('change',function(){again(0)});inputs[f]=sel;clear(slot).appendChild(sel)}).catch(function(){})});
