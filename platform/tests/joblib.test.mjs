@@ -359,3 +359,12 @@ test('refine.headcount: a staff kept as findings — where it stands, each depar
  assert.match(f.find(x=>x.subject==='now').says,/crew_member: 14 now; \d+ joined and \d+ left in twelve months \(a turnover of [\d.]+%\); those here have usually been [\d.]+ years/);assert.match(f.find(x=>x.subject==='Sales').says,/Sales: 4 now; .*2 left within their first year/);assert.equal(f.filter(x=>x.kind==='headcount month').length,3);
  for(const q of ['turnover','headcount','离职率','attrition']){const l=await call('job.library',{q},refine);assert.ok((l.rows||l.patterns||l.items||[]).slice(0,3).some(x=>x.id==='refine.headcount'),q+' → '+JSON.stringify((l.rows||l.patterns||l.items||[]).slice(0,3).map(x=>x.id)));}
 });
+
+test('refine.absence: time off kept as findings — where it stands, each kind, each person, each month',async()=>{
+ await call('class.define',{reason:'leave',source:'class leave_spell {\n  @layer data\n  who: text, indexed\n  sort: text, indexed\n  first_day: date\n  last_day: date\n}'});
+ await call('leave_spell.create',{reason:'rows',items:[{id:'a',data:{who:'Lea',sort:'Vacation',first_day:'2026-11-28',last_day:'2026-12-03'}},{id:'b',data:{who:'Sam',sort:'Sick',first_day:'2026-12-14',last_day:'2026-12-16'}},{id:'c',data:{who:'Sam',sort:'Sick',first_day:'2026-10-05',last_day:'2026-10-05'}}]});
+ await call('job.install',{id:'refine.absence',params:{class:'leave_spell',start:'first_day',end:'last_day',who:'who',kind:'sort',months:2},every:'off'},refine);const r=await run('refine.absence_leave_spell',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ const f=(await call('finding.list',{where:{about:'leave_spell'},limit:30},refine)).rows;assert.match(f.find(x=>x.subject==='now').says,/leave_spell: \d+ away today; \d+ more spells begin within thirty days; \d+ days away in twelve months/);
+ assert.match(f.find(x=>x.kind==='absence kind'&&x.subject==='Sick').says,/Sick: 2 days in 2 spells/);assert.match(f.find(x=>x.kind==='absence person'&&x.subject==='Lea').says,/Lea: 6 days away in 1 spells/);assert.equal(f.filter(x=>x.kind==='absence month').length,5);
+ for(const q of ['absence','请假','sick days']){const l=await call('job.library',{q},refine);assert.ok((l.rows||[]).slice(0,3).some(x=>x.id==='refine.absence'),q+' → '+JSON.stringify((l.rows||[]).slice(0,3).map(x=>x.id)));}
+});

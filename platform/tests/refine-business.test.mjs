@@ -196,3 +196,12 @@ test('biz.headcount: joiners, leavers and headcount month by month; the turnover
  r=await t('biz.headcount',{rows:P,hired:'h',today:'2026-12-15'});assert.equal(r.headcount,18);assert.match(r.note,/everyone counts as still there/);assert.equal(r.rows.length,12);
  await assert.rejects(t('biz.headcount',{rows:[{h:null}],hired:'h'}),/No row has a date/);
 });
+
+test('biz.absence: days away shared between the months a spell crosses; who is away today; by kind; those away most',async()=>{
+ const R=[{s:'2026-11-28',e:'2026-12-03',w:'Lea',k:'Vacation'},{s:'2026-12-14',e:'2026-12-16',w:'Sam',k:'Sick'},{s:'2026-12-22',e:'2027-01-02',w:'Lea',k:'Vacation'},{s:'2026-10-05',e:'2026-10-05',w:'Sam',k:'Sick'},{s:'bad',e:'2026-10-05',w:'Sam',k:'Sick'},{s:'2026-10-09',e:'2026-10-01',w:'Sam',k:'Sick'}];
+ const r=await t('biz.absence',{rows:R,start:'s',end:'e',who:'w',kind:'k',months:3,today:'2026-12-15'});
+ assert.deepEqual({n:r.n,sk:r.skipped,now:r.away_today,soon:r.begin_in_30_days,who:r.away_now,d:r.days_12m,p:r.people_12m},{n:4,sk:2,now:1,soon:1,who:['Sam'],d:9,p:2});
+ assert.deepEqual(r.rows.map(x=>[x.month,x.days,x.spells,x.people,x.ahead||false]),[['2026-10',1,1,1,false],['2026-11',3,1,1,false],['2026-12',16,2,2,false],['2027-01',2,0,1,true],['2027-02',0,0,0,true],['2027-03',0,0,0,true]]);
+ assert.deepEqual(r.kinds.map(x=>[x.k,x.days,x.spells]),[['Vacation',6,1],['Sick',3,2]]);assert.deepEqual(r.most.map(x=>[x.w,x.days,x.spells,x.short_spells]),[['Lea',6,1,0],['Sam',3,2,1]]);assert.deepEqual(r.often,[]);
+ await assert.rejects(t('biz.absence',{rows:[{s:null,e:null}],start:'s',end:'e'}),/No row has dates/);
+});

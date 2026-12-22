@@ -185,6 +185,26 @@ export const BUSINESS:Record<string,Tool>={
    if(bf){const gs=new Map<string,P[]>();for(const x of ps){let g=gs.get(x.k as string);if(!g)gs.set(x.k as string,g=[]);g.push(x);}
     out.groups=[...gs.values()].map((g):Row=>({[bf]:g[0].who,...tell(g).line})).sort((x,y)=>((y.turnover_12m as number|null)??-1)-((x.turnover_12m as number|null)??-1)||(y.headcount as number)-(x.headcount as number));}
    return out;}},
+ 'biz.absence':{args:'{rows, start, end, who?, kind?, months?, top?, today?}',title:'How much people are away, from the rows of time off, leave or absences: each has its first day ({start}) and its last ({end}), and may say who ({who}) and what kind ({kind}: vacation, sick …). Comes back month by month — the last {months} of them that have passed and the next three (default 12) — the days away that fall in it (calendar days, a spell that crosses months shared between them), how many spells began and how many people were away; who is away today and in the next thirty days; with {kind} the days of each kind; with {who} those away most in the last twelve months (the first {top}, default 10) and those with many short spells',
+  run:a=>{const rows=rowsOf(a),sf=field(a,'start'),ef=field(a,'end'),wf=opt(a,'who'),kf=opt(a,'kind');const months=a.months===undefined||a.months===null?12:num(a,'months',12,1,120),top=a.top===undefined||a.top===null?10:num(a,'top',10,1,200);
+   type S={s:number;e:number;w:string|null;k:string|null};const sp:S[]=[];let skipped=0,latest=-Infinity;
+   for(const r of rows){const s0=day(r[sf]),e0=has(r[ef])?day(r[ef]):s0;if(s0===null||e0===null||e0<s0||e0-s0>1100){skipped++;continue;}sp.push({s:s0,e:e0,w:wf&&has(r[wf])?String(r[wf]):null,k:kf&&has(r[kf])?String(r[kf]):null});if(s0>latest)latest=s0;}
+   if(!sp.length)fail('No row has dates in "'+sf+'" and "'+ef+'".');const today=todayOf(a,latest);
+   const slot=(d:number)=>{const t=new Date(d*86400_000);return t.getUTCFullYear()*12+t.getUTCMonth();},name=(k:number)=>Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');
+   const first=(k:number)=>Math.floor(Date.UTC(Math.floor(k/12),k%12,1)/86400_000),k1=slot(today),from=k1-months+1,to=k1+3;
+   const all:Row[]=[];for(let k=from;k<=to;k++){const lo=first(k),hi=first(k+1)-1;let days=0,began=0;const ppl=new Set<string>();
+    for(const x of sp){const d=Math.min(x.e,hi)-Math.max(x.s,lo)+1;if(d>0){days+=d;if(x.w!==null)ppl.add(x.w);}if(x.s>=lo&&x.s<=hi)began++;}
+    all.push({month:name(k),days,spells:began,...(wf?{people:ppl.size}:{}),...(k>k1?{ahead:true}:{})});}
+   const y0=today-364,within=(x:S)=>Math.max(0,Math.min(x.e,today)-Math.max(x.s,y0)+1);
+   const now=sp.filter(x=>x.s<=today&&x.e>=today),soon=sp.filter(x=>x.s>today&&x.s<=today+30);
+   const out:Row={n:sp.length,skipped,as_of:new Date(today*86400_000).toISOString().slice(0,10),away_today:now.length,begin_in_30_days:soon.length,days_12m:sp.reduce((t,x)=>t+within(x),0),note:'Days are calendar days, weekends and holidays among them.',rows:all};
+   if(wf)out.away_now=[...new Set(now.map(x=>x.w).filter(x=>x!==null))].slice(0,50);
+   if(kf){const m=new Map<string,{days:number;spells:number}>();for(const x of sp){const d=within(x);if(!d)continue;const g=m.get(x.k??'')||{days:0,spells:0};g.days+=d;g.spells++;m.set(x.k??'',g);}
+    const tot=[...m.values()].reduce((t,g)=>t+g.days,0);out.kinds=[...m].map(([k,g]):Row=>({[kf]:k||null,days:g.days,spells:g.spells,share:tot?round(g.days/tot,4):null})).sort((x,y)=>(y.days as number)-(x.days as number));}
+   if(wf){const m=new Map<string,{days:number;spells:number;short:number}>();for(const x of sp){const d=within(x);if(!d||x.w===null)continue;const g=m.get(x.w)||{days:0,spells:0,short:0};g.days+=d;g.spells++;if(x.e-x.s<2)g.short++;m.set(x.w,g);}
+    const l=[...m].map(([w,g]):Row=>({[wf]:w,days:g.days,spells:g.spells,short_spells:g.short}));out.people_12m=l.length;
+    out.most=[...l].sort((x,y)=>(y.days as number)-(x.days as number)).slice(0,top);out.often=l.filter(x=>(x.short_spells as number)>=4).sort((x,y)=>(y.short_spells as number)-(x.short_spells as number)).slice(0,top);}
+   return out;}},
  'biz.recurring':{args:'{rows, customer, amount, start, end?, today?}',title:'Recurring revenue month by month, from the rows of subscriptions: each has who pays ({customer}), what they pay a month ({amount}), since when ({start}) and, once it stopped, until when ({end}, empty while it runs). Comes back for each month what was running at its end (mrr), how many customers, and what moved it: new customers, those who came back, those who pay more (expansion) or less (contraction), and those lost (churned) — with the share of customers and of revenue lost; and where it stands now: mrr, the same for a year (arr), customers, the average each pays',
   run:a=>{const rows=rowsOf(a),cf=field(a,'customer'),af=field(a,'amount'),sf=field(a,'start'),ef=opt(a,'end');
    type S={who:string;v:number;from:number;to:number|null};const subs:S[]=[];let skipped=0,first=Infinity,latest=-Infinity;
