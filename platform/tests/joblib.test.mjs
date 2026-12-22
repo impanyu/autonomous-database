@@ -187,6 +187,14 @@ test('refine.aging and refine.lifetime: what is owed by age and by whom; how lon
  const g=(await call('finding.list',{where:{about:'member'},limit:20},refine)).rows;assert.match(g.find(x=>x.subject==='old').says,/old: 10 began, 5 ended; 80% still there after 30 days; 80% still there after 90 days; 50% still there after 180 days; half have gone by day 100/);
 });
 
+test('refine.variance: actual against plan kept as findings, the whole and each kind that is off',async()=>{
+ await call('class.define',{reason:'budget',source:'class budget_line {\n  @layer data\n  dept: text, indexed\n  spent: number\n  meant: number\n}'});
+ await call('budget_line.create',{reason:'lines',items:[['l1','Ops',130,100],['l2','Ops',70,80],['l3','Sales',40,60],['l4','Admin',50,50]].map(([id,dept,spent,meant])=>({id,data:{dept,spent,meant}}))});
+ await call('job.install',{id:'refine.variance',params:{class:'budget_line',actual:'spent',plan:'meant',by:'dept'},every:'off'},refine);const r=await run('refine.variance_budget_line',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ assert.equal(r.returned.difference,0);assert.equal(r.returned.off,2);const f=(await call('finding.list',{where:{about:'budget_line'},limit:20},refine)).rows;assert.equal(f.length,3);
+ assert.match(f.find(x=>x.subject==='Ops').says,/Ops: 200 against 180, over by 20 \(11\.1% of plan\)/);assert.match(f.find(x=>x.subject==='Sales').says,/under by 20 \(-33\.3% of plan\)/);assert.match(f.find(x=>x.subject==='all').says,/290 against a plan of 290: over by 0/);
+});
+
 test('refine.shifts: the day a line went bad is kept as a finding, each line looked at on its own',async()=>{
  await call('class.define',{reason:'checks',source:'class check {\n  @layer data\n  line: text, indexed\n  day: date\n  rate: number\n}'});
  let k=11;const noise=()=>{k=(k+0x6D2B79F5)|0;let x=Math.imul(k^(k>>>15),1|k);x=(x+Math.imul(x^(x>>>7),61|x))^x;return (((x^(x>>>14))>>>0)/4294967296-0.5)*0.6;};const day=i=>new Date(Date.UTC(2026,8,1)+i*86400000).toISOString().slice(0,10);
