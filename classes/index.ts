@@ -769,7 +769,7 @@ export const PACKS:ClassPack[]=[
   trial_end: date "When its free trial ends"
 }`,
   feeds:[{id:'subscription-stripe',source:'stripe',operation:'subscriptions',params:{status:'all',count:10000},key:'id',map:{since:'start_date'},every:'1d'}]},
- {id:'money_movement',title:'Money in and out',means:'Every movement of money on the payment accounts a user connected: what came in, what went out, the fees.',needs:['stripe','paypal'],
+ {id:'money_movement',title:'Money in and out',means:'Every movement of money on the payment and bank accounts a user connected: what came in, what went out, the fees.',needs:['stripe','paypal','xero'],
   definition:`class money_movement {
   @layer data
   @means "One movement of money on a payment account its user connected: a payment received, a refund, a fee, a payout. Named after the user, the platform and the movement's id there."
@@ -782,7 +782,8 @@ export const PACKS:ClassPack[]=[
   description: text, searchable "What it was for"
 }`,
   feeds:[{id:'money-movement-stripe',source:'stripe',operation:'balance_transactions',params:{count:10000},key:'id',map:{on:'created',kind:'type'},every:'1d'},
-   {id:'money-movement-paypal',source:'paypal',operation:'transactions',params:{count:50000},key:'id',map:{on:'made_at',kind:'event_code',description:'subject'},every:'1d'}]},
+   {id:'money-movement-paypal',source:'paypal',operation:'transactions',params:{count:50000},key:'id',map:{on:'made_at',kind:'event_code',description:'subject'},every:'1d'},
+   {id:'money-movement-xero',source:'xero',operation:'bank_transactions',params:{count:50000},key:'id',map:{on:'date',kind:'type',description:'reference'},every:'1d',note:'Money spent and received on the bank accounts outside invoices.'}]},
  {id:'support_ticket',title:'Support tickets',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce'],
   definition:`class support_ticket {
   @layer data
