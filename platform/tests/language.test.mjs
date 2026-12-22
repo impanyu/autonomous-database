@@ -175,3 +175,14 @@ return {total, count, big, sum, byN, tagged: tagged.id, names, caught, done, add
  // A function given to a tool does not leave the run as code.
  const g=host();await run('data.write({f: x => x})',g);assert.deepEqual(g.calls[0].args,{f:'[function]'});
 });
+
+test('a list is weighed once and then by what it grows: filling one item by item is not counted as making it again each time',async()=>{
+ // 40 batches of 500 rows each, filled with push (what a job that reads a class page by page does)
+ const r=await run('let n = 0\nfor (b of range(40)) { let batch = []\n for (i of range(500)) { push(batch, {i: i}) }\n n = n + len(batch) }\nreturn n',host());
+ assert.equal(r.ok,true,JSON.stringify(r.error));assert.equal(r.returned,20000);
+ // one long list filled the same way
+ const one=await run('let all = []\nfor (i of range(200000)) { all.push(i) }\nreturn len(all)',host(),{budget:{maxSteps:5_000_000}});assert.equal(one.returned,200000);
+ // what is truly made anew each time is still weighed: a list rebuilt on every round
+ const bad=await run('let all = []\nfor (i of range(20000)) { all = all.concat([i]) }\nreturn len(all)',host(),{budget:{maxSteps:50_000_000}});
+ assert.equal(bad.ok,false);assert.match(bad.error.message,/more than one run may hold/);
+});

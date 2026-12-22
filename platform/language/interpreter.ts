@@ -374,10 +374,13 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
   throw new ScriptError('"'+nm+'" is called on a '+typeOf(o)+' that is not an object of a class: methods are called on what <class>.get, list, create or new give back (a function is called as '+nm+'(value)).',line);};
  // What a run makes — lists and texts — is weighed as it is made: a large one costs steps, and all of them together
  // may not pass what one run may hold. And a long run lets the others be answered in between.
- let made=0,evals=0,breath=Date.now();
+ // (a list is weighed once, and again only for what it has grown by: push gives the same list back, and a list
+ // handed on by a function is not made anew)
+ let made=0,evals=0,breath=Date.now();const weighed=new WeakMap<object,number>();
  const evalNode=async(n:Node,sc:Scope):Promise<Value>=>{
   const v=await evalRaw(n,sc);
-  if(n.k==='call'||n.k==='bin'||n.k==='list'||n.k==='new'){const size=Array.isArray(v)?v.length:typeof v==='string'?v.length>>4:0;
+  if(n.k==='call'||n.k==='bin'||n.k==='list'||n.k==='new'){let size=typeof v==='string'?v.length>>4:0;
+   if(Array.isArray(v)){const had=weighed.get(v)||0;if(v.length>had+64||(!had&&v.length>64)){size=v.length-had;weighed.set(v,v.length);}}
    if(size>64){made+=size;state.steps+=size>>6;if(made>MAX_MADE)throw new ScriptError('The run made more than one run may hold in lists and texts ('+MAX_MADE.toLocaleString('en')+' items in all): work on less at a time.',n.line);
     if(state.steps>budget.maxSteps)throw new ScriptError('The run passed its budget of '+budget.maxSteps+' steps (large lists and texts count by their size).',n.line);}}
   if((++evals&63)===0&&Date.now()-breath>30){await new Promise<void>(r=>setImmediate(r));breath=Date.now();}
