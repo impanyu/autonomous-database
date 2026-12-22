@@ -76,3 +76,14 @@ test('what the library offers ready for a shop\'s order lines, a help desk\'s ti
  await def('budget_line',['department: text, indexed','month: date, indexed','planned: number','actual: number']);assert.deepEqual((await ready('budget_line')).variance,{class:'budget_line',actual:'actual',plan:'planned',by:'department'});
  const staff=await ready('staff_member');assert.deepEqual(Object.keys(staff).sort(),['headcount','lifetime']);assert.deepEqual(staff.headcount,{class:'staff_member',hired:'since',left:'left',by:'department'});
 });
+
+test('a warehouse\'s stock: what ran out, the money tied up, and the few things that hold most of it',async()=>{
+ const I=[['Tent',12,140,220,'Camping'],['Stove',0,25,60,'Camping'],['Lamp',3,9,25,'Camping'],['Rope',400,4,12,'Climbing'],['Boots',30,95,130,'Footwear'],['Laces',900,0.5,2,'Footwear']].map(([name,on_hand,unit_cost,price,category])=>({name,on_hand,unit_cost,price,category}));
+ await load('stock_item','class stock_item {\n  @layer data\n  name: text, searchable\n  category: text, indexed\n  on_hand: number\n  unit_cost: number\n  price: number\n}',I);
+ const s=await offered('stock_item','refine.stock');assert.deepEqual(s.told,{class:'stock_item',stock:'on_hand',cost:'unit_cost',price:'price',name:'name',by:'category'});assert.deepEqual(s.returned.kinds!==undefined&&[s.returned.kinds,s.returned.units,s.returned.ran_out,s.returned.running_low],[6,1345,1,1]);
+ const f=await found('stock_item'),whole=f.find(x=>x.subject==='all');const cost=12*140+3*9+400*4+30*95+900*0.5,sale=12*220+3*25+400*12+30*130+900*2;
+ assert.equal(whole.kind,'stock ran out');assert.equal(whole.says,'stock_item: 6 kinds, 1345 units; 1 ran out, 1 more at or below 5; '+cost+' tied up at cost; would sell for '+sale+', leaving '+(sale-cost)+'; 3 of 6 make 80% of the value at cost');
+ assert.match(f.find(x=>x.kind==='stock held'&&x.subject==='Boots').says,/^Boots: 30 units, 2850 \(value at cost\), 43\.\d% of all$/);assert.match(f.find(x=>x.kind==='stock kind'&&x.subject==='Camping').says,/^Camping: 3 kinds, 15 units; 1 ran out, 1 more at or below 5; 1707 tied up at cost/);
+ const bare=await call(refine,'biz.stock',{rows:[{q:2},{q:0},{q:null}],stock:'q'});assert.deepEqual([bare.kinds,bare.units,bare.ran_out,bare.running_low,bare.ranked_by,bare.skipped,bare.value_at_cost],[2,2,1,1,'units',1,undefined]);
+ for(const q of ['inventory','库存','stock value']){const l=await call(refine,'job.library',{q});assert.ok(l.rows.slice(0,3).some(x=>x.id==='refine.stock'),q+' → '+l.rows.slice(0,3).map(x=>x.id));}
+});

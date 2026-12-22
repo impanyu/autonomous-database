@@ -375,7 +375,7 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 
 What is at hand before anything is written. Each is asked about in full where it is used: `describe`, `component.list`, `page.library`, `job.library`, `source.library`.
 
-### Refinery tools (103)
+### Refinery tools (104)
 
 | Tool | Told | Does |
 |---|---|---|
@@ -405,6 +405,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `biz.satisfaction` | `{rows, score, scale?, by?, date?}` | How satisfied people are, from the rows of ratings or survey answers |
 | `biz.service` | `{rows, opened, closed?, by?, target_hours?, today?}` | How fast requests are dealt with, from the rows of tickets, cases or orders |
 | `biz.statement` | `{rows, date, amount, kind?, months?, top?}` | Income and expense, month by month and by kind |
+| `biz.stock` | `{rows, stock, cost?, price?, name?, by?, low?, top?}` | What is kept in stock and what it is worth |
 | `biz.utilization` | `{rows, hours, billable, by?, date?, amount?, billed?, capacity?, top?, today?}` | How much of the time worked can be invoiced, from the rows of tracked time |
 | `biz.variance` | `{rows, actual, plan, by?, price_actual?, price_plan?}` | What came out against what was planned |
 | `biz.worth` | `{flows?, rows?, amount?, rate?}` | What a run of payments is worth |
@@ -586,7 +587,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `cross` | class, across?, down?, value? | A class counted, or one of its numbers summed, by two of its fields at once: the pattern as a grid of shaded cells, the exact figures as a table with totals — for sales by region and month, cases by clinic and cause. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
 
-### Jobs made ready (54)
+### Jobs made ready (55)
 
 | Job | Layer | Told | Does |
 |---|---|---|---|
@@ -627,6 +628,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `refine.utilization` | refine | class, hours, billable, by?, date?, amount?, billed?, capacity?, top?, most? | How much of the time worked can be invoiced: utilization by person, project or client |
 | `refine.recurring` | refine | class, customer, amount, start, end?, months?, most? | Recurring revenue month by month, and who was lost |
 | `refine.runway` | refine | class, date, amount, balance, months?, most? | How long the money lasts |
+| `refine.stock` | refine | class, stock, cost?, price?, name?, by?, low?, top?, most? | What is in stock and what it is worth |
 | `refine.statement` | refine | class, date, amount, kind?, months?, top?, most? | Income and expense, month by month and by kind |
 | `refine.attribution` | refine | class, customer, channel, date, value, model?, most? | Which channel gets the credit for the sales |
 | `refine.price` | refine | class, price, quantity, cost?, most? | How the quantity sold moves with the price |
