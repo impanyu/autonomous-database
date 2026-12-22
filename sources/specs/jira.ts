@@ -1,0 +1,42 @@
+import type {SourceSpec,FieldSpec,ParamSpec} from '../spec';
+// Jira Cloud, studied 2026-12-22 from the documentation only (developer.atlassian.com: basic auth for REST APIs, rate
+// limiting, and Atlassian's published descriptions of the platform API v3 and the Jira Software API): there was no
+// account to ask, so the live check has never run. A per-user source: each user connects their own site.
+const count:ParamSpec={type:'integer',means:'How many (default 500, up to 100,000). Each 100 is one request (boards and sprints: each 50).'};
+const byNumber='pages by number (startAt, maxResults), until isLast';
+const time=(name:string,means:string):FieldSpec=>({name,means,unit:'ISO 8601',type:'date'});
+const s=(name:string,means:string):FieldSpec=>({name,means,type:'string'});
+const id=(name:string,means:string):FieldSpec=>({name,means,type:'id'});
+export const jiraSpec:SourceSpec={
+ id:'jira',name:'Jira',publisher:'Atlassian Pty Ltd',firstHand:true,
+ homepage:'https://www.atlassian.com/software/jira',docs:'https://developer.atlassian.com/cloud/jira/platform/rest/v3/intro/',base:'https://{site}.atlassian.net',
+ terms:{licence:'The user\'s own site data, under the Atlassian Customer Agreement and Developer Terms',use:'The data belongs to the site that connected it and is read with an API token one of its users made for themselves; it shows what that user may see, and is theirs alone to see here. Issues and users hold names of people: the account holder answers for how it is used.',attribution:'Not required for one\'s own data.'},
+ access:{auth:'key',keyEnv:'JIRA_API_TOKEN',perUser:true,settings:['email'],
+  rateLimit:'Bursts: about 100 reads a second for a site on a paid plan, 25 on Free. One more is HTTP 429 with Retry-After (seconds).',
+  notes:'Jira Cloud platform REST API v3 and Jira Software API 1.0 (not Jira Data Center). Settings: {site} — the first part of the site\'s address (yours.atlassian.net); email — the address of the Atlassian account that made the token. The key of a connection is an API token made at id.atlassian.com (Security > API tokens), sent as HTTP Basic auth with the email. Atlassian means such tokens for a person\'s own scripts: each user connects their own. Everything here is read; nothing is written.'},
+ updates:'Live: each request reads the site at that moment; a change of the last seconds may not yet be in a search.',
+ coverage:'One Jira Cloud site, as the user of the token sees it: issues, projects, people, and the boards and sprints of Jira Software.',
+ operations:{
+  issues:{means:'Issues (tickets, tasks, bugs, stories), last changed first: what it is, its status, who has it, when it was made, resolved and due, time estimated and spent.',
+   params:{project:{type:'string',means:'Only issues of this project, by its key (projects lists them).',example:'EX'},status:{type:'string',means:'Only issues whose status is of this category.',values:['to do','in progress','done']},changed_from:{type:'string',means:'Only issues changed on or after this day.',example:'2026-12-01'},
+    jql:{type:'string',means:'A search in JQL instead of the three above, for anything else. It must restrict something.',example:'assignee = currentUser() AND sprint in openSprints()'},count},
+   returns:{shape:'records',paging:'100 a request (maxResults), then nextPageToken until it is absent',fields:[id('id','Issue key (EX-123)'),s('summary','Its title'),s('type','Bug, Task, Story, Epic…'),s('status','The status by the site\'s own name'),s('status_category','To Do, In Progress or Done'),s('priority','Priority'),s('resolution','How it was resolved, once it is'),id('project','Project key'),s('project_name','Project name'),
+    s('assignee','Who has it'),id('assignee_id','Their account id (users)'),s('reporter','Who reported it'),id('reporter_id','Their account id'),id('parent','Key of the issue above it (the epic of a story, the task of a sub-task)'),s('labels','Labels, comma-separated'),s('components','Components, comma-separated'),s('fix_versions','Versions it is fixed in, comma-separated'),
+    time('created_at','When it was made'),time('updated_at','Last change'),time('resolved_at','When it was resolved'),{name:'due',means:'Due day',unit:'YYYY-MM-DD',type:'date'},{name:'estimate_hours',means:'The original estimate',unit:'hours',type:'number'},{name:'spent_hours',means:'Time logged on it',unit:'hours',type:'number'},{name:'url',means:'Its page',type:'url'}]},
+   examples:[{args:{project:'EX',status:'in progress'},finds:'What is being worked on in project EX.'},{args:{changed_from:'2026-12-15',count:2000},finds:'Issues changed since 15 December 2026.'},{args:{jql:'issuetype = Bug AND created >= -30d'},finds:'Bugs made in the last 30 days.'}],
+   pitfalls:['Jira answers no search without a restriction: with nothing asked, the issues changed in the last 90 days are given.','jql is given alone, not with project, status or changed_from; without an ORDER BY of its own its order is Jira\'s.','Only issues the user of the token may see; issues of archived projects are left out.','The description and comments of an issue are not given here.','Story points and sprint are custom fields whose ids differ by site: they are not given here.']},
+  projects:{means:'The projects of the site: key, name, kind, how many issues, when one last changed.',params:{query:{type:'string',means:'Only projects whose key or name holds this.',example:'web'},count},
+   returns:{shape:'records',paging:'100 a request, '+byNumber,fields:[id('id','Project key: what issues and boards take as project'),s('number','Its numeric id'),s('name','Name'),s('kind','software, service_desk or business'),s('style','classic (company-managed) or next-gen (team-managed)'),s('category','Its category'),s('lead','Who leads it'),s('description','Description'),{name:'issues',means:'Issues in it',type:'number'},time('last_issue_change_at','When an issue of it last changed'),s('archived','Whether archived'),{name:'url',means:'Its page',type:'url'}]},
+   examples:[{args:{},finds:'Every project the user may see.'}],pitfalls:['issues and last_issue_change_at are empty where the site does not give them.']},
+  users:{means:'The people of the site: name, whether active, and their address where they let it be seen.',params:{count},
+   returns:{shape:'records',paging:'100 a request, by startAt until a page is not full',fields:[id('id','Account id: what issues name as assignee_id'),s('name','Name shown'),s('email','Address, where the person\'s privacy settings show it'),s('kind','atlassian (a person), app or customer'),s('active','Whether active'),s('time_zone','Time zone'),s('locale','Language')]},
+   examples:[{args:{},finds:'Everyone with an account on the site, apps included.'}],pitfalls:['Apps and customers of a service desk are in the list too: keep kind "atlassian" for people.','Needs the permission to browse users and groups (else HTTP 403).']},
+  boards:{means:'The boards of Jira Software: name, scrum or kanban, the project each is of.',params:{project:{type:'string',means:'Only boards of this project, by its key.',example:'EX'},count},
+   returns:{shape:'records',paging:'50 a request, '+byNumber,fields:[id('id','Board id: what sprints takes as board'),s('name','Name'),s('type','scrum, kanban or simple'),id('project','Key of the project it is of'),s('project_name','That project\'s name')]},
+   examples:[{args:{project:'EX'},finds:'The boards of project EX.'}],pitfalls:['A site without Jira Software has none.']},
+  sprints:{means:'The sprints of one board: name, state, when it began, was to end and was completed, its goal.',params:{board:{type:'integer',means:'The board, by its id (boards lists them).',required:true,example:'84'},state:{type:'string',means:'Only sprints in this state.',values:['future','active','closed']},count},
+   returns:{shape:'records',paging:'50 a request, '+byNumber,fields:[id('id','Sprint id'),id('board_id','The board asked'),s('name','Name'),s('state','future, active or closed'),time('start_at','When it began'),time('end_at','When it was to end'),time('completed_at','When it was completed'),s('goal','Its goal'),id('origin_board_id','The board it was made on')]},
+   examples:[{args:{board:84,state:'closed'},finds:'The finished sprints of board 84.'}],pitfalls:['A kanban board has no sprints (Jira refuses the question).','The issues of a sprint: issues with jql "sprint = <id>".']},
+ },
+ check:{operation:'projects',args:{count:1},expect:{minRows:1,fields:['id','name']}},
+};

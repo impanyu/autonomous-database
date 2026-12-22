@@ -48,3 +48,48 @@ test('what is missing or refused is said in words a user can act on',async()=>{
  const {PublicHttpError}=await at('sources/http');const refuse=status=>exitsOf({json:async()=>{throw Object.assign(Object.create(PublicHttpError.prototype),{message:'The source answered '+status,status});}});
  await assert.rejects(run('users',{},refuse(401)),/did not accept the token.*connects again/);await assert.rejects(run('satisfaction_ratings',{},refuse(403)),/may not read satisfaction_ratings.*admins/);await assert.rejects(run('users',{},refuse(404)),/check the subdomain/);
 });
+
+// Jira Cloud: the same stand-in, another key and other settings.
+const jrun=(operation,params,exits)=>all.jira.run(operation,params,exits);
+const jexits=({key='jtok_made_up',settings={site:'acme',email:'ana@acme.example'},json})=>{const calls=[];const no=name=>async()=>{throw new Error('the code asked for '+name+', which this stand-in does not answer');};
+ return {calls,settings,env:name=>name==='JIRA_API_TOKEN'?key:undefined,http:{json:async(url,o)=>{calls.push({url,o});return json(url,o,calls.length);},post:no('post'),raw:no('raw'),text:no('text'),download:no('download')}};};
+
+test('jira is described as asked per user, and its specification has nothing missing',()=>{
+ const d=all.jira.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'JIRA_API_TOKEN');assert.equal(d.base,'https://{site}.atlassian.net');assert.deepEqual(d.account_settings,['email']);
+ assert.deepEqual(Object.keys(d.operations).sort(),['boards','issues','projects','sprints','users']);assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='jira')),[]);
+});
+
+test('jira issues: a bounded search in JQL, page after page by token; the fields come out under plain names',async()=>{
+ const issue=n=>({key:'EX-'+n,fields:{summary:'S'+n,issuetype:{name:'Bug'},status:{name:'In Review',statusCategory:{name:'In Progress'}},priority:{name:'High'},project:{key:'EX',name:'Example'},assignee:{displayName:'Mia',accountId:'a1'},reporter:{displayName:'Emma',accountId:'a2'},parent:{key:'EX-1'},labels:['ui','p1'],components:[{name:'Web'}],fixVersions:[{name:'2.0'}],created:'2026-12-01T10:00:00.000+0000',updated:'2026-12-20T10:00:00.000+0000',resolutiondate:null,duedate:'2026-12-31',timeoriginalestimate:7200,timespent:5400}});
+ const ex=jexits({json:async(url,o,n)=>n===1?{issues:Array.from({length:100},(_,i)=>issue(i+2)),nextPageToken:'T2'}:{issues:[issue(900)],isLast:true}});
+ const r=await jrun('issues',{project:'EX',status:'in progress',changed_from:'2026-12-10'},ex);
+ assert.equal(ex.calls.length,2);const u=new URL(ex.calls[0].url);assert.equal(u.origin+u.pathname,'https://acme.atlassian.net/rest/api/3/search/jql');
+ assert.equal(q(ex.calls[0].url).get('jql'),'project = "EX" AND statusCategory = "In Progress" AND updated >= "2026-12-10" ORDER BY updated DESC');assert.equal(q(ex.calls[0].url).get('maxResults'),'100');assert.ok(q(ex.calls[0].url).get('fields').includes('timespent'));assert.equal(q(ex.calls[1].url).get('nextPageToken'),'T2');
+ assert.equal(ex.calls[0].o.headers.Authorization,'Basic '+Buffer.from('ana@acme.example:jtok_made_up').toString('base64'));assert.equal(ex.calls[0].o.noCache,true);
+ assert.equal(r.rows.length,101);const one=r.rows[0];
+ assert.deepEqual({id:one.id,type:one.type,status:one.status,cat:one.status_category,who:one.assignee,parent:one.parent,labels:one.labels,comp:one.components,fix:one.fix_versions,due:one.due,est:one.estimate_hours,spent:one.spent_hours,res:one.resolved_at,url:one.url},
+  {id:'EX-2',type:'Bug',status:'In Review',cat:'In Progress',who:'Mia',parent:'EX-1',labels:'ui, p1',comp:'Web',fix:'2.0',due:'2026-12-31',est:2,spent:1.5,res:null,url:'https://acme.atlassian.net/browse/EX-2'});
+ // nothing asked: still a bounded search; jql alone, as written
+ const e2=jexits({json:async()=>({issues:[],isLast:true})});await jrun('issues',{},e2);assert.equal(q(e2.calls[0].url).get('jql'),'updated >= -90d ORDER BY updated DESC');
+ const e3=jexits({json:async()=>({issues:[],isLast:true})});await jrun('issues',{jql:'issuetype = Bug AND created >= -30d'},e3);assert.equal(q(e3.calls[0].url).get('jql'),'issuetype = Bug AND created >= -30d');
+ await assert.rejects(jrun('issues',{jql:'x = 1',project:'EX'},jexits({json:async()=>({})})),/jql alone/);
+});
+
+test('jira projects, users, boards and sprints: pages by number, plain names',async()=>{
+ const px=jexits({json:async(url,o,n)=>n===1?{isLast:false,values:Array.from({length:100},(_,i)=>({id:String(10000+i),key:'P'+i,name:'Project '+i,projectTypeKey:'software',style:'classic',lead:{displayName:'Mia'},insight:{totalIssueCount:7,lastIssueUpdateTime:'2026-12-01T00:00:00.000+0000'}}))}:{isLast:true,values:[{id:'1',key:'ZZ',name:'Last'}]}});
+ const pr=await jrun('projects',{},px);assert.equal(pr.rows.length,101);assert.equal(q(px.calls[1].url).get('startAt'),'100');assert.deepEqual({id:pr.rows[0].id,k:pr.rows[0].kind,l:pr.rows[0].lead,n:pr.rows[0].issues,u:pr.rows[0].url},{id:'P0',k:'software',l:'Mia',n:7,u:'https://acme.atlassian.net/browse/P0'});
+ const ux=jexits({json:async()=>[{accountId:'a1',accountType:'atlassian',active:true,displayName:'Mia',emailAddress:'mia@acme.example',timeZone:'Europe/Paris'},{accountId:'b9',accountType:'app',active:true,displayName:'Bot'}]});
+ const us=await jrun('users',{},ux);assert.equal(ux.calls.length,1);assert.ok(ux.calls[0].url.startsWith('https://acme.atlassian.net/rest/api/3/users/search?'));assert.deepEqual(us.rows.map(x=>[x.id,x.name,x.kind,x.email]),[['a1','Mia','atlassian','mia@acme.example'],['b9','Bot','app',null]]);
+ const bx=jexits({json:async()=>({isLast:true,values:[{id:84,name:'scrum board',type:'scrum',location:{projectKey:'EX',projectName:'Example'}}]})});const bs=await jrun('boards',{project:'EX'},bx);
+ assert.equal(q(bx.calls[0].url).get('projectKeyOrId'),'EX');assert.deepEqual(bs.rows[0],{id:84,name:'scrum board',type:'scrum',project:'EX',project_name:'Example'});
+ const sx=jexits({json:async()=>({isLast:true,values:[{id:37,state:'closed',name:'sprint 1',startDate:'2015-04-11T15:22:00.000+10:00',endDate:'2015-04-20T01:22:00.000+10:00',completeDate:'2015-04-20T11:04:00.000+10:00',originBoardId:5,goal:'sprint 1 goal'}]})});const sp=await jrun('sprints',{board:84,state:'closed'},sx);
+ assert.ok(sx.calls[0].url.startsWith('https://acme.atlassian.net/rest/agile/1.0/board/84/sprint?'));assert.equal(q(sx.calls[0].url).get('state'),'closed');assert.deepEqual({id:sp.rows[0].id,b:sp.rows[0].board_id,s:sp.rows[0].state,c:sp.rows[0].completed_at,g:sp.rows[0].goal},{id:37,b:84,s:'closed',c:'2015-04-20T11:04:00.000+10:00',g:'sprint 1 goal'});
+});
+
+test('jira: what is missing or refused is said in words a user can act on',async()=>{
+ const never=async()=>{throw new Error('asked')};
+ await assert.rejects(jrun('projects',{},jexits({key:'',json:never})),/asked with a user's own token.*connection.connect/);
+ await assert.rejects(jrun('projects',{},jexits({settings:{email:'a@b.example'},json:never})),/does not say which Jira site/);await assert.rejects(jrun('projects',{},jexits({settings:{site:'acme'},json:never})),/does not say whose token/);
+ const {PublicHttpError}=await at('sources/http');const refuse=status=>jexits({json:async()=>{throw Object.assign(Object.create(PublicHttpError.prototype),{message:'The source answered '+status,status});}});
+ await assert.rejects(jrun('projects',{},refuse(401)),/did not accept the token/);await assert.rejects(jrun('users',{},refuse(403)),/browse users and groups/);await assert.rejects(jrun('sprints',{board:1},refuse(404)),/check the site.*board/);await assert.rejects(jrun('issues',{jql:'nonsense ='},refuse(400)),/Check the JQL/);
+});
