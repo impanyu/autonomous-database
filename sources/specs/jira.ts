@@ -11,9 +11,9 @@ export const jiraSpec:SourceSpec={
  id:'jira',name:'Jira',publisher:'Atlassian Pty Ltd',firstHand:true,
  homepage:'https://www.atlassian.com/software/jira',docs:'https://developer.atlassian.com/cloud/jira/platform/rest/v3/intro/',base:'https://{site}.atlassian.net',
  terms:{licence:'The user\'s own site data, under the Atlassian Customer Agreement and Developer Terms',use:'The data belongs to the site that connected it and is read with an API token one of its users made for themselves; it shows what that user may see, and is theirs alone to see here. Issues and users hold names of people: the account holder answers for how it is used.',attribution:'Not required for one\'s own data.'},
- access:{auth:'key',keyEnv:'JIRA_API_TOKEN',perUser:true,settings:['email'],
+ access:{auth:'key',keyEnv:'JIRA_API_TOKEN',perUser:true,
   rateLimit:'Bursts: about 100 reads a second for a site on a paid plan, 25 on Free. One more is HTTP 429 with Retry-After (seconds).',
-  notes:'Jira Cloud platform REST API v3 and Jira Software API 1.0 (not Jira Data Center). Settings: {site} — the first part of the site\'s address (yours.atlassian.net); email — the address of the Atlassian account that made the token. The key of a connection is an API token made at id.atlassian.com (Security > API tokens), sent as HTTP Basic auth with the email. Atlassian means such tokens for a person\'s own scripts: each user connects their own. Everything here is read; nothing is written.'},
+  notes:'Jira Cloud platform REST API v3 and Jira Software API 1.0 (not Jira Data Center). Settings: {site} — the first part of the site\'s address (yours.atlassian.net). The secret of a connection is "<email>:<API token>": the address of the Atlassian account, a colon, and an API token it made at id.atlassian.com (Security > API tokens); it is sent as HTTP Basic auth. Atlassian means such tokens for a person\'s own scripts: each user connects their own. Everything here is read; nothing is written.'},
  updates:'Live: each request reads the site at that moment; a change of the last seconds may not yet be in a search.',
  coverage:'One Jira Cloud site, as the user of the token sees it: issues, projects, people, and the boards and sprints of Jira Software.',
  operations:{

@@ -19,11 +19,13 @@ const DAY=/^\d{4}-\d{2}-\d{2}$/;
 type Site={root:string;headers:Record<string,string>;site:string};
 function open(c:ToolCtx):Site{
  const key=c.env(KEY);
- if(!key)throw Error('Jira is asked with a user\'s own token: ask through a connection (connection.connect({source: "jira", secret: "<API token>", settings: {site: "<yours>", email: "<the address of the Atlassian account>"}})).');
- const site=String(c.settings?.site||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\.atlassian\.net.*$/,''),email=String(c.settings?.email||'').trim();
+ if(!key)throw Error('Jira is asked with a user\'s own token: ask through a connection (connection.connect({source: "jira", secret: "<email>:<API token>", settings: {site: "<yours>"}})).');
+ const site=String(c.settings?.site||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\.atlassian\.net.*$/,'');
  if(!/^[a-z0-9][a-z0-9-]{0,62}$/.test(site))throw Error('The connection does not say which Jira site: settings {site: "<yours>"}, the first part of its address (yours.atlassian.net).');
- if(!/^[^\s@:]+@[^\s@:]+$/.test(email))throw Error('The connection does not say whose token it is: settings {email: "<address>"}, the address of the Atlassian account that made the token.');
- return {root:'https://'+site+'.atlassian.net',headers:{Authorization:'Basic '+Buffer.from(email+':'+key,'utf8').toString('base64'),Accept:'application/json'},site};
+ // The secret of a connection is the address of the Atlassian account and its token, as one: "<email>:<token>".
+ const cut=key.indexOf(':'),email=cut>0?key.slice(0,cut).trim():'',token=cut>0?key.slice(cut+1).trim():'';
+ if(!/^[^\s@:]+@[^\s@:]+$/.test(email)||!token)throw Error('The secret of this connection is not "<email>:<API token>" — the address of the Atlassian account that made the token, a colon, the token. Its user connects again.');
+ return {root:'https://'+site+'.atlassian.net',headers:{Authorization:'Basic '+Buffer.from(email+':'+token,'utf8').toString('base64'),Accept:'application/json'},site};
 }
 async function ask(c:ToolCtx,s:Site,path:string,p:URLSearchParams):Promise<any>{
  // noCache: the answer is this user's alone and is not to be remembered for the next one who asks the same address

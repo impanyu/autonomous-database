@@ -4,7 +4,7 @@ import {PublicHttpError} from '../http';
 // Zendesk Support, studied 2026-12-22 from developer.zendesk.com/api-reference (security and auth, pagination, rate
 // limits, tickets, ticket metrics, users, organizations, satisfaction ratings; no account: never asked live). A user's
 // own help desk, asked at https://<subdomain>.zendesk.com/api/v2/ with an API token: HTTP Basic auth, the user name
-// "<email>/token", the password the token. Lists are read by cursor: page[size] (100 at most), then page[after] with
+// "<email>/token", the password the token (a connection keeps both as its secret, "<email>:<token>"). Lists are read by cursor: page[size] (100 at most), then page[after] with
 // meta.after_cursor while meta.has_more. The list of tickets leaves out archived tickets, and is sorted by sort
 // ("-updated_at": last changed first). Times of a ticket's handling are in its metrics, a list of their own.
 export const zendesk:ProviderDef=(()=>{
@@ -19,11 +19,13 @@ const moment=(s:string,end:boolean)=>s.length===10?s+(end?'T23:59:59Z':'T00:00:0
 type Desk={root:string;headers:Record<string,string>;sub:string};
 function open(c:ToolCtx):Desk{
  const key=c.env(KEY);
- if(!key)throw Error('Zendesk is asked with a user\'s own token: ask through a connection (connection.connect({source: "zendesk", secret: "<API token>", settings: {subdomain: "<yours>", email: "<the address the token is used with>"}})).');
- const sub=String(c.settings?.subdomain||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\.zendesk\.com.*$/,''),email=String(c.settings?.email||'').trim();
+ if(!key)throw Error('Zendesk is asked with a user\'s own token: ask through a connection (connection.connect({source: "zendesk", secret: "<email>:<API token>", settings: {subdomain: "<yours>"}})).');
+ const sub=String(c.settings?.subdomain||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\.zendesk\.com.*$/,'');
  if(!/^[a-z0-9][a-z0-9-]{0,62}$/.test(sub))throw Error('The connection does not say which help desk: settings {subdomain: "<yours>"}, the first part of its address (yours.zendesk.com).');
- if(!/^[^\s@:]+@[^\s@:]+$/.test(email))throw Error('The connection does not say whose token it is: settings {email: "<address>"}, the address of the Zendesk user the token is used with.');
- return {root:'https://'+sub+'.zendesk.com/api/v2/',headers:{Authorization:'Basic '+Buffer.from(email+'/token:'+key,'utf8').toString('base64')},sub};
+ // The secret of a connection is the address of the Zendesk user and their token, as one: "<email>:<token>".
+ const cut=key.indexOf(':'),email=cut>0?key.slice(0,cut).trim().replace(/\/token$/,''):'',token=cut>0?key.slice(cut+1).trim():'';
+ if(!/^[^\s@:]+@[^\s@:]+$/.test(email)||!token)throw Error('The secret of this connection is not "<email>:<API token>" — the address of the Zendesk user the token is used with, a colon, the token. Its user connects again.');
+ return {root:'https://'+sub+'.zendesk.com/api/v2/',headers:{Authorization:'Basic '+Buffer.from(email+'/token:'+token,'utf8').toString('base64')},sub};
 }
 // One list by cursor, page after page: `at` is the name the answer keeps its objects under; `more` says of each page
 // whether to read on (a list sorted newest first is left once it is older than what was asked).

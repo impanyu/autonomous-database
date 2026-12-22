@@ -6,12 +6,12 @@ const {at}=scratch('support-test');
 const lib=await at('sources/index'),{LIBRARY_SPECS}=await at('sources/registry'),{specProblems}=await at('sources/spec');
 const all=lib.sourceLibrary();
 const run=(operation,params,exits)=>all.zendesk.run(operation,params,exits);
-const exitsOf=({key='tok_made_up',settings={subdomain:'acme',email:'ana@acme.example'},json})=>{const calls=[];const no=name=>async()=>{throw new Error('the code asked for '+name+', which this stand-in does not answer');};
+const exitsOf=({key='ana@acme.example:tok_made_up',settings={subdomain:'acme'},json})=>{const calls=[];const no=name=>async()=>{throw new Error('the code asked for '+name+', which this stand-in does not answer');};
  return {calls,settings,env:name=>name==='ZENDESK_API_TOKEN'?key:undefined,http:{json:async(url,o)=>{calls.push({url,o});return json(url,o,calls.length);},post:no('post'),raw:no('raw'),text:no('text'),download:no('download')}};};
 const q=url=>new URL(url).searchParams;
 
 test('zendesk is described as asked per user, and its specification has nothing missing',()=>{
- const d=all.zendesk.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'ZENDESK_API_TOKEN');assert.equal(d.base,'https://{subdomain}.zendesk.com');assert.deepEqual(d.account_settings,['email']);
+ const d=all.zendesk.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'ZENDESK_API_TOKEN');assert.equal(d.base,'https://{subdomain}.zendesk.com');assert.equal(d.account_settings,undefined);
  assert.deepEqual(Object.keys(d.operations).sort(),['organizations','satisfaction_ratings','ticket_metrics','tickets','users']);
  assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='zendesk')),[]);
 });
@@ -41,21 +41,21 @@ test('ticket metrics, users, organizations, ratings: the documented fields come 
 test('what is missing or refused is said in words a user can act on',async()=>{
  const never=async()=>{throw new Error('asked')};
  await assert.rejects(run('users',{},exitsOf({key:'',json:never})),/asked with a user's own token.*connection.connect/);
- await assert.rejects(run('users',{},exitsOf({settings:{email:'a@b.example'},json:never})),/does not say which help desk.*subdomain/);
- await assert.rejects(run('users',{},exitsOf({settings:{subdomain:'acme'},json:never})),/does not say whose token.*email/);
+ await assert.rejects(run('users',{},exitsOf({settings:{},json:never})),/does not say which help desk.*subdomain/);
+ await assert.rejects(run('users',{},exitsOf({key:'just-a-token',json:never})),/not "<email>:<API token>"/);
  // a full address given as the subdomain is understood
- const ex=exitsOf({settings:{subdomain:'https://Acme.zendesk.com/agent',email:'a@b.example'},json:async()=>({users:[],meta:{has_more:false}})});await run('users',{},ex);assert.ok(ex.calls[0].url.startsWith('https://acme.zendesk.com/api/v2/users?'));
+ const ex=exitsOf({settings:{subdomain:'https://Acme.zendesk.com/agent'},json:async()=>({users:[],meta:{has_more:false}})});await run('users',{},ex);assert.ok(ex.calls[0].url.startsWith('https://acme.zendesk.com/api/v2/users?'));
  const {PublicHttpError}=await at('sources/http');const refuse=status=>exitsOf({json:async()=>{throw Object.assign(Object.create(PublicHttpError.prototype),{message:'The source answered '+status,status});}});
  await assert.rejects(run('users',{},refuse(401)),/did not accept the token.*connects again/);await assert.rejects(run('satisfaction_ratings',{},refuse(403)),/may not read satisfaction_ratings.*admins/);await assert.rejects(run('users',{},refuse(404)),/check the subdomain/);
 });
 
 // Jira Cloud: the same stand-in, another key and other settings.
 const jrun=(operation,params,exits)=>all.jira.run(operation,params,exits);
-const jexits=({key='jtok_made_up',settings={site:'acme',email:'ana@acme.example'},json})=>{const calls=[];const no=name=>async()=>{throw new Error('the code asked for '+name+', which this stand-in does not answer');};
+const jexits=({key='ana@acme.example:jtok_made_up',settings={site:'acme'},json})=>{const calls=[];const no=name=>async()=>{throw new Error('the code asked for '+name+', which this stand-in does not answer');};
  return {calls,settings,env:name=>name==='JIRA_API_TOKEN'?key:undefined,http:{json:async(url,o)=>{calls.push({url,o});return json(url,o,calls.length);},post:no('post'),raw:no('raw'),text:no('text'),download:no('download')}};};
 
 test('jira is described as asked per user, and its specification has nothing missing',()=>{
- const d=all.jira.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'JIRA_API_TOKEN');assert.equal(d.base,'https://{site}.atlassian.net');assert.deepEqual(d.account_settings,['email']);
+ const d=all.jira.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'JIRA_API_TOKEN');assert.equal(d.base,'https://{site}.atlassian.net');assert.equal(d.account_settings,undefined);
  assert.deepEqual(Object.keys(d.operations).sort(),['boards','issues','projects','sprints','users']);assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='jira')),[]);
 });
 
@@ -89,7 +89,7 @@ test('jira projects, users, boards and sprints: pages by number, plain names',as
 test('jira: what is missing or refused is said in words a user can act on',async()=>{
  const never=async()=>{throw new Error('asked')};
  await assert.rejects(jrun('projects',{},jexits({key:'',json:never})),/asked with a user's own token.*connection.connect/);
- await assert.rejects(jrun('projects',{},jexits({settings:{email:'a@b.example'},json:never})),/does not say which Jira site/);await assert.rejects(jrun('projects',{},jexits({settings:{site:'acme'},json:never})),/does not say whose token/);
+ await assert.rejects(jrun('projects',{},jexits({settings:{},json:never})),/does not say which Jira site/);await assert.rejects(jrun('projects',{},jexits({key:'just-a-token',json:never})),/not "<email>:<API token>"/);
  const {PublicHttpError}=await at('sources/http');const refuse=status=>jexits({json:async()=>{throw Object.assign(Object.create(PublicHttpError.prototype),{message:'The source answered '+status,status});}});
  await assert.rejects(jrun('projects',{},refuse(401)),/did not accept the token/);await assert.rejects(jrun('users',{},refuse(403)),/browse users and groups/);await assert.rejects(jrun('sprints',{board:1},refuse(404)),/check the site.*board/);await assert.rejects(jrun('issues',{jql:'nonsense ='},refuse(400)),/Check the JQL/);
 });
