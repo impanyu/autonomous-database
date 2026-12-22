@@ -657,7 +657,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'order-shopify',source:'shopify',operation:'orders',params:{count:10000},key:'id',map:{number:'name',placed_at:'created_at',status:'financial_status',fulfillment:'fulfillment_status'},every:'6h'},
    {id:'order-woocommerce',source:'woocommerce',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',discounts:'discount',note:'customer_note'},every:'6h'},
    {id:'order-square',source:'square',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',status:'state',fulfillment:'fulfillment_state',discounts:'discount'},every:'6h'}]},
- {id:'customer',title:'Customers',also:'customers clients buyers contacts subscribers crm 客户 顾客 联系人',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks','pipedrive'],
+ {id:'customer',title:'Customers',also:'customers clients buyers contacts subscribers crm 客户 顾客 联系人',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks','pipedrive','intercom'],
   definition:`class customer {
   @layer data
   @means "A customer of a business its user connected. Named after the user, the platform and the customer's id there."
@@ -676,6 +676,7 @@ export const PACKS:ClassPack[]=[
    {id:'customer-stripe',source:'stripe',operation:'customers',params:{count:10000},key:'id',map:{since:'created'},every:'1d'},
    {id:'customer-square',source:'square',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
    {id:'customer-pipedrive',source:'pipedrive',operation:'persons',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The persons of the sales account, whether or not they have bought.'},
+   {id:'customer-intercom',source:'intercom',operation:'contacts',params:{count:50000},key:'id',every:'1d',note:'The users and leads of the workspace, whether or not they have bought.'},
    {id:'customer-hubspot',source:'hubspot',operation:'contacts',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The contacts of the CRM, whether or not they have bought.'},
    {id:'customer-klaviyo',source:'klaviyo',operation:'profiles',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'Every profile the account knows, whether or not they have bought.'},
    {id:'customer-mailchimp',source:'mailchimp',operation:'members',params:{count:50000},key:'id',map:{since:'opted_in_at'},every:'1d',note:'The members of every audience; a person on several is one customer.'},
@@ -789,7 +790,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'money-movement-stripe',source:'stripe',operation:'balance_transactions',params:{count:10000},key:'id',map:{on:'created',kind:'type'},every:'1d'},
    {id:'money-movement-paypal',source:'paypal',operation:'transactions',params:{days:365,count:50000},key:'id',map:{on:'made_at',kind:'event_code',description:'subject'},every:'1d'},
    {id:'money-movement-xero',source:'xero',operation:'bank_transactions',params:{count:50000},key:'id',map:{on:'date',kind:'type',description:'reference'},every:'1d',note:'Money spent and received on the bank accounts outside invoices.'}]},
- {id:'support_ticket',title:'Support tickets',also:'tickets cases helpdesk help desk customer support service requests 工单 客服 售后',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce','freshdesk'],
+ {id:'support_ticket',title:'Support tickets',also:'tickets cases helpdesk help desk customer support service requests 工单 客服 售后',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce','freshdesk','intercom'],
   definition:`class support_ticket {
   @layer data
   @means "A request for help in a help desk its user connected: a ticket or a case. Named after the user, the platform and the ticket's id there."
@@ -816,6 +817,7 @@ export const PACKS:ClassPack[]=[
   url: text "Its page on the platform"
 }`,
   feeds:[{id:'support-ticket-freshdesk',source:'freshdesk',operation:'tickets',params:{count:30000},key:'id',map:{kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d',note:'The tickets changed in the last two years, 30,000 at most.'},
+   {id:'support-ticket-intercom',source:'intercom',operation:'conversations',params:{count:50000},key:'id',map:{status:'state',satisfaction:'rating',since:'created_at',changed_at:'updated_at',solved_at:'closed_at',url:'page_url'},every:'1d',note:'The conversations of the workspace, each with its first message; the rating is 1 to 5.'},
    {id:'support-ticket-zendesk',source:'zendesk',operation:'tickets',params:{count:100000},key:'id',map:{kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d'},
    {id:'support-ticket-zendesk-times',source:'zendesk',operation:'ticket_metrics',params:{count:100000},key:'ticket_id',create:false,map:{first_reply_minutes:'first_reply_minutes',resolution_minutes:'full_resolution_minutes',resolution_business_minutes:'full_resolution_business_minutes',solved_at:'solved_at',replies:'replies',reopens:'reopens'},every:'1d',note:'How long each ticket took: fills the tickets already there.'},
    {id:'support-ticket-salesforce',source:'salesforce',operation:'cases',params:{count:50000},key:'id',map:{kind:'type',channel:'origin',requester_id:'contact_id',assignee_id:'owner_id',organization_id:'account_id',since:'created_at',changed_at:'updated_at',solved_at:'closed_at'},every:'1d'}]},

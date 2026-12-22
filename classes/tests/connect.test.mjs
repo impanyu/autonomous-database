@@ -19,7 +19,7 @@ const SECRET={mailchimp:'abcdef0123456789-us19',zendesk:'amy@acme.example:tok-12
 test('every per-user source a class is filled from connects through the platform, and its feeds reach its own host',async()=>{
  assert.ok(per.length>=17,String(per.length));await call(boss,'class.install',{all:true,feeds:'off'});const bad=[];let feeds=0;
  for(const id of per){const d=real[id].describe,settings={};
-  for(const m of String(d.base).matchAll(/\{([a-z][a-z0-9_]*)\}/g))settings[m[1]]=m[1]==='dc'?'us19':id==='woocommerce'?'shop.acme1.example':'acme1';
+  for(const m of String(d.base).matchAll(/\{([a-z][a-z0-9_]*)\}/g))settings[m[1]]=m[1]==='dc'?'us19':id==='intercom'?'api.eu':id==='woocommerce'?'shop.acme1.example':'acme1';
   for(const k of d.account_settings||[])if(!k.endsWith('?'))settings[k]=k==='realm'?'1234567890':'acme1';
   const r=await call(amy,'connection.connect',{source:id,secret:SECRET[id]||'tok-made-up-12345678',settings}).catch(e=>({error:e.message}));
   if(r.error){bad.push(id+': not connected — '+r.error);continue;}
