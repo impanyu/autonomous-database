@@ -58,7 +58,8 @@ of its own: two timers side by side let the second run on what is stale or half-
 job.library({}) offers jobs made ready for work done again and again (keeping a class up to date from its feeds, watching
 a source, duplicates, outliers, summaries, trends, matching two classes, checks of completeness, freshness and pages); job.install({id: "refine.duplicates", params: {class: "port", by: ["name"]}})
 makes one — it is run with job.run({id: "refine.duplicates_port"}) and writes what it finds as objects of finding.
-Look there before working anything out by hand, and read one (job.library({id: "…"})) to see how a job is written.
+Look there before working anything out by hand: job.library({class: "…"}) says which could work on a class and with
+which of its fields; read one (job.library({id: "…"})) to see how a job is written.
 You write only in your own layers. What another layer must do is asked of it — one request for one piece of work,
 saying exactly what is wanted and how it will be seen to be done:
   emit request({to: "io_in", about: "port", body: {what: "Describe a source that gives the container ports of the world with their yearly traffic", done: "source.ask gives rows with a name, a country and a number of containers"}})

@@ -377,3 +377,18 @@ test('refine.utilization: tracked time kept as findings — the whole, each pers
  assert.equal(f.find(x=>x.subject==='all').says,'hour_log: 80 hours, 40 of them billable (50%), worth 3800, 800 of it not yet invoiced');assert.match(f.find(x=>x.subject==='Sam').says,/Sam: 40 hours, 10 of them billable \(25%\), worth 800, 800 of it not yet invoiced — well below the rest/);assert.equal(f.filter(x=>x.kind==='utilization month').length,2);
  for(const q of ['utilization','利用率','billable hours']){const l=await call('job.library',{q},refine);assert.ok((l.rows||[]).slice(0,3).some(x=>x.id==='refine.utilization'),q+' → '+JSON.stringify((l.rows||[]).slice(0,3).map(x=>x.id)));}
 });
+
+const b_none=r=>r.fits===true||r.fits===false;
+test('job.library({class}): which jobs could work on a class and with which of its fields — named only where the name tells, never guessed',async()=>{
+ await call('class.define',{reason:'staff',source:'class staffer {\n  @layer data\n  name: text\n  team: text, indexed\n  since: date\n  left: date\n  salary_band: number\n}'});
+ await call('class.define',{reason:'plain',source:'class plain_row {\n  @layer data\n  name: text\n  status: text, indexed\n  since: date\n  amount: number\n}'});
+ const of=async cls=>Object.fromEntries((await call('job.library',{class:cls},refine)).rows.map(r=>[r.id,r]));
+ const a=await of('staffer');assert.deepEqual([a['refine.headcount'].fits,a['refine.headcount'].ready,a['refine.headcount'].with],[true,true,{class:'staffer',hired:'since',left:'left'}]);
+ assert.deepEqual([a['refine.utilization'].fits,a['refine.utilization'].ready],[true,undefined]);assert.match(a['refine.utilization'].note,/Say hours \(a number\): salary_band/);assert.equal(b_none(a['refine.aging']),true);
+ assert.equal(a['refine.absence'].ready,undefined);assert.match(a['refine.absence'].note,/Say start \(a date\): since, left; end \(a date\): since, left\./);
+ const b=await of('plain_row');assert.equal(b['refine.headcount'].ready,undefined,'a date called since alone does not make a staff');assert.match(b['refine.headcount'].note,/found by names any class may have \(since\)/);assert.deepEqual(b['refine.headcount'].with,{class:'plain_row',hired:'since'});
+ assert.equal(b['refine.pipeline'].ready,undefined);assert.equal(b['refine.reconcile'].ready,undefined);assert.match(b['refine.reconcile'].note,/Say .*other/);
+ const rows=(await call('job.library',{class:'staffer'},refine)).rows;assert.ok(rows[0].ready&&rows.findIndex(r=>r.id==='refine.headcount')<rows.findIndex(r=>!r.fits));assert.match((await call('job.library',{class:'staffer'},refine)).next,/likely, not certain/);
+ assert.equal((await call('job.library',{},refine)).rows[0].fits,undefined);await assert.rejects(call('job.library',{class:'no_such'},refine),/There is no class "no_such"/);
+ await call('job.install',{id:'refine.headcount',params:a['refine.headcount'].with,every:'off'},refine);assert.ok((await of('staffer'))['refine.headcount'].here.includes('refine.headcount_staffer'));
+});
