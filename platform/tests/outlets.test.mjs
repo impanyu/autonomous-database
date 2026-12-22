@@ -97,3 +97,14 @@ test('ready-made jobs send a class\'s rows — and what the refinery found, once
  const f=await call(out,'job.run',{id:wb.job});assert.equal(f.error,undefined,JSON.stringify(f).slice(0,500));assert.equal(f.returned.rows,1);
  assert.equal(posted[1].body.text,'*Customers to win back*\n1 shown.\n- Ana has not bought for 90 days (usually every 30)');
 });
+
+// What waits for a person is said where the people are: the outlet named "administrators", when there is one.
+test('a request to the administrators is also sent through the outlet named administrators; a failing outlet never stops the request',async()=>{
+ const jobs=await at('jobs');const body=n=>({title:'The nightly import needs a new key ('+n+')',tried:'Asked the source three times; each answer was 401.',cannot:'No agent may hold or renew a key of a person.',needed:'Renew the key of the shop account where the platform is started.'});
+ const before=posted.length;await jobs.send(db,{topic:'request',to:'admin',target:'import.one',body:body(1),from:'agent:work'});assert.equal(posted.length,before,'no such outlet: nothing is sent');
+ await call(boss,'resource.create',{id:'administrators',data:{kind:'outlet',provider:'slack',status:'on',key_name:'TEST_SLACK_HOOK'},reason:'where the people who run this are told'});
+ await jobs.send(db,{topic:'request',to:'admin',target:'import.two',body:body(2),from:'agent:work'});assert.equal(posted.length,before+1);
+ const t=posted[posted.length-1].body.text;assert.match(t,/^\*The nightly import needs a new key \(2\)\*\nA request waits for an administrator \(about import\.two\)\.\nTried: Asked the source/);assert.match(t,/Needed: Renew the key[^\n]*\nAnswer it in the console, under Activity\.$/);
+ answer=500;const r=await jobs.send(db,{topic:'request',to:'admin',target:'import.three',body:body(3),from:'agent:work'});answer=200;assert.ok(r.queued&&r.queued.created,'the request waits though the outlet failed');
+ assert.equal((await call(boss,'task.waiting',{})).total,3);
+});

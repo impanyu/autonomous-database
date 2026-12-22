@@ -183,6 +183,13 @@ export async function send(db:Queryable,m:{topic:string;to?:string;target?:strin
    :{kind:'message',pool,target:topic+(target?':'+target:''),priority:m.priority,payload:{...body,topic,about:target,chain},requestedBy:m.from||'message',message,parentId});
   // The people are told of a new message through the configured channels (they are not watching the page).
   if(pool===ADMIN&&r.created){const {notifyAdmins}=(await installed()).hooks;await notifyAdmins?.({from:m.from||'manager',about:target,title:String(body.title||target||'A message from the manager'),detail:String(body.detail||JSON.stringify(body)).slice(0,4000),severity:String(body.severity||'major')});}
+  // A request to people is also said where the people are: through the outlet named "administrators", when one is set
+  // up and on. The request waits in the queue whatever happens here — an outlet that fails or has sent its day's
+  // share never stops it.
+  if(pool===ADMIN&&r.created){try{const exists=(await db.query(`select 1 from objects where kind='resource' and id='administrators' and data->>'kind'='outlet' and coalesce(data->>'status','on')='on'`)).rows.length;
+    if(exists){const part=(k:string,v:unknown)=>String(v??'').trim()?k+': '+String(v).trim().slice(0,1500):'';
+     await (await import('./outlets')).send(db as never,{writes:['work'],sees:['io_in','data','refine','io_out','audit','work'],by:'platform'} as never,{to:'administrators',subject:String(body.title||target||'A request waits for an administrator').replace(/\s+/g,' ').slice(0,200),
+      text:['A request waits for an administrator'+(target?' (about '+String(target).replace(/^request:/,'')+')':'')+'.',part('Tried',body.tried),part('Cannot',body.cannot),part('Needed',body.needed),'Answer it in the console, under Activity.'].filter(Boolean).join('\n'),once:'request '+r.id});}}catch{/* the request waits all the same */}}
   // Work for an agent, and no model to think with: it will wait — say so now, to whoever sent it.
   const idle=pool!==ADMIN&&!(await (await import('./models')).modelsFor(db as never,'think').catch(()=>[{}])).length;
   return {topic,message,queued:{agents:pool,task:r.id,created:r.created},jobs:false,...(idle?{waits:'No model serves "think" yet, so no agent can take this up: it waits in the queue. An administrator adds one — resource.create({id, data: {kind: "model", where: "<the address of the model service>", key_name: "<the name of its key in the environment>", serves: ["think"], settings: {model: "<its name>"}}, reason}) — and the agents begin.'}:{})};
