@@ -36,3 +36,17 @@ test('a platform lists what the library offers and brings its sources in; each s
  // found by words like any object
  assert.ok((await call(dana,'source.list',{q:'radio stations'})).rows.some(x=>x.id==='radio_browser'));
 });
+
+test('a library operation read in turns: a feed takes the whole list, a script as many as it wants, and one who names the turn gets that turn',async()=>{
+ // the UK recalls source with a stand-in for its code: 4,500 notices, given as its search gives them (count and skip)
+ const real=all.uk_product_safety,asked=[];const rows=Array.from({length:4500},(_,i)=>({product:'P'+i,type:'Product recall',date:'2026-01-01',url:'https://www.gov.uk/n/'+i}));
+ app.install({sources:{...all,uk_product_safety:{...real,run:async(op,a)=>{asked.push({op,skip:a.skip,count:a.count});const from=a.skip||0;return {source:'stand-in',total:rows.length,rows:rows.slice(from,from+(a.count||50))};}}}});
+ try{await call(ina,'source.install',{ids:['uk_product_safety']});
+  assert.deepEqual((await call(ina,'source.get',{id:'uk_product_safety'})).operations.search.pages,{param:'skip',size:'count',by:2000});
+  await call(dana,'class.define',{reason:'notices',source:'class uk_notice {\n  @layer data\n  product: text\n  url: text\n}'});
+  await call(dana,'feed.create',{id:'uk-notices',data:{class:'uk_notice',source:'uk_product_safety',operation:'search',key:'url'},reason:'all of them'});
+  const run=await call(dana,'feed.run',{id:'uk-notices'});assert.deepEqual([run.ok,run.created],[true,4500],JSON.stringify(run).slice(0,400));assert.deepEqual(asked.map(x=>[x.skip,x.count]),[[0,2000],[2000,2000],[4000,2000]]);
+  asked.length=0;assert.equal((await call(ina,'source.ask',{id:'uk_product_safety',operation:'search',limit:500})).rows.length,500);assert.equal(asked.length,1);
+  asked.length=0;const one=await call(ina,'source.ask',{id:'uk_product_safety',operation:'search',params:{skip:4400,count:500},limit:500});assert.deepEqual([one.rows.length,one.rows[0].product,asked.length],[100,'P4400',1]);
+ }finally{app.install({sources:all});}
+});

@@ -18,7 +18,7 @@ export type Param={name:string;in?:'path'|'query'|'body';type?:string;required?:
 // rows and read name the part that is meant. pages says how the next page is asked: by a number ({param: "page"}, or
 // {param: "offset", by: 100}), by a mark the answer gives ({next: "meta.cursor", param: "cursor"}), or by the address the
 // answer gives ({next: "links.next"}, or {next: "header:Link"}). post: the parameters are sent as JSON, with these beside.
-export type Pages={param?:string;from?:number;by?:number;next?:string;max?:number};
+export type Pages={param?:string;from?:number;by?:number;next?:string;max?:number;size?:string};
 export type Operation={path?:string;native?:boolean;means?:string;params?:Param[];rows?:string;format?:string;read?:string;table?:number|string;sheet?:string|number;entry?:string;separator?:string;pages?:Pages;post?:Row;render?:boolean;otherwise?:string[];returns?:unknown;examples?:unknown;pitfalls?:unknown};
 export type Source={id:string;title?:string;base:string;licence?:string;terms?:string;status?:string;per_user?:boolean;key_name?:string;key_in?:string;pace_ms?:number;fresh_s?:number;operations?:Record<string,Operation>;check?:{operation:string;args?:Row;expect?:{minRows?:number;fields?:string[]}}};
 export class FetchError extends Error{
@@ -82,7 +82,7 @@ export async function checkSource(id:string,next:Row,cur:Row|null=null,c:Caller|
   if(raw.separator!==undefined&&!(raw.separator==='tab'||(typeof raw.separator==='string'&&raw.separator.length===1&&!/[\w\s"]/.test(raw.separator))))throw new Error('Operation "'+name+'": separator is the one character between the fields of a line ("~", "|"), or "tab".');
   if(raw.entry!==undefined&&(typeof raw.entry!=='string'||!raw.entry.trim()||raw.entry.length>200))throw new Error('Operation "'+name+'": entry is the name of the file meant inside a zip.');
   if(raw.pages!==undefined){const pg=raw.pages as Row;const word=/^[A-Za-z_][A-Za-z0-9_.\-\[\]]{0,40}$/;
-   if(!pg||typeof pg!=='object'||Array.isArray(pg)||Object.keys(pg).some(k=>!['param','from','by','next','max'].includes(k))||(pg.param===undefined&&pg.next===undefined)
+   if(!pg||typeof pg!=='object'||Array.isArray(pg)||Object.keys(pg).some(k=>!['param','from','by','next','max','size'].includes(k))||(pg.size!==undefined&&!word.test(String(pg.size)))||(pg.param===undefined&&pg.next===undefined)
     ||(pg.param!==undefined&&!word.test(String(pg.param)))||(pg.next!==undefined&&!/^(header:Link|[A-Za-z0-9_@]+(\.[A-Za-z0-9_@]+){0,5})$/.test(String(pg.next)))
     ||['from','by','max'].some(k=>pg[k]!==undefined&&!(typeof pg[k]==='number'&&Number.isInteger(pg[k])&&(pg[k] as number)>=0&&(pg[k] as number)<=1_000_000))||pg.by===0||pg.max===0||(pg.next!==undefined&&(pg.from!==undefined||pg.by!==undefined)))
     throw new Error('Operation "'+name+'": pages says how the next page is asked — by a number {"param": "page"} or {"param": "offset", "by": 100} (from: where it starts), by a mark in the answer {"next": "meta.cursor", "param": "cursor"}, or by the address the answer gives {"next": "links.next"} or {"next": "header:Link"}; max: the most pages.');}
@@ -349,7 +349,16 @@ export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;param
  const keyName=s.key_name||'USER_KEY';
  if(op.native){
   const lib=(await (await import('./application')).installed()).sources[s.id];if(!lib)throw new Error('The source "'+s.id+'" is answered by a library\'s code, and that library is not installed here.');
-  const got=tableFrom(await lib.run(name,values,exitsFor(lib,s.key_name?[s.key_name]:[],mine?{[keyName]:mine.secret}:{},mine?Object.fromEntries(Object.entries(mine.settings).map(([k,v])=>[k,String(v)])):{})));table=got.table;about=got.about;url=s.base;fetched_at=new Date().toISOString();
+  const exits=exitsFor(lib,s.key_name?[s.key_name]:[],mine?{[keyName]:mine.secret}:{},mine?Object.fromEntries(Object.entries(mine.settings).map(([k,v])=>[k,String(v)])):{});
+  // A library's operation that is read in turns (pages: {param: "skip", size: "count", by: 2000}): where the asker
+  // names neither, the turns are taken here — by a feed all of them, to a ceiling; from a script as many as the rows wanted.
+  const pg=op.pages,turns=!!(pg?.param&&pg.size&&pg.by&&values[pg.param]===undefined&&values[pg.size]===undefined);
+  if(!turns){const got=tableFrom(await lib.run(name,values,exits));table=got.table;about=got.about;}
+  else{const want=inner.feed?200_000:limit,most=Math.min(500,pg!.max||(inner.feed?100:10));table={format:'json',columns:[],rows:[]};let first='';
+   for(let t=0;t<most&&table.rows.length<want;t++){const got=tableFrom(await lib.run(name,{...values,[pg!.param!]:(pg!.from||0)+t*pg!.by!,[pg!.size!]:pg!.by},exits));const head=JSON.stringify(got.table.rows[0]??null);
+    if(!t){table=got.table;about=got.about;}else{if(!got.table.rows.length||head===first)break;for(const k of got.table.columns)if(!table.columns.includes(k))table.columns.push(k);table.rows.push(...got.table.rows);}
+    first=head;if(got.table.rows.length<pg!.by!)break;}}
+  url=s.base;fetched_at=new Date().toISOString();
  }else{
   url=addressOf(s,name,params);const origin=new URL(url).origin;
   const body=op.post?JSON.stringify({...op.post,...Object.fromEntries(Object.entries(values).filter(([k])=>(op.params||[]).some(p=>p.name===k&&p.in==='body')))}):undefined;

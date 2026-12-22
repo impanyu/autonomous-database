@@ -17,6 +17,8 @@ export type OperationSpec={
  returns:{shape:'records'|'record'|'series'|'table'|'text';fields:FieldSpec[];paging?:string;limits?:string};
  examples:{args:Record<string,unknown>;finds:string}[];
  pitfalls?:string[];
+ // read in turns: the parameter that passes rows over, the one that says how many, and how many a turn — a feed then reads all of it
+ pages?:{param:string;size:string;by:number;max?:number};
  // A declared source's operation says how it is called (./declared.ts); one written in code has its code instead.
  call?:{url:string;format?:string;select?:string;pages?:number;nextPage?:string};
 };

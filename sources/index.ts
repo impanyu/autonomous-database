@@ -22,7 +22,7 @@ export function describe(s:SourceSpec):Row{
   ...(s.access.rateLimit||s.access.notes?{note:[s.access.rateLimit,s.access.notes].filter(Boolean).join(' ')}:{}),
   operations:Object.fromEntries(Object.entries(s.operations).map(([name,o])=>[name,{native:true,means:o.means,
    params:Object.entries(o.params).map(([k,p])=>({name:k,type:p.type,means:p.means,...(p.values?{values:p.values}:{}),...(p.example?{example:p.example}:{}),...(p.required?{required:true}:{})})),
-   returns:o.returns,examples:o.examples,...(o.pitfalls?.length?{pitfalls:o.pitfalls}:{})}])),
+   returns:o.returns,examples:o.examples,...(o.pitfalls?.length?{pitfalls:o.pitfalls}:{}),...(o.pages?{pages:o.pages}:{})}])),
   check:s.check,status:'on'};
 }
 // The platform's door as the Http the implementations know, its refusals as the error they look for.
