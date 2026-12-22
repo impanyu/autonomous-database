@@ -191,6 +191,8 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              biz.reconcile (which payment belongs to which order, and what is left over),
              biz.variance (actual against plan, by department or product; with prices, split into quantity and price),
              biz.worth (what a run of payments is worth today, its rate of return, when it pays back), biz.loan (a payment plan),
+             biz.breakeven (what must be sold to cover the costs), biz.margin (what is left of what was sold, by product or customer),
+             biz.sample (how many a trial of two versions needs),
              biz.aging (what is owed by how long it is overdue, by customer), biz.lifetime (how long members or
              customers stay, counting those still there rightly)
 A model is a tool too, when an administrator has set one up (model.served({}) says which): it answers one question in a

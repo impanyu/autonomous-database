@@ -96,3 +96,14 @@ test('money over time and against plan: worth, a loan, a variance split into qua
  assert.deepEqual(m.rows.map(r=>[r.dept,r.from_quantity,r.from_price]),[['South',-200,0],['North',200,-70]]);
  await assert.rejects(t('biz.variance',{rows,actual:'sold',plan:'meant',price_actual:'price'}),/go together/);
 });
+
+test('biz.breakeven, biz.margin, biz.sample: what must be sold, what is left, how many a trial needs',async()=>{
+ const b=await t('biz.breakeven',{fixed:10000,price:50,cost:30,target:5000});assert.equal(b.contribution,20);assert.equal(b.contribution_share,0.4);assert.equal(b.units,500);assert.equal(b.sales,25000);assert.deepEqual(b.target,{profit:5000,units:750,sales:37500});
+ assert.equal((await t('biz.breakeven',{fixed:100,price:3,cost:0})).units,34);await assert.rejects(t('biz.breakeven',{fixed:100,price:5,cost:5}),/each one sold loses money/);await assert.rejects(t('biz.breakeven',{price:5,cost:1}),/fixed is/);
+ const rows=[{p:'tea',rev:100,cost:60},{p:'tea',rev:50,cost:30},{p:'cake',rev:80,cost:95},{p:'jam',rev:20,cost:null}];
+ const m=await t('biz.margin',{rows,revenue:'rev',cost:'cost',by:'p'});assert.equal(m.n,3);assert.equal(m.skipped,1);assert.equal(m.revenue,230);assert.equal(m.margin,45);assert.equal(m.margin_share,0.1957);
+ assert.deepEqual(m.rows.map(r=>[r.p,r.margin]),[['tea',60],['cake',-15]]);assert.deepEqual(m.losing,['cake']);assert.equal(m.rows[0].margin_share,0.4);await assert.rejects(t('biz.margin',{rows:[{a:1}],revenue:'a',cost:'b'}),/No row has a number in both/);
+ // the textbook case: 10% to 12% at 95% and 80% needs about 3,840 each
+ const s=await t('biz.sample',{rate:0.1,change:0.2});assert.equal(s.rate_hoped,0.12);assert.ok(s.each>3700&&s.each<3950,String(s.each));assert.equal(s.both,2*s.each);
+ assert.ok((await t('biz.sample',{rate:0.1,change:0.5})).each<s.each/4);assert.ok((await t('biz.sample',{rate:0.1,change:0.2,power:0.9})).each>s.each);await assert.rejects(t('biz.sample',{rate:4,change:0.1}),/rate is the share/);await assert.rejects(t('biz.sample',{rate:0.9,change:0.5}),/not a share between 0 and 1/);
+});
