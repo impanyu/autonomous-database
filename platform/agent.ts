@@ -160,7 +160,10 @@ they lead to one another; then change what the work asks for with page.update:
   page.library({class: "drug"})                                   which ready-made pages fit the class
   page.install({id: "site", params: {class: "drug"}, audience: "members", reason: "…"})
       → the page of one drug, the list whose rows open it, the class at a glance, the map and the timeline when it has them
-  also: browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree`;
+  also: browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree, findings
+  page.install({id: "findings", params: {class: "brief"}, audience: "members", reason: "…"})
+      → what was found, in plain sentences: a class of sentences (sentence, section, position) as a page to read, each
+        section counted — the page people ask for as "your findings in plain words"`;
 // What is worked out by program, for every agent.
 export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take rows you already hold and give plain values:
   rows       calc.filter, sort, select, union, flatten, sample, join, group, pivot, unpivot, crosstab, compare (two versions),
