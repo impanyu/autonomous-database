@@ -196,7 +196,7 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              biz.breakeven (what must be sold to cover the costs), biz.margin (what is left of what was sold, by product or customer),
              biz.pipeline (deals open stage by stage, the share won), biz.service (hours to deal with a request, what still waits),
              biz.utilization (billable share of tracked time, by person or project, what is not yet invoiced), biz.absence (days away month by month, by kind, who is away now and most), biz.headcount (a staff month by month: joiners, leavers, headcount, turnover, time with the company), biz.rate (how often a field has a value — a no-show, win or return rate — with its sure range, by group and month), biz.satisfaction (the net promoter score or the share satisfied, from scores), biz.backlog (what came, was done and is open, week by week),
-             biz.recurring (subscriptions month by month: new, more, less, lost), biz.runway (how long the cash lasts),
+             biz.recurring (subscriptions month by month: new, more, less, lost), biz.runway (how long the cash lasts), biz.statement (income, expense and what is left, month by month and by kind),
              biz.cycle (days money is tied up in customers, stock and suppliers), biz.attribution (which channel gets the credit for a sale), biz.price (how the quantity moves with the price),
              biz.sample (how many a trial of two versions needs),
              biz.aging (what is owed by how long it is overdue, by customer), biz.lifetime (how long members or

@@ -215,3 +215,16 @@ test('biz.utilization: the billable share of tracked time, in all, by person and
  const q=await t('biz.utilization',{rows:R,hours:'h',billable:'b'});assert.deepEqual([q.hours,q.utilization,q.groups,q.months,q.amount],[100,0.6,undefined,undefined,undefined]);
  await assert.rejects(t('biz.utilization',{rows:[{h:null,b:true}],hours:'h',billable:'b'}),/No row has hours/);
 });
+
+test('biz.statement: income and expense month by month and by kind, with how each kind moved between the last two full months',async()=>{
+ const R=[{d:'2026-01-10',a:1000,k:'Sales'},{d:'2026-01-20',a:-400,k:'Rent'},{d:'2026-01-25',a:-100,k:'Ads'},{d:'2026-02-10',a:1500,k:'Sales'},{d:'2026-02-12',a:200,k:'Interest'},{d:'2026-02-20',a:-400,k:'Rent'},{d:'2026-02-28',a:-300,k:'Ads'},{d:'2026-03-03',a:-2000,k:'Tax'},{d:'bad',a:5,k:'x'}];
+ const r=await t('biz.statement',{rows:R,date:'d',amount:'a',kind:'k'});
+ assert.deepEqual([r.from,r.to,r.income,r.expense,r.net,r.months,r.skipped],['2026-01','2026-03',2700,3200,-500,3,1]);
+ assert.deepEqual(r.rows,[{month:'2026-01',income:1000,expense:500,net:500,margin:0.5},{month:'2026-02',income:1700,expense:700,net:1000,margin:0.5882},{month:'2026-03',income:0,expense:2000,net:-2000,margin:null,part:true}]);
+ assert.deepEqual(r.compared,{last:'2026-02',before:'2026-01'});
+ assert.deepEqual(r.expense_by_kind,[{kind:'Tax',amount:2000,share:0.625,last:0,before:0,change:0},{kind:'Rent',amount:800,share:0.25,last:400,before:400,change:0},{kind:'Ads',amount:400,share:0.125,last:300,before:100,change:200}]);
+ assert.deepEqual(r.income_by_kind,[{kind:'Sales',amount:2500,share:0.9259,last:1500,before:1000,change:500},{kind:'Interest',amount:200,share:0.07407,last:200,before:0,change:200}]);
+ const q=await t('biz.statement',{rows:R,date:'d',amount:'a',months:1,top:1});assert.deepEqual([q.from,q.income,q.expense,q.expense_by_kind,q.compared],['2026-03',0,2000,undefined,undefined]);
+ assert.equal((await t('biz.statement',{rows:R,date:'d',amount:'a',kind:'k',top:1})).expense_kinds,3);
+ await assert.rejects(t('biz.statement',{rows:[{d:'x',a:1}],date:'d',amount:'a'}),/No row has a date/);
+});

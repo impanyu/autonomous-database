@@ -392,3 +392,17 @@ test('job.library({class}): which jobs could work on a class and with which of i
  assert.equal((await call('job.library',{},refine)).rows[0].fits,undefined);await assert.rejects(call('job.library',{class:'no_such'},refine),/There is no class "no_such"/);
  await call('job.install',{id:'refine.headcount',params:a['refine.headcount'].with,every:'off'},refine);assert.ok((await of('staffer'))['refine.headcount'].here.includes('refine.headcount_staffer'));
 });
+
+test('refine.statement: income and expense kept as findings — the whole, each month, each kind',async()=>{
+ await call('class.define',{reason:'ledger',source:'class cash_line {\n  @layer data\n  posted_at: date, indexed\n  amount: number\n  category: text, indexed\n}'});
+ const L=[['2026-01-10',1000,'Sales'],['2026-01-20',-400,'Rent'],['2026-02-10',1500,'Sales'],['2026-02-20',-400,'Rent'],['2026-02-28',-300,'Ads']];
+ await call('cash_line.create',{reason:'rows',items:L.map((x,i)=>({id:'l'+i,data:{posted_at:x[0],amount:x[1],category:x[2]}}))},data);
+ const fit=(await call('job.library',{class:'cash_line'},refine)).rows.find(x=>x.id==='refine.statement');assert.deepEqual([fit.ready,fit.with],[true,{class:'cash_line',date:'posted_at',amount:'amount',kind:'category'}]);
+ await call('job.install',{id:'refine.statement',params:fit.with,every:'off'},refine);const r=await run('refine.statement_cash_line',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ assert.deepEqual([r.returned.income,r.returned.expense,r.returned.net],[2500,1100,1400]);
+ const f=(await call('finding.list',{where:{about:'cash_line'},limit:50},refine)).rows,says=k=>f.find(x=>x.kind===k[0]&&x.subject===k[1]).says;
+ assert.equal(says(['income and expense','all']),'cash_line, 2026-01 to 2026-02: 2500 in, 1100 out, 1400 left (56% of income)');
+ assert.equal(says(['statement month','2026-02']),'2026-02: 1500 in, 700 out, 800 left (53.3% of income)');
+ assert.equal(says(['expense kind','Ads']),'Ads: 300 spent, 27.3% of all expense; 2026-02 against 2026-01: up 300');assert.equal(says(['expense kind','Rent']),'Rent: 800 spent, 72.7% of all expense');
+ assert.equal(says(['income kind','Sales']),'Sales: 2500 earned, 100% of all income; 2026-02 against 2026-01: up 500');
+});
