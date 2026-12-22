@@ -28,9 +28,17 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
   try{
    const url=new URL(req.url||'/','http://x');
    if(req.method==='GET'&&url.pathname==='/health')return send(200,{ok:true});
+   // The console's larger parts (the map and the three-dimensional drawing), built beside the server and asked for only
+   // by a page that has such a component. They are the platform's own code: the same for everyone, no key needed.
+   if(req.method==='GET'&&url.pathname.startsWith('/lib/')){const name=url.pathname.slice(5);if(!['map.js','map-worker.js','space.js'].includes(name))return send(404,{ok:false,error:'Not found.'});
+    try{const {readFile}=await import('node:fs/promises'),{dirname,join}=await import('node:path');const bytes=await readFile(join(dirname(process.argv[1]||'.'),'lib',name));
+     const tag='"'+(await import('node:crypto')).createHash('sha256').update(bytes).digest('hex').slice(0,20)+'"';
+     if(req.headers['if-none-match']===tag){res.writeHead(304,{etag:tag,'cache-control':'no-cache'});return res.end();}
+     res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','content-length':String(bytes.length),'cache-control':'no-cache',etag:tag,'x-content-type-options':'nosniff'});return res.end(bytes);}
+    catch{return send(404,{ok:false,error:'This part of the console was not built (npm run build).'});}}
    // The console: one page for people, which does everything through the three calls below, as the user whose key it is given.
    // (/connect/back is where a source sends a person back after they signed in there: the console completes it, as them)
-   if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/console'||url.pathname==='/connect/back')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data: https:; media-src 'self' blob: https:; frame-src blob:; object-src 'none'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});return res.end(CONSOLE_HTML);}
+   if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/console'||url.pathname==='/connect/back')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob:"+tilesOrigin()+"; img-src 'self' blob: data: https:; media-src 'self' blob: https:; frame-src blob:; object-src 'none'; frame-ancestors 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});return res.end(CONSOLE_HTML);}
    // Coming in through the organization's sign-in, where one is set up (signin.ts): there and back, ending in a key.
    if(req.method==='GET'&&url.pathname==='/signin/how')return send(200,{ok:true,...(await import('./signin')).how()});
    if(req.method==='GET'&&url.pathname==='/signin'){res.writeHead(302,{location:await (await import('./signin')).begin(db),'cache-control':'no-store'});return res.end();}
@@ -42,7 +50,7 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    const caller:Caller|null=m?await callerOfKey(db,m[1]):null;
    if(!caller)return send(401,{ok:false,error:m?'This key is not accepted: it is mistyped, was taken back, has ended, or its user is suspended or gone.':'A key is needed: Authorization: Bearer <key>.'},{'www-authenticate':'Bearer'});
    const o=await import('./objects');
-   if(req.method==='GET'&&url.pathname==='/me')return send(200,{ok:true,who:caller.by,writes:caller.writes,reads:caller.sees,admin:caller.writes.includes('work'),...(caller.readonly?{read_only:true}:{}),conversation:await (await import('./chat')).available(db)});
+   if(req.method==='GET'&&url.pathname==='/me')return send(200,{ok:true,who:caller.by,writes:caller.writes,reads:caller.sees,admin:caller.writes.includes('work'),...(caller.readonly?{read_only:true}:{}),conversation:await (await import('./chat')).available(db),...(mapTiles()?{map:{tiles:mapTiles(),credit:String(process.env.PLATFORM_MAP_CREDIT||'').slice(0,200)}}:{})});
    // The conversation: a question in a person's own words, answered from what that person may read (chat.ts).
    if(req.method==='POST'&&url.pathname==='/ask'){const b=await body(req);return send(200,{ok:true,...await (await import('./chat')).answer(db,caller,b)});}
    if(req.method==='GET'&&url.pathname==='/classes'){const name=url.searchParams.get('name')||undefined;
@@ -96,3 +104,8 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
   server.listen(o.port??0,o.host??'127.0.0.1',()=>{const a=server.address();resolve({server,port:typeof a==='object'&&a?a.port:0,
    close:()=>new Promise<void>(r=>{if(timer)clearInterval(timer);if(agents)clearInterval(agents);server.close(()=>r());})});});});
 }
+
+// The tiles under a map, when an administrator names them (PLATFORM_MAP_TILES: an https address with {z}/{x}/{y});
+// with none, a map shows the outlines of the countries and a reader's browser asks nothing of anyone else.
+function mapTiles():string{const t=String(process.env.PLATFORM_MAP_TILES||'');return /^https:\/\/[^\s'";]+\{z\}[^\s'";]*$/.test(t)?t:'';}
+function tilesOrigin():string{const t=mapTiles();if(!t)return '';try{return ' '+new URL(t.replace(/\{[a-z]\}/g,'0')).origin;}catch{return '';}}

@@ -1,0 +1,69 @@
+// The map components, drawn with MapLibre GL (BSD-3-Clause). Loaded by the console only when a page has a map.
+// With no tile address set, the map shows the outlines of the countries (Natural Earth, public domain) and fetches nothing
+// from elsewhere; an administrator may name a tile address (PLATFORM_MAP_TILES), which then lies under the data.
+import * as ml from 'maplibre-gl';
+import css from 'maplibre-gl/dist/maplibre-gl.css';
+import land110 from 'world-atlas/countries-110m.json';
+import {feature} from 'topojson-client';
+const LAND=feature(land110,land110.objects.countries);
+let ready=false;
+function setUp(){if(ready)return;ready=true;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);ml.setWorkerUrl('/lib/map-worker.js');}
+const tone=(n,fallback)=>{const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return /^#[0-9a-f]{3,8}$/i.test(v)?v:fallback;};
+const num=v=>{const n=typeof v==='number'?v:Number(v);return isFinite(n)?n:null;};
+function pointOf(r,w){
+ if(w.place){let p=r[w.place];if(typeof p==='string'){try{p=JSON.parse(p);}catch{return null;}}if(!p||typeof p!=='object')return null;
+  const lat=num(p.lat??p.latitude),lon=num(p.lon??p.lng??p.longitude);return lat===null||lon===null?null:[lon,lat];}
+ const lat=num(r[w.lat]),lon=num(r[w.lon]);return lat===null||lon===null||r[w.lat]===null||r[w.lon]===null?null:[lon,lat];
+}
+function shapeOf(v){if(typeof v==='string'){try{v=JSON.parse(v);}catch{return null;}}if(!v||typeof v!=='object')return null;
+ if(v.type==='Feature')return v.geometry||null;if(v.type==='FeatureCollection')return {type:'GeometryCollection',geometries:(v.features||[]).map(f=>f.geometry).filter(Boolean)};
+ return typeof v.type==='string'&&(v.coordinates||v.geometries)?v:null;}
+function walk(g,fn){if(!g)return;if(g.type==='GeometryCollection'){(g.geometries||[]).forEach(x=>walk(x,fn));return;}
+ const go=c=>{if(typeof c[0]==='number')fn(c);else c.forEach(go);};if(Array.isArray(g.coordinates))go(g.coordinates);}
+function base(opts){const bg=tone('--soft','#eef1f5'),ln=tone('--line','#d5dae3'),paper=tone('--bg','#ffffff');
+ const style={version:8,sources:{land:{type:'geojson',data:LAND}},layers:[{id:'sea',type:'background',paint:{'background-color':paper}},{id:'land',type:'fill',source:'land',paint:{'fill-color':bg}},{id:'coast',type:'line',source:'land',paint:{'line-color':ln,'line-width':1}}]};
+ if(opts.tiles){style.sources.tiles={type:'raster',tiles:[opts.tiles],tileSize:256,attribution:opts.credit||''};style.layers=[{id:'tiles',type:'raster',source:'tiles'}];}
+ return style;}
+function open(holder,opts){setUp();const box=document.createElement('div');box.className='mapbox';holder.appendChild(box);
+ const map=new ml.Map({container:box,style:base(opts),center:[0,20],zoom:1,attributionControl:opts.tiles?{compact:true}:false,dragRotate:false,pitchWithRotate:false,renderWorldCopies:true,maxZoom:18});
+ map.addControl(new ml.NavigationControl({showCompass:false}),'top-right');map.scrollZoom.disable();box.addEventListener('click',()=>map.scrollZoom.enable());box.addEventListener('mouseleave',()=>map.scrollZoom.disable());
+ return map;}
+function fit(map,pts){if(!pts.length)return;let w=180,s=90,e=-180,n=-90;for(const [x,y] of pts){if(x<w)w=x;if(x>e)e=x;if(y<s)s=y;if(y>n)n=y;}
+ if(w===e&&s===n){map.jumpTo({center:[w,s],zoom:9});return;}map.fitBounds([[w,Math.max(-85,s)],[e,Math.min(85,n)]],{padding:40,duration:0,maxZoom:12});}
+function tipFor(map,layer,h,linkField){const pop=new ml.Popup({closeButton:false,closeOnClick:false,offset:10});
+ map.on('mousemove',layer,ev=>{const f=ev.features&&ev.features[0];if(!f)return;map.getCanvas().style.cursor=f.properties.go?'pointer':'default';const d=document.createElement('div');d.className='maptip';
+  const b=document.createElement('b');b.textContent=f.properties.title||'';d.appendChild(b);if(f.properties.note){const s=document.createElement('div');s.textContent=f.properties.note;d.appendChild(s);}
+  pop.setLngLat(ev.lngLat).setDOMContent(d).addTo(map);});
+ map.on('mouseleave',layer,()=>{map.getCanvas().style.cursor='';pop.remove();});
+ map.on('click',layer,ev=>{const f=ev.features&&ev.features[0];if(f&&f.properties.go&&linkField){const go=h.leadOn(linkField,JSON.parse(f.properties.raw));if(go)go();}});}
+const say=(holder,t)=>{const p=document.createElement('p');p.className='muted';p.textContent=t;holder.appendChild(p);};
+// Places as dots; a value, where one is named, sets the size of each.
+export function map(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let top=0;const link=w.title?(b.links||{})[w.title]:null;
+ for(const r of rows){const p=pointOf(r,w);if(!p)continue;const v=w.value?num(r[w.value]):null;if(v!==null&&v>top)top=v;pts.push(p);
+  feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{title:w.title?h.show(r[w.title]):'',note:[w.note?h.show(r[w.note]):'',w.value?w.value+': '+h.full(r[w.value]):''].filter(Boolean).join(' · '),v:v===null?0:v,go:link?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
+ if(!feats.length)return say(holder,'Nothing here has a place.');
+ const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+  m.addLayer({id:'dots',type:'circle',source:'d',paint:{'circle-color':tone('--s1','#257de0'),'circle-opacity':.8,'circle-stroke-color':tone('--bg','#fff'),'circle-stroke-width':1.5,
+   'circle-radius':w.value&&top>0?['interpolate',['linear'],['sqrt',['/',['max',['get','v'],0],top]],0,3,1,18]:5}});
+  fit(m,pts);tipFor(m,'dots',h,link);});
+ if(feats.length<rows.length)say(holder,(rows.length-feats.length)+' of '+rows.length+' have no place and are not on the map.');}
+// Where things are dense: the more (or the more of a value) in one spot, the stronger the colour.
+export function density(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let top=0;
+ for(const r of rows){const p=pointOf(r,w);if(!p)continue;const v=w.value?Math.max(0,num(r[w.value])||0):1;if(v>top)top=v;pts.push(p);feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{v}});}
+ if(!feats.length)return say(holder,'Nothing here has a place.');const c=tone('--s1','#257de0');
+ const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+  m.addLayer({id:'heat',type:'heatmap',source:'d',paint:{'heatmap-weight':top>0?['/',['get','v'],top]:1,'heatmap-radius':['interpolate',['linear'],['zoom'],0,10,6,26,12,40],'heatmap-opacity':.85,
+   'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(0,0,0,0)',.15,c+'33',.5,c+'99',1,c]}});fit(m,pts);});}
+// Shapes — lines and areas kept as GeoJSON — shaded by a value where one is named (one hue, light to dark).
+export function shapes(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let lo=Infinity,hi=-Infinity;const link=w.title?(b.links||{})[w.title]:null;
+ for(const r of rows){const g=shapeOf(r[w.shape]);if(!g)continue;const v=w.value?num(r[w.value]):null;if(v!==null){if(v<lo)lo=v;if(v>hi)hi=v;}walk(g,c=>pts.push(c));
+  feats.push({type:'Feature',geometry:g,properties:{title:w.title?h.show(r[w.title]):'',note:w.value?w.value+': '+h.full(r[w.value]):'',v:v===null?0:v,has:v===null?0:1,go:link?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
+ if(!feats.length)return say(holder,'Nothing here has a shape.');const c=tone('--s1','#257de0'),paper=tone('--bg','#fff');if(!(hi>lo)){hi=lo+1;}
+ const shade=w.value&&isFinite(lo)?['case',['==',['get','has'],1],['interpolate',['linear'],['get','v'],lo,c+'26',hi,c],tone('--soft','#eee')]:c+'66';
+ const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+  m.addLayer({id:'area',type:'fill',source:'d',filter:['in',['geometry-type'],['literal',['Polygon','MultiPolygon']]],paint:{'fill-color':shade,'fill-outline-color':paper}});
+  m.addLayer({id:'edge',type:'line',source:'d',paint:{'line-color':['case',['in',['geometry-type'],['literal',['LineString','MultiLineString']]],c,paper],'line-width':['case',['in',['geometry-type'],['literal',['LineString','MultiLineString']]],2.5,1]}});
+  m.addLayer({id:'spot',type:'circle',source:'d',filter:['in',['geometry-type'],['literal',['Point','MultiPoint']]],paint:{'circle-color':c,'circle-radius':5,'circle-stroke-color':paper,'circle-stroke-width':1.5}});
+  fit(m,pts);tipFor(m,'area',h,link);tipFor(m,'spot',h,link);});
+ if(w.value&&isFinite(lo)){const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';const s=document.createElement('span');const bar=document.createElement('i');bar.style.cssText='width:90px;border-radius:3px;background:linear-gradient(90deg,'+c+'26,'+c+')';
+  s.append(h.fmt(lo)+' ',bar,' '+h.fmt(hi)+' · '+w.value);k.appendChild(s);holder.appendChild(k);}}

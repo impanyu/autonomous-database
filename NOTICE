@@ -1,2 +1,8 @@
 Autonomous Database
 Copyright 2026 The Autonomous Database authors
+
+The console's map and three-dimensional components are built from:
+  MapLibre GL JS (BSD-3-Clause) — https://maplibre.org/
+  three.js (MIT) — https://threejs.org/
+  Natural Earth country outlines via world-atlas (ISC; the data is in the public domain)
+  topojson-client (ISC)
