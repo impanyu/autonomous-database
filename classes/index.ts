@@ -657,7 +657,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'order-shopify',source:'shopify',operation:'orders',params:{count:10000},key:'id',map:{number:'name',placed_at:'created_at',status:'financial_status',fulfillment:'fulfillment_status'},every:'6h'},
    {id:'order-woocommerce',source:'woocommerce',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',discounts:'discount',note:'customer_note'},every:'6h'},
    {id:'order-square',source:'square',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',status:'state',fulfillment:'fulfillment_state',discounts:'discount'},every:'6h'}]},
- {id:'customer',title:'Customers',also:'customers clients buyers contacts subscribers crm 客户 顾客 联系人',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks'],
+ {id:'customer',title:'Customers',also:'customers clients buyers contacts subscribers crm 客户 顾客 联系人',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks','pipedrive'],
   definition:`class customer {
   @layer data
   @means "A customer of a business its user connected. Named after the user, the platform and the customer's id there."
@@ -675,6 +675,7 @@ export const PACKS:ClassPack[]=[
    {id:'customer-woocommerce',source:'woocommerce',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
    {id:'customer-stripe',source:'stripe',operation:'customers',params:{count:10000},key:'id',map:{since:'created'},every:'1d'},
    {id:'customer-square',source:'square',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
+   {id:'customer-pipedrive',source:'pipedrive',operation:'persons',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The persons of the sales account, whether or not they have bought.'},
    {id:'customer-hubspot',source:'hubspot',operation:'contacts',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The contacts of the CRM, whether or not they have bought.'},
    {id:'customer-klaviyo',source:'klaviyo',operation:'profiles',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'Every profile the account knows, whether or not they have bought.'},
    {id:'customer-mailchimp',source:'mailchimp',operation:'members',params:{count:50000},key:'id',map:{since:'opted_in_at'},every:'1d',note:'The members of every audience; a person on several is one customer.'},
@@ -716,7 +717,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'payment-stripe',source:'stripe',operation:'charges',params:{count:10000},key:'id',map:{made_at:'created',refunded:'amount_refunded',paid_by:'payment_method_type',failure:'failure_message'},every:'6h'},
    {id:'payment-square',source:'square',operation:'payments',params:{count:10000},key:'id',map:{made_at:'created_at',amount:'total',description:'note'},every:'6h',note:'The last year of payments, tips included in the amount.'},
    {id:'payment-paypal',source:'paypal',operation:'transactions',params:{received:true,days:365,count:10000},key:'id',map:{customer_id:'payer_id',customer_name:'payer_name',customer_email:'payer_email',description:'subject'},every:'1d',note:'Payments received over the last year: fees, refunds and withdrawals are left out.'}]},
- {id:'company',title:'Companies',also:'companies accounts organizations firms b2b crm 公司 企业 客户公司',means:'The companies a user\'s own business deals with, from the customer lists they connected.',needs:['hubspot','salesforce'],
+ {id:'company',title:'Companies',also:'companies accounts organizations firms b2b crm 公司 企业 客户公司',means:'The companies a user\'s own business deals with, from the customer lists they connected.',needs:['hubspot','salesforce','pipedrive'],
   definition:`class company {
   @layer data
   @means "A company in a customer list its user connected. Named after the user, the platform and the company's id there."
@@ -734,8 +735,9 @@ export const PACKS:ClassPack[]=[
   since: date "Since when it is on the list"
 }`,
   feeds:[{id:'company-hubspot',source:'hubspot',operation:'companies',params:{count:50000},key:'id',map:{stage:'lifecycle_stage',since:'created_at'},every:'1d'},
+   {id:'company-pipedrive',source:'pipedrive',operation:'organizations',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d'},
    {id:'company-salesforce',source:'salesforce',operation:'accounts',params:{count:50000},key:'id',map:{kind:'type',since:'created_at'},every:'1d'}]},
- {id:'deal',title:'Deals',also:'deals opportunities pipeline sales crm 商机 销售机会 交易',means:'What a user\'s own business is trying to sell, or has sold, from the customer lists they connected.',needs:['hubspot','salesforce'],
+ {id:'deal',title:'Deals',also:'deals opportunities pipeline sales crm 商机 销售机会 交易',means:'What a user\'s own business is trying to sell, or has sold, from the customer lists they connected.',needs:['hubspot','salesforce','pipedrive'],
   definition:`class deal {
   @layer data
   @means "A deal in a customer list its user connected: one sale being worked on, won or lost. Named after the user, the platform and the deal's id there."
@@ -752,6 +754,7 @@ export const PACKS:ClassPack[]=[
   since: date "When it was opened"
 }`,
   feeds:[{id:'deal-hubspot',source:'hubspot',operation:'deals',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at'},every:'1d'},
+   {id:'deal-pipedrive',source:'pipedrive',operation:'deals',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at'},every:'1d',note:'Archived deals are not read.'},
    {id:'deal-salesforce',source:'salesforce',operation:'opportunities',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at',kind:'type'},every:'1d'}]},
  {id:'subscription',title:'Subscriptions',also:'subscriptions recurring plans mrr saas memberships 订阅 会员 续费',means:'Who pays a user\'s own business again and again, how much, since when and until when, from the payment accounts they connected.',needs:['stripe'],
   definition:`class subscription {
