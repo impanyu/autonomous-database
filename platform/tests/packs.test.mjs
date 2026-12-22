@@ -39,6 +39,10 @@ test('the library offers classes; an administrator brings one in with what it ne
  assert.deepEqual((await call(dana,'class.library',{})).rows.map(r=>r.installed),[true,true,false]);
  assert.deepEqual((await call(dana,'feed.list',{sort:'id'})).rows.map(f=>[f.id,f.class,f.status]),[['land-list','land','on'],['land-people','land','on'],['land-wealth','land','on'],['port-list','port','on']]);
  const again=await call(boss,'class.install',{ids:['port','land']});assert.deepEqual(again.installed.map(x=>[x.sources.same,x.feeds.same]),[[2,3],[1,1]]);   // the same again changes nothing
+ // its pages come with it when asked: laid out by the page library, for the audience named; asked again, they are left
+ const paged=await call(boss,'class.install',{ids:['port'],pages:'members'});assert.deepEqual(paged.installed.map(x=>[x.class,x.pages]),[['land',['land_page','land_list','land_overview']],['port',['port_page','port_list','port_overview']]]);
+ const shown=await call({writes:[],sees:[],by:'user:m',user:'m'},'page.show',{id:'port_list'});assert.equal(shown.title,'Ports');assert.deepEqual(shown.blocks[0].open,{page:'port_page',param:'id'});
+ assert.deepEqual((await call(boss,'class.install',{ids:['port'],pages:'members'})).installed.map(x=>x.pages),['kept (there are pages of that name already)','kept (there are pages of that name already)']);
 });
 test('several sources fill one class: one makes the objects, one adds by the same id, one is matched through a field',async()=>{
  // before the objects are there, the feeds that only add make nothing

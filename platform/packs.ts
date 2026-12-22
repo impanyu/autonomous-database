@@ -30,7 +30,7 @@ export async function feedsOfAccounts(db:Db,c:Caller,a:{classes?:string[];connec
    await o.create(db,c,{class:'feed',id,data:{class:p.id,...rest,connection:conn.id,status:a.status||'on'},reason:'the account '+conn.id+' was connected'});made.push(id);}}
  return {created:made.length,feeds:made};
 }
-export async function install(db:Db,c:Caller,a:{ids?:unknown;all?:unknown;feeds?:unknown;renew?:unknown;reason?:unknown}):Promise<Row>{
+export async function install(db:Db,c:Caller,a:{ids?:unknown;all?:unknown;feeds?:unknown;renew?:unknown;pages?:unknown;reason?:unknown}):Promise<Row>{
  const o=await import('./objects');const packs=(await (await import('./application')).installed()).packs;
  const asked=a.all===true?Object.keys(packs):(Array.isArray(a.ids)?a.ids:a.ids?[a.ids]:[]).map(String);if(!asked.length)throw new Error('Name the classes: {ids: ["…"]} — class.library({}) lists what the library offers — or {all: true}.');
  const unknown=asked.filter(i=>!packs[i]);if(unknown.length)throw new Error('The library has no class '+unknown.map(u=>'"'+u+'"').join(', ')+'. class.library({q: "…"}) finds what it has.');
@@ -60,5 +60,10 @@ export async function install(db:Db,c:Caller,a:{ids?:unknown;all?:unknown;feeds?
    if(Object.keys(diff).length){await o.update(db,c,{class:'feed',id:fid,data:diff,reason});updated++;}else same++;}
   const accounts=await feedsOfAccounts(db,c,{classes:[id],status});created+=accounts.created;
   out.push({class:id,...(here&&!renew?{kept:true}:{defined:(defined.defined||[]).map(d=>d.class)}),sources,feeds:{created,updated,same}});}
+ // Its pages with it, when asked: the page library lays out the ordinary set for each class (the page of one, the
+ // list, the class at a glance, the map and the timeline where it has them). Pages that are here already are left.
+ if(a.pages!==undefined&&a.pages!==null&&a.pages!==false){const audience=a.pages===true?'members':String(a.pages);const pl=await import('./pagelib');
+  for(const row of out){try{const r=await pl.install(db,c,{id:'site',params:{class:row.class},audience,reason}) as {made:Row[]};row.pages=r.made.map(m=>m.id);}
+   catch(e){const m=(e as Error).message;if(/already/.test(m))row.pages='kept (there are pages of that name already)';else throw e;}}}
  return {installed:out,next:status==='on'?'The feeds run by themselves when they are due (feed.due({}) runs them now).':'The feeds are off: turn one on with feed.update({id, data: {status: "on"}, reason}).'};
 }
