@@ -22,7 +22,7 @@ test('the library lists its pages, shows one, and says which fit a class',async(
 test('a whole set of pages for a class, laid out from its fields, that lead to one another',async()=>{
  await assert.rejects(call('page.install',{id:'site',params:{class:'peak'}},data),/Pages are kept by the way out/);
  const r=await call('page.install',{id:'site',params:{class:'peak'},audience:'members'},out);
- assert.deepEqual(r.made.map(m=>m.id),['peak_page','peak_list','peak_overview','peak_map','peak_timeline']);
+ assert.deepEqual(r.made.map(m=>m.id),['peak_page','peak_list','peak_overview','peak_map','peak_world','peak_timeline']);
  // the page of one, named after it: its facts, its picture, its text, its place
  const one=await call('page.show',{id:'peak_page',params:{id:'p1'}},member);assert.equal(one.title,'Fuji');assert.deepEqual(one.blocks.map(b=>b.show),['record','image','text','map']);assert.equal(one.blocks[0].rows[0].country,'Japan');assert.equal(one.blocks[0].rows[0].description,undefined);
  // the list: searched, narrowed by what the class is indexed by, each row leading to the page of one; counts lead back narrowed
@@ -31,6 +31,7 @@ test('a whole set of pages for a class, laid out from its fields, that lead to o
  assert.deepEqual((await call('page.show',{id:'peak_list',block:0,filters:{country:'Japan'}},member)).blocks[0].rows.map(x=>x.name),['Aso','Fuji']);
  const ov=await call('page.show',{id:'peak_overview'},member);assert.deepEqual(ov.blocks.map(b=>b.show||'table'),['numbers','bar','pie','ranking','table']);assert.equal(ov.blocks[0].rows[0].peaks,3);assert.equal(ov.blocks[3].rows[0].name,'Eiger');
  const map=await call('page.show',{id:'peak_map'},member);assert.deepEqual(map.blocks.map(b=>b.show||'table'),['clusters','density','table']);assert.equal(map.blocks[0].rows.length,3);assert.deepEqual(map.blocks[0].open,{page:'peak_page',param:'id'});
+ const world=await call('page.show',{id:'peak_world'},member);assert.equal(world.blocks[0].show,'countries');assert.ok(world.blocks[0].rows.length>=1);assert.ok(world.blocks[0].rows.every(r=>r.n>=1));
  const tl=await call('page.show',{id:'peak_timeline'},member);assert.equal(tl.blocks[0].show,'timeline');assert.equal(tl.blocks[0].rows[0].name,'Fuji');
  // they name one another
  assert.ok(list.related.some(x=>x.id==='peak_map')&&list.related.some(x=>x.id==='peak_overview'));

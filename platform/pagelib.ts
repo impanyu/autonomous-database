@@ -37,6 +37,7 @@ const no=(what:string)=>(s:Shape)=>'"'+s.cls+'" has '+what;
 const listBlock=(c:Ctx,title:string):Row=>leading(c,{title,class:c.s.cls,fields:c.s.listed,sort:c.s.name==='id'?'id':c.s.name,limit:50,...(c.s.search?{search:true}:{}),...(c.s.narrow.length?{filters:c.s.narrow}:{})});
 const mapWith=(s:Shape,extra:Row={}):Row=>({...(s.where as Row),...(s.name!=='id'?{title:s.name}:{}),...extra});
 const mapFields=(s:Shape,more:string[]=[])=>[...new Set([...(s.name!=='id'?[s.name]:[]),...(Object.values(s.where||{}) as string[]),...more])];
+const countryOf=(s:Shape,p:Row):string|null=>{if(typeof p.country==='string'&&p.country)return s.fields.some(f=>f.key===p.country)?p.country:null;const f=s.fields.find(f=>f.type==='text'&&!f.unique&&f.key!==s.name&&/^(country|country_code|country_name|country_iso|nation|nationality)$/.test(f.key));return f?f.key:null;};
 const pick=(s:Shape,p:Row,key:string,from:string[]):string=>typeof p[key]==='string'&&p[key]?p[key] as string:from[0];
 
 export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
@@ -54,6 +55,12 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
   makes:c=>[{id:c.ids.map,title:cap(things(c.s))+' on the map',means:'Where the '+things(c.s)+' are.',blocks:[
    leading(c,{title:'All of them',class:c.s.cls,fields:mapFields(c.s),limit:5000,show:'clusters',with:mapWith(c.s),...(c.s.narrow.length?{filters:c.s.narrow}:{})}),
    {title:'Where they are densest',class:c.s.cls,fields:Object.values(c.s.where as Row) as string[],limit:5000,show:'density',with:c.s.where as Row},listBlock(c,'The list')]}]},
+ {id:'world',title:'How many in each country',means:'The world with each country shaded by how many objects of a class name it (and by the sum of its first number, when it has one), then the countries with the most as bars. A bar leads to the list narrowed to that country when the class is indexed by it.',params:[CLASS,{key:'country',type:'field',of:'text',means:'The field that names the country — in English or by its ISO code (the field called country, country_code or the like when left out).'}],
+  needs:(s,p)=>countryOf(s,p||{})?null:no('no field that names a country (country, country_code, country_name, nation): say which with "country".')(s),
+  makes:c=>{const s=c.s,f=countryOf(s,c.p) as string,n=s.numbers[0],to=s.narrow.includes(f)?{links:{[f]:{page:c.ids.browse,block:0,filter:f}}}:{};return [{id:c.ids.world,title:cap(things(s))+' by country',means:'How many '+things(s)+' each country has.',blocks:[
+   {title:'How many in each country',class:s.cls,group:[f],agg:{n:'count'},sort:'-n',limit:300,show:'countries',with:{country:f,value:'n'},...to},
+   {title:'The countries with the most',class:s.cls,group:[f],agg:{n:'count'},sort:'-n',limit:20,show:'bar',with:{x:f,y:'n'},...to},
+   ...(n?[{title:cap(n.replace(/_/g,' '))+' in each country',class:s.cls,group:[f],agg:{[n]:'sum:'+n},sort:'-'+n,limit:300,show:'countries',with:{country:f,value:n},...to}]:[])]}];}},
  {id:'overview',title:'How many, and of what kinds',means:'The class at a glance: how many objects it holds, their counts by each field it is indexed by (the largest groups, as bars and as shares), the top few by its first number, and what changed last.',params:[CLASS],
   makes:c=>{const s=c.s;const agg:Row={[things(s).replace(/[^a-z0-9]+/g,'_').slice(0,30)||'objects']:'count'};for(const n of s.numbers.slice(0,2)){agg['total_'+n]='sum:'+n;}
    return [{id:c.ids.overview,title:cap(things(s))+' at a glance',means:'How many '+things(s)+' there are, and of what kinds.',blocks:[{title:'In all',class:s.cls,group:[],agg,show:'numbers'},
@@ -92,13 +99,13 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
    {title:'Most ties out',class:s.cls,group:[f],agg:{n:'count'},sort:'-n',limit:10,show:'ranking',with:{x:f,y:'n'}},listBlock(c,'The list')]}];}},
  {id:'tree',title:'What sits under what',means:'For a class whose objects each name the one above them — an organisation, a classification, parts of parts: the whole as a tree to open and close, and the list.',params:[CLASS,{key:'parent',type:'field',of:'any',means:'The field that holds the id of the object above (empty at the top).',required:true}],needs:s=>s.name==='id'?no('no field that names its objects.')(s):null,
   makes:c=>{const s=c.s,par=String(c.p.parent);return [{id:c.ids.tree,title:cap(things(s))+' as a tree',means:'Which '+s.title.toLowerCase()+' sits under which.',blocks:[leading(c,{title:'The tree',class:s.cls,fields:withId([s.name,par,...s.numbers.slice(0,1)]),limit:5000,show:'tree',with:{title:s.name,parent:par,...(s.numbers.length?{value:s.numbers[0]}:{})}}),listBlock(c,'The list')]}];}},
- {id:'site',title:'A whole set of pages for a class',means:'Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they have a date, the timeline. The pages lead to one another.',params:[CLASS],
+ {id:'site',title:'A whole set of pages for a class',means:'Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another.',params:[CLASS],
   makes:c=>{const run=(id:string,x:Ctx=c)=>PATTERNS[id].makes(x);const withDetail:Ctx={...c,detail:c.ids.detail,ids:{...c.ids,browse_made:'yes'}};
-   return [...run('detail'),...run('browse',withDetail),...run('overview',withDetail),...(c.s.where?run('map',withDetail):[]),...(c.s.dates.length?run('timeline',withDetail):[])];}},
+   return [...run('detail'),...run('browse',withDetail),...run('overview',withDetail),...(c.s.where?run('map',withDetail):[]),...(countryOf(c.s,{})?run('world',withDetail):[]),...(c.s.dates.length?run('timeline',withDetail):[])];}},
 ] as Pattern[]).map(p=>[p.id,p]));
 
 const NAME=/^[a-z][a-z0-9_]{1,39}$/;
-const SUFFIX:Record<string,string>={browse:'_list',detail:'_page',map:'_map',overview:'_overview',cards:'_cards',gallery:'_gallery',timeline:'_timeline',board:'_board',trend:'_trend',reader:'_reader',network:'_web',tree:'_tree'};
+const SUFFIX:Record<string,string>={browse:'_list',detail:'_page',map:'_map',world:'_world',overview:'_overview',cards:'_cards',gallery:'_gallery',timeline:'_timeline',board:'_board',trend:'_trend',reader:'_reader',network:'_web',tree:'_tree'};
 export async function library(db:Db,c:Caller,a:{q?:unknown;id?:unknown;class?:unknown}={}):Promise<Row>{
  const o=await import('./objects');
  if(a.id!==undefined&&a.id!==null&&a.id!==''){const p=PATTERNS[String(a.id)];if(!p)throw new Error('The library has no page "'+String(a.id)+'". page.library({}) lists them.');
