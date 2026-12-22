@@ -373,21 +373,24 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 
 What is at hand before anything is written. Each is asked about in full where it is used: `describe`, `component.list`, `page.library`, `job.library`, `source.library`.
 
-### Refinery tools (93)
+### Refinery tools (96)
 
 | Tool | Told | Does |
 |---|---|---|
 | `biz.abc` | `{rows, item, value, a?, b?}` | Which few carry the trade |
 | `biz.ads` | `{rows, by?, spend, impressions?, clicks?, conversions?, revenue?, customers?}` | What adverts bring back |
 | `biz.aging` | `{rows, due, amount, today, by?, edges?}` | How old what is owed is |
+| `biz.attribution` | `{rows, customer, channel, date, value, model?}` | Which channel gets the credit for a sale |
 | `biz.breakeven` | `{fixed, price, cost, target?}` | How much must be sold to cover the costs |
 | `biz.cohorts` | `{rows, customer, date, every?, amount?}` | Whether the customers won in one period still buy in the next ones |
 | `biz.customers` | `{rows, customer, date, amount?, today?}` | Each customer from the rows of what they bought (orders, payments, visits) |
+| `biz.cycle` | `{revenue, cost, receivables, inventory?, payables?, days?}` | How long money is tied up in the trade (the cash conversion cycle) |
 | `biz.funnel` | `{rows, who, step, steps, date?}` | Where people drop out on the way through steps in order ({steps |
 | `biz.lifetime` | `{rows, start, end?, by?, today?, at?}` | How long they stay |
 | `biz.loan` | `{amount, rate, periods, every?, payment?}` | A loan paid off in equal payments |
 | `biz.margin` | `{rows, revenue, cost, by?}` | What is left of what was sold |
 | `biz.pipeline` | `{rows, stage, amount, won?, lost?, probability?}` | The sales pipeline from the rows of deals |
+| `biz.price` | `{rows, price, quantity, cost?}` | How much the quantity sold moves with the price (price elasticity) |
 | `biz.reconcile` | `{left, right, amount, date?, ref?, days?, tolerance?}` | Which payment belongs to which order |
 | `biz.recurring` | `{rows, customer, amount, start, end?, today?}` | Recurring revenue month by month, from the rows of subscriptions |
 | `biz.reorder` | `{rows, item, date, quantity, lead_days, stock?, service?, today?, days?}` | When to order again |

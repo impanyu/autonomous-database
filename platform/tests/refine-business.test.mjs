@@ -135,3 +135,21 @@ test('biz.recurring, biz.runway: recurring revenue month by month with what move
  const fine=await t('biz.runway',{rows:[{on:'2026-01-05',sum:900},{on:'2026-01-31',sum:-100}],date:'on',amount:'sum',balance:10});assert.equal(fine.runway_months,null);assert.match(fine.note,/does not run out/);
  await assert.rejects(t('biz.runway',{rows:[{on:'2026-01-05',sum:-900}],date:'on',amount:'sum',balance:10}),/no full month yet/);await assert.rejects(t('biz.runway',{rows:cash,date:'on',amount:'sum'}),/balance is the cash at hand/);
 });
+
+test('biz.cycle, biz.attribution, biz.price: how long money is tied up; which channel gets the credit; how the quantity moves with the price',async()=>{
+ const c=await t('biz.cycle',{revenue:365000,cost:219000,receivables:45000,inventory:30000,payables:18000});
+ assert.deepEqual({a:c.days_to_be_paid,b:c.days_of_stock,p:c.days_to_pay,c:c.cycle_days,t:c.stock_turns_a_year,m:c.tied_up},{a:45,b:50,p:30,c:65,t:7.3,m:57000});assert.match(c.note,/about 65 days/);
+ const q=await t('biz.cycle',{revenue:9000,cost:6000,receivables:1000,payables:3000,days:90});assert.deepEqual({a:q.days_to_be_paid,b:q.days_of_stock,p:q.days_to_pay,c:q.cycle_days},{a:10,b:null,p:45,c:-35});assert.match(q.note,/pays for itself/);
+ await assert.rejects(t('biz.cycle',{revenue:0,cost:1,receivables:1}),/revenue is the sales/);await assert.rejects(t('biz.cycle',{revenue:5,cost:1}),/receivables is asked/);
+ const touches=[['a','ads','2026-01-01',null],['a','email','2026-01-03',null],['a','search','2026-01-05',null],['a','direct','2026-01-06',100],['a','email','2026-02-01',50],['b','ads','2026-01-02',200],['c','search','2026-01-02',null],['c','ads','2026-01-04T10:00:00Z',null],['c','email','2026-01-04T08:00:00Z',80],['d','ads','2026-01-09',null],['e','ads','bad',5]].map(([who,via,on,worth])=>({who,via,on,worth}));
+ const A=m=>t('biz.attribution',{rows:touches,customer:'who',channel:'via',date:'on',value:'worth',...(m?{model:m}:{})}),of=r=>Object.fromEntries(r.rows.map(x=>[x.channel,x.worth]));
+ const lin=await A();assert.deepEqual({s:lin.sales,w:lin.worth,c:lin.customers,o:lin.one_touch_sales,k:lin.skipped,m:lin.model},{s:4,w:430,c:4,o:2,k:1,m:'linear'});assert.deepEqual(of(lin),{ads:225,email:115,search:65,direct:25});
+ assert.deepEqual(of(await A('last')),{ads:200,email:130,direct:100,search:0});assert.deepEqual(of(await A('first')),{ads:300,search:80,email:50,direct:0});
+ assert.deepEqual(of(await A('position')),{ads:240,email:100,direct:40,search:50});assert.equal(lin.rows.find(x=>x.channel==='ads').touches,4);assert.equal(lin.rows[0].share,0.5233);
+ await assert.rejects(A('best'),/model is "last"/);await assert.rejects(t('biz.attribution',{rows:[{who:'a',via:'ads',on:'2026-01-01'}],customer:'who',channel:'via',date:'on',value:'worth'}),/none to give credit for/);
+ const pq=[8,9,10,11,12,13].map(p=>({p,q:Math.round(100000*Math.pow(p,-2))/100}));const e=await t('biz.price',{rows:[...pq,{p:0,q:5}],price:'p',quantity:'q',cost:4});
+ assert.ok(Math.abs(e.elasticity+2)<0.01,String(e.elasticity));assert.ok(e.fit>0.999);assert.ok(Math.abs(e.best_price-8)<0.1,String(e.best_price));assert.match(e.says,/^Sensitive/);assert.equal(e.skipped,1);assert.deepEqual(e.prices,{from:8,to:13});
+ const flat=await t('biz.price',{rows:[[8,100],[9,97],[10,95],[11,93]].map(([p,q])=>({p,q})),price:'p',quantity:'q',cost:4});assert.ok(flat.elasticity>-1&&flat.elasticity<0);assert.equal(flat.best_price,null);assert.match(flat.says,/^Not sensitive/);
+ const up=await t('biz.price',{rows:[[8,90],[9,97],[10,99],[11,120]].map(([p,q])=>({p,q})),price:'p',quantity:'q'});assert.match(up.says,/did not fall/);
+ await assert.rejects(t('biz.price',{rows:pq.slice(0,3),price:'p',quantity:'q'}),/At least four rows/);await assert.rejects(t('biz.price',{rows:[1,2,3,4].map(q=>({p:5,q})),price:'p',quantity:'q'}),/same price/);
+});

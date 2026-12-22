@@ -46,7 +46,7 @@ The standard library, listed in full in [docs/reference.md](docs/reference.md#th
 
 - **Sources** — about 980 studied sources (open data portals, statistics offices, science, markets, business
   accounts): `source.library({q})`.
-- **Refinery tools** — 93 tools the language calls: statistics, forecasts, tests, text, dates, places, matching,
+- **Refinery tools** — 96 tools the language calls: statistics, forecasts, tests, text, dates, places, matching,
   business measures (customers, aging, cohorts, variance, margin, break-even, worth), learning from rows, and models as tools.
 - **Jobs made ready** — 45 pipelines (`job.library`): one call makes an ordinary job of a class — summaries, trends,
   anomalies, seasons, duplicates, customer kinds, funnels, what goes together, orders matched to payments, reorder points, checks of completeness, ranges and references.

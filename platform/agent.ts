@@ -194,6 +194,7 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              biz.breakeven (what must be sold to cover the costs), biz.margin (what is left of what was sold, by product or customer),
              biz.pipeline (deals open stage by stage, the share won), biz.service (hours to deal with a request, what still waits),
              biz.recurring (subscriptions month by month: new, more, less, lost), biz.runway (how long the cash lasts),
+             biz.cycle (days money is tied up in customers, stock and suppliers), biz.attribution (which channel gets the credit for a sale), biz.price (how the quantity moves with the price),
              biz.sample (how many a trial of two versions needs),
              biz.aging (what is owed by how long it is overdue, by customer), biz.lifetime (how long members or
              customers stay, counting those still there rightly)
