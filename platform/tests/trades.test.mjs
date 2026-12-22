@@ -59,3 +59,15 @@ test('a studio\'s ledger: income and expense by month and kind, a cost that rose
  const rows=(await call(refine,'ledger_line.list',{fields:['date','amount'],limit:500})).rows,run=await call(refine,'biz.runway',{rows,date:'date',amount:'amount',balance:14000});assert.ok(run.runway_months===null||run.runway_months>0);assert.equal(run.months_used.length,3);
  assert.equal((await call(out,'page.library',{class:'ledger_line'})).rows.find(x=>x.id==='money').fits,true);
 });
+
+test('what the library offers ready for a shop\'s order lines, a help desk\'s tickets and a staff list — and what it does not',async()=>{
+ const def=(cls,fields)=>call(boss,'class.define',{reason:'a trade',source:'class '+cls+' {\n  @layer data\n'+fields.map(f=>'  '+f).join('\n')+'\n}'});
+ const ready=async cls=>Object.fromEntries((await call(refine,'job.library',{class:cls})).rows.filter(x=>x.ready&&x.id.startsWith('refine.')&&x.id!=='refine.hotspots').map(x=>[x.id.slice(7),x.with]));
+ await def('order_line',['order_id: text, indexed','customer_id: text, indexed','placed_at: date, indexed','product: text, indexed','quantity: number','total: number','cost: number','status: text, indexed']);
+ const shop=await ready('order_line');assert.deepEqual(Object.keys(shop).sort(),['best_sellers','cohorts','customers','margin','pairs','reorder']);
+ assert.deepEqual([shop.margin,shop.pairs,shop.best_sellers],[{class:'order_line',revenue:'total',cost:'cost',by:'product'},{class:'order_line',group:'order_id',item:'product'},{class:'order_line',item:'product',value:'total'}]);
+ await def('help_ticket',['subject: text, searchable','since: date, indexed','solved_at: date','status: text, indexed','assignee: text, indexed','requester_id: text, indexed']);
+ const desk=await ready('help_ticket');assert.deepEqual(Object.keys(desk).sort(),['backlog','service'],'a requester of help is not a buyer');assert.deepEqual(desk.service,{class:'help_ticket',opened:'since',closed:'solved_at',by:'assignee'});
+ await def('staff_member',['name: text, searchable','department: text, indexed','since: date, indexed','left: date']);
+ const staff=await ready('staff_member');assert.deepEqual(Object.keys(staff).sort(),['headcount','lifetime']);assert.deepEqual(staff.headcount,{class:'staff_member',hired:'since',left:'left',by:'department'});
+});

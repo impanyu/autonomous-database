@@ -156,7 +156,7 @@ test('the jobs and pages made ready work on the ready-made people, time and shop
  assert.equal(f.find(x=>x.about==='time_entry'&&x.subject==='all').says,'time_entry: 2.5 hours, 2.5 of them billable (100%), worth 250, 250 of it not yet invoiced');
  // the library says by itself which jobs a class can take and with which of its fields, and what it says can be installed as it is
  const lib=async cls=>Object.fromEntries((await call(refine,'job.library',{class:cls})).rows.map(r=>[r.id,r]));
- const le=await lib('employee');assert.deepEqual([le['refine.headcount'].ready,le['refine.headcount'].with],[true,{class:'employee',hired:'since',left:'left'}]);assert.equal(le['refine.utilization'].fits,false);assert.match(le['refine.utilization'].note,/no field for hours/);
+ const le=await lib('employee');assert.deepEqual([le['refine.headcount'].ready,le['refine.headcount'].with],[true,{class:'employee',hired:'since',left:'left',by:'department'}]);assert.equal(le['refine.utilization'].fits,false);assert.match(le['refine.utilization'].note,/no field for hours/);
  const lt=await lib('time_off');assert.deepEqual([lt['refine.absence'].ready,lt['refine.absence'].with],[true,{class:'time_off',start:'starts',end:'ends',who:'name',kind:'kind'}]);
  const lh=await lib('time_entry');assert.deepEqual([lh['refine.utilization'].ready,lh['refine.utilization'].with],[true,{class:'time_entry',hours:'hours',billable:'billable',by:'person',date:'since',amount:'billable_amount',billed:'billed'}]);
  const ls=await lib('support_ticket');assert.deepEqual([ls['refine.backlog'].ready,ls['refine.backlog'].with.opened,ls['refine.backlog'].with.closed],[true,'since','solved_at']);
