@@ -55,7 +55,7 @@ test('every feed fills numbers from numbers and dates from dates',()=>{
 // A class is found by what people call the thing, in English and Chinese, not only by its own name — and by its
 // fields and sources after that.
 test('the class library is found by the words people look for a class by',async()=>{
- const W={orders:'order',sales:'order',clients:'customer',inventory:'product',pipeline:'deal',opportunities:'deal',tickets:'support_ticket','help desk':'support_ticket',tasks:'work_item',surveys:'form_response','问卷':'form_response',bugs:'work_item',mrr:'subscription','cash flow':'money_movement',invoices:'invoice',newsletter:'email_campaign',seo:'search_query',movies:'film',medicines:'drug',recalls:'product_recall',
+ const W={orders:'order',appointments:'booking','预约':'booking',sales:'order',clients:'customer',inventory:'product',pipeline:'deal',opportunities:'deal',tickets:'support_ticket','help desk':'support_ticket',tasks:'work_item',surveys:'form_response','问卷':'form_response',bugs:'work_item',mrr:'subscription','cash flow':'money_movement',invoices:'invoice',newsletter:'email_campaign',seo:'search_query',movies:'film',medicines:'drug',recalls:'product_recall',
   '订单':'order','客户':'customer','商机':'deal','工单':'support_ticket','任务':'work_item','订阅':'subscription','现金流':'money_movement','发票':'invoice','地震':'earthquake','机场':'airport',
   // by a field, and by a source
   'iso3':'country','zendesk':'support_ticket','jira':'work_item'};

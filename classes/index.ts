@@ -867,6 +867,27 @@ export const PACKS:ClassPack[]=[
   since: date, indexed "When it was submitted"
 }`,
   feeds:[{id:'form-response-typeform',source:'typeform',operation:'responses',params:{count:50000},key:'id',map:{since:'submitted_at'},every:'1d',note:'The completed answers to every form of the account.'}]},
+ {id:'booking',title:'Bookings',also:'appointments meetings scheduling calendar demos consultations calls reservations no-shows 预约 会议 约见 日程 演示 咨询',means:'The meetings people booked with a user, from the scheduling tools they connected: who, what kind, when, and whether it was held.',needs:['calendly'],
+  definition:`class booking {
+  @layer data
+  @means "One person's booking of a meeting, from a scheduling tool its user connected: who booked, what kind of meeting, when, and how it ended. Named after the user, the platform and the booking's id there."
+  name: text, searchable "Who booked"
+  email: text, indexed "Their email"
+  kind: text, indexed "The kind of meeting, by its name"
+  status: text, indexed "booked (to come), held (its time has passed), canceled or no show"
+  starts: date, indexed "When the meeting starts"
+  minutes: number "How long it is, in minutes"
+  host: text, indexed "Who hosts it"
+  place: text, indexed "How it is held: a video call, a phone call, in person"
+  answers: text, searchable "What they answered when booking, a line each: the question, a colon, the answer"
+  canceled_why: text "The reason given for canceling"
+  source: text, indexed "Where they came from"
+  campaign: text, indexed "The campaign that brought them"
+  paid: number "What they paid to book"
+  currency: text "In which currency"
+  since: date, indexed "When they booked"
+}`,
+  feeds:[{id:'booking-calendly',source:'calendly',operation:'bookings',params:{count:2000},key:'id',map:{since:'booked_at'},every:'1d',note:'Who booked the 2,000 latest meetings of the account, canceled ones too. One request a meeting.'}]},
  {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
   definition:`class email_campaign {
   @layer data
