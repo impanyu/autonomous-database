@@ -387,7 +387,13 @@ export async function list(db:EntityDb,c:Caller,a:ListArgs):Promise<unknown>{
   for(const [as,spec] of Object.entries(agg)){
    if(!NAME.test(as))throw new Error('agg names are lowercase words: {total: "sum:population"}.');
    if(group.includes(as))throw new Error('"'+as+'" is a column of the group already: give the aggregate another name, {n: "count"}.');
-   const [fn,field]=String(spec).split(':');if(!AGG.includes(fn))throw new Error('agg is {name: "count"} or {name: "sum:field"}; functions: '+AGG.join(', ')+'.');
+   const [fn,field]=String(spec).split(':');
+   // one sum over another, for the whole group: a rate taken of the totals (clicks over impressions), not an average of each row's rate; empty where the lower sum is zero
+   if(fn==='ratio'){const m=/^([^/]+)\/([^/]+)$/.exec(field||'');if(!m)throw new Error('A ratio is one number field over another: {rate: "ratio:clicks/impressions"}.');
+    const [t,u]=[fieldOf(x,m[1]),fieldOf(x,m[2])];for(const f of [t,u])if(f.f.type!=='number')throw new Error('ratio needs number fields; "'+f.f.key+'" is '+f.f.type+'.');
+    const both=`filter (where (${t.sql}) is not null and (${u.sql}) is not null)`;   // only rows that hold both: a row with one of them missing would bend the rate
+    sel.push(`round((sum(${t.sql}) ${both}/nullif(sum(${u.sql}) ${both},0))::numeric, 6)::float8 as ${qi(as)}`);continue;}
+   if(!AGG.includes(fn))throw new Error('agg is {name: "count"}, {name: "sum:field"} or {name: "ratio:field/field"}; functions: '+AGG.join(', ')+', ratio.');
    if(fn==='count'&&!field){sel.push(`count(*)::int as ${qi(as)}`);continue;}
    const f=fieldOf(x,field||'');if((fn==='sum'||fn==='avg')&&f.f.type!=='number')throw new Error(fn+' needs a number field; "'+field+'" is '+f.f.type+'.');
    if((fn==='min'||fn==='max')&&(f.f.type==='json'||f.f.type==='list'||f.f.type==='place'))throw new Error(fn+' is of a text, a number or a date; "'+field+'" is a '+f.f.type+'.');

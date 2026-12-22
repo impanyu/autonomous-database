@@ -118,7 +118,7 @@ test('by country, alone and after the list: its bars lead to the list only when 
 });
 
 test('every page of the library is made on its own, on a class with nothing else made for it, and shows',async()=>{
- const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'}};
+ const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'}};
  for(const id of Object.keys(lib.PATTERNS)){const cls='solo_'+id;
   await call('class.define',{reason:'alone',source:'class '+cls+' {\n  @layer data\n  name: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
   await call(cls+'.create',{reason:'three',items:[0,1,2].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'Head '+(i%2),...(i?{above:'o0'}:{}),photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:i%2?'a':'b',country:i?'France':'Kenya',spot:{lat:10+i,lon:20+i},body:'Words '+i,says:'Thing '+i+' is fine.'}}))});
@@ -132,7 +132,7 @@ test('the pages of the library, all made for one class, each have their own titl
  await call('class.define',{reason:'all at once',source:'class '+cls+' {\n  @layer data\n  name: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
  await call(cls+'.create',{reason:'two',items:[0,1].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'H',photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:'a',country:'France',spot:{lat:10,lon:20},body:'Words',says:'Fine.'}}))});
  const titles={};
- for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:id==='schedule'?{start:'day',end:'ended'}:id==='workload'?{opened:'day',closed:'ended'}:id==='stock'?{stock:'amount'}:{})},audience:'members'},out);
+ for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:id==='schedule'?{start:'day',end:'ended'}:id==='workload'?{opened:'day',closed:'ended'}:id==='stock'?{stock:'amount'}:id==='results'?{top:'amount',bottom:'rating'}:{})},audience:'members'},out);
   for(const m of r.made){const pg=await call('page.get',{id:m.id},out);(titles[pg.title]||=[]).push(m.id);}}
  assert.deepEqual(Object.entries(titles).filter(([t,ids])=>ids.length>1&&!/\{/.test(t)),[]);
 });
@@ -187,6 +187,16 @@ test('spread, top and cross: the fields are found from the class or said, and a 
  {const r2=await call('page.install',{id:'stock',params:{class:'part',low:40},audience:'members',renew:true},out);assert.deepEqual((await call('page.show',{id:r2.made[0].id},member)).blocks[2].rows.map(r=>r.name),['Nut','Washer','Gear']);}
  await assert.rejects(call('page.install',{id:'stock',params:{class:'visit'},audience:'members'},out),/say which number is how many are in stock — stock: "wait"/);await assert.rejects(call('page.install',{id:'stock',params:{class:'bare_note'},audience:'members'},out),/what is in stock is counted/);
  for(const q of ['inventory','库存','out of stock']){const l=await call('page.library',{q},out);assert.ok(l.rows.slice(0,3).some(x=>x.id==='stock'),q+' → '+l.rows.slice(0,3).map(x=>x.id));}
+ // results: rates taken of the totals, by kind and month by month; fits on its own only where the numbers' names say one follows from the other
+ await call('class.define',{reason:'ads',source:'class ad_day {\n  @layer data\n  campaign: text, indexed\n  day: date, indexed\n  spend: number\n  impressions: number\n  clicks: number\n  revenue: number\n}'});
+ await call('ad_day.create',{reason:'rows',items:[['Spring','2026-01-10',100,10000,200,300],['Spring','2026-02-10',100,10000,300,500],['Brand','2026-01-12',50,1000,100,0],['Idle','2026-02-01',0,0,0,0]].map(([campaign,day,spend,impressions,clicks,revenue],i)=>({id:'a'+i,data:{campaign,day,spend,impressions,clicks,revenue}}))});
+ const res=await show('results',{class:'ad_day'});assert.deepEqual(res.map(b=>b.show||'table'),['numbers','numbers','table','bar','line','line','line']);
+ assert.deepEqual(res[0].rows,[{impressions:21000,clicks:600,spend:250,revenue:800}]);assert.deepEqual(res[1].rows,[{click_rate:0.028571,cost_per_click:0.416667,return_on_spend:3.2}]);
+ assert.deepEqual(res[2].rows.map(r=>[r.campaign,r.click_rate,r.return_on_spend]),[['Spring',0.025,4],['Brand',0.1,0],['Idle',null,null]]);assert.deepEqual(res[4].rows,[{day_month:'2026-01',click_rate:0.027273},{day_month:'2026-02',click_rate:0.03}]);
+ {const fit=Object.fromEntries((await call('page.library',{class:'ad_day'},out)).rows.map(x=>[x.id,x]));assert.equal(fit.results.fits,true);const pf=Object.fromEntries((await call('page.library',{class:'part'},out)).rows.map(x=>[x.id,x]));assert.equal(pf.results.fits,false);assert.match(pf.results.note,/say them — top: "stock", bottom: "weight"/);
+  const own=await call('page.install',{id:'results',params:{class:'part',top:'stock',bottom:'weight'},audience:'members'},out);assert.deepEqual((await call('page.show',{id:own.made[0].id},member)).blocks[1].rows,[{stock_per_weight:40.75}]);}
+ await assert.rejects(call('ad_day.list',{group:[],agg:{r:'ratio:clicks'}},out),/one number field over another/);await assert.rejects(call('ad_day.list',{group:[],agg:{r:'ratio:clicks/campaign'}},out),/ratio needs number fields; "campaign" is text/);
+ for(const q of ['click rate','转化率','campaign performance']){const l=await call('page.library',{q},out);assert.ok(l.rows.slice(0,3).some(x=>x.id==='results'),q+' → '+l.rows.slice(0,3).map(x=>x.id));}
  for(const id of ['spread','top'])await assert.rejects(call('page.install',{id,params:{class:'bare_note'},audience:'members'},out),/no number/);
  await assert.rejects(call('page.install',{id:'cross',params:{class:'bare_note'},audience:'members'},out),/not two fields.*"across" and "down"/);
 });

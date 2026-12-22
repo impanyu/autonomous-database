@@ -29,6 +29,7 @@ Work that goes through a whole class — reading all of it, writing a result for
 30 minutes), not a turn's script: take one from job.library, or job.create one, then job.run it and read its report.
 list counts by group too: city.list({group: ["country"], agg: {n: "count", people: "sum:population"}, sort: "-n"}); a date
 field is grouped by its month or year: {group: ["placed:month"], agg: {revenue: "sum:total"}} gives placed_month "2026-03".
+A rate of the totals is one sum over another: agg: {click_rate: "ratio:clicks/impressions"} (not the average of each row's rate).
 Every class has get, list ({where, q, sort, limit, fields}), history, related; those you may write also have create,
 update, delete, restore, import. There is nothing else: no files, no network, no other language.
 A class is made or changed by its text, written on several lines (class.define), in a layer you work in:
