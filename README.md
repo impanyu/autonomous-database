@@ -40,6 +40,30 @@ In the console, or from any program — every call is one method of one class, w
   the model's name, the *name* of its key), and send a layer a request in plain words. With agents off, everything
   above works the same: the platform is a complete data system on its own.
 
+## What comes ready
+
+The standard library, listed in full in [docs/reference.md](docs/reference.md#the-standard-library):
+
+- **Sources** — about 980 studied sources (open data portals, statistics offices, science, markets, business
+  accounts): `source.library({q})`.
+- **Refinery tools** — 86 tools the language calls: statistics, forecasts, tests, text, dates, places, matching,
+  business measures (customers, aging, cohorts, variance, worth), learning from rows, and models as tools.
+- **Jobs made ready** — 36 pipelines (`job.library`): one call makes an ordinary job of a class — summaries, trends,
+  anomalies, duplicates, customer kinds, reorder points, checks of completeness, ranges and references.
+- **Pages made ready** — 16 patterns (`page.library({class})` says which fit a class): list, detail, overview, map,
+  world, timeline, board, cards, gallery, trend, steady, reader, network, tree, findings, or `site` for a whole set.
+- **Components** — 64 ways to show a block: tables, charts, maps, 3D, media, files, records.
+
+From nothing to pages, without an agent:
+
+    … -d '{"method":"class.define","args":{"reason":"our orders","source":"class order {\n  @layer data\n  customer: text, indexed\n  day: date\n  amount: number\n  status: text, indexed\n}"}}'
+    … -d '{"method":"order.create","args":{"reason":"first rows","items":[{"id":"o1","data":{"customer":"Acme","day":"2026-11-03","amount":120,"status":"paid"}}]}}'
+    … -d '{"method":"job.install","args":{"id":"refine.summary","params":{"class":"order","field":"amount","by":["status"]},"reason":"a first look"}}'
+    … -d '{"method":"job.run","args":{"id":"refine.summary_order"}}'      # what it finds is kept as findings
+    … -d '{"method":"page.install","args":{"id":"site","params":{"class":"order"},"audience":"members","reason":"pages for orders"}}'
+
+The pages are then in the console (`#/page/order_overview`), and each is an ordinary page that can be changed.
+
     npm test          # the three suites
     PLATFORM_TEST_DB_URL=postgres://… npm test   # the same, on a real PostgreSQL (a database per suite, dropped after)
     npm run typecheck
