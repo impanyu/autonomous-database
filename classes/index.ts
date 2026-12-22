@@ -848,6 +848,22 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'work-item-asana',source:'asana',operation:'tasks',params:{count:50000},key:'id',map:{status:'section',status_category:'state',reporter:'created_by',labels:'tags',since:'created_at',changed_at:'updated_at',resolved_at:'completed_at',due:'due_on',spent_hours:'hours_spent'},every:'1d',note:'The tasks of every project in use; subtasks and tasks in no project are not read.'},
    {id:'work-item-trello',source:'trello',operation:'cards',params:{state:'all',count:50000},key:'id',map:{status:'list',status_category:'state',project:'board',assignee:'members',since:'created_at',changed_at:'updated_at',due:'due_at'},every:'1d',note:'The cards of every open board, archived ones too. A card\'s status is the list it is in.'},
    {id:'work-item-jira',source:'jira',operation:'issues',params:{jql:'created >= -730d ORDER BY updated DESC',count:100000},key:'id',map:{name:'summary',kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d',note:'The issues raised in the last two years (Jira answers no search without a limit of some kind).'}]},
+ {id:'form_response',title:'Form responses',also:'forms surveys questionnaire answers feedback nps leads sign-ups 表单 问卷 调查 反馈 报名',means:'What people answered to a user\'s own forms and surveys, from the form tools they connected.',needs:['typeform'],
+  definition:`class form_response {
+  @layer data
+  @means "One filled-in form or survey from a form tool its user connected: who answered, what, and when. Named after the user, the platform and the answer's id there."
+  name: text, searchable "The email given, or Response, and the form's title"
+  form: text, indexed "The form it answers, by its title"
+  email: text, indexed "The email the one who answered gave"
+  answers: text, searchable "Every answer, a line each: the question, a colon, what was answered"
+  answered: number "How many questions were answered"
+  score: number "The score the form worked out, where it keeps one"
+  hidden: text "What the form was told when it was opened (a campaign, a customer's id …)"
+  platform: text, indexed "Filled on a mobile, a tablet or a desktop"
+  referrer: text "The address the form was opened from"
+  since: date, indexed "When it was submitted"
+}`,
+  feeds:[{id:'form-response-typeform',source:'typeform',operation:'responses',params:{count:50000},key:'id',map:{since:'submitted_at'},every:'1d',note:'The completed answers to every form of the account.'}]},
  {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
   definition:`class email_campaign {
   @layer data
