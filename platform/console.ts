@@ -144,6 +144,8 @@ function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;
   fetch('/signin/how').then(function(r){return r.json()}).then(function(j){if(j&&j.sign_in){$('bykey').hidden=true;$('bysso').hidden=false;$('ssoname').textContent='Sign in with '+j.sign_in.name}}).catch(function(){});return}
  ask('/me').then(function(j){if(!j.ok){KEY='';sessionStorage.removeItem('adp_key');$('signerr').textContent=j.error||'That key is not accepted.';return start()}
   ME=j;$('signin').hidden=true;$('app').hidden=false;$('who').textContent=String(j.who).replace(/^user:/,'')+' · '+(j.admin?'administrator':j.writes.length?'works in '+j.writes.join(', '):'member');
+  // an administrator is told at once that something waits for a person: beside the name, and on the Activity tab
+  WHO=$('who').textContent;waits(0);if(j.admin)call('task.waiting',{}).then(function(r){if(ME===j)waits(r.total||0)}).catch(function(){});
   // sent back from a source after signing in there: complete it as the one who is signed in here
   if(location.pathname==='/connect/back'){var p=new URLSearchParams(location.search);history.replaceState(null,'','/');go('accounts');var box=el('div',{class:'card'});$('main').insertBefore(box,$('main').firstChild);
    if(!p.get('code')||!p.get('state')){box.appendChild(el('pre',{class:'err',text:'The source did not complete the sign-in'+(p.get('error')?': '+p.get('error'):'')+'.'}));return}
@@ -156,7 +158,9 @@ $('leave').addEventListener('click',function(){KEY='';sessionStorage.removeItem(
 $('brand').addEventListener('click',function(){if(ME)home()});$('who').addEventListener('click',function(){if(ME){if(VIEW==='account')home();else go(TAB)}});
 // ── the account: everything a person may see and do here, by what they are (a member, one who works in a layer, an administrator) ──
 var TABS=[['accounts','My accounts'],['classes','Classes and objects'],['files','Files'],['sources','Sources'],['jobs','Jobs'],['agents','Agents and models'],['activity','Activity'],['users','Users'],['shell','Shell']];
-function nav(){var n=clear($('nav'));TABS.forEach(function(t){if((t[0]==='users'||t[0]==='agents')&&!ME.admin)return;if((t[0]==='shell'||t[0]==='files'||t[0]==='sources'||t[0]==='jobs')&&!ME.writes.length)return;n.appendChild(el('button',{text:t[1],class:TAB===t[0]?'on':null,on:{click:function(){go(t[0])}}}))})}
+var WAITS=0,WHO='';
+function waits(n){WAITS=n;$('who').textContent=WHO+(n?' · '+n+' waiting':'');$('who').title=n?n+' request'+(n===1?'':'s')+' wait'+(n===1?'s':'')+' for an administrator: see Activity':'';if(VIEW==='account')nav()}
+function nav(){var n=clear($('nav'));TABS.forEach(function(t){if((t[0]==='users'||t[0]==='agents')&&!ME.admin)return;if((t[0]==='shell'||t[0]==='files'||t[0]==='sources'||t[0]==='jobs')&&!ME.writes.length)return;n.appendChild(el('button',{text:t[1]+(t[0]==='activity'&&WAITS?' ('+WAITS+')':''),class:TAB===t[0]?'on':null,on:{click:function(){go(t[0])}}}))})}
 function go(tab){VIEW='account';TAB=tab;if((tab==='shell'||tab==='files'||tab==='sources'||tab==='jobs')&&!ME.writes.length)TAB='accounts';$('nav').hidden=false;$('who').className='who on';nav();var m=clear($('main'));m.className='';({shell:shellTab,files:filesTab,sources:sourcesTab,accounts:accountsTab,classes:classesTab,jobs:jobsTab,agents:agentsTab,activity:activityTab,users:usersTab})[TAB](m)}
 
 // ── the shell ──
@@ -874,6 +878,12 @@ function jobsTab(m){m.appendChild(el('h2',{text:'Jobs'}));
 // ── activity ──
 function activityTab(m){m.appendChild(el('h2',{text:'Activity'}));
  m.appendChild(el('p',{class:'note',text:'What is waiting, what happened and what went wrong: the queues, how each feed and job last ran, the messages sent, and every change with who made it and why.'}));
+ // what waits for a person comes first for those who can answer it
+ var AFTER=null;
+ if(ME.admin){var wbox=el('div');m.appendChild(wbox);(function waiting(){clear(wbox);call('task.waiting',{}).then(function(r){waits(r.total||0);if(!r.total)return;wbox.appendChild(el('h3',{text:'Waiting for an administrator ('+r.total+')'}));
+   wbox.appendChild(el('div',{class:'muted',text:'What the agents could not settle themselves. Answer with what you did or decided: the request ends and whoever asked goes on with your answer.'}));
+   r.rows.forEach(function(q){var says=el('input',{class:'grow',placeholder:'what you did or decided'}),o=el('div');
+    wbox.appendChild(el('div',{class:'card',style:'margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px'},[el('b',{text:q.title||q.about||'A request'}),el('div',{class:'muted',style:'font-size:12px',text:show(q.since)+' · from '+(q.from||'the manager')+(q.about?' · about '+q.about:'')})].concat([['Tried',q.tried],['Cannot',q.cannot],['Needed',q.needed]].filter(function(x){return x[1]}).map(function(x){return el('p',{style:'margin:6px 0'},[el('b',{text:x[0]+': '}),el('span',{text:String(x[1])})])})).concat([el('div',{class:'row'},[says,el('button',{class:'act primary',text:'Answer',on:{click:function(){clear(o);var v=says.value.trim();if(!v)return fail(o,new Error('Say what you did or decided.'));call('task.answer',{id:q.id,says:v,reason:'answered in the console'}).then(function(){waiting();if(typeof AFTER==='function')AFTER()}).catch(function(e){fail(o,e)})}}})]),o])))})}).catch(function(){})})()}
  var views=[['Queues: waiting and running','task.list',{where:{status:{in:['queued','running']}},sort:'-created_at',limit:100},['created_at','status','pool','kind','target','requested_by']],
   ['Work finished lately','task.list',{where:{status:{in:['done','failed','returned','cancelled']}},sort:'-created_at',limit:100},['finished_at','status','pool','kind','target','requested_by','id']],
   ['What went wrong lately','task.list',{where:{status:'failed'},sort:'-created_at',limit:100},['finished_at','pool','kind','target','requested_by','result']],
@@ -886,7 +896,7 @@ function activityTab(m){m.appendChild(el('h2',{text:'Activity'}));
  function load(){clear(out);var v=views[Number(sel.value)];out.appendChild(said(v[1]+'('+JSON.stringify(v[2])+')'));
   call(v[1],v[2]).then(function(r){out.appendChild(table(r.rows||[],v[3],UNDO(v)?function(row){try{var w=needReason(why);var b=el('div');out.insertBefore(b,out.firstChild);b.appendChild(said('task.undo({id: "'+row.id+'", reason})'));call('task.undo',{id:row.id,reason:w}).then(function(x){b.appendChild(el('pre',{text:pretty(x)}))}).catch(function(e){fail(b,e)})}catch(e){fail(out,e)}}:null));
    if(UNDO(v))out.appendChild(el('div',{class:'muted',text:'Click a piece of work to undo everything it changed (give a reason first).'}))}).catch(function(e){fail(out,e)})}
- sel.addEventListener('change',load);m.appendChild(el('div',{class:'row'},[sel,el('button',{class:'act',text:'Refresh',on:{click:load}}),why]));m.appendChild(out);load()}
+ sel.addEventListener('change',load);m.appendChild(el('div',{class:'row'},[sel,el('button',{class:'act',text:'Refresh',on:{click:load}}),why]));m.appendChild(out);load();AFTER=load}
 
 // ── users ──
 // ── agents and the models they think with ──

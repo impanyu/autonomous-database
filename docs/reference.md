@@ -341,6 +341,8 @@ Layer: work. One piece of work in a queue: what it is, about which object, who a
 | Action | Does | On |
 |---|---|---|
 | `task.cleanup` | Drop the old runs of jobs and old messages nobody received; take messages nobody read in time out of the queues | the whole class |
+| `task.waiting` | What waits for an administrator: each request the manager sent to people, with what was tried, why no agent can do the rest and the one thing needed, oldest first | the whole class |
+| `task.answer` | An administrator answers a request that waits for people ({id} from task.waiting; {says}: what was done or decided): the request ends and whoever asked goes on with the answer | one object ({id}) |
 | `task.undo` | Undo everything one task changed ({id, reason}): each object goes back to how it was before the task (one it made is removed); an object changed again since is left and reported; {dry: true} only says what would happen | one object ({id}) |
 
 ### `user` — User

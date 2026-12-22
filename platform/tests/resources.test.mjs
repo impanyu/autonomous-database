@@ -61,3 +61,15 @@ test('on PostgreSQL the reading of the database is written again with the key it
   assert.deepEqual((await res.check(db)).changed.filter(x=>x==='database'),[]);
  }finally{if(before===undefined)delete process.env.PLATFORM_DB_URL;else process.env.PLATFORM_DB_URL=before;if(was)Object.defineProperty(db,'kind',was);else delete db.kind;await res.check(db);}
 });
+
+// What the agents could not settle waits for a person, who can see it and answer it; the answer ends it.
+test('an administrator sees what waits for people and answers it; an agent cannot answer, nor is anything answered twice',async()=>{
+ const jobs=await at('jobs');const body={title:'The hourly check is paused',tried:'Ran the check three times and each resource on its own.',cannot:'The check refuses a key name the platform itself wrote.',needed:'Repair the platform\'s check of its own key name.'};
+ await jobs.send(db,{topic:'request',to:'admin',target:'work.resources',body,from:'agent:work'});
+ const w=await call(boss,'task.waiting',{});assert.equal(w.total,1);assert.deepEqual([w.rows[0].title,w.rows[0].needed,w.rows[0].about],[body.title,body.needed,'work.resources']);
+ const agent=layers.callerFor('work','agent:work');await assert.rejects(call(agent,'task.answer',{id:w.rows[0].id,says:'done it',reason:'testing'}),/answered by a person/);
+ await assert.rejects(call(dana,'task.waiting',{}),/work|layer/i);await assert.rejects(call(boss,'task.answer',{id:w.rows[0].id,says:'',reason:'testing'}),/says tells what was done/);
+ const r=await call(boss,'task.answer',{id:w.rows[0].id,says:'Repaired in the platform; the check runs again.',reason:'the fault was the platform\'s'});assert.deepEqual([r.answered,r.waiting],[w.rows[0].id,0]);
+ assert.equal((await call(boss,'task.waiting',{})).total,0);await assert.rejects(call(boss,'task.answer',{id:w.rows[0].id,says:'again',reason:'testing'}),/is done already/);
+ const t=(await call(boss,'task.list',{where:{id:w.rows[0].id}})).rows[0];assert.deepEqual([t.status,t.result.summary,t.result.by],['done','Repaired in the platform; the check runs again.','user:admin']);
+});
