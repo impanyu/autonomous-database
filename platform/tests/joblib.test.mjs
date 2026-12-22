@@ -242,3 +242,16 @@ test('refine.funnel, refine.seasons and refine.pairs: where people drop out, wha
  await call('class.define',{reason:'short',source:'class short_run {\n  @layer data\n  month: date\n  sold: number\n}'});await call('short_run.create',{reason:'two',items:[{id:'a',data:{month:'2026-01-01',sold:1}},{id:'b',data:{month:'2026-02-01',sold:2}}]});
  await call('job.install',{id:'refine.seasons',params:{class:'short_run',date:'month',value:'sold'},every:'off'},refine);const st=await run('refine.seasons_short_run',refine);assert.match(st.stopped.reason,/short_run: sold cannot be taken apart: .*Only 2 rows/);
 });
+
+test('refine.reconcile: orders matched to payments by reference, then by amount and day; what is left over is kept',async()=>{
+ await call('class.define',{reason:'two sides',source:'class sale_order {\n  @layer data\n  number: text\n  total: number\n  placed: date\n}\nclass bank_line {\n  @layer data\n  memo: text\n  paid: number\n  booked: date\n}'});
+ await call('sale_order.create',{reason:'orders',items:[['s1','A-1',100,'2026-12-01'],['s2','A-2',250,'2026-12-02'],['s3','A-3',80,'2026-12-03'],['s4','A-4',999,'2026-12-04']].map(([id,number,total,placed])=>({id,data:{number,total,placed}}))});
+ await call('bank_line.create',{reason:'lines',items:[['k1','a-1',100,'2026-12-02'],['k2','A-2',240,'2026-12-03'],['k3','',80,'2026-12-04'],['k4','',55,'2026-12-09']].map(([id,memo,paid,booked])=>({id,data:{memo,paid,booked}}))});
+ await call('job.install',{id:'refine.reconcile',params:{class:'sale_order',amount:'total',other:'bank_line',other_amount:'paid',date:'placed',other_date:'booked',ref:'number',other_ref:'memo'},every:'off'},refine);
+ const r=await run('refine.reconcile_sale_order',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ assert.deepEqual({m:r.returned.matched,ref:r.returned.by_ref,d:r.returned.differing,l:r.returned.only_left,rt:r.returned.only_right},{m:3,ref:2,d:1,l:1,rt:1});
+ const f=(await call('finding.list',{where:{found_by:'refine.reconcile_sale_order'},limit:20},refine)).rows;
+ assert.match(f.find(x=>x.subject==='all').says,/3 of sale_order matched to bank_line \(2 by reference\); 1 of sale_order without one \(999\), 1 of bank_line without one \(55\); 1 pairs differ in amount/);
+ assert.match(f.find(x=>x.subject==='s4').says,/s4 of sale_order \(999\) has nothing of bank_line to it/);assert.match(f.find(x=>x.subject==='k4').says,/k4 of bank_line \(55\) has nothing of sale_order to it/);
+ assert.match(f.find(x=>x.kind==='amounts differ').says,/s2 of sale_order \(250\) is matched to k2 of bank_line \(240\) by ref: they differ by 10/);
+});
