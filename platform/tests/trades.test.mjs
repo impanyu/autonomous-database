@@ -69,5 +69,10 @@ test('what the library offers ready for a shop\'s order lines, a help desk\'s ti
  await def('help_ticket',['subject: text, searchable','since: date, indexed','solved_at: date','status: text, indexed','assignee: text, indexed','requester_id: text, indexed']);
  const desk=await ready('help_ticket');assert.deepEqual(Object.keys(desk).sort(),['backlog','service'],'a requester of help is not a buyer');assert.deepEqual(desk.service,{class:'help_ticket',opened:'since',closed:'solved_at',by:'assignee'});
  await def('staff_member',['name: text, searchable','department: text, indexed','since: date, indexed','left: date']);
+ // the same things under other common names: memberships, what is owed, survey answers, a budget
+ await def('membership',['member: text, indexed','plan: text, indexed','started_at: date, indexed','cancelled_at: date','monthly_fee: number']);assert.deepEqual((await ready('membership')).recurring,{class:'membership',customer:'member',amount:'monthly_fee',start:'started_at',end:'cancelled_at'});
+ await def('receivable',['invoice_number: text, indexed','customer_name: text, indexed','issued_on: date','due_date: date, indexed','amount_due: number','total: number']);assert.deepEqual((await ready('receivable')).aging,{class:'receivable',due:'due_date',amount:'amount_due',by:'customer_name'});
+ await def('survey_answer',['respondent: text','submitted_at: date, indexed','score: number','segment: text, indexed']);assert.deepEqual((await ready('survey_answer')).satisfaction,{class:'survey_answer',score:'score',date:'submitted_at'});
+ await def('budget_line',['department: text, indexed','month: date, indexed','planned: number','actual: number']);assert.deepEqual((await ready('budget_line')).variance,{class:'budget_line',actual:'actual',plan:'planned',by:'department'});
  const staff=await ready('staff_member');assert.deepEqual(Object.keys(staff).sort(),['headcount','lifetime']);assert.deepEqual(staff.headcount,{class:'staff_member',hired:'since',left:'left',by:'department'});
 });
