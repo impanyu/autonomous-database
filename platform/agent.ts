@@ -153,6 +153,17 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              keywords, label (sorted into kinds by the words they hold — by rule, no model), split (chunks), count, fill, diff
   places     geo.parse, distance, nearest, within (a radius, a box, a boundary), bounds, grid, cluster, path, area
   ties       graph.degree, rank, groups, path, tree — rows that say what is tied to what, or what is under what
+  learning   calc.learn (a rule learned from rows whose answer is known, used where it is empty — it says how often it is
+             right on rows held out: believe no rule that does not beat guessing), calc.reduce (many numbers down to two to
+             plot), calc.rules (what goes together), calc.seasons (trend, season and the rest), text.language
+A model is a tool too, when an administrator has set one up (model.served({}) says which): it answers one question in a
+fixed form and decides nothing. What it gives is what a model read, not a fact: store it in its own field, with the model.
+  words      model.extract (named fields from a text), classify, summarize, translate, answer (a question from a text, with
+             the passage it rests on), entities (who and what a text names), sentiment
+  pictures   model.see ({file} or {url}: what it shows; {question}; or {fields} read off a receipt, a label, a form),
+             model.read (the writing in a scan or a photograph, as text)
+  sound      model.transcribe ({file}: speech to words), model.speak (words to a recording, kept as a file)
+  made       model.draw ({prompt}: a picture kept as a file — it illustrates, it is no record)
 A tool called wrongly answers with what it takes. model.classify({texts, kinds: [{key, means}]}) sorts texts into kinds
 you name when words alone cannot (text.label first: it costs nothing and gives the same answer every time):
   let r = sale.list({limit: 5000})

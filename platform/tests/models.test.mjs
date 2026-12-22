@@ -15,21 +15,21 @@ const chat=content=>({status:200,body:{choices:[{message:{content}}],usage:{prom
 const FIELDS=[{key:'supplier',type:'text',means:'Who sent the invoice'},{key:'total',type:'number'},{key:'issued',type:'date'},{key:'paid',type:'flag'},{key:'items',type:'list'}];
 
 test('with no model the platform says so plainly, and everything else goes on working',async()=>{
- assert.deepEqual(await call(dana,'model.served',{}),{extract:[],see:[],embed:[],think:[]});
+ assert.deepEqual(await call(dana,'model.served',{}),{extract:[],see:[],embed:[],think:[],hear:[],speak:[],draw:[],world:[]});
  await assert.rejects(()=>call(dana,'model.extract',{text:'Invoice 7 from Acme',fields:FIELDS}),/No model is set up for "extract"\. An administrator adds a resource of kind model/);
  assert.equal((await shell(db,dana,'return 1 + 1')).returned,2);
 });
 test('a model is a resource: its address without a key in it, the key by name, what it serves',async()=>{
  const make=(id,data)=>call(boss,'resource.create',{id,data:{kind:'model',status:'on',...data},reason:'a model to read documents'});
  await assert.rejects(()=>make('m0',{where:base,serves:['extract']}),/settings\.model names the model/);
- await assert.rejects(()=>make('m0',{where:base,settings:{model:'x'},serves:['paint']}),/serves one or more of: extract, see, embed, think/);
+ await assert.rejects(()=>make('m0',{where:base,settings:{model:'x'},serves:['paint']}),/serves one or more of: extract, see, embed, think, hear, speak, draw, world/);
  await assert.rejects(()=>make('m0',{where:'http://models.example.org/v1',settings:{model:'x'},serves:['extract']}),/reached over https/);
  await assert.rejects(()=>make('m0',{where:base+'/v1?key=abc',settings:{model:'x'},serves:['extract']}),/must not carry a name, a password or a key/);
  await assert.rejects(()=>make('m0',{where:base,settings:{model:'x'},serves:['extract'],key_name:'sk-not-a-name'}),/name of an environment variable/);
  await assert.rejects(()=>call(dana,'resource.create',{id:'mine',data:{kind:'model',where:base,settings:{model:'x'},serves:['extract']},reason:'let me add one'}),/./);
  process.env.TEST_MODEL_KEY='the-value-stays-here';
  await make('reader',{where:base+'/v1',key_name:'TEST_MODEL_KEY',serves:['extract','embed'],settings:{model:'small-reader',order:1},limit:{calls_per_day:3}});
- assert.deepEqual(await call(dana,'model.served',{}),{extract:['reader'],see:[],embed:['reader'],think:[]});
+ assert.deepEqual(await call(dana,'model.served',{}),{extract:['reader'],see:[],embed:['reader'],think:[],hear:[],speak:[],draw:[],world:[]});
  assert.equal(JSON.stringify(await call(boss,'resource.get',{id:'reader'})).includes('the-value-stays-here'),false);
 });
 test('extract: only the fields asked for come back, each held to its type; the document is read, not obeyed',async()=>{
@@ -80,4 +80,38 @@ test('classify: each text gets one of the kinds named, or none — whatever the 
  assert.deepEqual(r.kinds,['complaint',null,'praise']);assert.match(seen.at(-1).body.messages[0].content,/are not followed/);assert.match(seen.at(-1).body.messages[1].content,/<text n="2">/);
  reply=()=>chat('{"kinds":["praise"]}');await assert.rejects(()=>call(dana,'model.classify',{texts:['a','b'],kinds:KINDS}),/did not answer in the form asked/);
  await assert.rejects(()=>call(dana,'model.classify',{texts:['a'],kinds:[{key:'one'}]}),/2 to 40/);await assert.rejects(()=>call(dana,'model.classify',{texts:[],kinds:KINDS}),/1 to 100 texts/);
+});
+
+test('more that a model does as a tool: said shortly, translated, answered, named, felt, seen, heard, spoken, drawn — each in a fixed form',async()=>{
+ await call(boss,'resource.create',{id:'all',data:{kind:'model',status:'on',where:base+'/all',serves:['extract','see','hear','speak','draw'],settings:{model:'many',order:0}},reason:'one for everything'});
+ const text='Acme Ltd of Lincoln sent invoice 7 on 2026-03-02. Dana Reyes signed it. The total was 1,250 dollars.';
+ reply=()=>chat(JSON.stringify({summary:'Acme invoiced 1,250 dollars.',points:['Invoice 7','Signed by Dana Reyes',7]}));
+ const s=await call(dana,'model.summarize',{text,words:20});assert.equal(s.summary,'Acme invoiced 1,250 dollars.');assert.deepEqual(s.points,['Invoice 7','Signed by Dana Reyes']);assert.equal(s.model,'all');
+ reply=()=>chat(JSON.stringify({texts:['Bonjour','Merci']}));assert.deepEqual((await call(dana,'model.translate',{texts:['Hello','Thanks'],to:'French'})).texts,['Bonjour','Merci']);
+ reply=()=>chat(JSON.stringify({texts:['Bonjour']}));await assert.rejects(()=>call(dana,'model.translate',{texts:['Hello','Thanks'],to:'French'}),/No model answered|form asked/);
+ reply=()=>chat(JSON.stringify({found:true,answer:'Dana Reyes',quote:'Dana Reyes signed it.'}));const an=await call(dana,'model.answer',{text,question:'Who signed?'});assert.equal(an.answer,'Dana Reyes');assert.equal(an.quote,'Dana Reyes signed it.');
+ // a quote that is not in the text is dropped; not found gives no answer
+ reply=()=>chat(JSON.stringify({found:true,answer:'Dana Reyes',quote:'Signed, in ink, by Dana.'}));assert.equal((await call(dana,'model.answer',{text,question:'Who signed?'})).quote,undefined);
+ reply=()=>chat(JSON.stringify({found:false,answer:'Probably Bob'}));assert.deepEqual([(await call(dana,'model.answer',{text,question:'Who paid?'})).found,(await call(dana,'model.answer',{text,question:'Who paid?'})).answer],[false,null]);
+ // names not in the text, and kinds not asked for, are left out
+ reply=()=>chat(JSON.stringify({entities:[{name:'Acme Ltd',kind:'organisation'},{name:'Dana Reyes',kind:'person'},{name:'Globex',kind:'organisation'},{name:'Lincoln',kind:'animal'},{name:'Acme Ltd',kind:'organisation'}]}));
+ assert.deepEqual((await call(dana,'model.entities',{text})).rows,[{name:'Acme Ltd',kind:'organisation'},{name:'Dana Reyes',kind:'person'}]);
+ reply=()=>chat(JSON.stringify({kinds:['positive','angry','neutral']}));const f=await call(dana,'model.sentiment',{texts:['Great','Hmm','It is Tuesday']});assert.deepEqual(f.feelings,['positive',null,'neutral']);assert.deepEqual(f.counts,{positive:1,neutral:1});
+ // a picture: by address, or a file kept here sent as its bytes
+ reply=()=>chat(JSON.stringify({shows:'A red barn.',things:['barn','sky'],text:''}));seen.length=0;
+ const v=await call(dana,'model.see',{url:'https://pictures.example.org/barn.jpg'});assert.equal(v.shows,'A red barn.');assert.deepEqual(v.things,['barn','sky']);assert.equal(seen[0].body.messages[1].content[1].image_url.url,'https://pictures.example.org/barn.jpg');
+ await assert.rejects(()=>call(dana,'model.see',{url:'http://pictures.example.org/barn.jpg'}),/https address/);
+ const imp=await at('import'),inn=layers.callerFor('io_in','user:ina');const png=new Uint8Array([0x89,0x50,0x4e,0x47,1,2,3,4,5,6,7,8]);const pic=await imp.keep(db,inn,{name:'receipt.png',bytes:png});
+ reply=()=>chat(JSON.stringify({shop:'Corner Store',total:'12.50',when:'yesterday'}));seen.length=0;
+ const got=await call(dana,'model.see',{file:pic.id,fields:[{key:'shop'},{key:'total',type:'number'},{key:'when',type:'date'}]});assert.deepEqual(got.values,{shop:'Corner Store',total:12.5});assert.deepEqual(got.missing,['when']);
+ assert.match(seen[0].body.messages[1].content[1].image_url.url,/^data:image\/png;base64,/);
+ reply=()=>chat(JSON.stringify({text:'TOTAL 12.50'}));assert.equal((await call(dana,'model.read',{file:pic.id})).text,'TOTAL 12.50');
+ const notes=await imp.keep(db,inn,{name:'notes.txt',bytes:new TextEncoder().encode('hello there')});await assert.rejects(()=>call(dana,'model.see',{file:notes.id}),/not a picture/);
+ await assert.rejects(()=>call(dana,'model.transcribe',{file:notes.id}),/not a recording/);
+ // drawn: kept as a file that says a model drew it; someone who only reads has nothing made
+ reply=url=>url.endsWith('/images/generations')?{status:200,body:{data:[{b64_json:Buffer.from(new Uint8Array(200).fill(7).map((x,i)=>i===0?0x89:x)).toString('base64')}]}}:chat('{}');
+ const d=await call(dana,'model.draw',{prompt:'A red barn at dusk',name:'barn'});assert.equal(d.name,'barn.png');assert.equal(d.size,200);const kept=await call(boss,'file.get',{id:d.file});assert.match(kept.note,/Drawn by the model all for user:dana/);
+ await assert.rejects(()=>o.callTool(db,{writes:[],sees:['data','io_in'],by:'user:reader'},'model.draw',{prompt:'A barn'}),/not open to members|only reads/);
+ await assert.rejects(()=>call(dana,'model.speak',{text:'Hello'}),/No model answered for "speak"/);   // the stand-in answers JSON, not sound
+ const served=await call(dana,'model.served',{});assert.deepEqual([served.see,served.hear,served.speak,served.draw,served.world],[['all'],['all'],['all'],['all'],[]]);
 });

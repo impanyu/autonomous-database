@@ -1,4 +1,4 @@
-import type {Operation,OwnJob} from './application';import type {Value} from './language/interpreter';import {TOOLS as FIRST_TOOLS} from './refine';import {MORE} from './refine-more';const TOOLS={...FIRST_TOOLS,...MORE};
+import type {Operation,OwnJob} from './application';import type {Value} from './language/interpreter';import {TOOLS as FIRST_TOOLS} from './refine';import {MORE} from './refine-more';import {LEARN} from './refine-learn';const TOOLS={...FIRST_TOOLS,...MORE,...LEARN};
 // The platform's own native methods: what its language cannot do for itself and every application needs. An
 // application adds its own (platform/application.ts); everything else is written in the platform's language.
 const n=(v:Value|undefined,d:number,max=1e9)=>{const x=Number(v);return Number.isFinite(x)&&x>0?Math.min(max,x):d;};
@@ -78,7 +78,27 @@ export const PLATFORM_OPERATIONS:Record<string,Operation>={
   run:async(db,a,by)=>(await import('./models')).classify(db,by||{writes:[],sees:[],by:'?'},a as never)},
  'model.embed':{layer:'work',open:true,args:'{texts}',title:'Numbers that stand for the meaning of each text ({texts}), for finding what is near in meaning',
   run:async(db,a,by)=>(await import('./models')).embed(db,by||{writes:[],sees:[],by:'?'},a as never)},
- 'model.served':{reads:true,layer:'work',open:true,title:'Which purposes (extract, see, embed, think) have a model now',run:async db=>(await import('./models')).served(db)},
+ 'model.summarize':{layer:'work',open:true,args:'{text, words?, about?}',title:'A text said shortly ({text; words: the most, default 120}): a summary in the language of the text and its main points',
+  run:async(db,a,by)=>(await import('./models')).summarize(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.translate':{layer:'work',open:true,args:'{texts, to}',title:'Texts put into another language ({texts: [up to 50], to: "English"}): one for each, in order',
+  run:async(db,a,by)=>(await import('./models')).translate(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.answer':{layer:'work',open:true,args:'{text, question}',title:'A question answered from a text and only from it ({text, question}): the answer with the passage it rests on, or found: false when the text does not say',
+  run:async(db,a,by)=>(await import('./models')).answer(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.entities':{layer:'work',open:true,args:'{text, kinds?}',title:'Who and what a text names ({text}): people, organisations, places, dates, money, products, events — or the kinds named; only names that are in the text come back',
+  run:async(db,a,by)=>(await import('./models')).entities(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.sentiment':{layer:'work',open:true,args:'{texts, about?}',title:'How each text feels about what it speaks of ({texts: [up to 100]}): positive, negative, mixed or neutral for each, and how many of each',
+  run:async(db,a,by)=>(await import('./models')).sentiment(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.see':{layer:'work',open:true,args:'{file?, url?, question?, fields?, about?}',title:'A picture read ({file: a picture kept here} or {url}): what it shows, in words, with the things in it and any writing; with {question} the answer to it; with {fields: [{key, type?, means?}]} the values of those fields seen in it (a receipt, a label, a form)',
+  run:async(db,a,by)=>(await import('./models')).see(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.read':{layer:'work',open:true,args:'{file?, url?}',title:'The writing in a picture as text ({file} or {url}): a scan, a photograph of a page, a screenshot — copied out in reading order',
+  run:async(db,a,by)=>(await import('./models')).readPicture(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.transcribe':{layer:'work',open:true,args:'{file, language?}',title:'A recording of speech put into words ({file: a recording kept here — mp3, m4a, wav, webm …, 25 MB at most})',
+  run:async(db,a,by)=>(await import('./models')).transcribe(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.speak':{layer:'work',open:true,args:'{text, voice?, name?}',title:'Words spoken ({text: 4,000 characters at most}): a recording kept as a file, whose id comes back',
+  run:async(db,a,by)=>(await import('./models')).speak(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.draw':{layer:'work',open:true,args:'{prompt, size?, name?}',title:'A picture made from words ({prompt}): kept as a file that says a model drew it, whose id comes back. It illustrates; it is no record of anything',
+  run:async(db,a,by)=>(await import('./models')).draw(db,by||{writes:[],sees:[],by:'?'},a as never)},
+ 'model.served':{reads:true,layer:'work',open:true,title:'Which purposes (extract, see, embed, think, hear, speak, draw, world) have a model now',run:async db=>(await import('./models')).served(db)},
  'model.usage':{reads:true,layer:'work',args:'{days?}',title:'How much each model was used, per day, purpose and caller',run:async(db,a)=>(await import('./models')).usage(db,{days:Number(a.days)||undefined})},
  // Keys: how a user proves who it is. Given out and taken back by the manager only; a key is shown once.
  'user.issue_key':{layer:'work',id:'required',args:'{id, note?, expires?, read_only?}',title:'Make a new key for a user ({id}): returned once, only its hash is kept. note says what it is for; expires ("30d", "12h", or a date) ends it by itself; read_only: true makes a key that reads what the user reads and changes nothing',

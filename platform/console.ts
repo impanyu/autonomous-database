@@ -852,7 +852,7 @@ function agentsTab(m){m.appendChild(el('h2',{text:'Agents and models'}));
    models.appendChild(el('div',{class:'muted',text:'Click a model to turn it on or off.'}))}).catch(function(e){fail(models,e)});
   clear(use);call('model.usage',{}).then(function(r){if((r.rows||[]).length){use.appendChild(el('h3',{text:'Use'}));use.appendChild(table(r.rows,['day','resource','purpose','by','calls','tokens_in','tokens_out']))}}).catch(function(){})}
  var mid=el('input',{placeholder:'id (thinker)'}),mwhere=el('input',{class:'grow',placeholder:'address (https://api.openai.com/v1)'}),mmodel=el('input',{placeholder:'model name'}),mkey=el('input',{placeholder:'name of its key (OPENAI_API_KEY)'}),mcap=el('input',{placeholder:'calls a day',size:8}),
-  mserves=el('select',{},['think','extract','see','embed'].map(function(p){return el('option',{value:p,text:'serves '+p})}));
+  mserves=el('select',{},['think','extract','see','embed','hear','speak','draw','world'].map(function(p){return el('option',{value:p,text:'serves '+p})}));
  m.appendChild(el('h3',{text:'Models'}));m.appendChild(models);
  m.appendChild(el('div',{class:'row'},[mid,mmodel,mwhere,mkey,mserves,mcap,el('button',{class:'act primary',text:'Add model',on:{click:function(){clear(out);
    var d={kind:'model',status:'on',where:mwhere.value.trim(),key_name:mkey.value.trim(),settings:{model:mmodel.value.trim()},serves:[mserves.value]};var cap=Number(mcap.value);if(cap>0)d.limit={calls_per_day:cap};
