@@ -547,7 +547,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `links` | Tiles that open another site: a name, a line under it, where it leads. | Sources, references, further reading — addresses kept in a field. |
 | `text` | The first field shown as words: paragraphs, headings, lists, tables, links. | A report or a summary kept as an object (what the refinery wrote). |
 
-### Pages made ready (22)
+### Pages made ready (23)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -570,6 +570,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `top` | class, value?, by? | The objects of a class ranked by one number, largest first; then which kinds make most of the whole (bars from the largest down with the running share, a mark at 80%) — for sales by product, spend by supplier, defects by cause. |
 | `stages` | class, by?, value? | For a class whose objects move through stages — deals in a pipeline, tickets by status, orders being filled, applicants: how many and how much stand at each stage as bars (the largest first: the order of the stages is not known to the page), the figures of each stage, and the objects themselves as cards in a column a stage. |
 | `monthly` | class, date?, value?, kind? | One number of a class added up by the month of one of its dates: as columns, the figures of every month and year, and — when the class tells kinds apart — what each month is made of. For sales, costs, cases, visits: anything booked day by day and read by the month. |
+| `ratings` | class, score?, by?, date? | For a class whose objects carry a score someone gave — survey answers, rated tickets, reviews: how many gave each score, the average, the average by product, agent or channel with the lowest first, how it moved month by month, and the lowest-scored ones to read. |
 | `money` | class, date?, amount?, kind? | For a class whose objects are movements of money, in above zero and out below — bank lines, a ledger, payment account movements: what was left of each month, what came in and what went out month by month, the totals, what the money went on by kind, and the largest sums out. |
 | `cross` | class, across?, down?, value? | A class counted, or one of its numbers summed, by two of its fields at once: the pattern as a grid of shaded cells, the exact figures as a table with totals — for sales by region and month, cases by clinic and cause. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
