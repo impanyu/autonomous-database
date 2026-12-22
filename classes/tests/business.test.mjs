@@ -41,3 +41,16 @@ test('a connected help desk, tracker and sales org fill their user\'s own ticket
  const co=(await of('company'))['amy:salesforce:001A'].data;assert.deepEqual({n:co.name,k:co.kind,i:co.industry,e:co.employees,c:co.country},{n:'Acme',k:'Customer',i:'Retail',e:40,c:'FR'});
  assert.ok(asked.some(u=>decodeURIComponent(u).includes('jql=created+>=+-730d')||decodeURIComponent(u.replace(/\+/g,' ')).includes('jql=created >= -730d')),'jira was asked for two years');
 });
+
+test('the jobs and pages made ready work on those classes as they are',async()=>{
+ const refine=layers.callerFor('refine','user:admin'),out=layers.callerFor('io_out','user:admin');
+ await call(refine,'job.install',{id:'refine.pipeline',params:{class:'deal',stage:'stage',amount:'amount',probability:'probability'},every:'off'});
+ const r=await call(refine,'job.run',{id:'refine.pipeline_deal'});assert.equal(r.error,undefined,JSON.stringify(r).slice(0,400));assert.deepEqual({o:r.returned.open,s:r.returned.stages},{o:12000,s:1});
+ await call(refine,'job.install',{id:'refine.service',params:{class:'support_ticket',opened:'since',closed:'solved_at',by:'channel',target_hours:8},every:'off'});
+ const v=await call(refine,'job.run',{id:'refine.service_support_ticket'});assert.equal(v.error,undefined,JSON.stringify(v).slice(0,400));assert.deepEqual({d:v.returned.done,o:v.returned.open,m:v.returned.median_hours},{d:2,o:1,m:14});
+ const f=(await call(refine,'finding.list',{where:{about:'support_ticket'},limit:20})).rows;assert.match(f.find(x=>x.subject==='all').says,/support_ticket: 2 done, usually in 14 hours .* 50% within 8 hours; 1 still open/);
+ const pg=await call(out,'page.install',{id:'stages',params:{class:'deal',value:'amount'},audience:'members'});const shown=await call(amy,'page.show',{id:pg.made[0].id});
+ assert.deepEqual(shown.blocks.map(b=>b.show||'table'),['bar','numbers','table','board']);assert.deepEqual(shown.blocks[0].rows,[{stage:'Negotiation',amount:12000}]);assert.equal(shown.blocks[3].rows[0].name,'Acme renewal');
+ // another member sees the page, and none of amy's deals
+ const bob={writes:[],sees:['io_out'],by:'user:bob',user:'bob'};const his=await call(bob,'page.show',{id:pg.made[0].id});assert.deepEqual(his.blocks[0].rows,[]);assert.equal(his.blocks[3].rows.length,0);
+});
