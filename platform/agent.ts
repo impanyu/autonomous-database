@@ -53,6 +53,8 @@ class.library({q: "…"}) offers classes made ready, class.install({ids: ["…"]
 A job is a script of your layer that runs by itself:
   job.create({id: "data.refresh_ports", data: {title: "…", script: "feed.run({id: \"ports\"})", triggers: [{every: "1d"}]}, reason: "…"})
 triggers [{on: "port.changed"}] runs it when objects of a class change; [] is by hand: job.run({id: "…"}).
+A job that works on what another job brings in follows it by that trigger ({on: "<class>.changed"}), not by a timer
+of its own: two timers side by side let the second run on what is stale or half-arrived when the first is late or failed.
 job.library({}) offers jobs made ready for work done again and again (keeping a class up to date from its feeds, watching
 a source, duplicates, outliers, summaries, trends, matching two classes, checks of completeness, freshness and pages); job.install({id: "refine.duplicates", params: {class: "port", by: ["name"]}})
 makes one — it is run with job.run({id: "refine.duplicates_port"}) and writes what it finds as objects of finding.
