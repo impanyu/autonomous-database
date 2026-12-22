@@ -128,6 +128,7 @@ test('patterns for a business: customers worth winning back, cohorts, what carri
  await call('job.install',{id:'refine.adverts',params:{class:'advert_day',by:['channel'],spend:'cost',clicks:'clicks',conversions:'sales',revenue:'income'},every:'off'},refine);
  const ad=await run('refine.adverts_advert_day',refine);assert.equal(ad.error,undefined,JSON.stringify(ad).slice(0,600));assert.equal(ad.returned.spend,500);
  assert.equal((await call('finding.get',{id:'adverts.advert_day.search'},refine)).says,'search: spent 200, 5 back for each unit spent, 10 a sale, 0.5 a click');assert.equal((await call('finding.get',{id:'adverts.advert_day'},refine)).detail.roas,2.3);
+ {const all=await call('finding.get',{id:'adverts.advert_day'},refine);assert.match(all.says,/^All adverts together: spent 500, 2\.3 back for each unit spent/);const l=(await call('finding.list',{where:{about:'advert_day',kind:'advert loses money'}},refine)).rows;assert.equal(l.length,ad.returned.losing);for(const x of l)assert.match(x.says,/less comes back than is spent$/);}
 });
 
 test('texts sorted into kinds by meaning: the model is asked once for each text, and again only for what is new or changed',async()=>{
