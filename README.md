@@ -44,12 +44,12 @@ In the console, or from any program — every call is one method of one class, w
 
 The standard library, listed in full in [docs/reference.md](docs/reference.md#the-standard-library):
 
-- **Sources** — about 1,000 studied sources (open data portals, statistics offices, science, markets), 36 of them a
+- **Sources** — about 1,000 studied sources (open data portals, statistics offices, science, markets), 37 of them a
   user's own business accounts connected with their own key — shops, payments, accounting, CRM, help desks, trackers,
-  forms, scheduling, HR, mailing, adverts, analytics: `source.library({q})`.
-- **Classes made ready** — 55 classes with their feeds (`class.library`), 19 of them a business's own — orders,
+  forms, scheduling, HR, time tracking, mailing, adverts, analytics: `source.library({q})`.
+- **Classes made ready** — 56 classes with their feeds (`class.library`), 20 of them a business's own — orders,
   customers, products, payments, invoices, deals, companies, subscriptions, tickets, work items, form responses,
-  bookings, employees, time off, campaigns, adverts, traffic — each filled from whichever accounts its user connected.
+  bookings, employees, time off, tracked time, campaigns, adverts, traffic — each filled from whichever accounts its user connected.
 - **Refinery tools** — 101 tools the language calls: statistics, forecasts, tests, text, dates, places, matching,
   business measures (customers, aging, cohorts, variance, margin, break-even, worth), learning from rows, and models as tools.
 - **Jobs made ready** — 52 pipelines (`job.library`): one call makes an ordinary job of a class — summaries, trends,
