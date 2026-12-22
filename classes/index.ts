@@ -632,7 +632,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'charging-station-list',source:'bnetza_charging',operation:'search',params:{fast:true,order:'power',count:5000},key:'deviceId',map:{display_name:'displayName',kind:'type',rated_kw:'ratedKw',opening_hours:'openingHours'},every:'30d',note:'The 5,000 most powerful fast chargers.'}]},
  // What belongs to a user: filled only through that user's own connected accounts (one feed per account), and theirs
  // alone to read. Written from each platform's documentation; none has been run against a real account yet.
- {id:'order',title:'Orders',also:'orders sales purchases transactions ecommerce checkout 订单 销售 交易',means:'Orders of a user\'s own shops, from every shop platform they connected.',needs:['shopify','woocommerce','square'],
+ {id:'order',title:'Orders',also:'orders sales purchases transactions ecommerce checkout 订单 销售 交易',means:'Orders of a user\'s own shops, from every shop platform they connected.',needs:['shopify','woocommerce','square','bigcommerce'],
   definition:`class order {
   @layer data
   @means "An order placed in a shop its user connected. It is named after the user, the platform and the order's id there."
@@ -655,9 +655,10 @@ export const PACKS:ClassPack[]=[
   note: text "What the buyer wrote"
 }`,
   feeds:[{id:'order-shopify',source:'shopify',operation:'orders',params:{count:10000},key:'id',map:{number:'name',placed_at:'created_at',status:'financial_status',fulfillment:'fulfillment_status'},every:'6h'},
+   {id:'order-bigcommerce',source:'bigcommerce',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',discounts:'discount',note:'customer_note'},every:'6h'},
    {id:'order-woocommerce',source:'woocommerce',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',discounts:'discount',note:'customer_note'},every:'6h'},
    {id:'order-square',source:'square',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',status:'state',fulfillment:'fulfillment_state',discounts:'discount'},every:'6h'}]},
- {id:'customer',title:'Customers',also:'customers clients buyers contacts subscribers crm 客户 顾客 联系人',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks','pipedrive','intercom','salesforce'],
+ {id:'customer',title:'Customers',also:'customers clients buyers contacts subscribers crm 客户 顾客 联系人',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks','pipedrive','intercom','salesforce','bigcommerce'],
   definition:`class customer {
   @layer data
   @means "A customer of a business its user connected. Named after the user, the platform and the customer's id there."
@@ -672,6 +673,7 @@ export const PACKS:ClassPack[]=[
   since: date "Since when they are a customer"
 }`,
   feeds:[{id:'customer-shopify',source:'shopify',operation:'customers',params:{count:10000},key:'id',map:{spent:'amount_spent',since:'created_at'},every:'1d'},
+   {id:'customer-bigcommerce',source:'bigcommerce',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
    {id:'customer-woocommerce',source:'woocommerce',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
    {id:'customer-stripe',source:'stripe',operation:'customers',params:{count:10000},key:'id',map:{since:'created'},every:'1d'},
    {id:'customer-square',source:'square',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
@@ -682,7 +684,7 @@ export const PACKS:ClassPack[]=[
    {id:'customer-klaviyo',source:'klaviyo',operation:'profiles',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'Every profile the account knows, whether or not they have bought.'},
    {id:'customer-mailchimp',source:'mailchimp',operation:'members',params:{count:50000},key:'id',map:{since:'opted_in_at'},every:'1d',note:'The members of every audience; a person on several is one customer.'},
    {id:'customer-quickbooks',source:'quickbooks',operation:'customers',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The active customers of the books.'}]},
- {id:'product',title:'Products',also:'products goods items catalog sku inventory merchandise 商品 产品 货品 库存',means:'What a user\'s own shops sell.',needs:['shopify','woocommerce','stripe','square'],
+ {id:'product',title:'Products',also:'products goods items catalog sku inventory merchandise 商品 产品 货品 库存',means:'What a user\'s own shops sell.',needs:['shopify','woocommerce','stripe','square','bigcommerce'],
   definition:`class product {
   @layer data
   @means "A product a user's shop sells. Named after the user, the platform and the product's id there."
@@ -696,6 +698,7 @@ export const PACKS:ClassPack[]=[
   listed_at: date "When it was added"
 }`,
   feeds:[{id:'product-shopify',source:'shopify',operation:'products',params:{count:10000},key:'id',map:{name:'title',kind:'product_type',price:'price_min',stock:'total_inventory',address:'url',listed_at:'created_at'},every:'1d'},
+   {id:'product-bigcommerce',source:'bigcommerce',operation:'products',params:{count:10000},key:'id',map:{kind:'type',stock:'stock_quantity',address:'url',listed_at:'created_at'},every:'1d'},
    {id:'product-woocommerce',source:'woocommerce',operation:'products',params:{count:10000},key:'id',map:{kind:'type',stock:'stock_quantity',address:'url',listed_at:'created_at'},every:'1d'},
    {id:'product-stripe',source:'stripe',operation:'products',params:{count:10000},key:'id',map:{address:'url',listed_at:'created',kind:'price_type'},every:'1d'},
    {id:'product-square',source:'square',operation:'catalog_items',params:{count:10000},key:'id',map:{address:'url',listed_at:'created_at'},every:'1d'}]},

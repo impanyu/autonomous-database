@@ -44,7 +44,7 @@ In the console, or from any program — every call is one method of one class, w
 
 The standard library, listed in full in [docs/reference.md](docs/reference.md#the-standard-library):
 
-- **Sources** — about 1,000 studied sources (open data portals, statistics offices, science, markets), 37 of them a
+- **Sources** — about 1,000 studied sources (open data portals, statistics offices, science, markets), 38 of them a
   user's own business accounts connected with their own key — shops, payments, accounting, CRM, help desks, trackers,
   forms, scheduling, HR, time tracking, mailing, adverts, analytics: `source.library({q})`.
 - **Classes made ready** — 56 classes with their feeds (`class.library`), 20 of them a business's own — orders,
