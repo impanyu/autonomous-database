@@ -53,7 +53,9 @@ export async function checkSource(id:string,next:Row,cur:Row|null=null,c:Caller|
   if(!per)throw new Error('Only a source asked per user is signed in to.');
   if(typeof si!=='object'||Array.isArray(si)||!web(si.authorize)||!web(si.token))throw new Error('sign_in says where a user signs in: {"authorize": "https://…", "token": "https://…", "scopes": ["…"], "client_id": "NAME_OF_THE_KEY"}.');
   for(const k of ['client_id','client_secret'])if((k==='client_id'||si[k]!==undefined)&&keyNameProblem(si[k]))throw new Error('sign_in.'+k+' is the name of a key kept where the platform is started — never the value; it '+keyNameProblem(si[k])+'.');
-  if(si.scopes!==undefined&&(!Array.isArray(si.scopes)||si.scopes.some(x=>typeof x!=='string'||/\s/.test(x))))throw new Error('sign_in.scopes is a list of words.');}
+  if(si.scopes!==undefined&&(!Array.isArray(si.scopes)||si.scopes.some(x=>typeof x!=='string'||/\s/.test(x))))throw new Error('sign_in.scopes is a list of words.');
+  if(si.secret_in!==undefined&&si.secret_in!=='header'&&si.secret_in!=='form')throw new Error('sign_in.secret_in is "form" (the usual) or "header" (the platform\'s id and secret sent as HTTP Basic).');
+  if(si.takes!==undefined&&(!si.takes||typeof si.takes!=='object'||Array.isArray(si.takes)||Object.entries(si.takes as Row).some(([k,v])=>!/^[a-z][a-z0-9_]{0,40}$/.test(k)||typeof v!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(v))))throw new Error('sign_in.takes says which settings of the account the source itself gives when it sends the user back: {"realm": "realmId"}.');}
  if(lib){for(const k of ['base','operations','licence','key_name','check','per_user','sign_in','account_settings'])if(canon(next[k]??null)!==canon((lib.describe as Row)[k]??null))throw new Error('"'+id+'" is one of the library\'s sources: its '+k+' is the library\'s (source.install({ids: ["'+id+'"]}) brings it up to date). Its status, pace and note are yours to change.');return;}
  // A source that is sent a key — the platform's or a user's — is described by an administrator: who decides where a
  // key goes decides who gets it. (Others describe sources that need none, and ask the work layer for the rest.)

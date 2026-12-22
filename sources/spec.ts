@@ -37,7 +37,7 @@ export type SourceSpec={
   // paceMs: the least time between two requests to a host of this source that has no pace of its own (./paces.ts) —
   // for a source whose host is each user's own (a shop's server) and cannot be listed there.
   paceMs?:number;
-  signIn?:{authorize:string;token:string;scopes?:string[];clientIdEnv:string;clientSecretEnv?:string;extra?:Record<string,string>}};
+  signIn?:{authorize:string;token:string;scopes?:string[];clientIdEnv:string;clientSecretEnv?:string;extra?:Record<string,string>;secretIn?:'header';takes?:Record<string,string>}};
  // The address its operations start from, when it is not the home page. A per-user source may name settings of the
  // account in it ("https://{shop}.myshopify.com"): a connection must then give each of them.
  base?:string;

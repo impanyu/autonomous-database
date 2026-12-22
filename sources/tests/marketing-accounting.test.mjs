@@ -240,8 +240,8 @@ test('quickbooks: the profit and loss report\'s tree comes out as rows, one a li
  assert.deepEqual([...new Set(r.rows.map(w=>w.section))],['Income','NetIncome']);
 });
 test('quickbooks: no sign-in, no company, a refused token and a throttle each say so; a day is a day',async()=>{
- await assert.rejects(()=>run('quickbooks','invoices',{},exitsOf({keyName:'QUICKBOOKS_ACCESS_TOKEN',settings:{realm:'4620816365000000000'}})),/through a connection \(connection\.begin\(\{source: "quickbooks", settings: \{realm/);
- await assert.rejects(()=>run('quickbooks','invoices',{},qbExits({settings:{}})),/does not say which company: settings \{realm/);
+ await assert.rejects(()=>run('quickbooks','invoices',{},exitsOf({keyName:'QUICKBOOKS_ACCESS_TOKEN',settings:{realm:'4620816365000000000'}})),/through a connection \(connection\.begin\(\{source: "quickbooks"\}\) gives the address where its user signs in and picks the company/);
+ await assert.rejects(()=>run('quickbooks','invoices',{},qbExits({settings:{}})),/does not say which company: its user signs in again .* and picks the company/);
  await assert.rejects(()=>run('quickbooks','invoices',{},qbExits({json:async()=>{throw refusal(401,'quickbooks.api.intuit.com','AuthenticationFailed');}})),e=>/signs in again/.test(e.message)&&!e.message.includes('eyJfake'));
  await assert.rejects(()=>run('quickbooks','bills',{},qbExits({json:async()=>{throw refusal(403,'quickbooks.api.intuit.com','')}})),/may not read bills \(HTTP 403\)/);
  await assert.rejects(()=>run('quickbooks','items',{},qbExits({json:async()=>{throw refusal(429,'quickbooks.api.intuit.com','')}})),/Wait a minute/);

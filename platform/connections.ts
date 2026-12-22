@@ -35,11 +35,11 @@ export async function connect(db:Db,c:Caller,a:{source?:unknown;secret?:unknown;
  const settings=checkSettings(s,a.settings);
  return establish(db,c.by,s,user,settings,secret,a.note);
 }
-function checkSettings(s:Row,given:unknown):Row{
+function checkSettings(s:Row,given:unknown,later:string[]=[]):Row{
  const settings=(given&&typeof given==='object'&&!Array.isArray(given)?given:{}) as Row;
  for(const [k,v] of Object.entries(settings))if(!NAME.test(k)||!SETTING.test(String(v)))throw new Error('settings are plain names of your account, for example {"shop": "my-shop"}: letters, digits, "-", "_" and ".".');
- for(const need of [...String(s.base).matchAll(/\{([a-z][a-z0-9_]*)\}/g)].map(m=>m[1]))if(settings[need]===undefined)throw new Error('The source "'+s.id+'" needs {settings: {"'+need+'": "…"}}: its address is '+s.base+'.');
- for(const need of (Array.isArray(s.account_settings)?s.account_settings as string[]:[]).filter(x=>!x.endsWith('?')))if(settings[need]===undefined||settings[need]==='')throw new Error('The source "'+s.id+'" needs {settings: {"'+need+'": "…"}}: it is told '+(s.account_settings as string[]).join(', ')+' (a "?" marks what may be left out).');
+ for(const need of [...String(s.base).matchAll(/\{([a-z][a-z0-9_]*)\}/g)].map(m=>m[1]))if(settings[need]===undefined&&!later.includes(need))throw new Error('The source "'+s.id+'" needs {settings: {"'+need+'": "…"}}: its address is '+s.base+'.');
+ for(const need of (Array.isArray(s.account_settings)?s.account_settings as string[]:[]).filter(x=>!x.endsWith('?')&&!later.includes(x)))if(settings[need]===undefined||settings[need]==='')throw new Error('The source "'+s.id+'" needs {settings: {"'+need+'": "…"}}: it is told '+(s.account_settings as string[]).join(', ')+' (a "?" marks what may be left out).');
  return settings;
 }
 async function establish(db:Db,by:string,s:Row,user:string,settings:Row,secret:string,note?:unknown):Promise<Row>{
@@ -134,14 +134,18 @@ async function keyNow(db:Db,c:Caller,sourceId:string,id:string,base:string,feed:
 // to visit; the source sends the person back to <PLATFORM_URL>/connect/back with a code, which is exchanged — through
 // the door — for the tokens, kept sealed like any key and renewed when they run out.
 type Tokens={access:string;refresh?:string;expires_at?:number};
-type SignIn={authorize:string;token:string;scopes?:string[];client_id:string;client_secret?:string;extra?:Record<string,string>};
+// secret_in "header": the platform's own id and secret go to the token address as HTTP Basic (what some sources ask for)
+// rather than in the form. takes: settings of the account the source itself says when it sends the user back
+// ({"realm": "realmId"}: the setting, and the name it comes back under) — the user is not asked for those.
+type SignIn={authorize:string;token:string;scopes?:string[];client_id:string;client_secret?:string;extra?:Record<string,string>;secret_in?:string;takes?:Record<string,string>};
 const here=()=>{const u=String(process.env.PLATFORM_URL||'').replace(/\/+$/,'');if(!/^https?:\/\//.test(u))throw new Error('Signing in needs the platform\'s own public address: PLATFORM_URL, set where it is started.');return u+'/connect/back';};
 function clientOf(si:SignIn):{id:string;secret?:string}{const id=process.env[si.client_id];if(!id)throw new Error('The platform is not registered at this source yet: '+si.client_id+' is not set where the platform is started.');
  return {id,secret:si.client_secret?process.env[si.client_secret]:undefined};}
 async function tokens(src:Row,form:Record<string,string>):Promise<Tokens>{
- const si=src.sign_in as SignIn;const cl=clientOf(si);const body=new URLSearchParams({...form,client_id:cl.id,...(cl.secret?{client_secret:cl.secret}:{})}).toString();
+ const si=src.sign_in as SignIn;const cl=clientOf(si);const basic=si.secret_in==='header'&&!!cl.secret;
+ const body=new URLSearchParams(basic?form:{...form,client_id:cl.id,...(cl.secret?{client_secret:cl.secret}:{})}).toString();
  const {fetchFrom}=await import('./sources');
- const got=await fetchFrom({url:si.token,studied:true,own:true,post:body,headers:{'content-type':'application/x-www-form-urlencoded',accept:'application/json'},retries:0,timeoutMs:30_000,maxBytes:1024*1024})
+ const got=await fetchFrom({url:si.token,studied:true,own:true,post:body,headers:{'content-type':'application/x-www-form-urlencoded',accept:'application/json',...(basic?{authorization:'Basic '+Buffer.from(encodeURIComponent(cl.id)+':'+encodeURIComponent(cl.secret!)).toString('base64')}:{})},retries:0,timeoutMs:30_000,maxBytes:1024*1024})
   .catch(()=>{throw new Error('The source did not accept the sign-in.');});            // what it answered may hold the code: not repeated
  let j:Row;try{j=JSON.parse(new TextDecoder().decode(got.bytes));}catch{throw new Error('The source did not answer the sign-in as expected.');}
  if(typeof j.access_token!=='string'||!j.access_token)throw new Error('The source gave no token for the sign-in.');
@@ -152,7 +156,7 @@ export async function begin(db:Db,c:Caller,a:{source?:unknown;settings?:unknown;
  const user=a.user!==undefined&&a.user!==null&&String(a.user)!==me?String(a.user):me;if(user!==me)throw new Error('You sign in to your own account.');
  const s=await o.get(db,await writer(c.by),{class:'source',id:String(a.source||'')}).catch(()=>null) as Row|null;
  if(!s||s.per_user!==true||!s.sign_in)throw new Error('"'+String(a.source||'')+'" is not a source that is connected by signing in. connection.mine({}) lists those that are.');
- const si=s.sign_in as SignIn;const settings=checkSettings(s,a.settings);const cl=clientOf(si);const back=here();
+ const si=s.sign_in as SignIn;const settings=checkSettings(s,a.settings,Object.keys(si.takes||{}));const cl=clientOf(si);const back=here();
  const {randomBytes,createHash}=await import('node:crypto');const state=randomBytes(24).toString('base64url'),verifier=randomBytes(48).toString('base64url');
  await db.query(`delete from secrets where id like 'signin:%' and at < now() - interval '15 minutes'`);
  await db.query('insert into secrets(id,sealed) values ($1,$2)',['signin:'+state,await seal(JSON.stringify({source:s.id,user,settings,verifier,by:c.by}))]);
@@ -163,14 +167,19 @@ export async function begin(db:Db,c:Caller,a:{source?:unknown;settings?:unknown;
 // Where the source sends the person back. The state, given out once by begin and good for ten minutes, says who —
 // and only that person, signed in to the platform, completes it: a link started by someone else and passed on connects
 // nothing (the one who opens it is not the one who began).
-export async function finish(db:Db,c:Caller,a:{state?:unknown;code?:unknown}):Promise<Row>{
+export async function finish(db:Db,c:Caller,a:{state?:unknown;code?:unknown;given?:unknown}):Promise<Row>{
  if(!personOf(c))throw new Error('Only a person signs in to an account.');
  const r=(await db.query<{sealed:string;fresh:boolean}>(`delete from secrets where id=$1 returning sealed, at > now() - interval '10 minutes' as fresh`,['signin:'+String(a.state||'')])).rows[0];
  if(!r||!r.fresh||!a.code)throw new Error('This sign-in is not known or has run out: start again from the platform.');
  const w=JSON.parse(await unseal(r.sealed)) as {source:string;user:string;settings:Row;verifier:string;by:string};
  if(w.by!==c.by)throw new Error('This sign-in was begun by someone else: start again from your own account (My accounts).');
  const src=(await db.query<{id:string;data:Row}>(`select id, data from objects where kind='source' and id=$1`,[w.source])).rows[0];if(!src)throw new Error('The source is gone.');
- const si=src.data.sign_in as SignIn;const sub=(x:string)=>x.replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(w.settings[k]??''));
+ const si=src.data.sign_in as SignIn;
+ // what the source said of the account as it sent the user back (the company signed in to): kept as settings, and all that is needed is now there
+ const given=(a.given&&typeof a.given==='object'&&!Array.isArray(a.given)?a.given:{}) as Row;
+ for(const [k,from] of Object.entries(si.takes||{})){const v=given[from];if(v!==undefined&&v!==null&&v!=='')w.settings[k]=String(v);}
+ w.settings=checkSettings({id:src.id,...src.data},w.settings);
+ const sub=(x:string)=>x.replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(w.settings[k]??''));
  const t=await tokens({...src.data,sign_in:{...si,token:sub(si.token)}},{grant_type:'authorization_code',code:String(a.code),redirect_uri:here(),code_verifier:w.verifier});
  return establish(db,w.by,{id:src.id,...src.data},w.user,w.settings,JSON.stringify(t));
 }

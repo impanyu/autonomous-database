@@ -145,7 +145,7 @@ function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;
   // sent back from a source after signing in there: complete it as the one who is signed in here
   if(location.pathname==='/connect/back'){var p=new URLSearchParams(location.search);history.replaceState(null,'','/');go('accounts');var box=el('div',{class:'card'});$('main').insertBefore(box,$('main').firstChild);
    if(!p.get('code')||!p.get('state')){box.appendChild(el('pre',{class:'err',text:'The source did not complete the sign-in'+(p.get('error')?': '+p.get('error'):'')+'.'}));return}
-   box.appendChild(said('connection.finish({state, code})'));call('connection.finish',{state:p.get('state'),code:p.get('code')}).then(function(r){box.appendChild(el('div',{text:'Connected: '+r.connected.id+'.'}));}).catch(function(e){fail(box,e)});return}
+   box.appendChild(said('connection.finish({state, code})'));var given={};p.forEach(function(v,k){if(k!=='state'&&k!=='code'&&/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)&&v.length<=120)given[k]=v});call('connection.finish',{state:p.get('state'),code:p.get('code'),given:given}).then(function(r){box.appendChild(el('div',{text:'Connected: '+r.connected.id+'.'}));}).catch(function(e){fail(box,e)});return}
   home()})
  .catch(function(e){$('signerr').textContent=String(e.message||e)})}
 $('enter').addEventListener('click',function(){KEY=$('key').value.trim();sessionStorage.setItem('adp_key',KEY);$('key').value='';$('signerr').textContent='';start()});

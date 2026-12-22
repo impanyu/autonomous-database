@@ -11,11 +11,14 @@ const call=(c,tool,args)=>o.callTool(db,c,tool,args);
 const codes=new Map();let live='',refresh='',n=0,life=3600;const asked=[];
 const server=createServer((req,res)=>{const u=new URL(req.url,'http://x');const send=(code,body)=>{res.writeHead(code,{'content-type':'application/json'});res.end(JSON.stringify(body));};
  if(u.pathname==='/token'){let b='';req.on('data',d=>b+=d);req.on('end',()=>{const f=new URLSearchParams(b);asked.push(Object.fromEntries(f));
-   if(f.get('client_id')!=='client-123'||f.get('client_secret')!=='client-secret-xyz')return send(401,{error:'client'});
+   // (the books' token address wants the id and secret as HTTP Basic and none in the form; the drive's wants them in the form)
+   if(u.searchParams.get('how')==='basic'){if(req.headers.authorization!=='Basic '+Buffer.from('client-123:client-secret-xyz').toString('base64')||f.has('client_id')||f.has('client_secret'))return send(401,{error:'client'});}
+   else if(f.get('client_id')!=='client-123'||f.get('client_secret')!=='client-secret-xyz')return send(401,{error:'client'});
    if(f.get('grant_type')==='authorization_code'){const challenge=codes.get(f.get('code'));codes.delete(f.get('code'));
     if(!challenge||createHash('sha256').update(f.get('code_verifier')||'').digest('base64url')!==challenge||f.get('redirect_uri')!=='https://platform.example.org/connect/back')return send(400,{error:'grant'});}
    else if(f.get('grant_type')!=='refresh_token'||f.get('refresh_token')!==refresh)return send(400,{error:'grant'});
    live='access-'+(++n);refresh='refresh-'+n;send(200,{access_token:live,refresh_token:refresh,expires_in:life,token_type:'bearer'});});return;}
+ {const m=u.pathname.match(/^\/company\/(\d+)\/invoices$/);if(m)return req.headers.authorization==='Bearer '+live?send(200,{invoices:[{id:'i1',company:m[1],total:120}]}):send(401,{error:'token'});}
  if(u.pathname==='/files')return req.headers.authorization==='Bearer '+live?send(200,{files:[{id:'f1',name:'plan.txt',size:12},{id:'f2',name:'sales.csv',size:340}]}):send(401,{error:'token'});
  send(404,{});});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
@@ -64,4 +67,21 @@ test('without the platform\'s registration at the source, or its own address, no
  delete process.env.DRIVE_CLIENT_ID;await assert.rejects(()=>call(amy,'connection.begin',{source:'drive'}),/not registered at this source yet: DRIVE_CLIENT_ID/);
  process.env.DRIVE_CLIENT_ID='client-123';delete process.env.PLATFORM_URL;await assert.rejects(()=>call(amy,'connection.begin',{source:'drive'}),/PLATFORM_URL/);
  await assert.rejects(()=>call({...ina,by:'agent:io_in'},'connection.begin',{source:'drive'}),/Only a person signs in/);
+});
+
+test('a source that names the account as it sends the user back: the setting is taken from there, and its token address is given the id and secret as HTTP Basic',async()=>{
+ process.env.PLATFORM_URL='https://platform.example.org';process.env.DRIVE_CLIENT_ID='client-123';
+ const books={authorize:base+'/authorize',token:base+'/token?how=basic',client_id:'DRIVE_CLIENT_ID',client_secret:'DRIVE_CLIENT_SECRET',secret_in:'header',takes:{realm:'realmId'}};
+ const make=(id,si)=>call(boss,'source.create',{id,data:{base:base+'/company/{realm}',licence:'the user\'s own books',status:'on',per_user:true,operations:{invoices:{path:'/invoices',rows:'invoices'}},sign_in:si},reason:'books'});
+ await assert.rejects(()=>make('books0',{...books,secret_in:'query'}),/secret_in is "form" \(the usual\) or "header"/);await assert.rejects(()=>make('books0',{...books,takes:{realm:'realm id'}}),/sign_in.takes says which settings/);
+ await make('books',books);
+ // the user is not asked for the company: begin goes without it
+ const start=async()=>{const r=await call(amy,'connection.begin',{source:'books'});const u=new URL(r.visit);codes.set('code-b'+codes.size+n,u.searchParams.get('code_challenge'));return {state:u.searchParams.get('state'),code:[...codes.keys()].pop()};};
+ // sent back without it: nothing is connected, and the person is told what is missing
+ {const s=await start();await assert.rejects(()=>call(amy,'connection.finish',{state:s.state,code:s.code}),/needs \{settings: \{"realm"/);}
+ // what comes back is a setting like any other: only a plain name is kept
+ {const s=await start();await assert.rejects(()=>call(amy,'connection.finish',{state:s.state,code:s.code,given:{realmId:'12/../3'}}),/settings are plain names/);}
+ const s=await start();const done=await call(amy,'connection.finish',{state:s.state,code:s.code,given:{realmId:'4620816365',other:'ignored'}});
+ assert.equal(done.connected.id,'books.amy');assert.deepEqual(done.connected.settings,{realm:'4620816365'});
+ assert.deepEqual((await call(boss,'source.ask',{id:'books',operation:'invoices',connection:'books.amy'})).rows,[{id:'i1',company:'4620816365',total:120}]);
 });

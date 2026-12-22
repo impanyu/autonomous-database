@@ -22,9 +22,9 @@ const DAY=/^\d{4}-\d{2}-\d{2}$/;
 type Company={root:string;headers:Record<string,string>;realm:string};
 function open(c:ToolCtx):Company{
  const key=c.env(KEY);
- if(!key)throw Error('QuickBooks is asked with a user\'s own account: ask through a connection (connection.begin({source: "quickbooks", settings: {realm: "<company id>"}}) gives the address where its user signs in).');
+ if(!key)throw Error('QuickBooks is asked with a user\'s own account: ask through a connection (connection.begin({source: "quickbooks"}) gives the address where its user signs in and picks the company).');
  const realm=String(c.settings?.realm||'').trim();
- if(!/^\d{6,24}$/.test(realm))throw Error('The connection does not say which company: settings {realm: "<company id>"} — the number QuickBooks shows as Company ID under Settings > Billing & subscription.');
+ if(!/^\d{6,24}$/.test(realm))throw Error('The connection does not say which company: its user signs in again (connection.begin({source: "quickbooks"})) and picks the company — or gives settings {realm: "<company id>"}, the number QuickBooks shows as Company ID under Settings > Billing & subscription.');
  return {root:HOST+realm+'/',headers:{Authorization:'Bearer '+key,Accept:'application/json'},realm};
 }
 const refused=(what:string)=>(e:unknown):never=>{

@@ -125,7 +125,7 @@ Layer: io_in. A user's own account at a source that is asked per user (their sho
 | Action | Does | On |
 |---|---|---|
 | `connection.connect` | Connect your own account at a source that is asked per user ({source, secret: the key or token it gave you, settings: {"shop": "…"} where its address needs one}); the key is kept sealed and never shown again | the whole class |
-| `connection.finish` | Complete a sign-in you began ({state, code}, as the source sent you back with): the connection is made | the whole class |
+| `connection.finish` | Complete a sign-in you began ({state, code}, as the source sent you back with; {given}: what else it said in that address, where the source names the account there): the connection is made | the whole class |
 | `connection.begin` | Connect your own account at a source by signing in there ({source}): gives the address to visit; you are sent back and the connection is made | the whole class |
 | `connection.share` | Say who else reads what comes through your connection ({id, with: ["<user>", …]} or {with: "everyone"} for a shop or database that is the business's own; {with: []}: you alone again). Only its user says this | one object ({id}) |
 | `connection.disconnect` | End a connection ({id}): its key is thrown away; what was taken in stays its user's | one object ({id}) |
@@ -171,7 +171,7 @@ Layer: io_in. A place outside that data is asked from: its address, the licence 
 | `status` | text |  | trial, on or off. |
 | `per_user` | flag |  | Yes: it holds what belongs to a user and is asked with that user's own key, through a connection (connection.connect); the address may name a setting of the account, https://{shop}.example.com. |
 | `account_settings` | list |  | For a source asked per user: what else a user says of their account when connecting, beside what the address names — ["database", "user", "port?"]; a "?" marks what may be left out. |
-| `sign_in` | json |  | For a source asked per user that is connected by signing in there (OAuth 2): {"authorize": "https://…", "token": "https://…", "scopes": ["…"], "client_id": "NAME_OF_THE_KEY", "client_secret": "NAME_OF_THE_KEY"} — the names of keys kept where the platform is started. |
+| `sign_in` | json |  | For a source asked per user that is connected by signing in there (OAuth 2): {"authorize": "https://…", "token": "https://…", "scopes": ["…"], "client_id": "NAME_OF_THE_KEY", "client_secret": "NAME_OF_THE_KEY"} — the names of keys kept where the platform is started. Also "secret_in": "header" where the source wants the id and secret as HTTP Basic, and "takes": {"realm": "realmId"} for settings of the account the source itself gives when it sends the user back. |
 | `key_name` | text |  | The name of the key it needs; the value is kept where the process is started. |
 | `key_in` | text |  | Where the key goes: "header:Authorization Bearer", "header:X-Api-Key", "query:api_key". |
 | `pace_ms` | number |  | The least time between two requests to it, in milliseconds (default 1000). |
