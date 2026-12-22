@@ -134,3 +134,33 @@ test('salesforce: what is missing or refused is said in words a user can act on'
  const {PublicHttpError}=await at('sources/http');const refuse=status=>sexits({json:async()=>{throw Object.assign(Object.create(PublicHttpError.prototype),{message:'The source answered '+status,status});}});
  await assert.rejects(srun('accounts',{},refuse(401)),/signs in again/);await assert.rejects(srun('accounts',{},refuse(403)),/API requests for the day|API access/);await assert.rejects(srun('cases',{},refuse(400)),/hidden from them/);
 });
+
+// Slack: a bot token; answers say ok, and go on by cursor.
+const krun=(operation,params,exits)=>all.slack.run(operation,params,exits);
+const kexits=({key='xoxb-made-up',json})=>{const calls=[];const no=name=>async()=>{throw new Error('the code asked for '+name+', which this stand-in does not answer');};
+ return {calls,settings:{},env:name=>name==='SLACK_BOT_TOKEN'?key:undefined,http:{json:async(url,o)=>{calls.push({url,o});return json(url,o,calls.length);},post:no('post'),raw:no('raw'),text:no('text'),download:no('download')}};};
+
+test('slack is described as asked per user, and its specification has nothing missing',()=>{
+ const d=all.slack.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'SLACK_BOT_TOKEN');assert.equal(d.base,'https://slack.com');assert.deepEqual(Object.keys(d.operations).sort(),['channels','messages','users']);assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='slack')),[]);
+});
+
+test('slack channels, messages and users: by cursor until it is empty (a short page is not the end), the token in the header only',async()=>{
+ const cx=kexits({json:async(url,o,n)=>n===1?{ok:true,channels:[{id:'C01ABCDEF',name:'general',is_private:false,is_archived:false,is_general:true,is_member:true,num_members:12,topic:{value:'All'},purpose:{value:'Company-wide'},creator:'U1',created:1766400000,updated:1766400000123}],response_metadata:{next_cursor:'dGVhbTpD='}}:{ok:true,channels:[{id:'C02ABCDEF',name:'sales',is_member:false}],response_metadata:{next_cursor:''}}});
+ const ch=await krun('channels',{kind:'all'},cx);assert.equal(cx.calls.length,2);const u=new URL(cx.calls[0].url);assert.equal(u.origin+u.pathname,'https://slack.com/api/conversations.list');
+ assert.equal(q(cx.calls[0].url).get('types'),'public_channel,private_channel');assert.equal(q(cx.calls[0].url).get('exclude_archived'),'true');assert.equal(q(cx.calls[0].url).get('limit'),'200');assert.equal(q(cx.calls[1].url).get('cursor'),'dGVhbTpD=');assert.ok(cx.calls[1].url.includes('cursor=dGVhbTpD%3D'));
+ assert.deepEqual(cx.calls[0].o.headers,{Authorization:'Bearer xoxb-made-up'});assert.ok(!cx.calls[0].url.includes('xoxb'));assert.equal(cx.calls[0].o.noCache,true);
+ assert.deepEqual(ch.rows[0],{id:'C01ABCDEF',name:'general',private:false,archived:false,general:true,app_is_member:true,members:12,topic:'All',purpose:'Company-wide',creator_id:'U1',created_at:'2025-12-22T10:40:00.000Z',updated_at:'2025-12-22T10:40:00.123Z'});assert.equal(ch.rows[1].app_is_member,false);
+ const mx=kexits({json:async()=>({ok:true,has_more:false,messages:[{type:'message',user:'U1',text:'Ship it <@U2>',ts:'1766400000.000200',thread_ts:'1766400000.000200',reply_count:3,reply_users_count:2,latest_reply:'1766403600.000000',reactions:[{name:'tada',count:2,users:['U2','U3']},{name:'eyes',count:1,users:['U4']}],files:[{id:'F1'}],edited:{user:'U1',ts:'1766400060.000000'}},{type:'message',subtype:'channel_join',user:'U5',text:'<@U5> has joined the channel',ts:'1766390000.000100'}]})});
+ const ms=await krun('messages',{channel:'C01ABCDEF',from:'2025-12-22',to:'2025-12-22'},mx);assert.equal(q(mx.calls[0].url).get('channel'),'C01ABCDEF');assert.equal(q(mx.calls[0].url).get('oldest'),String(Date.UTC(2025,11,22)/1000));assert.equal(q(mx.calls[0].url).get('latest'),String(Date.UTC(2025,11,22,23,59,59)/1000));
+ assert.deepEqual(ms.rows[0],{id:'1766400000.000200',channel_id:'C01ABCDEF',user_id:'U1',bot_id:null,kind:'message',text:'Ship it <@U2>',at:'2025-12-22T10:40:00.000Z',thread_id:'1766400000.000200',replies:3,repliers:2,last_reply_at:'2025-12-22T11:40:00.000Z',reactions:3,reaction_names:'tada, eyes',files:1,edited_at:'2025-12-22T10:41:00.000Z'});assert.equal(ms.rows[1].kind,'channel_join');
+ const us=await krun('users',{},kexits({json:async()=>({ok:true,members:[{id:'U1',name:'mia',real_name:'Mia Krystof',tz:'Europe/Paris',is_bot:false,is_admin:true,is_owner:false,is_restricted:false,deleted:false,updated:1766400000,profile:{display_name:'mia',title:'Sales lead',email:'mia@acme.example'}}],response_metadata:{next_cursor:''}})}));
+ assert.deepEqual(us.rows[0],{id:'U1',handle:'mia',name:'Mia Krystof',display_name:'mia',title:'Sales lead',email:'mia@acme.example',time_zone:'Europe/Paris',bot:false,admin:true,owner:false,guest:false,removed:false,updated_at:'2025-12-22T10:40:00.000Z'});
+});
+
+test('slack: a refusal inside an answer is said in words a user can act on',async()=>{
+ await assert.rejects(krun('users',{},kexits({key:'',json:async()=>{throw new Error('asked')}})),/user's own token.*xoxb/);
+ const says=error=>kexits({json:async()=>({ok:false,error,...(error==='missing_scope'?{needed:'channels:history',provided:'channels:read'}:{})})});
+ await assert.rejects(krun('messages',{channel:'C01ABCDEF'},says('not_in_channel')),/not in that conversation.*invite/);await assert.rejects(krun('messages',{channel:'C01ABCDEF'},says('missing_scope')),/lacks a permission \(channels:history\).*adds the scope/);
+ await assert.rejects(krun('channels',{},says('invalid_auth')),/did not accept the token/);await assert.rejects(krun('channels',{},says('token_revoked')),/revoked/);await assert.rejects(krun('messages',{channel:'C01ABCDEF'},says('channel_not_found')),/give its id/);await assert.rejects(krun('channels',{},says('something_new')),/Slack refused conversations.list: something_new/);
+ const {PublicHttpError}=await at('sources/http');await assert.rejects(krun('channels',{},kexits({json:async()=>{throw Object.assign(Object.create(PublicHttpError.prototype),{message:'The source answered 429',status:429});}})),/asked too fast/);
+});
