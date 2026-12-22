@@ -189,6 +189,8 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              biz.cohorts (do those won in a month still buy), biz.funnel (where people drop out), biz.abc (which few carry
              the trade), biz.reorder (when to order again), biz.ads (what adverts bring back: ctr, cpa, roas, cac),
              biz.reconcile (which payment belongs to which order, and what is left over),
+             biz.variance (actual against plan, by department or product; with prices, split into quantity and price),
+             biz.worth (what a run of payments is worth today, its rate of return, when it pays back), biz.loan (a payment plan),
              biz.aging (what is owed by how long it is overdue, by customer), biz.lifetime (how long members or
              customers stay, counting those still there rightly)
 A model is a tool too, when an administrator has set one up (model.served({}) says which): it answers one question in a

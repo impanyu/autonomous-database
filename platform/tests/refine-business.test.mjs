@@ -81,3 +81,18 @@ test('how long they stay: those still there count for as long as they were seen,
  assert.equal(r.still_at_150,0.5625);assert.equal(r.median_days,null);
  const o=r.rows.find(x=>x.plan==='old'),n=r.rows.find(x=>x.plan==='new');assert.equal(o.still_at_150,0.5);assert.equal(o.median_days,100);assert.equal(n.still_at_30,null);assert.equal(n.ended,0);
 });
+
+test('money over time and against plan: worth, a loan, a variance split into quantity and price',async()=>{
+ const w=await t('biz.worth',{flows:[-1000,500,500,500],rate:0.1});assert.equal(w.sum,500);assert.equal(w.worth_today,243.426);assert.ok(Math.abs(w.rate_of_return-0.2338)<0.0005);assert.equal(w.back_after,2);
+ assert.equal((await t('biz.worth',{flows:[-100,60,60]})).back_after,1.67);assert.equal((await t('biz.worth',{flows:[100,50]})).rate_of_return,null);assert.match((await t('biz.worth',{flows:[-100,300,-250]})).note,/change sign 2 times/);
+ assert.equal((await t('biz.worth',{rows:[{v:-200},{v:110},{v:121}],amount:'v',rate:0.1})).worth_today,0);
+ const l=await t('biz.loan',{amount:10000,rate:0.06,periods:12});assert.equal(l.payment,860.66);assert.equal(l.rows.length,12);assert.equal(l.rows[0].interest,50);assert.equal(l.rows[11].left,0);assert.equal(l.interest,327.97);
+ assert.equal((await t('biz.loan',{amount:1200,rate:0,periods:12})).payment,100);const by=await t('biz.loan',{amount:10000,rate:0.06,payment:900});assert.equal(by.periods,12);assert.ok(by.rows[11].payment<900);assert.equal(by.rows[11].left,0);
+ await assert.rejects(t('biz.loan',{amount:10000,rate:0.12,payment:90}),/does not cover the interest/);
+ const rows=[{dept:'North',sold:120,meant:100,price:9,list:10},{dept:'South',sold:80,meant:100,price:10,list:10},{dept:'North',sold:50,meant:50,price:11,list:10}];
+ const v=await t('biz.variance',{rows,actual:'sold',plan:'meant',by:'dept'});assert.equal(v.difference,0);assert.deepEqual(v.rows.map(r=>[r.dept,r.difference]),[['North',20],['South',-20]]);
+ const m=await t('biz.variance',{rows,actual:'sold',plan:'meant',by:'dept',price_actual:'price',price_plan:'list'});
+ assert.equal(m.actual,2430);assert.equal(m.plan,2500);assert.equal(m.difference,-70);assert.equal(m.from_quantity,0);assert.equal(m.from_price,-70);                 // 120 sold a unit cheap, 50 a unit dear
+ assert.deepEqual(m.rows.map(r=>[r.dept,r.from_quantity,r.from_price]),[['South',-200,0],['North',200,-70]]);
+ await assert.rejects(t('biz.variance',{rows,actual:'sold',plan:'meant',price_actual:'price'}),/go together/);
+});
