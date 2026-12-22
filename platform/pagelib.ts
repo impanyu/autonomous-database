@@ -26,7 +26,7 @@ export function shapeOf(cls:string,d:{is?:string;means?:string;fields?:F[]}):Sha
  const where=place?{place}:lat&&lon?{lat,lon}:null;const coords=where?Object.values(where) as string[]:[];
  const listed=[name,...plain.filter(f=>f.key!==name&&!long.includes(f.key)&&!pictures.includes(f.key)&&!coords.includes(f.key)&&!links.includes(f.key)).map(f=>f.key)].filter(k=>k!=='id').slice(0,7);
  const narrow=fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag'||f.type==='ref')&&f.key!==name).map(f=>f.key).slice(0,3);
- return {cls,title:String(d.is||cap(cls)),means:String(d.means||''),fields,name,listed:listed.length?listed:['id'],narrow,search:fields.some(f=>f.searchable),dates:fields.filter(f=>f.type==='date').map(f=>f.key),
+ return {cls,title:d.is&&String(d.is)!==cls?String(d.is):cap(cls),means:String(d.means||''),fields,name,listed:listed.length?listed:['id'],narrow,search:fields.some(f=>f.searchable),dates:fields.filter(f=>f.type==='date').map(f=>f.key),
   numbers:fields.filter(f=>f.type==='number'&&!coords.includes(f.key)).map(f=>f.key),kinds:fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag')&&f.key!==name).map(f=>f.key),where,long,links,pictures};}
 const withId=(fs:string[])=>fs.includes('id')?fs:['id',...fs];
 // A block whose rows lead on to the page of one object, when there is one.
