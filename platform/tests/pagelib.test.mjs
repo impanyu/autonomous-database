@@ -118,7 +118,7 @@ test('by country, alone and after the list: its bars lead to the list only when 
 });
 
 test('every page of the library is made on its own, on a class with nothing else made for it, and shows',async()=>{
- const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'}};
+ const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'}};
  for(const id of Object.keys(lib.PATTERNS)){const cls='solo_'+id;
   await call('class.define',{reason:'alone',source:'class '+cls+' {\n  @layer data\n  name: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
   await call(cls+'.create',{reason:'three',items:[0,1,2].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'Head '+(i%2),...(i?{above:'o0'}:{}),photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:i%2?'a':'b',country:i?'France':'Kenya',spot:{lat:10+i,lon:20+i},body:'Words '+i,says:'Thing '+i+' is fine.'}}))});
@@ -132,7 +132,7 @@ test('the pages of the library, all made for one class, each have their own titl
  await call('class.define',{reason:'all at once',source:'class '+cls+' {\n  @layer data\n  name: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
  await call(cls+'.create',{reason:'two',items:[0,1].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'H',photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:'a',country:'France',spot:{lat:10,lon:20},body:'Words',says:'Fine.'}}))});
  const titles={};
- for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:{})},audience:'members'},out);
+ for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:id==='schedule'?{start:'day',end:'ended'}:{})},audience:'members'},out);
   for(const m of r.made){const pg=await call('page.get',{id:m.id},out);(titles[pg.title]||=[]).push(m.id);}}
  assert.deepEqual(Object.entries(titles).filter(([t,ids])=>ids.length>1&&!/\{/.test(t)),[]);
 });
@@ -172,6 +172,14 @@ test('spread, top and cross: the fields are found from the class or said, and a 
  await assert.rejects(call('page.install',{id:'workload',params:{class:'visit'},audience:'members'},out),/not two dates.*opened, closed/);
  await call('class.define',{reason:'two dates, neither a day of ending',source:'class slot {\n  @layer data\n  name: text\n  starts: date\n  since: date\n}'});await assert.rejects(call('page.install',{id:'workload',params:{class:'slot'},audience:'members'},out),/say which date is the day it was done — closed: "since"/);
  assert.equal((await call('page.install',{id:'workload',params:{class:'slot',opened:'since',closed:'starts'},audience:'members'},out)).made.length,1);
+ await call('class.define',{reason:'spans',source:'class stay {\n  @layer data\n  name: text\n  room: text, indexed\n  starts: date\n  ends: date\n}'});
+ await call('stay.create',{reason:'rows',items:[['2026-12-01','2026-12-04','A'],['2026-12-03','2026-12-10','B'],['2026-12-20','2027-01-02','A']].map(([starts,ends,room],i)=>({id:'s'+i,data:{name:'Stay '+i,room,starts,ends}}))});
+ const sched=await show('schedule',{class:'stay'});assert.deepEqual(sched.map(b=>b.show||'table'),['numbers','gantt','calendar','bar','table']);assert.deepEqual(sched[0].rows.map(r=>[r.count,String(r.first).slice(0,10),String(r.last).slice(0,10)]),[[3,'2026-12-01','2027-01-02']]);
+ assert.deepEqual(sched[1].rows.map(r=>r.name),['Stay 2','Stay 1','Stay 0']);assert.deepEqual(sched[1].with,{title:'name',start:'starts',end:'ends'});assert.deepEqual(sched[3].rows.map(r=>[r.room,r.n]),[['A',2],['B',1]]);
+ await assert.rejects(call('page.install',{id:'schedule',params:{class:'visit'},audience:'members'},out),/not two dates.*start, end/);await assert.rejects(call('page.install',{id:'schedule',params:{class:'chore'},audience:'members'},out),/say which are the first day and the last — start: "since", end: "resolved_at"/);
+ assert.equal((await call('page.install',{id:'schedule',params:{class:'chore',start:'since',end:'resolved_at'},audience:'members'},out)).made.length,1);
+ {const f=Object.fromEntries((await call('page.library',{class:'stay'},out)).rows.map(x=>[x.id,x.fits]));assert.deepEqual([f.schedule,f.workload],[true,false]);const g=Object.fromEntries((await call('page.library',{class:'chore'},out)).rows.map(x=>[x.id,x.fits]));assert.equal(g.schedule,false);}
+ for(const q of ['gantt','排班','roster']){const l=await call('page.library',{q},out);assert.ok(l.rows.slice(0,3).some(x=>x.id==='schedule'),q+' → '+l.rows.slice(0,3).map(x=>x.id));}
  for(const id of ['spread','top'])await assert.rejects(call('page.install',{id,params:{class:'bare_note'},audience:'members'},out),/no number/);
  await assert.rejects(call('page.install',{id:'cross',params:{class:'bare_note'},audience:'members'},out),/not two fields.*"across" and "down"/);
 });
