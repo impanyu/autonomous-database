@@ -4,7 +4,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {rea
 const root=new URL('../',import.meta.url);
 const SKIP=new Set(['node_modules','dist']);
 const walk=d=>readdirSync(d).flatMap(n=>{if(SKIP.has(n))return [];const u=new URL(n+(statSync(new URL(n,d)).isDirectory()?'/':''),d);return u.href.endsWith('/')?walk(u):[u];});
-const ALLOWED=/^(\.\.?\/|node:|pg$|@electric-sql\/pglite$|typescript$)/;
+const ALLOWED=/^(\.\.?\/|node:|pg$|mysql2\/promise$|@electric-sql\/pglite$|typescript$)/;      // the two database drivers are the kernel's own doors
 test('the platform imports nothing of an application',()=>{
  const files=walk(root).filter(u=>/\.tsx?$/.test(u.pathname));assert.ok(files.length>=3);
  const bad=[];

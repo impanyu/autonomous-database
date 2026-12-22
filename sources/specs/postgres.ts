@@ -1,15 +1,15 @@
 import type {SourceSpec,ParamSpec} from '../spec';
-// A PostgreSQL database of the user's own, written 2026-12-21 against the protocol's own catalogue
-// (information_schema, pg_class) and tried against a stand-in only: no real database outside was asked.
+// A database of the user's own — PostgreSQL or MySQL — written 2026-12-21 against the engines' own catalogue
+// (information_schema) and tried against a stand-in only: no real database outside was asked.
 // A per-user source: each user connects their own database with a password; the place is in the settings.
 const table:ParamSpec={type:'string',means:'The table, as tables names it: "orders", or "sales.orders" when it is in another schema than the connection\'s.',example:'orders',required:true};
-export const postgresSpec:SourceSpec={
- id:'postgres',name:'PostgreSQL database',publisher:'The account holder (their own database)',firstHand:true,
- homepage:'https://www.postgresql.org',docs:'https://www.postgresql.org/docs/current/information-schema.html',base:'https://{host}',
+const spec=(engine:'postgres'|'mysql'):SourceSpec=>{const pg=engine==='postgres',name=pg?'PostgreSQL':'MySQL';return {
+ id:engine,name:name+' database',publisher:'The account holder (their own database)',firstHand:true,
+ homepage:pg?'https://www.postgresql.org':'https://www.mysql.com',docs:pg?'https://www.postgresql.org/docs/current/information-schema.html':'https://dev.mysql.com/doc/refman/8.4/en/information-schema.html',base:'https://{host}',
  terms:{licence:'The user\'s own data',use:'The data belongs to whoever connected the database and is theirs alone to see. It may hold personal data of other people: the account holder is its controller. Read-only: the session cannot write, and nothing here asks it to.'},
- access:{auth:'key',keyEnv:'OWN_POSTGRES_PASSWORD',perUser:true,paceMs:100,
+ access:{auth:'key',keyEnv:pg?'OWN_POSTGRES_PASSWORD':'OWN_MYSQL_PASSWORD',perUser:true,paceMs:100,
   rateLimit:'The database\'s own limits. One connection a question, closed after it; a question has thirty seconds.',
-  notes:'The key of a connection is the password of a database user — best one made for this that may only read (grant select). Settings: {"host": "db.example.com", "database": "shop", "user": "reader"}, and when they are not the usual: "port" (5432), "schema" (public), "tls". The database must accept connections from outside over an encrypted connection; a private address is never connected to. Its certificate is checked: where the provider signs with an authority of its own (Amazon RDS, Supabase), connect with "tls": "encrypted" — still encrypted, the certificate not checked. Supabase, Neon, RDS, Cloud SQL, Azure, Render, Railway and a server of one\'s own are all asked the same way.'},
+  notes:'The key of a connection is the password of a database user — best one made for this that may only read (grant select). Settings: {"host": "db.example.com", "database": "shop", "user": "reader"}, and when they are not the usual: "port" ('+(pg?'5432':'3306')+'), "schema" ('+(pg?'public':'the database itself')+'), "tls". The database must accept connections from outside over an encrypted connection; a private address is never connected to. Its certificate is checked: where the provider signs with an authority of its own (Amazon RDS, '+(pg?'Supabase':'DigitalOcean')+'), connect with "tls": "encrypted" — still encrypted, the certificate not checked. '+(pg?'Supabase, Neon, RDS, Cloud SQL, Azure, Render, Railway and a server of one\'s own are all asked the same way.':'MariaDB, PlanetScale, RDS, Cloud SQL, Azure and a server of one\'s own (a shop\'s, a WordPress site\'s) are all asked the same way.')},
  updates:'Live: each request reads the database as it is at that moment.',
  coverage:'Every table and view the database user may read.',
  operations:{
@@ -26,7 +26,8 @@ export const postgresSpec:SourceSpec={
     order_by:{type:'string',means:'The column the rows come ordered by; "-column" for the largest or newest first.',example:'-created_at'},count:{type:'integer',means:'How many rows (default 1,000, up to 200,000).'}},
    returns:{shape:'records',paging:'5,000 rows a question, by limit and offset',fields:[{name:'(the table\'s own columns)',means:'One column per column of the table, under its name: a date as ISO text, a number as a number, JSON as text; bytes are left out'}]},
    examples:[{args:{table:'orders',order_by:'-created_at',count:500},finds:'The newest 500 orders.'},{args:{table:'orders',since_column:'updated_at',since:'2026-12-01'},finds:'The orders changed since the first of December.'}],
-   pitfalls:['Without order_by (or since_column) the database gives rows in no promised order, and parts read one after another may overlap: name an order when reading more than 5,000.','A very large whole number or a number with many decimals comes as text, so that nothing is lost.','A table is read as it is: joins and sums are done after the rows are in, by the refinery.']},
+   pitfalls:[...(pg?[]:['about_rows is an estimate for InnoDB tables and can be far off.']),'Without order_by (or since_column) the database gives rows in no promised order, and parts read one after another may overlap: name an order when reading more than 5,000.','A very large whole number or a number with many decimals comes as text, so that nothing is lost.','A table is read as it is: joins and sums are done after the rows are in, by the refinery.']},
  },
  check:{operation:'tables',args:{},expect:{minRows:1,fields:['name','kind']}},
-};
+};};
+export const postgresSpec=spec('postgres'),mysqlSpec=spec('mysql');

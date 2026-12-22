@@ -229,22 +229,30 @@ function causeOf(e:unknown):string{let c=(e as {cause?:unknown})?.cause as {code
 // said it comes from an authority of its own ({tls: "encrypted"}: still encrypted, not checked). The session is
 // read-only and a question has thirty seconds; what is asked is written by the source's code, never by the caller.
 const openSql=async(at:import('./application').SqlAt):Promise<import('./application').SqlDoor>=>{
- if(at.engine!=='postgres')throw new Error('Only PostgreSQL is spoken here.');
+ if(at.engine!=='postgres'&&at.engine!=='mysql')throw new Error('PostgreSQL and MySQL are spoken here.');const my=at.engine==='mysql';
  if(at.tls!==undefined&&at.tls!=='verified'&&at.tls!=='encrypted')throw new Error('tls is "verified" (the default: the server\'s certificate is checked) or "encrypted" (encrypted, the certificate not checked — for a server whose certificate comes from an authority of its own).');
- const port=at.port||5432;if(!Number.isInteger(port)||port<1||port>65535)throw new Error('port is the number the database listens at, 5432 when left out.');
+ const port=at.port||(my?3306:5432);if(!Number.isInteger(port)||port<1||port>65535)throw new Error('port is the number the database listens at; the engine\'s usual one when left out.');
  const here=local()&&['127.0.0.1','localhost'].includes(at.host);let address=at.host;const net=await import('node:net');
  if(!here){const {lookup}=await import('node:dns/promises');let found:{address:string}[];try{found=net.isIP(at.host)?[{address:at.host}]:await lookup(at.host,{all:true});}catch{throw new Error('The address '+at.host+' is not found.');}
   if(!found.length||found.some(a=>privateIp(a.address)))throw new Error('The address '+at.host+' is on this machine or a private network: only a database at a public address is connected to.');address=found[0].address;}
- const {default:pg}=await import('pg');
- const client=new pg.Client({host:address,port,database:at.database,user:at.user,password:at.password,ssl:here?false:{...(net.isIP(at.host)?{}:{servername:at.host}),rejectUnauthorized:at.tls!=='encrypted'},connectionTimeoutMillis:15_000,statement_timeout:30_000,query_timeout:35_000,application_name:'autonomous-data-platform'});
  const told=(e:unknown):Error=>{const x=e as {code?:string;message?:string};const m=String(x.message||e);
-  if(x.code==='28P01'||x.code==='28000')return new Error('The database did not accept the name and password of this connection.');
-  if(x.code==='3D000')return new Error('The server has no database "'+at.database+'".');
-  if(/SELF_SIGNED|UNABLE_TO_VERIFY|CERT_|certificate/i.test(String(x.code)+' '+m))return new Error('The certificate of '+at.host+' could not be checked ('+(x.code||'certificate')+'). When it comes from an authority of the provider\'s own, connect with settings {"tls": "encrypted"}: the connection is still encrypted.');
-  if(/does not support SSL/i.test(m))return new Error('The database at '+at.host+' does not offer an encrypted connection: it is not connected to.');
-  if(x.code==='57014'||/timeout/i.test(m))return new Error('The database did not answer in time.');
+  if(x.code==='28P01'||x.code==='28000'||x.code==='ER_ACCESS_DENIED_ERROR')return new Error('The database did not accept the name and password of this connection.');
+  if(x.code==='3D000'||x.code==='ER_BAD_DB_ERROR'||x.code==='ER_DBACCESS_DENIED_ERROR')return new Error('The server has no database "'+at.database+'".');
+  if(/SELF_SIGNED|UNABLE_TO_VERIFY|CERT_|certificate|self.signed/i.test(String(x.code)+' '+m))return new Error('The certificate of '+at.host+' could not be checked ('+(x.code||'certificate')+'). When it comes from an authority of the provider\'s own, connect with settings {"tls": "encrypted"}: the connection is still encrypted.');
+  if(/does not support (SSL|secure connection)/i.test(m))return new Error('The database at '+at.host+' does not offer an encrypted connection: it is not connected to.');
+  if(x.code==='57014'||x.code==='ER_QUERY_TIMEOUT'||/timeout|max_execution_time|max_statement_time/i.test(m))return new Error('The database did not answer in time.');
   if(/ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|ECONNRESET/.test(String(x.code)+' '+m))return new Error('No connection to the database at '+at.host+':'+port+' ('+(x.code||'no answer')+'). It must accept connections from outside.');
   return new Error('The database refused: '+m.replace(/\s+/g,' ').slice(0,200));};
+ const tls=here?undefined:{...(net.isIP(at.host)?{}:{servername:at.host}),rejectUnauthorized:at.tls!=='encrypted'};
+ if(my){const mysql=await import('mysql2/promise');let conn:import('mysql2/promise').Connection|undefined;
+  try{conn=await mysql.createConnection({host:address,port,database:at.database,user:at.user,password:at.password,...(tls?{ssl:tls}:{}),connectTimeout:15_000,multipleStatements:false,supportBigNumbers:true,bigNumberStrings:true,timezone:'Z'});
+   conn.on('error',()=>{});await conn.query('set session transaction read only');
+   // the most a question may take, as each of the two (MySQL, MariaDB) says it; one of them refuses the other's word
+   await conn.query('set session max_execution_time = 30000').catch(()=>conn!.query('set session max_statement_time = 30').catch(()=>{}));}
+  catch(e){await conn?.end().catch(()=>{});throw told(e);}
+  const c=conn;return {ask:async(text,values=[])=>{try{const [rows]=await c.execute({sql:text,timeout:35_000},values as never[]);return (Array.isArray(rows)?rows:[]) as Record<string,unknown>[];}catch(e){throw told(e);}},close:async()=>{await c.end().catch(()=>{});}};}
+ const {default:pg}=await import('pg');
+ const client=new pg.Client({host:address,port,database:at.database,user:at.user,password:at.password,ssl:tls||false,connectionTimeoutMillis:15_000,statement_timeout:30_000,query_timeout:35_000,application_name:'autonomous-data-platform'});
  client.on('error',()=>{});
  try{await client.connect();await client.query('set default_transaction_read_only = on');}catch(e){await client.end().catch(()=>{});throw told(e);}
  return {ask:async(text,values=[])=>{try{return (await client.query(text,values as unknown[])).rows as Record<string,unknown>[];}catch(e){throw told(e);}},close:async()=>{await client.end().catch(()=>{});}};

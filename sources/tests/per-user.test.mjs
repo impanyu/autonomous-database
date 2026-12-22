@@ -27,8 +27,8 @@ test('the three are described as asked per user: the key they are handed, an add
  assert.deepEqual(Object.keys(all.shopify.describe.operations).sort(),['customers','inventory_levels','orders','products']);
  assert.deepEqual(Object.keys(all.woocommerce.describe.operations).sort(),['customers','orders','products']);
  // nothing else became per user, and a setting in an address is for those only
- assert.deepEqual(Object.entries(all).filter(([,s])=>s.describe.per_user!==undefined).map(([id])=>id).sort(),['airtable','dropbox','google_drive','hubspot','klaviyo','mailchimp','notion','paypal','postgres','shopify','square','stripe','woocommerce']);
- assert.equal(Object.values(all).filter(s=>/[{}]/.test(String(s.describe.base))).length,4);        // Shopify's shop, WooCommerce's site, Mailchimp's data centre, a database's host
+ assert.deepEqual(Object.entries(all).filter(([,s])=>s.describe.per_user!==undefined).map(([id])=>id).sort(),['airtable','dropbox','google_drive','hubspot','klaviyo','mailchimp','mysql','notion','paypal','postgres','shopify','square','stripe','woocommerce']);
+ assert.equal(Object.values(all).filter(s=>/[{}]/.test(String(s.describe.base))).length,5);        // Shopify's shop, WooCommerce's site, Mailchimp's data centre, a database's host (two engines)
  assert.equal(all.stripe.paces['api.stripe.com'],100);assert.equal(all.stripe.paces['*'],undefined);
  assert.equal(all.woocommerce.paces['*'],500);                  // a shop's own server, whatever its host: two requests a second at most
  const s=LIBRARY_SPECS.find(x=>x.id==='stripe');

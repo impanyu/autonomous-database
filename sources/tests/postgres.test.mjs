@@ -6,11 +6,11 @@ const {at}=scratch('postgres-test');
 const lib=await at('sources/index'),{LIBRARY_SPECS}=await at('sources/registry'),{specProblems}=await at('sources/spec');
 const all=lib.sourceLibrary();
 const COLUMNS=[['id','integer','NO'],['email','text','YES'],['total','numeric','YES'],['status','text','YES'],['created_at','timestamp with time zone','YES'],['meta','jsonb','YES'],['odd"name','text','YES']];
-const exitsOf=(settings={host:'db.example.com',database:'shop',user:'reader'},key='pw')=>{const asked=[],opened=[];let closed=0;
- return {asked,opened,closed:()=>closed,settings,env:n=>n==='OWN_POSTGRES_PASSWORD'?key:undefined,http:{},
+const exitsOf=(settings={host:'db.example.com',database:'shop',user:'reader'},key='pw',keyName='OWN_POSTGRES_PASSWORD',home='public')=>{const asked=[],opened=[];let closed=0;
+ return {asked,opened,closed:()=>closed,settings,env:n=>n===keyName?key:undefined,http:{},
   sql:async at=>{opened.push(at);return {close:async()=>{closed++;},ask:async(text,values=[])=>{asked.push({text,values});
-   if(/information_schema\.tables/.test(text))return [{table_schema:'public',table_name:'orders',table_type:'BASE TABLE',about_rows:'1200'},{table_schema:'sales',table_name:'by_month',table_type:'VIEW',about_rows:null}];
-   if(/information_schema\.columns/.test(text))return values[1]==='orders'&&values[0]==='public'?COLUMNS.map(([column_name,data_type,is_nullable],i)=>({column_name,data_type,is_nullable,ordinal_position:i+1})):[];
+   if(/information_schema\.tables/.test(text))return [{table_schema:home,table_name:'orders',table_type:'BASE TABLE',about_rows:'1200'},{table_schema:'sales',table_name:'by_month',table_type:'VIEW',about_rows:null}];
+   if(/information_schema\.columns/.test(text))return values[1]==='orders'&&values[0]===home?COLUMNS.map(([column_name,data_type,is_nullable],i)=>({column_name,data_type,is_nullable,ordinal_position:i+1})):[];
    const m=/limit (\d+) offset (\d+)/.exec(text),n=Number(m[1]),off=Number(m[2]);const total=7000;
    return Array.from({length:Math.max(0,Math.min(n,total-off))},(_,i)=>({id:off+i+1,email:'a'+(off+i)+'@example.org',total:'19.90',status:'paid',created_at:new Date('2026-12-01T10:00:00Z'),meta:{tags:['x']},'odd"name':null}));}};}};};
 
@@ -42,4 +42,15 @@ test('rows are asked by names checked against the catalogue, values apart; what 
  // many rows come a part at a time
  const big=exitsOf();const all7=await all.postgres.run('rows',{table:'orders',columns:['id'],order_by:'id',count:20000},big);assert.equal(all7.rows.length,7000);
  assert.deepEqual(big.asked.slice(1).map(a=>/limit \d+ offset \d+/.exec(a.text)[0]),['limit 5000 offset 0','limit 5000 offset 5000']);assert.equal(big.closed(),1);
+});
+
+test('MySQL is asked the same way, in its own words: names in backticks, a value\'s place a question mark, the database as the schema',async()=>{
+ const d=all.mysql.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'OWN_MYSQL_PASSWORD');assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='mysql')),[]);
+ const my=()=>exitsOf({host:'db.example.com',database:'shop',user:'reader'},'pw','OWN_MYSQL_PASSWORD','shop');
+ const x=my();const t=await all.mysql.run('tables',{},x);assert.equal(x.opened[0].engine,'mysql');assert.equal(t.rows[0].name,'orders');assert.equal(t.rows[1].name,'sales.by_month');
+ const y=my();const r=await all.mysql.run('rows',{table:'orders',columns:['id','total'],where_column:'status',where_value:'paid',since_column:'created_at',since:'2026-12-01',order_by:'-id',count:2},y);
+ assert.deepEqual(r.rows[0],{id:1,total:19.9});assert.deepEqual(y.asked[0].values,['shop','orders']);
+ assert.equal(y.asked[1].text,'select `id`, `total` from `shop`.`orders` where cast(`status` as char) = ? and `created_at` >= ? order by `id` desc limit 2 offset 0');assert.deepEqual(y.asked[1].values,['paid','2026-12-01']);
+ await assert.rejects(()=>all.mysql.run('rows',{table:'orders',columns:['id`; drop table orders; --']},my()),/has no column/);
+ await assert.rejects(()=>all.mysql.run('tables',{},exitsOf(undefined,'pw')),/asked with a user's own account/);       // the other engine's key is not this one's
 });
