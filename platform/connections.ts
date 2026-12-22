@@ -39,6 +39,7 @@ function checkSettings(s:Row,given:unknown):Row{
  const settings=(given&&typeof given==='object'&&!Array.isArray(given)?given:{}) as Row;
  for(const [k,v] of Object.entries(settings))if(!NAME.test(k)||!SETTING.test(String(v)))throw new Error('settings are plain names of your account, for example {"shop": "my-shop"}: letters, digits, "-", "_" and ".".');
  for(const need of [...String(s.base).matchAll(/\{([a-z][a-z0-9_]*)\}/g)].map(m=>m[1]))if(settings[need]===undefined)throw new Error('The source "'+s.id+'" needs {settings: {"'+need+'": "…"}}: its address is '+s.base+'.');
+ for(const need of (Array.isArray(s.account_settings)?s.account_settings as string[]:[]).filter(x=>!x.endsWith('?')))if(settings[need]===undefined||settings[need]==='')throw new Error('The source "'+s.id+'" needs {settings: {"'+need+'": "…"}}: it is told '+(s.account_settings as string[]).join(', ')+' (a "?" marks what may be left out).');
  return settings;
 }
 async function establish(db:Db,by:string,s:Row,user:string,settings:Row,secret:string,note?:unknown):Promise<Row>{
@@ -73,7 +74,7 @@ export async function mine(db:Db,c:Caller):Promise<Row>{
  const rows=(await db.query<{id:string;data:Row}>(`select id, data from objects where kind='connection' order by id limit 1000`)).rows.map(r=>({id:r.id,...r.data} as Row)).filter(r=>all||r.user===me);
  // and the sources an account can be connected at, with the settings each address needs
  const offered=(await db.query<{id:string;data:Row}>(`select id, data from objects where kind='source' and data->>'per_user'='true' and coalesce(data->>'status','trial')<>'off' order by id limit 500`)).rows
-  .map(r=>({id:r.id,title:r.data.title||r.id,sign_in:!!r.data.sign_in,needs:[...String(r.data.base||'').matchAll(/\{([a-z][a-z0-9_]*)\}/g)].map(m=>m[1]),note:r.data.note||''}));
+  .map(r=>({id:r.id,title:r.data.title||r.id,sign_in:!!r.data.sign_in,needs:[...[...String(r.data.base||'').matchAll(/\{([a-z][a-z0-9_]*)\}/g)].map(m=>m[1]),...(Array.isArray(r.data.account_settings)?r.data.account_settings as string[]:[])],note:r.data.note||''}));
  return {total:rows.length,rows:rows.map(shown),offered};
 }
 // For the door only: the key of a connection, whose it is, and its settings.

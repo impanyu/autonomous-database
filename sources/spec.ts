@@ -31,7 +31,9 @@ export type SourceSpec={
  // the account the user gave (ToolCtx.settings).
  // signIn: a per-user source connected by signing in there (OAuth 2) rather than by pasting a key: where, with which
  // permissions, and the names under which the operator keeps the platform's own registration at the publisher.
- access:{auth:'none'|'key';keyEnv?:string;perUser?:boolean;rateLimit?:string;notes?:string;
+ access:{auth:'none'|'key';keyEnv?:string;perUser?:boolean;
+  // settings: what else a user says of their account when connecting, beside what the address names: ["database", "user", "port?"] (a "?" marks what may be left out).
+  settings?:string[];rateLimit?:string;notes?:string;
   // paceMs: the least time between two requests to a host of this source that has no pace of its own (./paces.ts) —
   // for a source whose host is each user's own (a shop's server) and cannot be listed there.
   paceMs?:number;

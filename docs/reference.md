@@ -168,6 +168,7 @@ Layer: io_in. A place outside that data is asked from: its address, the licence 
 | `check` | json |  | A small real call and what it must give: {"operation": "…", "args": {…}, "expect": {"minRows": 1, "fields": ["…"]}}. |
 | `status` | text |  | trial, on or off. |
 | `per_user` | flag |  | Yes: it holds what belongs to a user and is asked with that user's own key, through a connection (connection.connect); the address may name a setting of the account, https://{shop}.example.com. |
+| `account_settings` | list |  | For a source asked per user: what else a user says of their account when connecting, beside what the address names — ["database", "user", "port?"]; a "?" marks what may be left out. |
 | `sign_in` | json |  | For a source asked per user that is connected by signing in there (OAuth 2): {"authorize": "https://…", "token": "https://…", "scopes": ["…"], "client_id": "NAME_OF_THE_KEY", "client_secret": "NAME_OF_THE_KEY"} — the names of keys kept where the platform is started. |
 | `key_name` | text |  | The name of the key it needs; the value is kept where the process is started. |
 | `key_in` | text |  | Where the key goes: "header:Authorization Bearer", "header:X-Api-Key", "query:api_key". |

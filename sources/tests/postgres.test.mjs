@@ -15,7 +15,7 @@ const exitsOf=(settings={host:'db.example.com',database:'shop',user:'reader'},ke
    return Array.from({length:Math.max(0,Math.min(n,total-off))},(_,i)=>({id:off+i+1,email:'a'+(off+i)+'@example.org',total:'19.90',status:'paid',created_at:new Date('2026-12-01T10:00:00Z'),meta:{tags:['x']},'odd"name':null}));}};}};};
 
 test('the source is described as asked per user, and its description holds',()=>{
- const d=all.postgres.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'OWN_POSTGRES_PASSWORD');assert.equal(d.base,'https://{host}');
+ const d=all.postgres.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'OWN_POSTGRES_PASSWORD');assert.equal(d.base,'https://{host}');assert.deepEqual(d.account_settings,['database','user','port?','schema?','tls?']);
  assert.deepEqual(Object.keys(d.operations).sort(),['columns','rows','tables']);assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='postgres')),[]);
 });
 
@@ -53,4 +53,18 @@ test('MySQL is asked the same way, in its own words: names in backticks, a value
  assert.equal(y.asked[1].text,'select `id`, `total` from `shop`.`orders` where cast(`status` as char) = ? and `created_at` >= ? order by `id` desc limit 2 offset 0');assert.deepEqual(y.asked[1].values,['paid','2026-12-01']);
  await assert.rejects(()=>all.mysql.run('rows',{table:'orders',columns:['id`; drop table orders; --']},my()),/has no column/);
  await assert.rejects(()=>all.mysql.run('tables',{},exitsOf(undefined,'pw')),/asked with a user's own account/);       // the other engine's key is not this one's
+});
+
+test('a platform brings the database in, is told the account\'s settings on connecting, and asks it through its own door',async()=>{
+ process.env.PLATFORM_SECRET_KEY='a-test-master-key-of-enough-length';
+ const app=await at('platform/application'),{openDb}=await at('platform/open'),o=await at('platform/objects'),layers=await at('platform/layers');
+ app.install({sources:all});const db=await openDb({memory:true});
+ try{const ina=layers.callerFor('io_in','user:ina'),amy={writes:[],sees:['io_out'],by:'user:amy',user:'amy'};
+  assert.deepEqual(await o.callTool(db,ina,'source.install',{ids:['postgres','mysql']}),{created:2,updated:0,same:0});
+  await assert.rejects(()=>o.callTool(db,amy,'connection.connect',{source:'postgres',secret:'a-password-123',settings:{host:'db.example.com'}}),/needs \{settings: \{"database": "…"\}\}: it is told database, user, port\?, schema\?, tls\?/);
+  const mine=await o.callTool(db,amy,'connection.mine',{});assert.deepEqual(mine.offered.find(x=>x.id==='postgres').needs,['host','database','user','port?','schema?','tls?']);
+  // a private address is never connected to, whoever asks
+  await o.callTool(db,amy,'connection.connect',{source:'postgres',secret:'a-password-123',settings:{host:'10.0.0.5',database:'shop_prod',user:'read_only'}});
+  await assert.rejects(()=>o.callTool(db,layers.callerFor('work','user:admin'),'source.ask',{id:'postgres',operation:'tables',connection:'postgres.amy'}),/10\.0\.0\.5 is on this machine or a private network: only a database at a public address is connected to/);
+ }finally{await db.close();}
 });
