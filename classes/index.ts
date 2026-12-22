@@ -789,7 +789,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'money-movement-stripe',source:'stripe',operation:'balance_transactions',params:{count:10000},key:'id',map:{on:'created',kind:'type'},every:'1d'},
    {id:'money-movement-paypal',source:'paypal',operation:'transactions',params:{days:365,count:50000},key:'id',map:{on:'made_at',kind:'event_code',description:'subject'},every:'1d'},
    {id:'money-movement-xero',source:'xero',operation:'bank_transactions',params:{count:50000},key:'id',map:{on:'date',kind:'type',description:'reference'},every:'1d',note:'Money spent and received on the bank accounts outside invoices.'}]},
- {id:'support_ticket',title:'Support tickets',also:'tickets cases helpdesk help desk customer support service requests 工单 客服 售后',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce'],
+ {id:'support_ticket',title:'Support tickets',also:'tickets cases helpdesk help desk customer support service requests 工单 客服 售后',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce','freshdesk'],
   definition:`class support_ticket {
   @layer data
   @means "A request for help in a help desk its user connected: a ticket or a case. Named after the user, the platform and the ticket's id there."
@@ -815,7 +815,8 @@ export const PACKS:ClassPack[]=[
   reopens: number "Times it was opened again after it was solved"
   url: text "Its page on the platform"
 }`,
-  feeds:[{id:'support-ticket-zendesk',source:'zendesk',operation:'tickets',params:{count:100000},key:'id',map:{kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d'},
+  feeds:[{id:'support-ticket-freshdesk',source:'freshdesk',operation:'tickets',params:{count:30000},key:'id',map:{kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d',note:'The tickets changed in the last two years, 30,000 at most.'},
+   {id:'support-ticket-zendesk',source:'zendesk',operation:'tickets',params:{count:100000},key:'id',map:{kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d'},
    {id:'support-ticket-zendesk-times',source:'zendesk',operation:'ticket_metrics',params:{count:100000},key:'ticket_id',create:false,map:{first_reply_minutes:'first_reply_minutes',resolution_minutes:'full_resolution_minutes',resolution_business_minutes:'full_resolution_business_minutes',solved_at:'solved_at',replies:'replies',reopens:'reopens'},every:'1d',note:'How long each ticket took: fills the tickets already there.'},
    {id:'support-ticket-salesforce',source:'salesforce',operation:'cases',params:{count:50000},key:'id',map:{kind:'type',channel:'origin',requester_id:'contact_id',assignee_id:'owner_id',organization_id:'account_id',since:'created_at',changed_at:'updated_at',solved_at:'closed_at'},every:'1d'}]},
  {id:'work_item',title:'Work items',also:'tasks issues bugs stories backlog project management 任务 缺陷 需求 项目管理',means:'The tasks, bugs and stories of a user\'s own team, from the trackers they connected.',needs:['jira','asana'],

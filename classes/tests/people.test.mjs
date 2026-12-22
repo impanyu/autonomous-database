@@ -38,6 +38,8 @@ const json=async url=>{asked.push(url);const u=new URL(url),w=u.origin+u.pathnam
  if(w==='https://app.asana.com/api/1.0/projects')return {data:[{gid:'501',name:'Website',archived:false,workspace:{gid:'100',name:'Acme'}}],next_page:null};
  if(w==='https://app.asana.com/api/1.0/projects/501/tasks')return {data:[{gid:'9001',name:'Write the pricing page',resource_subtype:'default_task',completed:true,completed_at:'2026-12-05T10:00:00.000Z',created_at:'2026-12-01T09:00:00.000Z',modified_at:'2026-12-05T10:00:00.000Z',due_on:'2026-12-10',assignee:{gid:'9',name:'Ana'},created_by:{gid:'8',name:'Ben'},parent:null,
    tags:[{gid:'t1',name:'web'}],projects:[{gid:'501',name:'Website'}],memberships:[{project:{gid:'501',name:'Website'},section:{gid:'s2',name:'Shipped'}}],num_subtasks:0,actual_time_minutes:150,permalink_url:'https://app.asana.com/0/501/9001'}],next_page:null};
+ if(w==='https://acme1.freshdesk.com/api/v2/tickets')return [{id:77,subject:'Refund not received',description_text:'I paid twice',status:4,priority:2,source:2,type:'Question',requester_id:71,responder_id:5,group_id:3,company_id:9,tags:['billing'],is_escalated:false,fr_escalated:false,created_at:'2026-12-01T09:00:00Z',updated_at:'2026-12-01T11:00:00Z',
+   requester:{id:71,name:'Rae Asker',email:'rae@asker.example'},stats:{first_responded_at:'2026-12-01T09:20:00Z',resolved_at:'2026-12-01T11:00:00Z',closed_at:null}}];
  if(w==='https://a.klaviyo.com/api/profiles')return {data:[{type:'profile',id:'KP1',attributes:{email:'kai@reader.example',phone_number:'+15550133',first_name:'Kai',last_name:'Reader',organization:null,location:{city:'Oslo',region:null,country:'Norway',zip:'0150'},created:'2026-07-01T00:00:00+00:00',updated:'2026-12-01T00:00:00+00:00'}}],links:{next:null}};
  if(w==='https://us19.api.mailchimp.com/3.0/lists')return {lists:[{id:'l1',name:'Newsletter',stats:{member_count:1}}],total_items:1};
  if(w==='https://us19.api.mailchimp.com/3.0/lists/l1/members')return {members:[{id:'mm1',list_id:'l1',email_address:'mo@reader.example',full_name:'Mo Reader',merge_fields:{FNAME:'Mo',LNAME:'Reader',PHONE:''},status:'subscribed',member_rating:4,vip:false,language:'en',location:{country_code:'GB',timezone:'Europe/London'},
@@ -50,7 +52,7 @@ const json=async url=>{asked.push(url);const u=new URL(url),w=u.origin+u.pathnam
  throw new Error('the stand-in has no answer for '+url);};
 const raw=async url=>{asked.push(url);const u=new URL(url);if(u.origin!=='https://shop.acme1.example'||!WOO[u.pathname])throw new Error('the stand-in has no answer for '+url);
  return {status:200,url,headers:{'content-type':'application/json; charset=UTF-8','x-wp-total':'1','x-wp-totalpages':'1'},bytes:new TextEncoder().encode(JSON.stringify(WOO[u.pathname]))};};
-const PACKS=['customer','product','payment','company','deal','invoice','work_item'],need=[...new Set(PACKS.flatMap(p=>packs[p].needs))];
+const PACKS=['customer','product','payment','company','deal','invoice','work_item','support_ticket'],need=[...new Set(PACKS.flatMap(p=>packs[p].needs))];
 const stood=Object.fromEntries(need.map(id=>[id,{describe:real[id].describe,run:(op,params,exits)=>real[id].run(op,params,{...exits,http:{...exits.http,json,raw}})}]));
 app.install({sources:stood,packs:Object.fromEntries(PACKS.map(id=>[id,packs[id]]))});
 const db=await openDb({memory:true});test.after(()=>db.close());
@@ -58,9 +60,9 @@ const boss=layers.callerFor('work','user:admin'),dana=layers.callerFor('data','u
 const amy={writes:[],sees:['io_out'],by:'user:amy',user:'amy'},bob={writes:[],sees:['io_out'],by:'user:bob',user:'bob'};
 const of=async kind=>Object.fromEntries((await db.query('select id, readers, data from objects where kind=$1 order by id',[kind])).rows.map(r=>[r.id,r.data]));
 
-test('ten connected accounts fill their user\'s customers, products, payments, companies, deals and invoices',async()=>{
+test('eleven connected accounts fill their user\'s customers, products, payments, companies, deals and invoices',async()=>{
  await call(boss,'class.install',{ids:PACKS});
- const C={woocommerce:['ck_made_up_123456:cs_made_up_123456',{site:'shop.acme1.example'}],stripe:['sk_test_made_up_1234567890',{}],square:['EAAA-made-up-token-123456',{}],hubspot:['pat-made-up-hubspot-123456',{}],klaviyo:['pk_made_up_1234567890',{}],mailchimp:['mc-key-made-up-123456-us19',{dc:'us19'}],quickbooks:['eyJ-made-up-token-1234567890',{realm:'4620816365000000000'}],xero:['xero-token-made-up-1234',{}],pipedrive:['pd-token-made-up-123456',{domain:'acme1'}],asana:['asana-pat-made-up-123456',{}]};
+ const C={woocommerce:['ck_made_up_123456:cs_made_up_123456',{site:'shop.acme1.example'}],stripe:['sk_test_made_up_1234567890',{}],square:['EAAA-made-up-token-123456',{}],hubspot:['pat-made-up-hubspot-123456',{}],klaviyo:['pk_made_up_1234567890',{}],mailchimp:['mc-key-made-up-123456-us19',{dc:'us19'}],quickbooks:['eyJ-made-up-token-1234567890',{realm:'4620816365000000000'}],xero:['xero-token-made-up-1234',{}],pipedrive:['pd-token-made-up-123456',{domain:'acme1'}],asana:['asana-pat-made-up-123456',{}],freshdesk:['fd-key-made-up-123456',{domain:'acme1'}]};
  for(const [id,[secret,settings]] of Object.entries(C))await call(amy,'connection.connect',{source:id,secret,...(Object.keys(settings).length?{settings}:{})});
  const due=await call(dana,'feed.due',{limit:80});assert.deepEqual(due.ran.filter(x=>x.error),[]);
  const cu=await of('customer');assert.deepEqual(Object.keys(cu),['amy:hubspot:101','amy:klaviyo:KP1','amy:mailchimp:mm1','amy:pipedrive:31','amy:quickbooks:1','amy:square:CUST1','amy:stripe:cus_1','amy:woocommerce:25']);
@@ -76,6 +78,8 @@ test('ten connected accounts fill their user\'s customers, products, payments, c
  const pco=(await of('company'))['amy:pipedrive:41'];assert.deepEqual({n:pco.name,w:pco.website,c:pco.city,co:pco.country,e:pco.employees,r:pco.annual_revenue},{n:'Lyon SARL',w:'https://lyon.example',c:'Lyon',co:'France',e:12,r:900000});
  const wi=(await of('work_item'))['amy:asana:9001'];assert.deepEqual({n:wi.name,k:wi.kind,s:wi.status,c:wi.status_category,p:wi.project,a:wi.assignee,r:wi.reporter,l:wi.labels,since:String(wi.since).slice(0,10),done:String(wi.resolved_at).slice(0,10),due:String(wi.due).slice(0,10),h:wi.spent_hours,u:wi.url},
   {n:'Write the pricing page',k:'default_task',s:'Shipped',c:'Done',p:'Website',a:'Ana',r:'Ben',l:'web',since:'2026-12-01',done:'2026-12-05',due:'2026-12-10',h:2.5,u:'https://app.asana.com/0/501/9001'});
+ const tk=(await of('support_ticket'))['amy:freshdesk:77'];assert.deepEqual({s:tk.subject,d:tk.description,st:tk.status,p:tk.priority,k:tk.kind,c:tk.channel,r:tk.requester_id,a:tk.assignee_id,o:tk.organization_id,t:tk.tags,cl:tk.closed,since:String(tk.since).slice(0,10),f:tk.first_reply_minutes,m:tk.resolution_minutes,u:tk.url},
+  {s:'Refund not received',d:'I paid twice',st:'resolved',p:'medium',k:'Question',c:'portal',r:'71',a:'5',o:'9',t:'billing',cl:true,since:'2026-12-01',f:20,m:120,u:'https://acme1.freshdesk.com/a/tickets/77'});
  const iv=await of('invoice');assert.deepEqual(Object.keys(iv),['amy:stripe:in_1','amy:xero:xi-1']);const xi=iv['amy:xero:xi-1'];
  assert.deepEqual({n:xi.number,c:xi.customer,ci:xi.customer_id,is:String(xi.issued_at).slice(0,10),du:String(xi.due_at).slice(0,10),t:xi.total,x:xi.tax,b:xi.balance,cur:xi.currency},{n:'INV-0042',c:'Ridge Ltd',ci:'con-9',is:'2026-11-05',du:'2026-12-05',t:575,x:75,b:200,cur:'NZD'});
  const si=iv['amy:stripe:in_1'];assert.deepEqual({n:si.number,c:si.customer,ci:si.customer_id,e:si.customer_email,t:si.total,b:si.balance,s:si.status,cur:si.currency},{n:'INV-0001',c:'Jenny Rosen',ci:'cus_1',e:'jenny@buyer.example',t:24,b:24,s:'open',cur:'USD'});
