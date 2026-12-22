@@ -75,6 +75,19 @@ test('ready-made jobs send a class\'s rows — and what the refinery found, once
  await call(out,'job.install',{id:'io_out.send_rows',params:{class:'stock_item',fields:['name','left'],outlet:'sales_channel',title:'Low stock',sort:'left',where:{left:{lt:10}}},every:'off'});
  posted.length=0;const r=await call(out,'job.run',{id:'io_out.send_rows_stock_item'});assert.equal(r.error,undefined,JSON.stringify(r).slice(0,500));assert.equal(r.returned.rows,2);
  assert.match(posted[0].body.text,/^\*Low stock\*\n2 shown\.\n```\nname  left\n----  ----\nrice  1\ntea   3\n```$/);
+ // run again the same day, it does not tell people twice; a name given to outlet.send does the same for any message
+ const twice=await call(out,'job.run',{id:'io_out.send_rows_stock_item'});assert.equal(twice.returned.sent,false);assert.match(twice.returned.why,/already sent under "io_out\.send_rows_stock_item \d{4}-\d\d-\d\d"/);assert.equal(posted.length,1);
+ // only what is recent, and only on a day of the week
+ await call(boss,'class.define',{reason:'news',source:'class news_item {\n  @layer io_out\n  title: text\n  published: date\n}'});const day=n=>new Date(Date.now()-n*86400_000).toISOString().slice(0,10);
+ await call(boss,'news_item.create',{reason:'news',items:[['n1','new one',1],['n2','older',5],['n3','long ago',30]].map(([id,title,ago])=>({id,data:{title,published:day(ago)}}))});
+ const wd=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],now=new Date().getUTCDay();
+ await call(out,'job.install',{id:'io_out.send_rows',name:'weekly_other_day',params:{class:'news_item',fields:['title','published'],outlet:'ops_hook2',date:'published',days:7,on:wd[(now+1)%7]},every:'off'});
+ assert.match((await call(out,'job.run',{id:'io_out.weekly_other_day'})).returned.why,new RegExp('today is '+wd[now]+', not '+wd[(now+1)%7]));
+ await call(boss,'resource.create',{id:'ops_hook2',data:{kind:'outlet',status:'on',provider:'webhook',key_name:'TEST_PLAIN_HOOK',limit:{per_day:5}},reason:'another way out'});
+ await call(out,'job.install',{id:'io_out.send_rows',name:'weekly_today',params:{class:'news_item',fields:['title','published'],outlet:'ops_hook2',date:'published',days:7,sort:'-published',on:wd[now].toLowerCase()},every:'off'});
+ posted.length=0;const wk=await call(out,'job.run',{id:'io_out.weekly_today'});assert.equal(wk.error,undefined,JSON.stringify(wk).slice(0,500));assert.equal(wk.returned.rows,2);assert.deepEqual(posted[0].body.rows.map(x=>x.title),['new one','older']);assert.match(posted[0].body.text,/^2 shown, from \d{4}-\d\d-\d\d to \d{4}-\d\d-\d\d\.$/);
+ const o1=await call(out,'outlet.send',{to:'ops_hook2',subject:'Quake',text:'M6 near Lima',once:'quake us7000'});const o2=await call(out,'outlet.send',{to:'ops_hook2',subject:'Quake',text:'M6 near Lima',once:'quake us7000'});assert.deepEqual([o1.sent,o2.sent,posted.length],[true,false,2]);
+ posted.length=1;
  // what the refinery found reaches the way out through the data layer: kept there as insights, then sent like any rows
  const data=layers.callerFor('data','agent:data');
  await call(boss,'finding.create',{reason:'found',items:[{id:'w1',data:{kind:'win back',about:'customer',subject:'c1',says:'Ana has not bought for 90 days (usually every 30)'}},{id:'t1',data:{kind:'trend',about:'sale',subject:'all',says:'sales rise'}}]});

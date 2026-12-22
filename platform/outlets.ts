@@ -65,7 +65,7 @@ function tableOf(rows:Row[]):string{
  const wide=keys.map(k=>Math.max(k.length,...rows.map(r=>cell(r[k]).length)));const line=(c:string[])=>c.map((x,i)=>x.padEnd(wide[i])).join('  ').trimEnd();
  return [line(keys),line(wide.map(w=>'-'.repeat(w))),...rows.map(r=>line(keys.map(k=>cell(r[k]))))].join('\n');
 }
-export async function send(db:Db,c:Caller,a:{to?:unknown;subject?:unknown;text?:unknown;rows?:unknown;link?:unknown}):Promise<Row>{
+export async function send(db:Db,c:Caller,a:{to?:unknown;subject?:unknown;text?:unknown;rows?:unknown;link?:unknown;once?:unknown}):Promise<Row>{
  const {get}=await import('./objects');const o=await get(db,{writes:['work'],sees:['io_in','data','refine','io_out','audit','work'],by:'platform'} as Caller,{class:'resource',id:String(a.to||'')}) as unknown as (Outlet&{kind?:string})|null;
  if(!o||o.kind!=='outlet')throw new Error('No outlet "'+String(a.to||'')+'" here. outlet.list({}) lists them; an administrator adds one (a resource of kind outlet).');
  if(String(o.status||'on')!=='on')throw new Error('The outlet "'+o.id+'" is turned off.');
@@ -75,6 +75,10 @@ export async function send(db:Db,c:Caller,a:{to?:unknown;subject?:unknown;text?:
  let link='';if(a.link!==undefined&&a.link!==null&&a.link!==''){try{const u=new URL(String(a.link));if(u.protocol!=='https:'||u.username||u.password)throw new Error('no');link=u.toString();}catch{throw new Error('link is an https address where more is to be read, for example a page here.');}}
  const said=String(a.text??'').replace(/\r\n?/g,'\n').trim();if(said.length>8000)throw new Error('text is 8,000 characters at most: say the short of it and give a link.');
  if(!said&&!rows.length)throw new Error('There is nothing to send: text says it, rows shows it.');
+ // once: a name for this word ("digest 2026-12-21", "quake us7000u7qu"). What this outlet already sent under that name
+ // is not sent again — a job that runs twice, or again after a failure further on, tells people once.
+ let once='';if(a.once!==undefined&&a.once!==null&&a.once!==''){once=String(a.once).trim();if(!once||once.length>200)throw new Error('once is a name for this message, 200 characters at most ("digest 2026-12-21"): what was sent under it is not sent again.');
+  const had=(await db.query(`select at from outlet_once where outlet=$1 and key=$2`,[o.id,once])).rows[0];if(had)return {sent:false,why:'already sent under "'+once+'"',at:new Date(had.at as string).toISOString(),outlet:o.id};}
  const {usedToday,count}=await import('./models');const most=o.limit?.per_day??50,used=(await usedToday(db,o.id)).calls;
  if(used>=most)throw new Error('The outlet "'+o.id+'" has sent its '+most+' for today (limit.per_day): nothing more is sent until tomorrow.');
  const {keyNameProblem}=await import('./sources');const kp=keyNameProblem(o.key_name);if(kp)throw new Error('The key '+o.key_name+' '+kp+'.');
@@ -91,6 +95,7 @@ export async function send(db:Db,c:Caller,a:{to?:unknown;subject?:unknown;text?:
    if(!r.ok)throw new Error('it answered '+r.status);}
  }catch(e){throw new Error('The outlet "'+o.id+'" could not send: '+String((e as Error).message).replace(/https?:\/\/\S+/g,'(an address)').slice(0,200)+'.');}
  await count(db,o.id,'send',c.by,0,0);
+ if(once)await db.query(`insert into outlet_once(outlet,key,by) values ($1,$2,$3) on conflict do nothing`,[o.id,once,c.by]);
  return {sent:true,outlet:o.id,by:o.provider,...(o.provider==='email'?{receivers:(o.settings?.to||[]).length}:{}),left_today:Math.max(0,most-used-1)};
 }
 // The outlets there are, for whoever sends: what each is for, never where it goes.

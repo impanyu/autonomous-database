@@ -182,7 +182,7 @@ export function parse(src:string):Node[]{
 
 // The dotted name of a callee ("data.write"), or '' when it is not a plain path.
 const pathOf=(n:Node):string=>n.k==='var'?String(n.name):n.k==='member'?(()=>{const o=pathOf(n.object as Node);return o?o+'.'+String(n.name):'';})():'';
-const BUILTINS=['len','range','keys','values','str','num','round','floor','ceil','abs','min','max','sum','contains','join','split','lower','upper','trim','slice','sort','unique','push','now','today','print','stop','run','type','entries','json','parse','int','isList','ms'];
+const BUILTINS=['len','range','keys','values','str','num','round','floor','ceil','abs','min','max','sum','contains','join','split','lower','upper','trim','slice','sort','unique','push','now','today','print','stop','run','type','entries','json','parse','int','isList','ms','day','weekday'];
 // The same things under the names other languages give them.
 const ALSO:Record<string,string>={'Object.keys':'keys','Object.values':'values','Object.entries':'entries','Math.round':'round','Math.floor':'floor','Math.ceil':'ceil','Math.abs':'abs','Math.min':'min','Math.max':'max',
  'JSON.stringify':'json','JSON.parse':'parse','console.log':'print','Number':'num','String':'str','parseFloat':'num','parseInt':'int','Array.isArray':'isList','Date.now':'ms'};
@@ -287,6 +287,10 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
    case 'isList':return Array.isArray(a[0]);case 'ms':{if(a[0]===undefined||a[0]===null)return Date.now();const t=typeof a[0]==='number'?a[0]:Date.parse(String(a[0]));return Number.isNaN(t)?null:t;}   // now, or a date's moment, in milliseconds
    case 'push':{const l=list(a[0]);if(l.length>=1_000_000)throw new ScriptError('push: a list holds at most 1,000,000 items.',line);l.push(a[1]??null);return l;}
    case 'now':return new Date().toISOString();case 'today':return new Date().toISOString().slice(0,10);
+   // day(x, n?): the day (YYYY-MM-DD, UTC) of a date or of a moment in milliseconds, moved n days when n is given;
+   // weekday(x): its day of the week ("Monday").
+   case 'day':case 'weekday':{const t=a[0]===undefined||a[0]===null?Date.now():typeof a[0]==='number'?a[0]:Date.parse(String(a[0]));if(Number.isNaN(t))return null;const d=new Date(t+(nm==='day'?Math.round(Number(a[1])||0)*86400_000:0));
+    return nm==='day'?d.toISOString().slice(0,10):['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getUTCDay()];}
    case 'type':return typeOf(a[0]??null);
    case 'print':{if(prints.length<200)prints.push(a.map(x=>typeof x==='string'?x:brief(x)).join(' ').slice(0,1000));return null;}
    case 'stop':throw new Signal('stop',a[1]??null,String(a[0]??'stopped'));

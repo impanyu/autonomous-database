@@ -98,7 +98,7 @@ the classes the caller reaches. There are no files, no network, no modules and n
   `c.raise(30)` calls a method of its class.
 - **Built in**: `len`, `range`, `keys`, `values`, `entries`, `str`, `num`, `int`, `round`, `floor`, `ceil`, `abs`,
   `min`, `max`, `sum`, `contains`, `join`, `split`, `lower`, `upper`, `trim`, `slice`, `sort`, `unique`, `push`,
-  `type`, `isList`, `json`, `parse`, `now()` (this moment, ISO 8601), `today()`, `ms()` (milliseconds),
+  `type`, `isList`, `json`, `parse`, `now()` (this moment, ISO 8601), `today()`, `ms()` (milliseconds), `day(x, n)` (the day of a date, moved n days), `weekday(x)`,
   `print`, `stop("why", evidence)` (ends the run as stopped), `run("<job id>", args)` (runs a job's script).
   The usual names are read as these: `Object.keys`, `Math.round`, `JSON.stringify`, `JSON.parse`, `console.log`,
   `Number`, `String`, `parseInt`, `parseFloat`, `Array.isArray`, `Date.now`. There is no `Date`, `Math.random`,

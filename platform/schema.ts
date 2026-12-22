@@ -60,6 +60,8 @@ const STEPS:Step[]=[
   'create index if not exists platform_keys_user on platform_keys(user_id)',
  ]},
  {version:3,name:'how much each model is used',statements:[
+  // what an outlet has sent under a name given by the sender, so that the same word is not sent twice
+  `create table if not exists outlet_once(outlet text not null, key text not null, by text not null default '', at timestamptz not null default now(), primary key (outlet, key))`,
   `create table if not exists platform_usage(day date not null, resource text not null, purpose text not null, by text not null default '', calls integer not null default 0, tokens_in bigint not null default 0, tokens_out bigint not null default 0, primary key (day, resource, purpose, by))`,
  ]},
  // What is kept beside the objects so they can be found: who points to whom (every ref field, every object of class
