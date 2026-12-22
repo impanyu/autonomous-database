@@ -321,7 +321,7 @@ export async function get(db:EntityDb,c:Caller,a:{class?:string;id?:string;at?:u
 const onOf=async(db:EntityDb)=>(await db.query<{id:string;triggers:{on?:string}[]}>(`select id, triggers from jobs where status='active' and triggers::text like '%"on"%'`)).rows;
 async function listeners(db:EntityDb,k:Kind){
  const on=await onOf(db);const who=(t:string)=>on.filter(j=>j.triggers.some(x=>x.on===t)).map(j=>j.id);
- return {messages:[{message:k.name+'.changed',means:'An object was created, updated or deleted.',sent:'by the platform, on every write',listened_to_by:who(k.name+'.changed')},
+ return {messages:[{message:k.name+'.changed',means:'An object was created, updated or deleted.',sent:'by the platform, on every write that someone listens to',listened_to_by:who(k.name+'.changed')},
    ],
   listening:'A job listens with triggers [{"on": "<message>"}]: it runs once for a burst and gets the objects in args.message.targets.'};
 }
@@ -334,7 +334,7 @@ export async function messageMap(db:EntityDb):Promise<unknown>{
  const {workKinds:KINDS}=await installed();const problems:string[]=[],unheard:string[]=[];
  for(const [t,v] of topics){
   if(!v.sent_by){
-   if(t.endsWith('.changed')&&await kindOf(db,t.slice(0,-8)))Object.assign(v,{sent_by:t.slice(0,-8)+' (every write)',means:'An object was created, updated or deleted.'});
+   if(t.endsWith('.changed')&&await kindOf(db,t.slice(0,-8)))Object.assign(v,{sent_by:t.slice(0,-8)+' (every write that someone listens to)',means:'An object was created, updated or deleted.'});
    else if(KINDS[t])Object.assign(v,{sent_by:'whoever asks for this work',means:'A kind of work.'});
    else if(!t.endsWith('.*'))problems.push('"'+t+'" is listened to but cannot be sent: there is no such kind of message.');}
   if(v.sent_by&&!v.listeners.length&&!FIXED[t])unheard.push(t);}
@@ -597,7 +597,7 @@ async function allMethods(db:EntityDb):Promise<Map<string,Method[]>>{
 // changed, done/failed, and the timers. One is sent by hand: a request to another layer. Whatever else should be
 // announced is a change: set a field, or create an object that records it — its "changed" is the message.
 export const MESSAGE_KINDS=[
- {message:'changed',sent:'by the platform, on every write of an object',listen:'triggers [{"on": "<class>.changed", "action": "create|update|delete" (optional), "field": "<a field that changed>" (optional)}]; in the language: on changed where class = city and action = create and field = population',carries:'target (the object), action, fields (the ones that changed), from'},
+ {message:'changed',sent:'by the platform, on every write of an object that someone listens to',listen:'triggers [{"on": "<class>.changed", "action": "create|update|delete" (optional), "field": "<a field that changed>" (optional)}]; in the language: on changed where class = city and action = create and field = population',carries:'target (the object), action, fields (the ones that changed), from'},
  {message:'done / failed',sent:'by the platform, when a job run or an agent\'s piece of work ends',listen:'triggers [{"on": "job.done"}], "job.failed", "task.done", "task.failed"',carries:'job or task, and its result'},
  {message:'timer',sent:'by the platform\'s clock',listen:'triggers [{"every": "15m"}]; in the language: every 15m',carries:'nothing'},
  {message:'request',sent:'by hand, from a method or a job: emit request({to: "<layer>", kind: "<a kind of work, optional>", about: "<an object, optional>", body: {…}}) — the same as message.send',listen:'it goes into the queue of the agents of the layer it is sent to. to: "admin" is the queue of the people who administer the platform, shown on the admin page; only the manager (work layer) may write to it, and what an administrator answers comes back to the manager as a request',carries:'kind, about, body'}];

@@ -10,7 +10,7 @@ On every class: get, list, history; on classes you write: create, update, delete
 
 | Message | Sent | Listen | Carries |
 |---|---|---|---|
-| changed | by the platform, on every write of an object | triggers [{"on": "<class>.changed", "action": "create\|update\|delete" (optional), "field": "<a field that changed>" (optional)}]; in the language: on changed where class = city and action = create and field = population | target (the object), action, fields (the ones that changed), from |
+| changed | by the platform, on every write of an object that someone listens to | triggers [{"on": "<class>.changed", "action": "create\|update\|delete" (optional), "field": "<a field that changed>" (optional)}]; in the language: on changed where class = city and action = create and field = population | target (the object), action, fields (the ones that changed), from |
 | done / failed | by the platform, when a job run or an agent's piece of work ends | triggers [{"on": "job.done"}], "job.failed", "task.done", "task.failed" | job or task, and its result |
 | timer | by the platform's clock | triggers [{"every": "15m"}]; in the language: every 15m | nothing |
 | request | by hand, from a method or a job: emit request({to: "<layer>", kind: "<a kind of work, optional>", about: "<an object, optional>", body: {…}}) — the same as message.send | it goes into the queue of the agents of the layer it is sent to. to: "admin" is the queue of the people who administer the platform, shown on the admin page; only the manager (work layer) may write to it, and what an administrator answers comes back to the manager as a request | kind, about, body |

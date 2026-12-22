@@ -92,7 +92,8 @@ test('every write leaves a change record; an object goes back to an earlier vers
  await o.remove(db,data,{class:'item',id:'nut',reason:'by mistake'});assert.equal(await o.get(db,data,{class:'item',id:'nut'}),null);
  await o.restore(db,data,{class:'item',id:'nut',version:4,reason:'it was a mistake'});assert.equal((await o.get(db,data,{class:'item',id:'nut'})).name,'Nut');
  const log=await o.list(db,manager,{class:'change',where:{kind:'item',by:'data:1'},count:true});assert.ok(log.total>=8);
- const sent=(await db.query(`select count(*)::int n from messages where topic='item.changed'`)).rows[0].n;assert.ok(sent>=8);
+ // Nobody listens to item.changed: the history above is the record, and not one message was written.
+ assert.equal((await db.query(`select count(*)::int n from messages where topic='item.changed'`)).rows[0].n,0);
 });
 
 test('a method is written in the class and runs at once; called from another layer it only reads; a job is another thing, an object with a history',async()=>{
@@ -182,7 +183,7 @@ test('messages hold it together: the kinds are fixed; sent on every change, or a
  // The map: who listens to what, and what does not connect.
  await jobs.setJob(db,{id:'io_out.ghost',script:'return 1',triggers:[{on:'ghost.changed'}],by:'io_out'});
  const map=await o.messageMap(db);const m=Object.fromEntries(map.messages.map(x=>[x.topic,x]));
- assert.equal(m['item.changed'].sent_by,'item (every write)');assert.deepEqual(m['item.changed'].listeners,[q]);
+ assert.equal(m['item.changed'].sent_by,'item (every write that someone listens to)');assert.deepEqual(m['item.changed'].listeners,[q]);
  assert.ok(map.problems.some(p=>/ghost\.changed.*no such kind of message/.test(p)));assert.deepEqual(map.unheard,[]);
  assert.equal(await o.get(db,editor,{class:'class',id:'nope'}).catch(()=>null),null);
 });
@@ -190,6 +191,7 @@ test('messages hold it together: the kinds are fixed; sent on every change, or a
 test('an approval is a yes/no field another layer fills in: cleared when the object changes, and actions that need it are refused without it',async()=>{
  const own=[{key:'text',type:'text'},{key:'live',type:'flag'}];const approved=(needed_for,more={})=>({key:'approved',type:'flag',by:'audit',needed_for,...more});
  await o.create(db,editor,{class:'class',data:{name:'notice',layer:'io_out',fields:own,methods:[{name:'publish',script:'let ids = args.ids\nif (ids == null) { ids = [args.id] }\nlet out = []\nfor (id of ids) { push(out, notice.update({id: id, data: {live: true}, reason: "published"})) }\nreturn out'}]},reason:'notices'});
+ await o.create(db,editor,{class:'job',id:'io_out.notice_watch',data:{triggers:[{on:'notice.changed',field:'approved'}],script:'return 1'},reason:'whoever waits for the review listens'});
  await o.create(db,editor,{class:'notice',id:'n1',data:{text:'hello'},reason:'a notice'});
  // The field belongs to the audit layer: the owner of the class cannot set it, remove it or weaken it.
  await o.update(db,editor,{class:'class',id:'notice',data:{fields:[...own,approved(['publish'])]},reason:'ask for a review'});

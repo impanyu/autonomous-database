@@ -94,3 +94,17 @@ test('messages stay few: a piece of work asks others only so often, a subscripti
  assert.ok(t.queues.find(q=>q.queue==='data').waiting>=jobs.MAX_ASKS);assert.deepEqual(t.limits.asks_per_piece_of_work,12);assert.deepEqual(t.limits.chain,8);
  await assert.rejects(o.callTool(db,data,'message.traffic',{}),/work/);
 });
+
+test('the message of a change nobody listens to is not written; with a listener it is, and a burst merges into one',async()=>{
+ const call=(t,a,c=manager)=>o.callTool(db,c,t,a);
+ await call('class.define',{source:'class reading {\n  @layer data\n  level: number\n}',reason:'trial'});
+ const n=async()=>(await db.query(`select count(*)::int n from messages where topic='reading.changed'`)).rows[0].n;
+ await call('reading.import',{rows:Array.from({length:300},(_,i)=>({id:'r'+i,level:i})),key:'id',reason:'a feed'},data);
+ assert.equal(await n(),0);assert.equal((await call('reading.history',{id:'r7'},data)).versions.length,1);
+ const tr=await call('message.traffic',{});assert.ok(tr.not_written.by_topic.find(x=>x.topic==='reading.changed').n>=300);
+ // someone listens: the changes are written, and arrive as one message that lists them
+ assert.equal((await jobs.setJob(db,{id:'data.reading_watch',layer:'data',script:'return 1',triggers:[{on:'reading.changed'}],by:'data'})).ok,true);
+ await call('reading.import',{rows:Array.from({length:40},(_,i)=>({id:'r'+i,level:i+1})),key:'id',reason:'a feed again'},data);
+ assert.equal(await n(),40);
+ const q=(await db.query(`select payload from work_tasks where kind='message' and pool='data.reading_watch' and status='queued'`)).rows;assert.equal(q.length,1);assert.equal(q[0].payload.merged,40);
+});

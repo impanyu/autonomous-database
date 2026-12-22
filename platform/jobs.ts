@@ -68,15 +68,23 @@ const narrow=(t:Trigger,p:Row)=>(!t.action||t.action===(['create','delete'].incl
 export async function record(db:{query:EntityDb['query']},m:{topic:string;about?:string;body?:Row;from?:string;priority?:number}):Promise<number>{
  return Number((await db.query<{id:string}>('insert into messages(topic,about,body,sender,priority) values ($1,$2,$3::jsonb,$4,$5) returning id',[m.topic,m.about||'',JSON.stringify(m.body||{}),m.from||'platform',m.priority??50])).rows[0].id);
 }
+// Messages that were not written because nobody listened, by topic, since this process started (message.traffic).
+export const unheard=new Map<string,number>();
 export async function emit(db:Queryable,name:string,payload:Row={},priority=50,message?:number):Promise<void>{
  try{
   const object=String(payload.target??payload.class??payload.job??payload.task??'');
-  const mid=message??await record(db,{topic:name,about:object,body:payload,from:String(payload.from||'platform'),priority});
-  const subs=(await db.query<{id:string;triggers:Trigger[]}>(`select id, triggers from jobs where status='active' and triggers::text like '%"on"%'`)).rows;
-  for(const j of subs){
-   const t=j.triggers.find(t=>t.on&&matches(t.on,name)&&narrow(t,payload)&&(!t.least||priority>=t.least));if(!t)continue;
+  // Who listens is found first: the message of a change nobody listens to is not written. What changed is kept by the
+  // object's own history — the memory every layer shares — so a feed that writes ten thousand objects leaves ten
+  // thousand versions and, with no listener, not one message. What came of work (done, failed) is always written.
+  const subs=(await db.query<{id:string;triggers:Trigger[]}>(`select id, triggers from jobs where status='active' and triggers::text like '%"on"%'`)).rows
+   .map(j=>({id:j.id,t:j.triggers.find(t=>t.on&&matches(t.on,name)&&narrow(t,payload)&&(!t.least||priority>=t.least))}))
    // A job does not listen to its own results (it would start itself for ever).
-   if((name==='job.done'||name==='job.failed')&&payload.job===j.id)continue;
+   .filter(j=>j.t&&!((name==='job.done'||name==='job.failed')&&payload.job===j.id)) as {id:string;t:Trigger}[];
+  const agents=(await db.query<{id:string}>(`select id from objects where kind='agent' and data->'listens' ? $1 and coalesce(data->>'status','active') <> 'paused'`,[name])).rows
+   .filter(a=>!(String(payload.from||'').startsWith(a.id+':')||payload.queue===a.id));
+  if(message===undefined&&name.endsWith('.changed')&&!subs.length&&!agents.length){unheard.set(name,(unheard.get(name)||0)+1);return;}
+  const mid=message??await record(db,{topic:name,about:object,body:payload,from:String(payload.from||'platform'),priority});
+  for(const j of subs){const t=j.t;
    const merge=t.merge||'topic';const key=merge==='topic'?'*':merge==='none'?'#'+Date.now().toString(36)+Math.random().toString(36).slice(2,8):object;
    const r=(await db.query<{id:string;n:number}>(`insert into work_tasks(kind,pool,target,priority,payload,requested_by,messages)
     values ('message',$1,$2,$5,jsonb_build_object('topic',$7::text,'objects',jsonb_build_object($6::text,1),'merged',1,'last_at',now()),$3,jsonb_build_array($4::bigint))
@@ -89,9 +97,8 @@ export async function emit(db:Queryable,name:string,payload:Row={},priority=50,m
   }
   // The agents that listen to it (objects of class "agent"): the message goes into each one's queue. An agent is not
   // woken by what it sent itself.
-  const agents=(await db.query<{id:string}>(`select id from objects where kind='agent' and data->'listens' ? $1 and coalesce(data->>'status','active') <> 'paused'`,[name])).rows;
   if(agents.length){const {enqueue}=await import('./queue');
-   for(const a of agents){if(String(payload.from||'').startsWith(a.id+':')||payload.queue===a.id)continue;
+   for(const a of agents){
     await enqueue(db,{kind:'message',pool:a.id,target:name+(object?':'+object:''),priority,payload:{...payload,topic:name,about:object},requestedBy:String(payload.from||'message'),message:mid});}}
  }catch(e){console.error('[jobs] publish failed',name,(e as Error).message);}
 }
@@ -365,4 +372,4 @@ export async function traffic(db:EntityDb,days=1):Promise<Row>{const d=Math.min(
    coalesce(sum(greatest(jsonb_array_length(messages)-1,0)) filter (where created_at > now() - $1::int * interval '1 day'),0)::int merged
    from work_tasks where kind<>'timer' and (status in ('queued','running') or finished_at > now() - $1::int * interval '1 day' or created_at > now() - $1::int * interval '1 day') group by 1 order by 2 desc, 1 limit 60`,[d])).rows;
  const watch:string[]=[];for(const q of queues){if(Number(q.waiting)>=QUEUE_FULL/4)watch.push(q.queue+': '+q.waiting+' waiting');if(Number(q.oldest_waiting_hours)>=24&&q.queue!==ADMIN)watch.push(q.queue+': the oldest has waited '+q.oldest_waiting_hours+' hours');if(Number(q.expired_unread)>0)watch.push(q.queue+': '+q.expired_unread+' expired unread');}
- return {days:d,sent:total,by_topic:sent,queues,limits:{chain:MAX_CHAIN,asks_per_piece_of_work:MAX_ASKS,queue_full:QUEUE_FULL,kept_days:KEEP_DAYS},watch};}
+ return {days:d,sent:total,by_topic:sent,not_written:{means:'The message of a change nobody listens to is not written (the object\'s own history keeps what changed). Since this process started:',total:[...unheard.values()].reduce((x,y)=>x+y,0),by_topic:[...unheard.entries()].sort((x,y)=>y[1]-x[1]).slice(0,20).map(([topic,n])=>({topic,n}))},queues,limits:{chain:MAX_CHAIN,asks_per_piece_of_work:MAX_ASKS,queue_full:QUEUE_FULL,kept_days:KEEP_DAYS},watch};}
