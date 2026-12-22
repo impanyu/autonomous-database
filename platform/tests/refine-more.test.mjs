@@ -71,6 +71,9 @@ test('dates',async()=>{
  assert.deepEqual((await t('date.parts',{rows:[{d:'2024-03-05'},{d:'2021-01-03'},{d:null}],field:'d',parts:['year','quarter','month','week','weekday']})).rows,[{d:'2024-03-05',year:2024,quarter:'2024-Q1',month:'2024-03',week:'2024-W10',weekday:'Tuesday'},{d:'2021-01-03',year:2021,quarter:'2021-Q1',month:'2021-01',week:'2020-W53',weekday:'Sunday'},{d:null,year:null,quarter:null,month:null,week:null,weekday:null}]);
  assert.deepEqual(await t('date.diff',{from:'2024-01-15',to:'2024-03-01'}),{days:46});assert.deepEqual(await t('date.diff',{from:'2020-02-29',to:'2024-02-29',unit:'years'}),{years:4});
  assert.deepEqual((await t('date.diff',{rows:[{a:'2024-01-01',b:'2024-01-31'}],from:'a',to:'b',as:'open_days'})).rows[0].open_days,30);
+ assert.deepEqual(await t('date.diff',{from:'2026-12-21',to:'2026-12-25',unit:'workdays'}),{workdays:4});assert.deepEqual(await t('date.diff',{from:'2026-12-18',to:'2026-12-21',unit:'workdays'}),{workdays:1});              // Monday to Friday; Friday to Monday
+ assert.deepEqual(await t('date.diff',{from:'2026-12-21',to:'2027-01-04',unit:'workdays',off:['2026-12-25','2027-01-01','2026-12-26']}),{workdays:8});assert.deepEqual(await t('date.diff',{from:'2026-12-25',to:'2026-12-21',unit:'workdays'}),{workdays:-4});
+ await assert.rejects(t('date.diff',{from:'2026-12-21',to:'2026-12-25',off:['2026-12-25']}),/goes with/);
  assert.deepEqual(await t('date.shift',{date:'2024-01-31',by:'1 month'}),{date:'2024-02-29'});assert.deepEqual(await t('date.shift',{date:'2024-03-01',by:'-90 days'}),{date:'2023-12-02'});
  assert.deepEqual((await t('date.shift',{rows:[{due:'2024-11-30'}],field:'due',by:'1 quarter',as:'next'})).rows[0].next,'2025-02-28');
  const r=await t('date.range',{from:'2024-01-31',to:'2024-05-01',every:'month'});assert.deepEqual(r.dates,['2024-01-31','2024-02-29','2024-03-31','2024-04-30']);assert.deepEqual(r.periods,['2024-01','2024-02','2024-03','2024-04']);
