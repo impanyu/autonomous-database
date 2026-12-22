@@ -917,12 +917,12 @@ export const PACKS:ClassPack[]=[
   status: text, indexed "approved, denied, requested, canceled or superceded"
   starts: date, indexed "The first day away"
   ends: date "The last day away"
-  amount: number "How much time, in unit"
+  duration: number "How much time, in unit"
   unit: text "days or hours"
   employee_id: text, indexed "The person's id on the platform"
   since: date, indexed "When it was asked for"
 }`,
-  feeds:[{id:'time-off-bamboohr',source:'bamboohr',operation:'time_off',params:{},key:'id',map:{since:'asked_on'},every:'1d',note:'Requests from a year ago to half a year from now that the key\'s user may see. What the person wrote is not kept.'}]},
+  feeds:[{id:'time-off-bamboohr',source:'bamboohr',operation:'time_off',params:{},key:'id',map:{since:'asked_on',duration:'amount'},every:'1d',note:'Requests from a year ago to half a year from now that the key\'s user may see. What the person wrote is not kept.'}]},
  {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
   definition:`class email_campaign {
   @layer data
