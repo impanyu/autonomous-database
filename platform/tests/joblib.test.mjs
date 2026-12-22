@@ -186,3 +186,12 @@ test('refine.aging and refine.lifetime: what is owed by age and by whom; how lon
  const lf=await run1('refine.lifetime',{class:'member',start:'began',end:'left_on',by:'plan'});assert.equal(lf.began,20);assert.equal(lf.ended,5);assert.equal(lf.kinds,2);
  const g=(await call('finding.list',{where:{about:'member'},limit:20},refine)).rows;assert.match(g.find(x=>x.subject==='old').says,/old: 10 began, 5 ended; 80% still there after 30 days; 80% still there after 90 days; 50% still there after 180 days; half have gone by day 100/);
 });
+
+test('refine.shifts: the day a line went bad is kept as a finding, each line looked at on its own',async()=>{
+ await call('class.define',{reason:'checks',source:'class check {\n  @layer data\n  line: text, indexed\n  day: date\n  rate: number\n}'});
+ let k=11;const noise=()=>{k=(k+0x6D2B79F5)|0;let x=Math.imul(k^(k>>>15),1|k);x=(x+Math.imul(x^(x>>>7),61|x))^x;return (((x^(x>>>14))>>>0)/4294967296-0.5)*0.6;};const day=i=>new Date(Date.UTC(2026,8,1)+i*86400000).toISOString().slice(0,10);
+ const items=[];for(let i=0;i<60;i++){items.push({id:'a'+i,data:{line:'L1',day:day(i),rate:1.2+noise()}});items.push({id:'b'+i,data:{line:'L3',day:day(i),rate:(i<40?1.1:5.3)+noise()}});}
+ await call('check.create',{reason:'checks',items});
+ await call('job.install',{id:'refine.shifts',params:{class:'check',date:'day',value:'rate',by:['line']},every:'off'},refine);const r=await run('refine.shifts_check',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ assert.equal(r.returned.series,2);assert.equal(r.returned.shifts,1);const f=(await call('finding.list',{where:{about:'check'},limit:10},refine)).rows;assert.equal(f.length,1);assert.match(f[0].says,new RegExp('^L3: rate went up from 1\\.\\d+ to 5\\.\\d+ from '+day(40)+' \\(40 rows before, 20 since\\)'));
+});
