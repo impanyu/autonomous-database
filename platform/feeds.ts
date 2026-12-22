@@ -74,11 +74,11 @@ export async function run(db:Db,c:Caller,a:{id?:unknown;dry?:unknown;reason?:unk
     if(!a.dry)await db.query(`insert into feed_runs(feed,at,ok,result,failures) values ($1,$2,$3,$4::jsonb,case when $3 then 0 else 1 end) on conflict (feed) do update set at=excluded.at, ok=excluded.ok, result=excluded.result, failures=case when excluded.ok then 0 else feed_runs.failures+1 end`,[String(f.id),started,result.ok===true,JSON.stringify(result)]);
     return result;}}
   // through a feed the rows go into objects that are their owner's alone, and are not handed to the caller
-  const got=await ask(db,c,{id:f.source,operation:f.operation,params:f.params,limit:1,...(f.connection?{connection:f.connection}:{})},{feed:true});const owner=(got as Row).readers as string[]|undefined;
+  const got=await ask(db,c,{id:f.source,operation:f.operation,params:f.params,limit:1,...(f.connection?{connection:f.connection}:{})},{feed:true});const owner=(got as Row).readers as string[]|undefined,whose=(got as Row).owner as string|undefined;
   const src=await o.get(db,c,{class:'source',id:String(f.source)}) as Row|null;if(!src)throw new Error('The feed\'s source "'+String(f.source)+'" is not here any more: source.install({ids: ["'+String(f.source)+'"]}) brings a library source back.');
   const trial=String(src.status||'trial')==='trial';
   const table=trial&&got.table.rows.length>200?{...got.table,rows:got.table.rows.slice(0,200)}:got.table;
-  const taken=await takeRows(db,c,{class:String(f.class),table,key:f.key||undefined,map:f.map||undefined,match:f.match||undefined,refs:f.refs||undefined,...(f.create===false?{create:false}:{}),...(owner?{readers:owner,prefix:owner[0]+':'+String(f.source)+':'}:{}),reason:String(a.reason||'fed from the source'),dry:a.dry===true,
+  const taken=await takeRows(db,c,{class:String(f.class),table,key:f.key||undefined,map:f.map||undefined,match:f.match||undefined,refs:f.refs||undefined,...(f.create===false?{create:false}:{}),...(owner?{readers:owner}:{}),...(whose?{prefix:whose+':'+String(f.source)+':'}:{}),reason:String(a.reason||'fed from the source'),dry:a.dry===true,
    origin:'from the source '+f.source+', '+f.operation+'; feed '+f.id+(got.licence?'; licence: '+got.licence:''),numbered:String(f.source)+'.'+String(f.operation)});
   result={ok:true,feed:f.id,source:f.source,operation:f.operation,url:got.url,fetched_at:got.fetched_at,licence:got.licence,...taken,...(trial&&got.table.rows.length>200?{trial:'The source is on trial: 200 of '+got.table.rows.length+' rows were taken. Turn the source on to take them all.'}:{})};
   // nothing taken and rows refused: the feed did not work, and says why

@@ -54,6 +54,30 @@ test('a feed through a connection: the objects are the user\'s alone to read and
  assert.deepEqual((await o.list(db,out('amy'),{class:'order',sort:'id'})).rows.map(r=>r.id),['amy:shop:1001','amy:shop:1002']);
  assert.deepEqual((await o.list(db,out('bob'),{class:'order',sort:'id'})).rows.map(r=>r.id),['bob:shop:1001']);
 });
+test('an account that is the business\'s own is shared by its user alone: with named colleagues, or with everyone here',async()=>{
+ const out=id=>({writes:[],sees:['io_out','data'],by:'user:'+id,user:id});
+ for(const u of ['amy','bob','cal'])await db.query(`insert into objects(kind,id,data,version,created_by,updated_by) values ('user',$1,'{}'::jsonb,1,'t','t') on conflict do nothing`,[u]);
+ await assert.rejects(()=>call(bob,'connection.share',{id:'shop.amy',with:['bob']}),/No connection "shop.amy" of yours/);
+ await assert.rejects(()=>call(boss,'connection.share',{id:'shop.amy',with:'everyone'}),/Only the user of a connection/);        // not an administrator either
+ await assert.rejects(()=>call(amy,'connection.share',{id:'shop.amy',with:['nobody']}),/No user nobody here/);
+ await assert.rejects(()=>call(amy,'connection.share',{id:'shop.amy',with:'staff'}),/a list of user ids.*or "everyone"/);
+ // with a colleague: what was brought in, and what comes in, is read by both — and by no one else
+ const s=await call(amy,'connection.share',{id:'shop.amy',with:['cal']});assert.deepEqual(s.shared_with,['cal']);assert.equal(s.relabelled,2,JSON.stringify((await db.query(`select kind,id,readers from objects where id like 'amy:shop:%'`)).rows));
+ assert.deepEqual((await o.list(db,out('cal'),{class:'order',sort:'id'})).rows.map(r=>r.id),['amy:shop:1001','amy:shop:1002']);assert.deepEqual((await o.list(db,out('bob'),{class:'order',sort:'id'})).rows.map(r=>r.id),['bob:shop:1001']);
+ assert.deepEqual((await call(boss,'source.ask',{id:'shop',operation:'orders',connection:'shop.amy'})).readers,['amy','cal']);
+ SHOPS['amy-shop'].orders.push({number:1003,total:5,buyer:'Noa'});assert.deepEqual(await call(dana,'feed.run',{id:'orders-amy'}).then(r=>[r.ok,r.created,r.same]),[true,1,2]);
+ assert.deepEqual((await db.query(`select readers from objects where kind='order' and id='amy:shop:1003'`)).rows[0].readers,['amy','cal']);
+ // with everyone: ordinary data of the platform, still named after the account
+ const e=await call(amy,'connection.share',{id:'shop.amy',with:'everyone'});assert.equal(e.relabelled,3);
+ assert.deepEqual((await o.list(db,out('bob'),{class:'order',sort:'id'})).rows.map(r=>r.id),['amy:shop:1001','amy:shop:1002','amy:shop:1003','bob:shop:1001']);
+ assert.equal((await call(boss,'source.ask',{id:'shop',operation:'orders',connection:'shop.amy'})).readers,undefined);
+ SHOPS['amy-shop'].orders.push({number:1004,total:7,buyer:'Oz'});assert.deepEqual(await call(dana,'feed.run',{id:'orders-amy'}).then(r=>[r.ok,r.created,r.same]),[true,1,3]);
+ assert.equal((await db.query(`select readers from objects where kind='order' and id='amy:shop:1004'`)).rows[0].readers,null);
+ // and back to the user alone
+ const b=await call(amy,'connection.share',{id:'shop.amy',with:[]});assert.equal(b.relabelled,4);assert.deepEqual((await o.list(db,out('bob'),{class:'order',sort:'id'})).rows.map(r=>r.id),['bob:shop:1001']);
+ assert.equal((await call(amy,'connection.mine',{})).rows.find(r=>r.id==='shop.amy').shared_with,undefined);
+ SHOPS['amy-shop'].orders.length=2;await db.query(`delete from objects where kind='order' and id in ('amy:shop:1003','amy:shop:1004')`);
+});
 test('ending a connection throws the key away; what was taken in stays',async()=>{
  await assert.rejects(()=>call(bob,'connection.disconnect',{id:'shop.amy'}),/No connection "shop.amy" of yours/);
  await call(amy,'connection.disconnect',{id:'shop.amy'});assert.equal((await db.query(`select 1 from secrets where id='connection:shop.amy'`)).rows.length,0);

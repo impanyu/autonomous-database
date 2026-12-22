@@ -21,7 +21,7 @@ const personOf=(c:Caller):string=>c.user||(c.by.startsWith('user:')?c.by.slice(5
 async function writer(by:string):Promise<Caller>{const c=(await import('./layers')).callerFor('io_in',by);inside.add(c);return c;}
 // The place a key is for: the source's address with the account's settings filled in — its origin only.
 const originOf=(base:unknown,settings:Row):string=>{try{return new URL(String(base).replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(settings[k]??''))).origin;}catch{return '';}};
-const shown=(r:Row):Row=>({id:r.id,source:r.source,user:r.user,settings:r.settings||{},status:r.status,connected_at:r.connected_at,note:r.note});
+const shown=(r:Row):Row=>({id:r.id,source:r.source,user:r.user,settings:r.settings||{},...(Array.isArray(r.shared_with)&&r.shared_with.length?{shared_with:r.shared_with.includes('everyone')?'everyone':r.shared_with}:{}),status:r.status,connected_at:r.connected_at,note:r.note});
 export async function connect(db:Db,c:Caller,a:{source?:unknown;secret?:unknown;settings?:unknown;user?:unknown;note?:unknown}):Promise<Row>{
  const o=await import('./objects');const me=personOf(c);if(!me)throw new Error('Only a person connects an account: a program or an agent does not hold a user\'s key.');
  const admin=c.writes.includes('work');const user=a.user!==undefined&&a.user!==null&&String(a.user)!==me?String(a.user):me;
@@ -68,6 +68,26 @@ export async function disconnect(db:Db,c:Caller,a:{id?:unknown}):Promise<Row>{
  await o.update(db,w,{class:'connection',id:String(row.id),data:{status:'off'},reason:'account disconnected'});
  return {disconnected:row.id,note:'The key is gone. What was already taken in stays, and stays '+row.user+'\'s alone to read among the platform\'s users.'};
 }
+// Who else reads what comes through a connection. An account is its user's alone until they say otherwise: a shop, a
+// database or an advertising account that is the business's own is shared with named colleagues, or with everyone
+// here ({with: "everyone"}) — what is then brought in is ordinary data of the platform, shown by pages to whom the
+// pages are for. Only the user of the connection says this, never an administrator, a program or an agent.
+export async function share(db:Db,c:Caller,a:{id?:unknown;with?:unknown}):Promise<Row>{
+ const o=await import('./objects');const {w,row}=await mineOrThrow(db,c,String(a.id||''));const me=personOf(c);
+ if(!me||row.user!==me)throw new Error('Only the user of a connection says who else reads what comes through it.');
+ const v=a.with;let shared:string[]|'everyone';
+ if(v==='everyone')shared='everyone';
+ else if(Array.isArray(v)&&v.length<=200&&v.every(x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._@-]{0,79}$/.test(x))){
+  const known=new Set((await db.query<{id:string}>(`select id from objects where kind='user' and id=any($1::text[])`,[v])).rows.map(r=>r.id));const no=(v as string[]).filter(x=>!known.has(x));
+  if(no.length)throw new Error('No user '+no.join(', ')+' here.');shared=[...new Set(v as string[])].filter(x=>x!==me);}
+ else throw new Error('with is who else reads what comes through this connection: a list of user ids (an empty list: you alone again), or "everyone" for everyone here.');
+ await o.update(db,w,{class:'connection',id:String(row.id),data:{shared_with:shared==='everyone'?['everyone']:shared},reason:'who reads what comes through it'});
+ // what its feeds already brought in (named after the user and the source) is given the same readers
+ const like=(me+':'+String(row.source)+':').replace(/[\\%_]/g,m=>'\\'+m)+'%';
+ const n=(await db.query(`update objects set readers=$2::jsonb where id like $1 escape '\\' and readers is not null and kind not in ('connection','user') returning id`,[like,shared==='everyone'?null:JSON.stringify([me,...shared])])).rows.length;
+ const back=shared!=='everyone'?(await db.query(`update objects set readers=$2::jsonb where id like $1 escape '\\' and readers is null and kind not in ('connection','user') returning id`,[like,JSON.stringify([me,...shared])])).rows.length:0;
+ return {connection:row.id,shared_with:shared,relabelled:n+back,note:'What its feeds brought in is now read by these readers, and so is what comes in from now on. What was worked out from it earlier (findings, summaries) keeps its readers until it is worked out again.'};
+}
 // A person's own connections (a member sees no layer of the platform, but sees these); an administrator sees all.
 export async function mine(db:Db,c:Caller):Promise<Row>{
  const me=personOf(c);const all=c.writes.includes('work');
@@ -80,10 +100,10 @@ export async function mine(db:Db,c:Caller):Promise<Row>{
 // For the door only: the key of a connection, whose it is, and its settings.
 // (one at a time for each connection: a renewal gives a new token to renew with, and two at once would lose it)
 const turn=new Map<string,Promise<unknown>>();
-export function keyOf(db:Db,c:Caller,sourceId:string,id:string,base:string,feed=false):Promise<{secret:string;user:string;settings:Row}>{
+export function keyOf(db:Db,c:Caller,sourceId:string,id:string,base:string,feed=false):Promise<{secret:string;user:string;settings:Row;readers:string[]|null}>{
  const next=(turn.get(id)||Promise.resolve()).catch(()=>{}).then(()=>keyNow(db,c,sourceId,id,base,feed));turn.set(id,next);void next.catch(()=>{}).then(()=>{if(turn.get(id)===next)turn.delete(id);});return next;
 }
-async function keyNow(db:Db,c:Caller,sourceId:string,id:string,base:string,feed:boolean):Promise<{secret:string;user:string;settings:Row}>{
+async function keyNow(db:Db,c:Caller,sourceId:string,id:string,base:string,feed:boolean):Promise<{secret:string;user:string;settings:Row;readers:string[]|null}>{
  const {row}=await mineOrThrow(db,c,id,feed);
  // the key goes only where it was given for: a source whose address has changed since is connected again by its user
  if(row.origin&&originOf(base,(row.settings||{}) as Row)!==row.origin)throw new Error('The address of the source "'+sourceId+'" has changed since "'+id+'" was connected: the key was given for '+row.origin+' and is not sent elsewhere. Its user connects again.');
@@ -103,7 +123,9 @@ async function keyNow(db:Db,c:Caller,sourceId:string,id:string,base:string,feed:
     const next=await tokens({...src,sign_in:{...si,token:sub(si.token)}},{grant_type:'refresh_token',refresh_token:again.refresh||t.refresh!});if(!next.refresh)next.refresh=again.refresh||t.refresh;
     await q.query('update secrets set sealed=$2, at=now() where id=$1',['connection:'+id,await seal(JSON.stringify(next))]);return next.access;});}
   else secret=t.access;}
- return {secret,user:String(row.user),settings:(row.settings||{}) as Row};
+ // who reads what comes through: its user alone — or those the user shares it with, or everyone here (a business's own shop or database)
+ const sw=row.shared_with;
+ return {secret,user:String(row.user),settings:(row.settings||{}) as Row,readers:Array.isArray(sw)&&sw.includes('everyone')?null:[String(row.user),...(Array.isArray(sw)?sw.map(String).filter(x=>x!==String(row.user)):[])]};
 }
 // Signing in at the source (OAuth 2, authorization code with PKCE). The source says where (sign_in); the platform is
 // known there under a client id its operator registered, kept where the platform is started. begin gives the address

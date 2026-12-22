@@ -113,6 +113,7 @@ Layer: io_in. A user's own account at a source that is asked per user (their sho
 | Field | Type | Marks | Means |
 |---|---|---|---|
 | `id` | text |  | The object id (given at create, or assigned). |
+| `shared_with` | list |  | Who else reads what comes through it: user ids, or ["everyone"] (a business's own shop or database). Said by its user alone (connection.share). |
 | `source` | ref → source | required | The source the account is at. |
 | `user` | text | required | Whose account it is. |
 | `settings` | json |  | Plain names of the account the address needs: {"shop": "my-shop"}. |
@@ -126,6 +127,7 @@ Layer: io_in. A user's own account at a source that is asked per user (their sho
 | `connection.connect` | Connect your own account at a source that is asked per user ({source, secret: the key or token it gave you, settings: {"shop": "…"} where its address needs one}); the key is kept sealed and never shown again | the whole class |
 | `connection.finish` | Complete a sign-in you began ({state, code}, as the source sent you back with): the connection is made | the whole class |
 | `connection.begin` | Connect your own account at a source by signing in there ({source}): gives the address to visit; you are sent back and the connection is made | the whole class |
+| `connection.share` | Say who else reads what comes through your connection ({id, with: ["<user>", …]} or {with: "everyone"} for a shop or database that is the business's own; {with: []}: you alone again). Only its user says this | one object ({id}) |
 | `connection.disconnect` | End a connection ({id}): its key is thrown away; what was taken in stays its user's | one object ({id}) |
 | `connection.mine` | Your own connections (an administrator sees everyone's); never the keys | the whole class |
 

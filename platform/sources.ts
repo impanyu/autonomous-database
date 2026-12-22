@@ -338,10 +338,10 @@ export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;param
   if(s.per_user||s.key_name)throw new Error('"'+name+'" of "'+s.id+'": a page opened in the browser is asked for plainly — not for a source that takes a key or is asked per user.');}
  // A source asked per user is asked with the key of a connection; what it answers is that user's alone to read, and
  // whatever the caller writes after having read it is too.
- let mine:{secret:string;user:string;settings:Row}|null=null;
+ let mine:{secret:string;user:string;settings:Row;readers:string[]|null}|null=null;
  if(s.per_user){if(!a.connection)throw new Error('The source "'+s.id+'" is asked with a user\'s own account: {connection: "<id>"} (connection.connect({source: "'+s.id+'", secret}) makes one; connection.mine({}) lists them).');
   mine=await (await import('./connections')).keyOf(db,c,s.id,String(a.connection),String(s.base),inner.feed===true);
-  if(c.seen)c.seen.readers=c.seen.readers===null?[mine.user]:c.seen.readers.filter(x=>x===mine!.user);
+  if(c.seen&&mine.readers)c.seen.readers=c.seen.readers===null?[...mine.readers]:c.seen.readers.filter(x=>mine!.readers!.includes(x));
   s.base=String(s.base).replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(mine!.settings[k]??''));}
  else if(a.connection)throw new Error('The source "'+s.id+'" is not asked per user: leave connection out.');
  const keyName=s.key_name||'USER_KEY';
@@ -374,7 +374,7 @@ export async function ask(db:Db,c:Caller,a:{id?:unknown;operation?:unknown;param
     else{let u:URL;try{u=new URL(mark,at);}catch{break;}if(u.origin!==origin)throw new Error('The next page is at another address ('+u.hostname+') than the source\'s own: it is not followed.');at=u.toString();}}
    else{const u=new URL(at);u.searchParams.set(pg.param!,String(start+(page+1)*by));at=u.toString();}}
   for(const r of table.rows)for(const k of table.columns)if(!(k in r))r[k]=null;}
- const out:Row={source:s.id,operation:name,licence:String(s.licence||''),...(mine?{connection:String(a.connection),readers:[mine.user]}:{}),url,fetched_at,cached,...(Object.keys(about).length?{about}:{}),columns:columnsOf(table).map(col=>({key:col.key,type:col.type,filled:col.filled})),total:table.rows.length,rows:table.rows.slice(0,limit)};
+ const out:Row={source:s.id,operation:name,licence:String(s.licence||''),...(mine?{connection:String(a.connection),owner:mine.user,...(mine.readers?{readers:mine.readers}:{})}:{}),url,fetched_at,cached,...(Object.keys(about).length?{about}:{}),columns:columnsOf(table).map(col=>({key:col.key,type:col.type,filled:col.filled})),total:table.rows.length,rows:table.rows.slice(0,limit)};
  return Object.defineProperty(out,'table',{value:table,enumerable:false}) as never;
 }
 // Is the source still as it was described: its own check when it has one (a small real call and what it must give),
