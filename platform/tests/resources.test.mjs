@@ -50,3 +50,14 @@ test('the platform may name its own database by the variable it was started with
  await assert.rejects(checkResource('database',{kind:'database',provider:'x',where:'y',key_name:'PLATFORM_SECRET_KEY'},null),/names something the platform itself runs on/);
  await assert.rejects(checkResource('second',{kind:'database',provider:'x',where:'y',key_name:'PLATFORM_DB_URL'},null),/names something the platform itself runs on/);
 });
+
+// The whole path as a PostgreSQL deployment walks it (the tests' own database is in memory, which never named a key):
+// the first reading makes the database resource with its key name, and a later reading that differs is written back.
+test('on PostgreSQL the reading of the database is written again with the key it is named by',async()=>{
+ const was=Object.getOwnPropertyDescriptor(db,'kind'),before=process.env.PLATFORM_DB_URL;Object.defineProperty(db,'kind',{value:'postgres',configurable:true,writable:true});process.env.PLATFORM_DB_URL='postgres://db.example:5432/app';
+ try{
+  const a=await res.check(db);assert.ok(a.changed.includes('database'),'the reading differs and is written back');assert.deepEqual(a.unreachable,[]);
+  const made=await call(boss,'resource.get',{id:'database'});assert.deepEqual([made.provider,made.key_name],['PostgreSQL','PLATFORM_DB_URL']);
+  assert.deepEqual((await res.check(db)).changed.filter(x=>x==='database'),[]);
+ }finally{if(before===undefined)delete process.env.PLATFORM_DB_URL;else process.env.PLATFORM_DB_URL=before;if(was)Object.defineProperty(db,'kind',was);else delete db.kind;await res.check(db);}
+});
