@@ -1,0 +1,64 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {scratch} from './_emit.mjs';
+// The refinery's tools for running a business (refine-business.ts).
+const {at}=scratch('refine-business-test');
+const {openDb}=await at('open'),o=await at('objects'),layers=await at('layers');
+const db=await openDb({memory:true});test.after(()=>db.close());
+const c=layers.callerFor('refine','agent:refine'),t=(tool,a)=>o.callTool(db,c,tool,a);
+const d=n=>new Date(Date.UTC(2026,0,1)+n*86400000).toISOString().slice(0,10);
+
+test('customers by how lately, how often and how much; cohorts that stay or go',async()=>{
+ const orders=[];
+ for(let i=0;i<12;i++)orders.push({who:'ann',day:d(i*10),total:200});             // often, lately, much
+ orders.push({who:'bob',day:d(2),total:30});                                        // once, long ago
+ for(let i=0;i<6;i++)orders.push({who:'cy',day:d(i*5),total:150});                 // was often, then stopped (last on day 25)
+ orders.push({who:'di',day:d(108),total:40});                                       // new
+ for(let i=0;i<3;i++)orders.push({who:'ed',day:d(40+i*30),total:60});
+ for(const w of ['f1','f2','f3','f4','f5'])orders.push({who:w,day:d(50),total:20},{who:w,day:d(80),total:20});
+ const r=await t('biz.customers',{rows:orders,customer:'who',date:'day',amount:'total'});
+ assert.equal(r.customers,10);assert.equal(r.as_of,d(110));const by=Object.fromEntries(r.rows.map(x=>[x.who,x]));
+ assert.equal(by.ann.kind,'champion');assert.equal(by.ann.frequency,12);assert.equal(by.ann.monetary,2400);assert.equal(by.ann.recency_days,0);assert.equal(by.ann.usual_gap_days,10);assert.equal(by.ann.overdue,0);
+ assert.equal(by.bob.kind,'lost');assert.equal(by.bob.usual_gap_days,null);assert.equal(by.di.kind,'new');
+ assert.ok(['at risk','cannot lose'].includes(by.cy.kind),by.cy.kind);assert.equal(by.cy.overdue,17);          // 85 days since, usually 5 apart
+ assert.equal(r.rows[0].who,'ann');assert.equal(r.kinds.reduce((s,k)=>s+k.customers,0),10);
+ assert.equal((await t('biz.customers',{rows:orders,customer:'who',date:'day',today:d(120)})).rows.find(x=>x.who==='ann').recency_days,10);
+ await assert.rejects(()=>t('biz.customers',{rows:orders.slice(0,3),customer:'who',date:'day'}),/Fewer than two/);
+ // ten won in January: six buy again in February, three in March; five won in February: one buys in March
+ const rows=[];for(let i=0;i<10;i++){rows.push({c:'j'+i,on:'2026-01-10',amt:10});if(i<6)rows.push({c:'j'+i,on:'2026-02-11',amt:10});if(i<3)rows.push({c:'j'+i,on:'2026-03-12',amt:10});}
+ for(let i=0;i<5;i++){rows.push({c:'k'+i,on:'2026-02-03',amt:20});if(i<1)rows.push({c:'k'+i,on:'2026-03-04',amt:20});}
+ const k=await t('biz.cohorts',{rows,customer:'c',date:'on',amount:'amt'});assert.equal(k.customers,15);
+ assert.deepEqual(k.cohorts,[{cohort:'2026-01',size:10,retention:[1,0.6,0.3],spent:[100,60,30]},{cohort:'2026-02',size:5,retention:[1,0.2],spent:[100,20]}]);
+ assert.deepEqual(k.typical,[1,round4(7/15),0.3]);assert.equal(k.rows.length,5);assert.deepEqual(k.rows[1],{cohort:'2026-01',period:1,share:0.6,customers:6});
+ assert.equal((await t('biz.cohorts',{rows,customer:'c',date:'on',every:'quarter'})).cohorts[0].size,15);
+});
+function round4(x){return Math.round(x*1e4)/1e4;}
+test('where people drop out; which few carry the trade; when to order again',async()=>{
+ const ev=[];for(let i=0;i<100;i++){ev.push({u:i,what:'visit',on:d(1)});if(i<40)ev.push({u:i,what:'cart',on:d(2)});if(i<10)ev.push({u:i,what:'paid',on:d(3)});}
+ ev.push({u:200,what:'paid',on:d(3)});                 // paid without the steps before: counts for nothing
+ ev.push({u:99,what:'cart',on:d(0)});                  // a cart before the visit is not on the way
+ const f=await t('biz.funnel',{rows:ev,who:'u',step:'what',steps:['visit','cart','paid'],date:'on'});
+ assert.deepEqual(f.rows,[{step:'visit',reached:100,from_before:1,of_all:1,lost:0},{step:'cart',reached:40,from_before:0.4,of_all:0.4,lost:60},{step:'paid',reached:10,from_before:0.25,of_all:0.1,lost:30}]);
+ assert.equal(f.most_lost_before,'paid');assert.equal(f.through,0.1);assert.equal((await t('biz.funnel',{rows:ev,who:'u',step:'what',steps:['visit','cart','paid']})).rows[1].reached,41);
+ const goods=[{sku:'a',rev:500},{sku:'a',rev:300},{sku:'b',rev:100},{sku:'c',rev:50},{sku:'d',rev:30},{sku:'e',rev:20},{sku:'z',rev:0}];
+ const abc=await t('biz.abc',{rows:goods,item:'sku',value:'rev'});assert.equal(abc.total,1000);assert.deepEqual(abc.rows.map(r=>r.sku+r.class),['aA','bB','cB','dC','eC']);assert.equal(abc.rows[0].share,0.8);
+ assert.deepEqual(abc.classes[0],{class:'A',items:1,share_of_items:0.2,share_of_value:0.8});
+ // four a day, every day: nothing varies, so the point is what goes while waiting; a bursty item needs a cushion
+ const sold=[];for(let i=0;i<30;i++){sold.push({sku:'steady',on:d(i),n:4});if(i%10===0)sold.push({sku:'bursty',on:d(i),n:30});}
+ const ro=await t('biz.reorder',{rows:sold,item:'sku',date:'on',quantity:'n',lead_days:5,days:30,stock:{steady:18,bursty:100}});
+ const st=ro.rows.find(r=>r.sku==='steady'),bu=ro.rows.find(r=>r.sku==='bursty');assert.equal(st.per_day,4);assert.equal(st.safety_stock,0);assert.equal(st.reorder_point,20);assert.equal(st.days_left,4.5);assert.equal(st.order_now,true);
+ assert.equal(bu.per_day,3);assert.ok(bu.safety_stock>25);assert.equal(bu.reorder_point,15+bu.safety_stock);assert.equal(bu.order_now,false);assert.equal(ro.order_now,1);assert.equal(ro.rows[0].sku,'steady');
+ await assert.rejects(()=>t('biz.reorder',{rows:sold,item:'sku',date:'on',quantity:'n'}),/lead_days/);
+});
+test('what adverts bring back; which payment belongs to which order',async()=>{
+ const ads=[{ch:'search',day:d(1),cost:100,shown:10000,clicks:200,sales:10,rev:500,fresh:5},{ch:'search',day:d(2),cost:100,shown:10000,clicks:200,sales:10,rev:500,fresh:5},{ch:'social',day:d(1),cost:300,shown:100000,clicks:300,sales:3,rev:150,fresh:3}];
+ const a=await t('biz.ads',{rows:ads,by:'ch',spend:'cost',impressions:'shown',clicks:'clicks',conversions:'sales',revenue:'rev',customers:'fresh'});
+ assert.deepEqual(a.rows[0],{ch:'social',spend:300,impressions:100000,clicks:300,conversions:3,revenue:150,customers:3,ctr:0.003,cpc:1,cpm:3,cvr:0.01,cpa:100,roas:0.5,profit_after_ads:-150,cac:100,share_of_spend:0.6});
+ assert.equal(a.rows[1].roas,5);assert.equal(a.rows[1].cac,20);assert.equal(a.total.spend,500);assert.equal(a.total.roas,2.3);assert.deepEqual(a.best[0],{ch:'search',roas:5});
+ const only=await t('biz.ads',{rows:ads,spend:'cost',clicks:'clicks'});assert.deepEqual(only,{total:{spend:500,clicks:700,cpc:0.7143}});
+ const orders=[{no:'A-1',due:'2026-03-01',sum:120},{no:'A-2',due:'2026-03-02',sum:80},{no:'A-3',due:'2026-03-03',sum:80},{no:'A-4',due:'2026-03-05',sum:55.5},{no:'A-5',due:'2026-03-09',sum:10}];
+ const bank=[{memo:'a 1',due:'2026-03-04',sum:119},{memo:'',due:'2026-03-03',sum:80},{memo:'',due:'2026-03-02',sum:80},{memo:'x',due:'2026-03-06',sum:55.5},{memo:'',due:'2026-03-20',sum:10},{memo:'',due:'2026-03-07',sum:999}];
+ const r=await t('biz.reconcile',{left:orders.map(x=>({...x,ref:x.no})),right:bank.map(x=>({...x,ref:x.memo})),amount:'sum',date:'due',ref:'ref'});
+ assert.equal(r.matched,4);assert.equal(r.by_ref,1);assert.equal(r.differing,1);assert.equal(r.pairs[0].difference,1);                       // A-1 found by its reference, a unit short
+ const pair=no=>r.pairs.find(p=>p.left.no===no);assert.equal(pair('A-2').right.due,'2026-03-02');assert.equal(pair('A-3').right.due,'2026-03-03');assert.equal(pair('A-4').days_apart,1);
+ assert.deepEqual(r.left_over.left.map(x=>x.no),['A-5']);assert.equal(r.only_right,2);assert.equal(r.only_right_amount,1009);                 // the ten came eleven days late: not matched
+ assert.equal((await t('biz.reconcile',{left:orders,right:bank,amount:'sum',date:'due',days:14})).matched,4);
+});

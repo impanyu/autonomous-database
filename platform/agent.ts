@@ -156,6 +156,10 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
   learning   calc.learn (a rule learned from rows whose answer is known, used where it is empty — it says how often it is
              right on rows held out: believe no rule that does not beat guessing), calc.reduce (many numbers down to two to
              plot), calc.rules (what goes together), calc.seasons (trend, season and the rest), text.language
+  a business biz.customers (each customer: how lately, how often, how much — and what kind that makes, who is overdue),
+             biz.cohorts (do those won in a month still buy), biz.funnel (where people drop out), biz.abc (which few carry
+             the trade), biz.reorder (when to order again), biz.ads (what adverts bring back: ctr, cpa, roas, cac),
+             biz.reconcile (which payment belongs to which order, and what is left over)
 A model is a tool too, when an administrator has set one up (model.served({}) says which): it answers one question in a
 fixed form and decides nothing. What it gives is what a model read, not a fact: store it in its own field, with the model.
   words      model.extract (named fields from a text), classify, summarize, translate, answer (a question from a text, with
