@@ -377,12 +377,13 @@ export async function list(db:EntityDb,c:Caller,a:ListArgs):Promise<unknown>{
  if(k.name==='message'&&unseen(c).length){x.params.push(c.by);const me=x.params.length;conds.push('(sender = $'+me+` or exists (select 1 from work_tasks t where t.messages @> to_jsonb(messages.id) and ${await queueSeen(x,c,'t.pool')}))`);}
  const where=conds.join(' and ');
  const names=(v:unknown,what:string):string[]=>{if(v===undefined||v===null)return [];if(!Array.isArray(v)||v.some(s=>typeof s!=='string'))throw new Error(what+' is a list of field names.');return v as string[];};
- // A group is a field, or a date field by its month or year: "placed:month" gives the column placed_month ("2026-03").
- const asked=names(a.group,'group');const group=asked.map(g=>g.replace(/:(month|year)$/,'_$1'));
+ // A group is a field, or a date field by its week, month or year: "placed:month" gives the column placed_month ("2026-03").
+ const asked=names(a.group,'group');const group=asked.map(g=>g.replace(/:(week|month|year)$/,'_$1'));
  if(group.length||a.agg){
-  const sel:string[]=[];const gs=asked.map((g,i)=>{const m=/^(.+):(month|year)$/.exec(g);if(!m){const s=fieldOf(x,g).sql;sel.push(`${s} as ${qi(g)}`);return s;}
+  const sel:string[]=[];const gs=asked.map((g,i)=>{const m=/^(.+):(week|month|year)$/.exec(g);if(!m){const s=fieldOf(x,g).sql;sel.push(`${s} as ${qi(g)}`);return s;}
    const f=fieldOf(x,m[1]);if(f.f.type!=='date')throw new Error('"'+g+'": only a date field is grouped by its '+m[2]+'; "'+m[1]+'" is '+f.f.type+'.');
-   const s=`left((${f.sql})::text, ${m[2]==='month'?7:4})`;sel.push(`${s} as ${qi(group[i])}`);return s;});
+   // a week is named by its Monday ("2026-11-02"), so weeks sort and read as dates
+   const s=m[2]==='week'?`(case when (${f.sql})::text ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' then to_char(date_trunc('week', left((${f.sql})::text, 10)::date), 'YYYY-MM-DD') end)`:`left((${f.sql})::text, ${m[2]==='month'?7:4})`;sel.push(`${s} as ${qi(group[i])}`);return s;});
   const agg=(a.agg&&typeof a.agg==='object'&&!Array.isArray(a.agg)?a.agg:{n:'count'}) as Record<string,unknown>;
   for(const [as,spec] of Object.entries(agg)){
    if(!NAME.test(as))throw new Error('agg names are lowercase words: {total: "sum:population"}.');
@@ -779,7 +780,7 @@ async function pageParams(p:Row,v:unknown):Promise<Row|null>{const names=(Array.
 const PAGE_REACH=['io_out','data'];
 // The column a group gives: "placed:month" is the column placed_month in the rows. What a block tells its component
 // (with) and what its columns lead to (links) may be written either way; the reader is given the rows' own names.
-const colOf=(g:string):string=>g.replace(/:(month|year)$/,'_$1');
+const colOf=(g:string):string=>g.replace(/:(week|month|year)$/,'_$1');
 function colsOf<T>(v:T):T{
  if(typeof v==='string')return colOf(v) as unknown as T;if(Array.isArray(v))return v.map(x=>typeof x==='string'?colOf(x):x) as unknown as T;
  if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v as Row).map(([k,x])=>[colOf(k),typeof x==='string'||Array.isArray(x)?colsOf(x):x])) as unknown as T;return v;

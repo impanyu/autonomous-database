@@ -228,3 +228,11 @@ test('biz.statement: income and expense month by month and by kind, with how eac
  assert.equal((await t('biz.statement',{rows:R,date:'d',amount:'a',kind:'k',top:1})).expense_kinds,3);
  await assert.rejects(t('biz.statement',{rows:[{d:'x',a:1}],date:'d',amount:'a'}),/No row has a date/);
 });
+
+test('a rate of the totals by group and week by week: ratio in calc.group and calc.periods, and what calc.shifts finds in it',async()=>{
+ const R=[];for(let w=0;w<12;w++)for(let d=0;d<5;d++){const day=new Date(Date.UTC(2026,8,7+w*7+d)).toISOString().slice(0,10);R.push({day,who:'P',h:8,b:w<6?6.4:3.6},{day,who:'Q',h:8,b:5.6});}
+ const g=await t('calc.group',{rows:R,by:['who'],agg:{share:'ratio:b/h',n:'count'}});assert.deepEqual(g.rows,[{who:'P',share:0.625,n:60},{who:'Q',share:0.7,n:60}]);
+ assert.equal((await t('calc.group',{rows:[{k:'x',a:1,b:0},{k:'x',a:null,b:5}],by:['k'],agg:{r:'ratio:a/b'}})).rows[0].r,null);await assert.rejects(t('calc.group',{rows:R,by:['who'],agg:{r:'ratio:b'}}),/one number field over another/);
+ const p=await t('calc.periods',{rows:R,date:'day',value:'b/h',every:'week',agg:'ratio',by:['who']});assert.equal(p.rows.length,24);assert.deepEqual([p.rows[0].period,p.rows[0].value,p.rows[11].period,p.rows[11].value],['2026-09-07',0.8,'2026-11-23',0.45]);
+ const s=await t('calc.shifts',{rows:p.rows,date:'period',value:'value',by:['who']});const sp=(s.groups||s.rows||[]).find(x=>x.who==='P');assert.ok(JSON.stringify(sp).includes('2026-10-19'),'the week the level moved: '+JSON.stringify(s).slice(0,400));
+});

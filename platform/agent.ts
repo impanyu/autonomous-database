@@ -28,8 +28,11 @@ One script of a turn makes at most 200 calls in 120 seconds, and list gives 500 
 Work that goes through a whole class — reading all of it, writing a result for each — is therefore a job (2,000 calls,
 30 minutes), not a turn's script: take one from job.library, or job.create one, then job.run it and read its report.
 list counts by group too: city.list({group: ["country"], agg: {n: "count", people: "sum:population"}, sort: "-n"}); a date
-field is grouped by its month or year: {group: ["placed:month"], agg: {revenue: "sum:total"}} gives placed_month "2026-03".
+field is grouped by its week, month or year: {group: ["placed:month"], agg: {revenue: "sum:total"}} gives placed_month "2026-03"
+(a week is named by its Monday: placed_week "2026-03-02").
 A rate of the totals is one sum over another: agg: {click_rate: "ratio:clicks/impressions"} (not the average of each row's rate).
+When a rate moved: calc.periods({rows, date, value: "defects/inspected", agg: "ratio", every: "week", by: ["line"]}) gives the rate
+of each week, and calc.shifts({rows: <those>, date: "period", value: "value", by: ["line"]}) says from which week its level changed.
 Every class has get, list ({where, q, sort, limit, fields}), history, related; those you may write also have create,
 update, delete, restore, import. There is nothing else: no files, no network, no other language.
 A class is made or changed by its text, written on several lines (class.define), in a layer you work in:
