@@ -647,6 +647,7 @@ export const PACKS:ClassPack[]=[
   shipping: number "Shipping"
   discounts: number "Discounts taken off"
   items: number "How many things were ordered"
+  customer_id: text, indexed "The buyer, by their id on the platform (empty for a guest)"
   customer_name: text, searchable "The buyer's name"
   customer_email: text, indexed "The buyer's e-mail address"
   city: text "City it goes to"
@@ -704,6 +705,7 @@ export const PACKS:ClassPack[]=[
   refunded: number "What was given back"
   currency: text "The currency of the amounts"
   status: text, indexed "Where it stands, in the platform's own words (succeeded, completed, pending, failed …)"
+  customer_id: text, indexed "Who paid, by their id on the platform (empty where the platform names none)"
   customer_name: text, searchable "Who paid"
   customer_email: text, indexed "Their e-mail address"
   country: text "The country of the card or account"
@@ -713,7 +715,7 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'payment-stripe',source:'stripe',operation:'charges',params:{count:10000},key:'id',map:{made_at:'created',refunded:'amount_refunded',paid_by:'payment_method_type',failure:'failure_message'},every:'6h'},
    {id:'payment-square',source:'square',operation:'payments',params:{count:10000},key:'id',map:{made_at:'created_at',amount:'total',description:'note'},every:'6h',note:'The last year of payments, tips included in the amount.'},
-   {id:'payment-paypal',source:'paypal',operation:'transactions',params:{received:true,days:365,count:10000},key:'id',map:{customer_name:'payer_name',customer_email:'payer_email',description:'subject'},every:'1d',note:'Payments received over the last year: fees, refunds and withdrawals are left out.'}]},
+   {id:'payment-paypal',source:'paypal',operation:'transactions',params:{received:true,days:365,count:10000},key:'id',map:{customer_id:'payer_id',customer_name:'payer_name',customer_email:'payer_email',description:'subject'},every:'1d',note:'Payments received over the last year: fees, refunds and withdrawals are left out.'}]},
  {id:'company',title:'Companies',also:'companies accounts organizations firms b2b crm 公司 企业 客户公司',means:'The companies a user\'s own business deals with, from the customer lists they connected.',needs:['hubspot','salesforce'],
   definition:`class company {
   @layer data
