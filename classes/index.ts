@@ -890,6 +890,24 @@ export const PACKS:ClassPack[]=[
   since: date, indexed "When they booked"
 }`,
   feeds:[{id:'booking-calendly',source:'calendly',operation:'bookings',params:{count:2000},key:'id',map:{since:'booked_at'},every:'1d',note:'Who booked the 2,000 latest meetings of the account, canceled ones too. One request a meeting.'}]},
+ {id:'employee',title:'Employees',also:'staff people HR human resources headcount directory team org hires leavers turnover 员工 人事 人力资源 花名册 编制 入职 离职',means:'The people who work at a user\'s own company, from the HR system they connected: who, what they do, where, under whom, since when.',needs:['bamboohr'],
+  definition:`class employee {
+  @layer data
+  @means "One person who works, or worked, at the company whose HR system its user connected. Named after the user, the platform and the person's id there. Pay, birth dates and identity numbers are not kept."
+  name: text, searchable "Their name"
+  email: text, indexed "Work email"
+  job_title: text, searchable "Their job"
+  department: text, indexed "Department"
+  division: text, indexed "Division"
+  location: text, indexed "Where they work"
+  manager: text, indexed "Who they report to"
+  active: flag "With the company now"
+  employment: text, indexed "Full-time, part-time, contractor …, in the company's own words"
+  country: text, indexed "Country"
+  since: date, indexed "The day they were hired"
+  left: date, indexed "The day they left"
+}`,
+  feeds:[{id:'employee-bamboohr',source:'bamboohr',operation:'employees',params:{count:100000},key:'id',map:{since:'hired'},every:'1d',note:'Everyone the key\'s user may see, those who left too.'}]},
  {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
   definition:`class email_campaign {
   @layer data
