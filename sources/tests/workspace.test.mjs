@@ -76,3 +76,28 @@ test('pipedrive: the token goes in x-api-token to the account\'s own address; de
  await assert.rejects(run('pipedrive','persons',{},pd({json:async()=>{throw refusal(401);}})),/did not accept the token/);await assert.rejects(run('pipedrive','persons',{},pd({json:async()=>{throw refusal(429);}})),/budget of the day/);
  await assert.rejects(run('pipedrive','persons',{},pd({settings:{}})),/settings \{domain/);await assert.rejects(run('pipedrive','persons',{},exitsOf({keyName:'PIPEDRIVE_API_TOKEN',settings:{domain:'acme'}})),/user's own token/);
 });
+
+test('asana: the token goes as Bearer; tasks are read project by project with the fields named, each once, with its section; pages follow next_page.offset',async()=>{
+ const {LIBRARY_SPECS}=await at('sources/registry'),{specProblems}=await at('sources/spec');assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='asana')),[]);
+ const as=o=>exitsOf({key:'asana-pat-made-up-123456',keyName:'ASANA_ACCESS_TOKEN',...o});
+ const task=(gid,more)=>({gid,resource_type:'task',name:'Task '+gid,resource_subtype:'default_task',completed:false,completed_at:null,created_at:'2026-12-01T09:00:00.000Z',modified_at:'2026-12-02T09:00:00.000Z',due_on:'2026-12-20',start_on:null,assignee:{gid:'9',name:'Ana'},created_by:{gid:'8',name:'Ben'},parent:null,tags:[{gid:'t1',name:'urgent'},{gid:'t2',name:'web'}],
+  projects:[{gid:'501',name:'Website'}],memberships:[{project:{gid:'501',name:'Website'},section:{gid:'s1',name:'Doing'}}],num_subtasks:2,actual_time_minutes:90,permalink_url:'https://app.asana.com/0/501/'+gid,...more});
+ const answer=async url=>{const u=new URL(url),p=u.pathname.replace('/api/1.0/','');
+  if(p==='workspaces')return {data:[{gid:'100',name:'Acme',is_organization:true}],next_page:null};
+  if(p==='projects')return {data:[{gid:'501',name:'Website',archived:false,completed:false,owner:{gid:'9',name:'Ana'},team:{gid:'70',name:'Marketing'},workspace:{gid:'100',name:'Acme'},due_on:'2026-12-31',current_status_update:{gid:'u1',title:'On track'},resource_subtype:'default_project',created_at:'2026-10-01T00:00:00.000Z',modified_at:'2026-12-01T00:00:00.000Z',permalink_url:'https://app.asana.com/0/501'},{gid:'502',name:'Launch'}],next_page:null};
+  if(p==='projects/501/tasks')return u.searchParams.get('offset')?{data:[task('2',{completed:true,completed_at:'2026-12-05T10:00:00.000Z',memberships:[{project:{gid:'502',name:'Launch'},section:{gid:'s9',name:'Later'}},{project:{gid:'501',name:'Website'},section:{gid:'s2',name:'Done'}}],projects:[{gid:'502',name:'Launch'},{gid:'501',name:'Website'}]})],next_page:null}:{data:[task('1',{})],next_page:{offset:'off-2',path:'/projects/501/tasks?offset=off-2',uri:'https://app.asana.com/api/1.0/projects/501/tasks?offset=off-2'}};
+  if(p==='projects/502/tasks')return {data:[task('2',{}),task('3',{assignee:null,tags:[],memberships:[{project:{gid:'502',name:'Launch'},section:null}],projects:[{gid:'502',name:'Launch'}],actual_time_minutes:null,resource_subtype:'milestone'})],next_page:null};
+  throw new Error('no answer for '+url);};
+ let x=as({json:answer});let r=await run('asana','tasks',{since:'2026-12-01'},x);
+ assert.deepEqual(x.calls.map(c=>new URL(c.url).pathname.replace('/api/1.0/','')),['workspaces','projects','projects/501/tasks','projects/501/tasks','projects/502/tasks']);
+ assert.ok(x.calls.every(c=>c.url.startsWith('https://app.asana.com/api/1.0/')&&c.o.headers.Authorization==='Bearer asana-pat-made-up-123456'&&c.o.noCache===true&&!c.url.includes('made-up')));
+ assert.deepEqual([q(x.calls[1].url).get('workspace'),q(x.calls[1].url).get('archived')],['100','false']);const t0=q(x.calls[2].url);assert.deepEqual([t0.get('limit'),t0.get('completed_since')],['100','2026-12-01T00:00:00Z']);assert.match(t0.get('opt_fields'),/memberships\.section\.name/);assert.equal(q(x.calls[3].url).get('offset'),'off-2');
+ assert.deepEqual(r.rows.map(t=>[t.id,t.state,t.section,t.project,t.assignee,t.tags,t.kind]),[['1','To Do','Doing','Website','Ana','urgent, web','default_task'],['2','Done','Done','Website','Ana','urgent, web','default_task'],['3','To Do',null,'Launch',null,null,'milestone']]);
+ assert.deepEqual([r.rows[0].hours_spent,r.rows[0].subtasks,r.rows[0].due_on,r.rows[0].created_by,r.rows[1].projects,r.rows[1].completed_at,r.rows[2].hours_spent],[1.5,2,'2026-12-20','Ben','Launch, Website','2026-12-05T10:00:00.000Z',null]);
+ x=as({json:answer,settings:{workspace:'100'}});r=await run('asana','projects',{},x);assert.equal(x.calls.length,1);assert.deepEqual([r.rows[0].name,r.rows[0].team,r.rows[0].owner,r.rows[0].status,r.rows[0].workspace,r.rows[1].name,r.rows[1].workspace_id],['Website','Marketing','Ana','On track','Acme','Launch','100']);
+ x=as({json:answer});r=await run('asana','tasks',{project:'501',open:true},x);assert.equal(q(x.calls[0].url).get('completed_since'),'now');assert.equal(new URL(x.calls[0].url).pathname,'/api/1.0/projects/501/tasks');
+ // a list Asana cuts short ends in HTTP 400 on a later page: what was read is kept, and said
+ x=as({json:async url=>{if(q(url).get('offset'))throw refusal(400);return {data:[task('1',{})],next_page:{offset:'o2'}};}});r=await run('asana','tasks',{project:'501'},x);assert.equal(r.rows.length,1);assert.match(r.note,/cut the list of 1 project short/);
+ await assert.rejects(run('asana','workspaces',{},as({json:async()=>{throw refusal(401);}})),/did not accept the token/);await assert.rejects(run('asana','tasks',{project:'501'},as({json:async()=>{throw refusal(404);}})),/no the project 501|check its id/);
+ await assert.rejects(run('asana','workspaces',{},exitsOf({keyName:'ASANA_ACCESS_TOKEN'})),/user's own key/);
+});
