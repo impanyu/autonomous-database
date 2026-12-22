@@ -71,3 +71,13 @@ test('a chart over months may name its column either way, and the reader is give
   await call('page.create',{id,data:{title:'Readings by month',audience:'members',blocks:[{title:'By month',class:'reading',group:['taken:month'],agg:{n:'count'},sort:'taken_month',show:'column',with:{x,y:'n'}}]},reason:'months'},out);
   const b=(await call('page.show',{id},member)).blocks[0];assert.deepEqual([b.with.x,b.rows[0].taken_month,b.rows[0].n],['taken_month','2024-01',2]);}
 });
+
+test('findings in plain sentences: a class of sentences becomes a page to read, in its order, with its parts counted',async()=>{
+ await call('class.define',{reason:'findings',source:'class safety_brief {\n  @layer data\n  sentence: text, required\n  section: text, indexed\n  position: number\n  asof: date\n}'});
+ await call('safety_brief.create',{items:[['b2','Fire is the hazard named most often.','hazards',2],['b1','Recalls fell from 152 to 128.','trend',1],['b3','Check stock for 48 notices.','stock',3],['b4','Electric shock comes second.','hazards',4]].map(([id,sentence,section,position])=>({id,data:{sentence,section,position,asof:'2026-12-22'}})),reason:'four'});
+ assert.ok((await call('page.library',{class:'safety_brief'},out)).rows.some(r=>r.id==='findings'));
+ await call('page.install',{id:'findings',params:{class:'safety_brief'},audience:'members'},out);
+ const p=await call('page.show',{id:'safety_brief_findings'},member);assert.equal(p.blocks[0].show,'list');assert.deepEqual(p.blocks[0].rows.map(r=>r.sentence.slice(0,7)),['Recalls','Fire is','Check s','Electri']);assert.deepEqual(p.blocks[0].with,{title:'sentence',note:'section',value:'asof'});
+ assert.deepEqual(p.blocks[1].rows[0],{section:'hazards',n:2});assert.deepEqual((await call('page.show',{id:'safety_brief_findings',block:0,filters:{section:'stock'}},member)).blocks[0].rows.length,1);
+ await assert.rejects(call('page.install',{id:'findings',params:{class:'peak'}},out),/no field named sentence, says, finding/);
+});

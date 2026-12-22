@@ -32,6 +32,9 @@ const withId=(fs:string[])=>fs.includes('id')?fs:['id',...fs];
 // A block whose rows lead on to the page of one object, when there is one.
 const leading=(c:Ctx,b:Row):Row=>c.detail&&Array.isArray(b.fields)?{...b,fields:withId(b.fields as string[]),open:{page:c.detail,param:'id'}}:b;
 const things=(s:Shape)=>plural(s.title.toLowerCase());
+// The field of a class that holds a sentence to read.
+const SAID=['sentence','says','finding','statement','conclusion','text','summary','message','note'];
+const said=(s:Shape):string|null=>SAID.find(n=>s.fields.some(f=>f.key===n&&f.type==='text'))||null;
 const CLASS:Param={key:'class',type:'class',means:'The class the page shows.',required:true};
 const no=(what:string)=>(s:Shape)=>'"'+s.cls+'" has '+what;
 const listBlock=(c:Ctx,title:string):Row=>leading(c,{title,class:c.s.cls,fields:c.s.listed,sort:c.s.name==='id'?'id':c.s.name,limit:50,...(c.s.search?{search:true}:{}),...(c.s.narrow.length?{filters:c.s.narrow}:{})});
@@ -97,6 +100,13 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
    {title:'The web',class:s.cls,fields:[f,t,...(v?[v]:[])],limit:1500,show:'network',with:{from:f,to:t,...(v?{value:v}:{})}},
    {title:'From where to where',class:s.cls,group:[f,t],agg:v?{[v]:'sum:'+v}:{n:'count'},sort:'-'+(v||'n'),limit:40,show:'flow',with:{from:f,to:t,value:v||'n'}},
    {title:'Most ties out',class:s.cls,group:[f],agg:{n:'count'},sort:'-n',limit:10,show:'ranking',with:{x:f,y:'n'}},listBlock(c,'The list')]}];}},
+ {id:'findings',title:'What was found, in plain sentences',means:'For a class whose objects are sentences — findings, conclusions, things to do: each shown as a line to read, in the order the class gives them (a field named position, order or rank), with the part it belongs to under it and a count of each part. What the refinery found reaches a page this way once the data layer keeps it (the class insight).',params:[CLASS,{key:'text',type:'field',of:'text',means:'The field that holds the sentence (the first named sentence, says, finding, statement, conclusion, text, summary … when left out).'},{key:'part',type:'field',of:'text',means:'The field that says which part a sentence belongs to (section, kind, topic, about …), when there is one.'}],
+  needs:(s,p)=>p.text||said(s)?null:no('no field named sentence, says, finding, statement, conclusion, text or summary: say which holds the sentence ({text: "…"}).')(s),
+  makes:c=>{const s=c.s,t=pick(s,c.p,'text',[said(s) as string]);const part=typeof c.p.part==='string'&&c.p.part?c.p.part as string:s.fields.find(f=>f.type==='text'&&/^(section|part|kind|topic|theme|about|group|category)$/.test(f.key)&&f.key!==t)?.key;
+   const order=s.fields.find(f=>f.type==='number'&&/^(position|order|rank|sort|n|seq|sequence)$/.test(f.key))?.key;const when=s.fields.find(f=>f.type==='date'&&/^(asof|as_of|at|date|found|updated)$/.test(f.key))?.key;
+   return [{id:c.ids.findings,title:cap(things(s)),means:'What was found, to read.',blocks:[
+    {title:'In plain sentences',class:s.cls,fields:[t,...(part?[part]:[]),...(when?[when]:[])],sort:order||(part?part:'id'),limit:100,show:'list',with:{title:t,...(part?{note:part}:{}),...(when?{value:when}:{})},...(part&&s.narrow.includes(part)?{filters:[part]}:{})},
+    ...(part?[{title:'By '+part.replace(/_/g,' '),class:s.cls,group:[part],agg:{n:'count'},sort:'-n',limit:20,show:'bar',with:{x:part,y:'n'}}]:[])]}];}},
  {id:'tree',title:'What sits under what',means:'For a class whose objects each name the one above them — an organisation, a classification, parts of parts: the whole as a tree to open and close, and the list.',params:[CLASS,{key:'parent',type:'field',of:'any',means:'The field that holds the id of the object above (empty at the top).',required:true}],needs:s=>s.name==='id'?no('no field that names its objects.')(s):null,
   makes:c=>{const s=c.s,par=String(c.p.parent);return [{id:c.ids.tree,title:cap(things(s))+' as a tree',means:'Which '+s.title.toLowerCase()+' sits under which.',blocks:[leading(c,{title:'The tree',class:s.cls,fields:withId([s.name,par,...s.numbers.slice(0,1)]),limit:5000,show:'tree',with:{title:s.name,parent:par,...(s.numbers.length?{value:s.numbers[0]}:{})}}),listBlock(c,'The list')]}];}},
  {id:'site',title:'A whole set of pages for a class',means:'Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another.',params:[CLASS],
@@ -105,7 +115,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
 ] as Pattern[]).map(p=>[p.id,p]));
 
 const NAME=/^[a-z][a-z0-9_]{1,39}$/;
-const SUFFIX:Record<string,string>={browse:'_list',detail:'_page',map:'_map',world:'_world',overview:'_overview',cards:'_cards',gallery:'_gallery',timeline:'_timeline',board:'_board',trend:'_trend',reader:'_reader',network:'_web',tree:'_tree'};
+const SUFFIX:Record<string,string>={browse:'_list',detail:'_page',map:'_map',world:'_world',overview:'_overview',cards:'_cards',gallery:'_gallery',timeline:'_timeline',board:'_board',trend:'_trend',reader:'_reader',network:'_web',tree:'_tree',findings:'_findings'};
 export async function library(db:Db,c:Caller,a:{q?:unknown;id?:unknown;class?:unknown}={}):Promise<Row>{
  const o=await import('./objects');
  if(a.id!==undefined&&a.id!==null&&a.id!==''){const p=PATTERNS[String(a.id)];if(!p)throw new Error('The library has no page "'+String(a.id)+'". page.library({}) lists them.');
