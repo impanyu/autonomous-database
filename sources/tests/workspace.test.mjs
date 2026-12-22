@@ -193,3 +193,25 @@ test('linear: one question as a body, the key in Authorization as it is; states 
  await assert.rejects(run('linear','issues',{},li({post:async()=>({errors:[{message:'Cannot query field "x" on type "Issue".',extensions:{code:'GRAPHQL_VALIDATION_FAILED'}}]})})),/answered with an error: Cannot query field/);
  await assert.rejects(run('linear','issues',{},li({post:async()=>{throw refusal(429);}})),/too much for now/);await assert.rejects(run('linear','issues',{},exitsOf({keyName:'LINEAR_API_KEY'})),/user's own key/);
 });
+
+test('clickup: the token goes in Authorization as it is; tasks are read Workspace by Workspace, page by page from 0, closed ones too; days in milliseconds become moments',async()=>{
+ const {LIBRARY_SPECS}=await at('sources/registry'),{specProblems}=await at('sources/spec');assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='clickup')),[]);
+ const cu=o=>exitsOf({key:'pk_madeup_0123456789ABCDEF',keyName:'CLICKUP_API_TOKEN',...o});
+ const task=(id,more)=>({id,custom_id:null,name:'Task '+id,status:{status:'to do',type:'open'},date_created:'1764579600000',date_updated:'1764838800000',date_closed:null,date_done:null,archived:false,creator:{id:1,username:'Ben'},assignees:[],tags:[],parent:null,priority:null,due_date:null,start_date:null,points:null,time_estimate:null,list:{id:'L1',name:'Launch'},folder:{id:'F0',name:'hidden',hidden:true},space:{id:'S1'},url:'https://app.clickup.com/t/'+id,...more});
+ const answer=async url=>{const u=new URL(url),p=u.pathname.replace('/api/v2/','');
+  if(p==='team')return {teams:[{id:'9001',name:'Acme',members:[{user:{id:1}},{user:{id:2}}]},{id:'9002',name:'Side',members:[]}]};
+  if(p==='team/9001/task')return u.searchParams.get('page')==='0'?{tasks:Array.from({length:100},(_,i)=>task('a'+i,i?{}:{status:{status:'shipped',type:'closed'},date_closed:'1764925200000',assignees:[{username:'Ana'},{username:'Chen'}],tags:[{name:'launch'},{name:'q4'}],priority:{id:'1',priority:'urgent'},due_date:'1765357200000',time_estimate:'7200000',time_spent:5400000,points:5,folder:{id:'F1',name:'Marketing',hidden:false},parent:'zz9',custom_id:'MK-1'}))}:{tasks:[task('b1',{status:{status:'in review',type:'custom'}})]};
+  if(p==='team/9002/task')return {tasks:[task('c1',{})],last_page:true};
+  throw new Error('the stand-in has no answer for '+url);};
+ let x=cu({json:answer});let r=await run('clickup','tasks',{since:'2026-12-01',count:300},x);assert.equal(r.rows.length,102);
+ assert.deepEqual(x.calls.map(c=>new URL(c.url).pathname.replace('/api/v2/','')+'#'+(q(c.url).get('page')||'')),['team#','team/9001/task#0','team/9001/task#1','team/9002/task#0']);
+ assert.ok(x.calls.every(c=>c.url.startsWith('https://api.clickup.com/api/v2/')&&c.o.headers.Authorization==='pk_madeup_0123456789ABCDEF'&&c.o.noCache===true&&!c.url.includes('madeup')));
+ assert.deepEqual([...q(x.calls[1].url)].sort().map(e=>e.join('=')),['date_updated_gt=1796083200000','include_closed=true','order_by=updated','page=0','subtasks=true']);
+ const t=r.rows[0];assert.deepEqual([t.id,t.custom_id,t.status,t.status_category,t.priority,t.list,t.folder,t.workspace,t.assignee,t.creator,t.tags,t.parent,t.points,t.estimate_hours,t.spent_hours],['a0','MK-1','shipped','Done','urgent','Launch','Marketing','Acme','Ana, Chen','Ben','launch, q4','zz9',5,2,1.5]);
+ assert.deepEqual([t.created_at,t.closed_at,t.ended_at,t.due,t.start],['2025-12-01T09:00:00.000Z','2025-12-05T09:00:00.000Z','2025-12-05T09:00:00.000Z','2025-12-10T09:00:00.000Z',null]);
+ assert.deepEqual([r.rows[1].folder,r.rows[1].status_category,r.rows[1].priority,r.rows[100].status_category,r.rows[101].workspace],[null,'To Do',null,'In Progress','Side']);
+ x=cu({json:answer,settings:{workspace:'9002'}});r=await run('clickup','tasks',{open:true},x);assert.equal(x.calls.length,1);assert.equal(q(x.calls[0].url).get('include_closed'),null);assert.equal(r.rows.length,1);
+ r=await run('clickup','workspaces',{},cu({json:answer}));assert.deepEqual(r.rows,[{id:'9001',name:'Acme',members:2},{id:'9002',name:'Side',members:0}]);
+ await assert.rejects(run('clickup','workspaces',{},cu({json:async()=>{throw refusal(401);}})),/did not accept the token/);await assert.rejects(run('clickup','tasks',{workspace:'9001'},cu({json:async()=>{throw refusal(429);}})),/too fast/);
+ await assert.rejects(run('clickup','tasks',{},cu({json:answer,settings:{workspace:'acme'}})),/digits alone/);await assert.rejects(run('clickup','workspaces',{},exitsOf({keyName:'CLICKUP_API_TOKEN'})),/user's own key/);
+});
