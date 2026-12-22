@@ -42,7 +42,7 @@ export type Host={
  params?(tool:string):Promise<string[]|null>|string[]|null;
 };
 const MAX_MADE=5_000_000;
-export const DEFAULT_BUDGET:Budget={maxCalls:2000,maxSteps:2_000_000,maxMs:30*60_000};
+export const DEFAULT_BUDGET:Budget={maxCalls:2000,maxSteps:20_000_000,maxMs:30*60_000};
 
 const KEYWORDS=new Set(['new','const','var','function','throw','finally','typeof','await','undefined','let','if','else','for','of','while','break','continue','try','catch','return','fn','true','false','null']);
 const OPS=['===','!==','=>','?.','+=','-=','*=','/=','++','--','==','!=','<=','>=','&&','||','??','+','-','*','/','%','<','>','!','=','(',')','{','}','[',']',',','.',':',';','?'];
