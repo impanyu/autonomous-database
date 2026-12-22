@@ -153,3 +153,21 @@ test('biz.cycle, biz.attribution, biz.price: how long money is tied up; which ch
  const up=await t('biz.price',{rows:[[8,90],[9,97],[10,99],[11,120]].map(([p,q])=>({p,q})),price:'p',quantity:'q'});assert.match(up.says,/did not fall/);
  await assert.rejects(t('biz.price',{rows:pq.slice(0,3),price:'p',quantity:'q'}),/At least four rows/);await assert.rejects(t('biz.price',{rows:[1,2,3,4].map(q=>({p:5,q})),price:'p',quantity:'q'}),/same price/);
 });
+
+test('biz.satisfaction, biz.backlog: the net promoter score or the share satisfied; what came, was done and is still open week by week',async()=>{
+ const nps=[10,10,9,9,8,7,6,3,0,10].map((v,i)=>({v,who:i<5?'web':'app',at:i<6?'2026-11-10':'2026-12-10'}));
+ let r=await t('biz.satisfaction',{rows:[...nps,{v:null},{v:11}],score:'v',by:'who',date:'at'});
+ assert.deepEqual({s:r.scale,n:r.n,sk:r.skipped,p:r.promoters,d:r.detractors,pa:r.passives,nps:r.nps,avg:r.average},{s:'nps',n:10,sk:2,p:0.5,d:0.3,pa:0.2,nps:20,avg:7.2});assert.equal(r.scores['10'],3);
+ assert.deepEqual(r.rows.map(x=>[x.who,x.n,x.nps]),[['app',5,-40],['web',5,80]]);assert.deepEqual(r.months.map(x=>[x.month,x.n,x.nps]),[['2026-11',6,66.7],['2026-12',4,-50]]);
+ r=await t('biz.satisfaction',{rows:[5,5,4,3,2,1,5,4].map(v=>({v})),score:'v'});assert.deepEqual({s:r.scale,sat:r.satisfied,dis:r.dissatisfied,neu:r.neutral,avg:r.average},{s:'five',sat:0.625,dis:0.25,neu:0.125,avg:3.63});
+ r=await t('biz.satisfaction',{rows:[5,4,3].map(v=>({v})),score:'v',scale:'nps'});assert.deepEqual([r.scale,r.nps],['nps',-100]);
+ await assert.rejects(t('biz.satisfaction',{rows:[{v:7}],score:'v',scale:'five'}),/takes scores from 1 to 5/);await assert.rejects(t('biz.satisfaction',{rows:[{v:'x'}],score:'v'}),/No row has a score/);await assert.rejects(t('biz.satisfaction',{rows:[{v:1}],score:'v',scale:'ten'}),/scale is "nps"/);
+ // Monday 2026-11-30 begins a week; 2026-12-07 the next; 2026-12-14 the one looked from
+ const w=[['2026-11-30','2026-12-01'],['2026-12-01','2026-12-08'],['2026-12-02',null],['2026-12-07','2026-12-09'],['2026-12-08','2026-12-10'],['2026-12-09',null],['2026-12-13',null],['2026-12-14',null],['bad',null],['2026-12-10','2026-12-01']].map(([came,done])=>({came,...(done?{done}:{})}));
+ let b=await t('biz.backlog',{rows:w,opened:'came',closed:'done',today:'2026-12-15'});
+ assert.deepEqual(b.rows,[{week:'2026-11-30',came:3,done:1,net:2,open:2},{week:'2026-12-07',came:4,done:3,net:1,open:3},{week:'2026-12-14',came:1,done:0,net:1,open:4}]);
+ assert.deepEqual({n:b.n,sk:b.skipped,o:b.open,u:b.usual_done,c:b.periods_to_clear,t:b.trend,as:b.as_of},{n:8,sk:2,o:4,u:2,c:2,t:'growing',as:'2026-12-15'});
+ b=await t('biz.backlog',{rows:w,opened:'came',closed:'done',every:'month',periods:1,today:'2026-12-15'});assert.deepEqual(b.rows,[{month:'2026-12',came:7,done:4,net:3,open:4}]);assert.equal(b.usual_done,0);assert.equal(b.periods_to_clear,null);
+ b=await t('biz.backlog',{rows:w,opened:'came'});assert.equal(b.open,9);assert.match(b.note,/every row counts as still open/);await assert.rejects(t('biz.backlog',{rows:w,opened:'came',every:'day'}),/every is "week" or "month"/);
+});
+

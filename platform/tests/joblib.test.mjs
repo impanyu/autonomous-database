@@ -322,3 +322,18 @@ test('the job library is found by the words people of the trade use',async()=>{
  const zm=[];for(const [q,want] of Object.entries(Z)){const ids=(await call('job.library',{q})).rows.map(x=>x.id);if(!ids.includes(want))zm.push(q+' → '+want);}assert.deepEqual(zm,[]);
  const lib=await at('joblib');assert.deepEqual(Object.keys(lib.PATTERNS).filter(id=>!lib.ALSO[id]),[]);
 });
+
+test('refine.satisfaction and refine.backlog: the net promoter score by channel and month; what came, was done and is open week by week',async()=>{
+ await call('class.define',{reason:'answers',source:'class survey_answer {\n  @layer data\n  score: number\n  channel: text, indexed\n  given: date\n}'});
+ await call('survey_answer.create',{reason:'answers',items:[10,10,9,9,8,7,6,3,0,10].map((score,i)=>({id:'a'+i,data:{score,channel:i<5?'web':'app',given:i<6?'2026-11-10':'2026-12-10'}}))});
+ await call('job.install',{id:'refine.satisfaction',params:{class:'survey_answer',score:'score',by:'channel',date:'given'},every:'off'},refine);const r=await run('refine.satisfaction_survey_answer',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ assert.deepEqual({s:r.returned.scale,n:r.returned.n,nps:r.returned.nps},{s:'nps',n:10,nps:20});const f=(await call('finding.list',{where:{about:'survey_answer'},limit:20},refine)).rows;
+ assert.match(f.find(x=>x.subject==='all').says,/survey_answer: a net promoter score of 20 from 10 answers \(50% promoters, 30% detractors\), 7\.2 on average/);assert.match(f.find(x=>x.subject==='app').says,/app: a net promoter score of -40 from 5 answers/);assert.match(f.find(x=>x.subject==='2026-12').says,/2026-12: a net promoter score of -50 from 4 answers/);
+ await call('class.define',{reason:'work',source:'class chore {\n  @layer data\n  came: date\n  done: date\n}'});
+ await call('chore.create',{reason:'work',items:[['2026-11-30','2026-12-01'],['2026-12-01','2026-12-08'],['2026-12-02',null],['2026-12-07','2026-12-09'],['2026-12-08','2026-12-10'],['2026-12-09',null],['2026-12-13',null],['2026-12-14',null]].map(([came,done],i)=>({id:'c'+i,data:{came,...(done?{done}:{})}}))});
+ await call('job.install',{id:'refine.backlog',params:{class:'chore',opened:'came',closed:'done'},every:'off'},refine);const b=await run('refine.backlog_chore',refine);assert.equal(b.error,undefined,JSON.stringify(b).slice(0,600));
+ assert.deepEqual({o:b.returned.open,u:b.returned.usual_done,t:b.returned.trend,p:b.returned.periods},{o:4,u:2,t:'growing',p:3});const g=(await call('finding.list',{where:{about:'chore'},limit:20},refine)).rows;
+ assert.match(g.find(x=>x.subject==='now').says,/chore: 4 open, 2 done in a usual week — 2 weeks of work at that pace; the pile is growing/);assert.match(g.find(x=>x.subject==='2026-12-07').says,/2026-12-07: 4 came, 3 done \(\+1\), 3 open at its end/);
+ const J={nps:'refine.satisfaction','满意度':'refine.satisfaction','customer satisfaction':'refine.satisfaction',backlog:'refine.backlog','积压':'refine.backlog',throughput:'refine.backlog'};
+ for(const [q,id] of Object.entries(J)){const l=await call('job.library',{q},refine);assert.ok((l.rows||l.patterns||l.items||[]).slice(0,3).some(x=>x.id===id),q+' → '+JSON.stringify((l.rows||l.patterns||l.items||[]).slice(0,3).map(x=>x.id)));}
+});

@@ -118,6 +118,38 @@ export const BUSINESS:Record<string,Tool>={
     return {done:h.length,median_hours:h.length?round(quantile(h,.5),2):null,p90_hours:h.length?round(quantile(h,.9),2):null,average_hours:h.length?round(h.reduce((s,x)=>s+x,0)/h.length,2):null,...(target!==null?{within_target:div(h.filter(x=>x<=target).length,h.length)}:{}),
      open:w.length,oldest_days:w.length?round(Math.max(...w),1):null,waiting:{under_1_day:w.filter(x=>x<1).length,days_1_to_3:w.filter(x=>x>=1&&x<3).length,days_3_to_7:w.filter(x=>x>=3&&x<7).length,days_7_to_30:w.filter(x=>x>=7&&x<30).length,over_30_days:w.filter(x=>x>=30).length}};};
    return {n:all.hours.length+open.length,skipped,...(target!==null?{target_hours:target}:{}),...line(all),...(bf?{rows:[...gs.values()].map(g=>({[bf]:g.who,...line(g)})).sort((x,y)=>((y.median_hours as number|null)??-1)-((x.median_hours as number|null)??-1)||(y.open as number)-(x.open as number))}:{})};}},
+ 'biz.satisfaction':{args:'{rows, score, scale?, by?, date?}',title:'How satisfied people are, from the rows of ratings or survey answers: each has a score ({score}). On a scale of 0 to 10 (scale "nps", "how likely are you to recommend us") comes back the share of promoters (9–10), passives (7–8) and detractors (0–6) and the net promoter score, promoters less detractors, from −100 to 100; on a scale of 1 to 5 (scale "five") the share satisfied (4–5) and dissatisfied (1–2). Left out, the scale is told from the scores. Always how many, the average and how many gave each score; with {by} (a product, an agent, a channel) the same for each, the least satisfied first; with {date} month by month',
+  run:a=>{const rows=rowsOf(a),sf=field(a,'score'),bf=opt(a,'by'),df=opt(a,'date');
+   type R={v:number;k:string|null;who:unknown;d:number|null};const got:R[]=[];let skipped=0,max=-Infinity,min=Infinity;
+   for(const r of rows){const v=numOf(r[sf]);if(v===null||v<0||v>10){skipped++;continue;}const d=df?day(r[df]):null;got.push({v,k:bf?String(r[bf]??''):null,who:bf?r[bf]??null:null,d});if(v>max)max=v;if(v<min)min=v;}
+   if(!got.length)fail('No row has a score from 0 to 10 in "'+sf+'".');
+   const said=a.scale===undefined||a.scale===null||a.scale===''?null:String(a.scale);if(said!==null&&said!=='nps'&&said!=='five')fail('scale is "nps" (scores from 0 to 10) or "five" (scores from 1 to 5). Left out, it is told from the scores.');
+   const scale=said||(max<=5?'five':'nps');if(scale==='five'&&max>5)fail('scale "five" takes scores from 1 to 5; "'+sf+'" has '+max+'.');
+   const line=(l:R[]):Row=>{const n=l.length,avg=Math.round(l.reduce((t,x)=>t+x.v,0)/n*100)/100;
+    if(scale==='nps'){const pr=l.filter(x=>x.v>=9).length,de=l.filter(x=>x.v<=6).length;return {n,average:avg,promoters:div(pr,n),passives:div(n-pr-de,n),detractors:div(de,n),nps:Math.round((pr-de)/n*1000)/10};}
+    const ok=l.filter(x=>x.v>=4).length,bad=l.filter(x=>x.v<=2).length;return {n,average:avg,satisfied:div(ok,n),neutral:div(n-ok-bad,n),dissatisfied:div(bad,n)};};
+   const key=scale==='nps'?'nps':'satisfied',spread:Row={};for(const x of got){const k=String(Math.round(x.v));spread[k]=((spread[k] as number)||0)+1;}
+   const out:Row={scale,skipped,...line(got),scores:spread};
+   if(bf){const gs=new Map<string,R[]>();for(const x of got){let g=gs.get(x.k as string);if(!g)gs.set(x.k as string,g=[]);g.push(x);}
+    out.rows=[...gs.values()].map(g=>({[bf]:g[0].who,...line(g)})).sort((x,y)=>(x[key] as number)-(y[key] as number)||(y.n as number)-(x.n as number));}
+   if(df){const ms=new Map<string,R[]>();let undated=0;for(const x of got){if(x.d===null){undated++;continue;}const t=new Date(x.d*86400_000),m=t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0');let g=ms.get(m);if(!g)ms.set(m,g=[]);g.push(x);}
+    out.months=[...ms.entries()].sort((x,y)=>x[0]<y[0]?-1:1).map(([month,g])=>({month,...line(g)}));if(undated)out.undated=undated;}
+   return out;}},
+ 'biz.backlog':{args:'{rows, opened, closed?, every?, periods?, today?}',title:'Whether work is keeping up, from the rows of tasks, tickets or orders: each has when it came ({opened}) and, once done, when it was done ({closed}). Comes back week by week (every "week", the default) or month by month (every "month") how many came, how many were done, the difference and how many were open at its end — the last {periods} of them (default 12); and where it stands now: how many are open, how many are done in a usual period (the median of the last four whole ones), and how many periods the open ones would take at that pace',
+  run:a=>{const rows=rowsOf(a),of=field(a,'opened'),cf=opt(a,'closed');const every=a.every===undefined||a.every===null||a.every===''?'week':String(a.every);if(every!=='week'&&every!=='month')fail('every is "week" or "month".');
+   const periods=a.periods===undefined||a.periods===null?12:num(a,'periods',12,1,520);
+   const items:{o:number;c:number|null}[]=[];let skipped=0,latest=-Infinity,first=Infinity;
+   for(const r of rows){const o=day(r[of]);if(o===null){skipped++;continue;}const c=cf&&has(r[cf])?day(r[cf]):null;if(cf&&has(r[cf])&&(c===null||c<o)){skipped++;continue;}items.push({o,c});if(o<first)first=o;if(o>latest)latest=o;if(c!==null&&c>latest)latest=c;}
+   if(!items.length)fail('No row has a date in "'+of+'".');const today=todayOf(a,latest);
+   // a week begins on Monday (day 0 of the count, 1970-01-01, was a Thursday); a month is counted from year 0
+   const slot=(d:number)=>{if(every==='week')return Math.floor((d+3)/7);const t=new Date(d*86400_000);return t.getUTCFullYear()*12+t.getUTCMonth();};
+   const name=(k:number)=>every==='week'?new Date((k*7-3)*86400_000).toISOString().slice(0,10):Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');
+   const k0=slot(first),k1=slot(today);if(k1-k0>6000)fail('The rows span too long a time: check the dates in "'+of+'".');
+   const came=new Map<number,number>(),done=new Map<number,number>();for(const x of items){if(x.o<=today)came.set(slot(x.o),(came.get(slot(x.o))||0)+1);if(x.c!==null&&x.c<=today)done.set(slot(x.c),(done.get(slot(x.c))||0)+1);}
+   const all:Row[]=[];let open=0;for(let k=k0;k<=k1;k++){const i=came.get(k)||0,o=done.get(k)||0;open+=i-o;all.push({[every]:name(k),came:i,done:o,net:i-o,open});}
+   const whole=all.slice(0,-1).slice(-4).map(x=>x.done as number).sort((x,y)=>x-y),usual=whole.length?(whole.length%2?whole[(whole.length-1)/2]:(whole[whole.length/2-1]+whole[whole.length/2])/2):null;
+   const recent=all.slice(0,-1).slice(-4),net=recent.reduce((t,x)=>t+(x.net as number),0);
+   return {n:items.length,skipped,every,as_of:new Date(today*86400_000).toISOString().slice(0,10),open,usual_done:usual,periods_to_clear:usual?round(open/usual,2):null,trend:!recent.length?null:net>0?'growing':net<0?'shrinking':'steady',...(cf?{}:{note:'No field says when one was done: every row counts as still open.'}),rows:all.slice(-periods)};}},
  'biz.recurring':{args:'{rows, customer, amount, start, end?, today?}',title:'Recurring revenue month by month, from the rows of subscriptions: each has who pays ({customer}), what they pay a month ({amount}), since when ({start}) and, once it stopped, until when ({end}, empty while it runs). Comes back for each month what was running at its end (mrr), how many customers, and what moved it: new customers, those who came back, those who pay more (expansion) or less (contraction), and those lost (churned) — with the share of customers and of revenue lost; and where it stands now: mrr, the same for a year (arr), customers, the average each pays',
   run:a=>{const rows=rowsOf(a),cf=field(a,'customer'),af=field(a,'amount'),sf=field(a,'start'),ef=opt(a,'end');
    type S={who:string;v:number;from:number;to:number|null};const subs:S[]=[];let skipped=0,first=Infinity,latest=-Infinity;

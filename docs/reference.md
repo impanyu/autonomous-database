@@ -373,7 +373,7 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 
 What is at hand before anything is written. Each is asked about in full where it is used: `describe`, `component.list`, `page.library`, `job.library`, `source.library`.
 
-### Refinery tools (96)
+### Refinery tools (98)
 
 | Tool | Told | Does |
 |---|---|---|
@@ -381,6 +381,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `biz.ads` | `{rows, by?, spend, impressions?, clicks?, conversions?, revenue?, customers?}` | What adverts bring back |
 | `biz.aging` | `{rows, due, amount, today, by?, edges?}` | How old what is owed is |
 | `biz.attribution` | `{rows, customer, channel, date, value, model?}` | Which channel gets the credit for a sale |
+| `biz.backlog` | `{rows, opened, closed?, every?, periods?, today?}` | Whether work is keeping up, from the rows of tasks, tickets or orders |
 | `biz.breakeven` | `{fixed, price, cost, target?}` | How much must be sold to cover the costs |
 | `biz.cohorts` | `{rows, customer, date, every?, amount?}` | Whether the customers won in one period still buy in the next ones |
 | `biz.customers` | `{rows, customer, date, amount?, today?}` | Each customer from the rows of what they bought (orders, payments, visits) |
@@ -396,6 +397,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `biz.reorder` | `{rows, item, date, quantity, lead_days, stock?, service?, today?, days?}` | When to order again |
 | `biz.runway` | `{rows, date, amount, balance, months?}` | How long the money lasts |
 | `biz.sample` | `{rate, change, sure?, power?}` | How many are needed in a trial of two versions (an A/B test) before its answer can be trusted |
+| `biz.satisfaction` | `{rows, score, scale?, by?, date?}` | How satisfied people are, from the rows of ratings or survey answers |
 | `biz.service` | `{rows, opened, closed?, by?, target_hours?, today?}` | How fast requests are dealt with, from the rows of tickets, cases or orders |
 | `biz.variance` | `{rows, actual, plan, by?, price_actual?, price_plan?}` | What came out against what was planned |
 | `biz.worth` | `{flows?, rows?, amount?, rate?}` | What a run of payments is worth |
@@ -572,7 +574,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `cross` | class, across?, down?, value? | A class counted, or one of its numbers summed, by two of its fields at once: the pattern as a grid of shaded cells, the exact figures as a table with totals — for sales by region and month, cases by clinic and cause. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
 
-### Jobs made ready (47)
+### Jobs made ready (49)
 
 | Job | Layer | Told | Does |
 |---|---|---|---|
@@ -605,6 +607,8 @@ What is at hand before anything is written. Each is asked about in full where it
 | `refine.margin` | refine | class, revenue, cost, by, top?, most? | What is left of what was sold, and what loses money |
 | `refine.pipeline` | refine | class, stage, amount, probability?, won?, lost?, most? | The sales pipeline: what is open stage by stage, and how much is won |
 | `refine.service` | refine | class, opened, closed?, by?, target_hours?, top?, most? | How fast requests are dealt with, and what is still waiting |
+| `refine.satisfaction` | refine | class, score, scale?, by?, date?, months?, top?, most? | How satisfied people are: the net promoter score or the share satisfied |
+| `refine.backlog` | refine | class, opened, closed?, every?, periods?, most? | Whether work is keeping up: what came, what was done, what is still open |
 | `refine.recurring` | refine | class, customer, amount, start, end?, months?, most? | Recurring revenue month by month, and who was lost |
 | `refine.runway` | refine | class, date, amount, balance, months?, most? | How long the money lasts |
 | `refine.attribution` | refine | class, customer, channel, date, value, model?, most? | Which channel gets the credit for the sales |
