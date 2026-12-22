@@ -33,6 +33,13 @@ test('the agent reads what the platform says about itself, writes a script, sees
  const t=(await tasks())[0];assert.equal(t.status,'done');assert.match(t.result.summary,/291082/);
  assert.ok((await call(boss,'model.usage',{})).rows.some(u=>u.purpose==='think'&&u.by==='agent:data'&&u.calls===3));
 });
+test('a script that ran through may end the work by what it gives back; one that failed ends nothing',async()=>{
+ await ask({what:'Set the population of the city lincoln to 292000.'});const before=seen.length;
+ script=['```\ncity.update({id: "nowhere", data: {population: 1}, reason: "a slip"})\nreturn {done: "changed"}\n```','```\ncity.update({id: "lincoln", data: {population: 292000}, reason: "asked"})\nreturn {done: "Lincoln now has " + city.get("lincoln").population + "."}\n```'];
+ const r=await call(boss,'agent.work',{id:'data'});assert.deepEqual(r.worked.map(w=>[w.status,w.turns,w.runs,w.summary]),[['done',2,2,'Lincoln now has 292000.']]);assert.equal(seen.length-before,2);
+ await ask({what:'Install a source.'});script=['```\nreturn {give_back: "sources are the incoming layer\'s"}\n```'];
+ assert.deepEqual((await call(boss,'agent.work',{id:'data'})).worked.map(w=>[w.status,w.turns]),[['returned',1]]);
+});
 test('it has no hands but the shell: what its layers do not reach fails, and it can give the work back',async()=>{
  await ask({what:'Add a user named eve with the role admin.'});
  script=['```\nuser.create({id: "eve", data: {name: "Eve", role: "admin"}, reason: "asked"})\n```','RETURN: Users are kept by the manager; the data layer cannot add one.'];
