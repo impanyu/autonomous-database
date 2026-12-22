@@ -98,7 +98,7 @@ test('stripe: customers, invoices, subscriptions, products and balance transacti
   items:{object:'list',data:[item('price_fake1',3,1679609767,1682288167),item('price_fake2',1,1679700000,1682200000)],has_more:false},latest_invoice:'in_fake1',livemode:false,start_date:1679609767,status:'active',trial_end:null,trial_start:null};
  x=stripeExits(()=>listOf([subscription],false,'/v1/subscriptions'));r=await run('stripe','subscriptions',{},x);
  assert.equal(new URL(x.calls[0].url).pathname,'/v1/subscriptions');assert.equal(q(x.calls[0].url).get('status'),'all','cancelled ones are asked for too');
- assert.deepEqual(r.rows,[{id:'sub_fake1',created:'2023-03-23T22:16:07.000Z',status:'active',customer_id:'cus_fake1',currency:'USD',amount:40,interval:'month',interval_count:1,items:2,price_id:'price_fake1',product_id:'prod_fake1',quantity:3,start_date:'2023-03-23T22:16:07.000Z',
+ assert.deepEqual(r.rows,[{id:'sub_fake1',created:'2023-03-23T22:16:07.000Z',status:'active',customer_id:'cus_fake1',currency:'USD',amount:40,interval:'month',interval_count:1,monthly_amount:40,items:2,price_id:'price_fake1',product_id:'prod_fake1',quantity:3,start_date:'2023-03-23T22:16:07.000Z',
   current_period_start:'2023-03-24T23:20:00.000Z',current_period_end:'2023-04-22T21:46:40.000Z',cancel_at_period_end:false,cancel_at:null,canceled_at:null,ended_at:null,trial_start:null,trial_end:null,collection_method:'charge_automatically',latest_invoice:'in_fake1',livemode:false}]);
  x=stripeExits(()=>listOf([],false));await run('stripe','subscriptions',{status:'canceled',price:'price_fake1'},x);assert.equal(q(x.calls[0].url).get('status'),'canceled');assert.equal(q(x.calls[0].url).get('price'),'price_fake1');
 

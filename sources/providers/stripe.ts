@@ -47,6 +47,8 @@ async function list(c:ToolCtx,path:string,a:Obj,filters:Record<string,unknown>):
  return rows.slice(0,want);
 }
 const out=(title:string,rows:Obj[])=>({title,source:'Stripe API '+VERSION+' (the connected account)',rows});
+// What a subscription comes to in a month: its period's amount brought to a month (a year is twelve, a week 12/52).
+const monthly=(amount:unknown,interval:unknown,n:unknown):number|null=>{const v=typeof amount==='number'?amount:null,k=Number(n)||1,per=({day:365/12,week:52/12,month:1,year:1/12} as Record<string,number>)[String(interval)];return v===null||!per?null:Math.round(v*per/k*100)/100;};
 return {id:'stripe',name:'Stripe',description:'A user\'s own Stripe account, read-only: charges, customers, invoices, subscriptions, products and balance transactions, asked with that user\'s key through a connection.',available:env=>!!env(KEY),tools:[
  tool('charges','Charges (payments attempted on the account), newest first: amount, status, who paid, with what.',{from,to,customer,count},
   async(a,c)=>out('Stripe charges',(await list(c,'charges',a,{customer:a.customer})).map(x=>({id:x.id,created:when(x.created),amount:major(x.amount,x.currency),amount_captured:major(x.amount_captured,x.currency),amount_refunded:major(x.amount_refunded,x.currency),currency:cur(x.currency),
@@ -68,7 +70,7 @@ return {id:'stripe',name:'Stripe',description:'A user\'s own Stripe account, rea
    const items:Obj[]=x.items?.data||[],first=items[0]||{};const starts=items.map(i=>i.current_period_start).filter(n=>typeof n==='number'),ends=items.map(i=>i.current_period_end).filter(n=>typeof n==='number');
    // what one period costs: each item's unit amount times its quantity; unknown when a price is tiered or metered
    const worth=items.length&&items.every(i=>typeof i.price?.unit_amount==='number')?items.reduce((s,i)=>s+i.price.unit_amount*(i.quantity??1),0):null;
-   return {id:x.id,created:when(x.created),status:x.status??null,customer_id:idOf(x.customer),currency:cur(x.currency),amount:major(worth,x.currency),interval:first.price?.recurring?.interval||null,interval_count:first.price?.recurring?.interval_count??null,
+   return {id:x.id,created:when(x.created),status:x.status??null,customer_id:idOf(x.customer),currency:cur(x.currency),amount:major(worth,x.currency),interval:first.price?.recurring?.interval||null,interval_count:first.price?.recurring?.interval_count??null,monthly_amount:monthly(major(worth,x.currency),first.price?.recurring?.interval,first.price?.recurring?.interval_count),
     items:items.length,price_id:first.price?.id||null,product_id:idOf(first.price?.product),quantity:first.quantity??null,start_date:when(x.start_date),current_period_start:starts.length?when(Math.max(...starts)):null,current_period_end:ends.length?when(Math.min(...ends)):null,
     cancel_at_period_end:x.cancel_at_period_end??null,cancel_at:when(x.cancel_at),canceled_at:when(x.canceled_at),ended_at:when(x.ended_at),trial_start:when(x.trial_start),trial_end:when(x.trial_end),collection_method:x.collection_method??null,latest_invoice:idOf(x.latest_invoice),livemode:x.livemode??null};}))),
  tool('products','Products of the account\'s catalogue, newest first, each with its default price.',{from,to,active:opt(bool('Only products on sale (true) or archived ones (false).')),count},

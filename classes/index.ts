@@ -751,6 +751,38 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'deal-hubspot',source:'hubspot',operation:'deals',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at'},every:'1d'},
    {id:'deal-salesforce',source:'salesforce',operation:'opportunities',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at',kind:'type'},every:'1d'}]},
+ {id:'subscription',title:'Subscriptions',means:'Who pays a user\'s own business again and again, how much, since when and until when, from the payment accounts they connected.',needs:['stripe'],
+  definition:`class subscription {
+  @layer data
+  @means "A subscription in a payment account its user connected: one customer paying for one plan, period after period. Named after the user, the platform and the subscription's id there."
+  customer_id: text, indexed "Who pays, by their id on the platform"
+  status: text, indexed "Where it stands (active, trialing, past_due, canceled …)"
+  amount: number "What one period costs, before discounts and tax"
+  monthly_amount: number "What it comes to in a month"
+  currency: text, indexed "The currency of the amounts"
+  interval: text, indexed "How often it is billed: day, week, month or year"
+  product_id: text, indexed "What is subscribed to, by its id on the platform"
+  quantity: number "How many of it"
+  since: date, indexed "When it started"
+  ended_at: date "When it ended (empty while it runs)"
+  cancel_at: date "When it is set to end"
+  trial_end: date "When its free trial ends"
+}`,
+  feeds:[{id:'subscription-stripe',source:'stripe',operation:'subscriptions',params:{status:'all',count:10000},key:'id',map:{since:'start_date'},every:'1d'}]},
+ {id:'money_movement',title:'Money in and out',means:'Every movement of money on the payment accounts a user connected: what came in, what went out, the fees.',needs:['stripe','paypal'],
+  definition:`class money_movement {
+  @layer data
+  @means "One movement of money on a payment account its user connected: a payment received, a refund, a fee, a payout. Named after the user, the platform and the movement's id there."
+  on: date, indexed "When it happened"
+  amount: number "The amount: money in above zero, money out below"
+  fee: number "The platform's fee on it"
+  currency: text, indexed "The currency of the amounts"
+  kind: text, indexed "What sort of movement, as the platform names it (charge, refund, payout, fee …)"
+  status: text, indexed "Where it stands"
+  description: text, searchable "What it was for"
+}`,
+  feeds:[{id:'money-movement-stripe',source:'stripe',operation:'balance_transactions',params:{count:10000},key:'id',map:{on:'created',kind:'type'},every:'1d'},
+   {id:'money-movement-paypal',source:'paypal',operation:'transactions',params:{count:50000},key:'id',map:{on:'made_at',kind:'event_code',description:'subject'},every:'1d'}]},
  {id:'support_ticket',title:'Support tickets',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce'],
   definition:`class support_ticket {
   @layer data
