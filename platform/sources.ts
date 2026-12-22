@@ -271,7 +271,8 @@ export function exitsFor(lib:import('./application').NativeSource,keys:string[],
    post:async(url,body,o={})=>{const g=await fetchFrom({url,studied:true,own:mine,post:typeof body==='string'?body:JSON.stringify(body),headers:{accept:'application/json','accept-language':'en',...(o.headers||{})},timeoutMs:o.timeoutMs,retries:o.retries??1,paceMs:lib.paces?.[new URL(url).hostname]??lib.paces?.['*']??100,maxBytes:(o.maxMB||8)*1024*1024});
     const t=new TextDecoder().decode(g.bytes);try{return JSON.parse(t);}catch{throw new Error('Invalid JSON from '+new URL(url).hostname+'.');}},
    download:async(url,path,o={})=>{await fetchFrom({url,studied:true,own:mine,toFile:path,headers:o.headers,timeoutMs:o.timeoutMs||20*60_000,retries:0,paceMs:lib.paces?.[new URL(url).hostname]??lib.paces?.['*']??100,maxBytes:(o.maxMB||1500)*1024*1024});},
-   json:async(url,o)=>{const t=await text(url,{...o,headers:{accept:'application/json',...(o?.headers||{})}});if(!t.trim())return null;try{return JSON.parse(t);}catch{throw new Error('Invalid JSON from '+new URL(url).hostname+'.');}}}};
+   // An answer that does not parse is asked for once more, past what is remembered: a publisher's bad moment is not kept for the hours a good answer would be.
+   json:async(url,o)=>{const h={accept:'application/json',...(o?.headers||{})};let t=await text(url,{...o,headers:h});if(!t.trim())return null;try{return JSON.parse(t);}catch{t=await text(url,{...o,headers:h,noCache:true});try{return JSON.parse(t);}catch{throw new Error('Invalid JSON from '+new URL(url).hostname+'.');}}}}};
 }
 // The rows in an answer: read as what it is, the part the operation names.
 const tableOf=(bytes:Uint8Array,op:Operation,type:string,url:string):Promise<Table>=>
