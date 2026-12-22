@@ -66,3 +66,13 @@ test('a newer file changes only what differs; a bad row is reported and the rest
  // an import is undone like any other work: the objects keep their versions
  assert.equal((await call(dana,'part.history',{id:'B-1'})).result.versions.length,2);
 });
+
+test('keys too long to be an id whole stay apart: two long addresses that begin alike make two objects, the same again makes none',async()=>{
+ const data=layers.callerFor('data','user:dana');const tool=(t,a)=>o.callTool(db,data,t,a);const imp=await at('import');
+ const base='https://www.gov.uk/product-safety-alerts-reports-recalls/product-recall-a-very-long-name-of-a-product-with-many-words-in-its-title-sold-via-a-marketplace-';
+ assert.ok(base.length>120);assert.notEqual(imp.idOf(base+'one-2611-0001'),imp.idOf(base+'two-2611-0002'));assert.ok(imp.idOf(base+'one').length<=120);assert.equal(imp.idOf('short-key'),'short-key');
+ await tool('class.define',{reason:'long keys',source:'class longnote {\n  @layer data\n  url: text\n  n: number\n}'});
+ const rows=[{url:base+'one-2611-0001',n:1},{url:base+'two-2611-0002',n:2}];
+ const r=await tool('longnote.import',{rows,key:'url',reason:'two notices'});assert.equal(r.created,2,JSON.stringify(r).slice(0,300));
+ const again=await tool('longnote.import',{rows,key:'url',reason:'the same again'});assert.deepEqual([again.created,(await tool('longnote.list',{})).rows.length],[0,2]);
+});

@@ -1,10 +1,13 @@
+import {createHash} from 'node:crypto';
 import type {Db,Row} from './db';import type {Caller} from './layers';import {fileStore} from './files';import {readTable,columnsOf,keyColumn,valueAs,keysOf,type Column,type Table} from './formats';
 // Files into objects, by program. The way in (io_in) keeps the file: its bytes in the file store, and an object of
 // class "file" that names them. The data layer decides what the file becomes: a class is defined (file.inspect
 // writes the definition for a person or an agent to read and change), and the class takes the rows in
 // (<class>.import). Nothing goes from the way in straight to anywhere else: the import is the data layer's own
 // write, and every object it makes says in its change record which file it came from.
-export const idOf=(v:unknown):string=>String(v??'').trim().replace(/\s+/g,'_').replace(/[^A-Za-z0-9._:-]/g,'-').slice(0,120);
+// An id made of a key's value. A value too long to be an id whole (a long address) keeps its beginning and ends in a
+// mark of all of it, so that two that begin alike stay two.
+export const idOf=(v:unknown):string=>{const t=String(v??'').trim(),x=t.replace(/\s+/g,'_').replace(/[^A-Za-z0-9._:-]/g,'-');return x.length<=120?x:x.slice(0,107)+'-'+createHash('sha256').update(t).digest('hex').slice(0,12);};
 // Keep a file someone sent: its bytes go to the file store, an object of class "file" names them.
 // The different words of a file that is a text, for finding it by what it says. A file that is not a text (an image,
 // an archive, a document format that is not plain text) has none.
