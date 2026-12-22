@@ -97,6 +97,8 @@ test('more patterns of the refinery and of the auditor: what stepped out of line
  const hs=await ok('refine.hotspots',{class:'count',km:20,least:5},refine);assert.equal(hs.error,undefined,JSON.stringify(hs).slice(0,500));assert.equal(hs.returned.groups,1);assert.equal((await call('finding.get',{id:'hotspot.count.c00'},refine)).detail.n,12);
  const co=await ok('refine.correlations',{class:'count',fields:['lat','lon','n']},refine);assert.equal(co.error,undefined,JSON.stringify(co).slice(0,500));assert.equal(co.returned.pairs,3);assert.match((await call('finding.get',{id:'correlation.count.lat.lon'},refine)).says,/lat and lon of count (rise together|tend to|move|hardly)/);
  const df=await ok('refine.difference',{class:'count',field:'n',by:'site'},refine);assert.equal(df.error,undefined,JSON.stringify(df).slice(0,500));assert.equal(df.returned.differ,false);
+ const so=await ok('refine.standouts',{class:'count',field:'n',by:['site']},refine);assert.equal(so.error,undefined,JSON.stringify(so).slice(0,500));assert.equal(typeof so.returned.found,'number');assert.ok(so.returned.tried>=1);
+ const sf=(await call('finding.list',{where:{kind:'standout'}},refine)).rows;assert.ok(sf.length>=1);assert.match(sf[0].says,/n of count is (higher|lower) for site: |No kind of site stands out in n of count/);
  // the auditor's
  assert.match(JSON.stringify(await ok('audit.ranges',{class:'count',field:'n',low:0,high:50},audit)),/1 values of n lie outside 0 to 50/);
  assert.deepEqual((await ok('audit.ranges',{class:'count',field:'n',low:0,high:100},audit,'n_possible')).returned,{checked:24,outside:0});

@@ -193,6 +193,34 @@ export const MORE:Record<string,Tool>={
    const ib=(aa:number,bb:number,xx:number)=>{if(xx<=0)return 0;if(xx>=1)return 1;const bt=Math.exp(lg(aa+bb)-lg(aa)-lg(bb)+aa*Math.log(xx)+bb*Math.log(1-xx));return xx<(aa+1)/(aa+bb+2)?bt*betacf(aa,bb,xx)/aa:1-bt*betacf(bb,aa,1-xx)/bb;};
    const pv=ib(df/2,0.5,df/(df+t*t));const sd=Math.sqrt(((p.n-1)*p.variance+(q.n-1)*q.variance)/(p.n+q.n-2));
    return {groups:[{name:names[0],n:p.n,mean:round(p.mean),stdev:round(Math.sqrt(p.variance))},{name:names[1],n:q.n,mean:round(q.mean),stdev:round(Math.sqrt(q.variance))}],difference:round(p.mean-q.mean),t:round(t,5),df:round(df,4),p:Number(pv.toPrecision(4)),effect:sd?round((p.mean-q.mean)/sd,4):null,differ:pv<0.05};}},
+ 'calc.standouts':{args:'{rows, field, by, pairs?, least?, top?}',title:'Which groups stand out: every kind of each field in {by} (up to 6 fields: a driver, a zone, a weekday), and every pair of kinds from two of them unless {pairs: false}, is compared in {field} — a number, or yes/no for a rate — with all the other rows. A group is said to stand out only when the chance of such a difference is under 0.05 after allowing for how many groups were tried (p is already multiplied by that), and a pair only when it also differs from the rest of each of its two kinds. The strongest is taken first and its rows set aside before the next is looked for — so what one bad driver explains is not said again of every zone that driver serves, nor of the other drivers for being better than a rest that held the bad one. Groups of fewer than {least} rows (8) are not judged',
+  run:a=>{const f=field(a,'field'),by=fields(a,'by');if(by.length>6)fail('by is at most 6 fields.');const least=int(a,'least',8,2,100000),top=int(a,'top',10,1,50),pairs=a.pairs!==false;
+   const val=(v:unknown):number|null=>v===true?1:v===false?0:numOf(v);const all=rowsOf(a).map(r=>({v:val(r[f]),at:by.filter(d=>has(r[d])).map(d=>[d,String(r[d])] as [string,string])})).filter((x):x is {v:number;at:[string,string][]}=>x.v!==null);
+   const total=all.length;if(total<2*least)fail('Only '+total+' rows have a number in "'+f+'"; at least '+2*least+' are needed.');const whole=all.reduce((s,x)=>s+x.v,0)/total;
+   const phi=(z:number)=>{const t=1/(1+0.3275911*Math.abs(z)/Math.SQRT2),e=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-z*z/2);return z>=0?(1+e)/2:(1-e)/2;};
+   // a yes/no field is a rate: its spread is taken from both groups together, so a small group with no yes at all is not called certain
+   const rate=all.every(x=>x.v===0||x.v===1);
+   // two groups given as count, sum and sum of squares: the two-sided chance of their difference (large-sample z)
+   const chance=(n1:number,s1:number,q1:number,n2:number,s2:number,q2:number):number=>{if(n1<2||n2<2)return 1;
+    if(rate){const pp=(s1+s2)/(n1+n2),se=Math.sqrt(pp*(1-pp)*(1/n1+1/n2));if(!se)return 1;const z=2*(1-phi(Math.abs(s1/n1-s2/n2)/se));
+     // few in the smaller group: the count itself is judged (the chance of as many yes, or as few, at the overall rate), which the bell curve flatters
+     const [n,k]=n1<=n2?[n1,s1]:[n2,s2];if(n>400)return z;let lo=0,hi=0,t=Math.pow(1-pp,n);for(let i=0;i<=n;i++){if(i<=k)lo+=t;if(i>=k)hi+=t;t=t*(n-i)/(i+1)*pp/(1-pp);}return Math.max(z,Math.min(1,2*Math.min(lo,hi)));}
+    const m1=s1/n1,m2=s2/n2,v1=Math.max(0,(q1-n1*m1*m1)/(n1-1)),v2=Math.max(0,(q2-n2*m2*m2)/(n2-1)),se=Math.sqrt(v1/n1+v2/n2);return se?2*(1-phi(Math.abs(m1-m2)/se)):m1===m2?1:0;};
+   type G={at:[string,string][];n:number;s:number;q:number};let rows=all,tried=0;const found:Row[]=[];
+   while(found.length<top&&rows.length>=2*least){const groups=new Map<string,G>();let S=0,Q=0;const N=rows.length;
+    const add=(at:[string,string][],v:number)=>{const k=JSON.stringify(at);let g=groups.get(k);if(!g){if(groups.size>=20000)fail('These fields make more than 20,000 groups: name fewer fields, or ones with fewer kinds (calc.bins makes ranges of a number).');g={at,n:0,s:0,q:0};groups.set(k,g);}g.n++;g.s+=v;g.q+=v*v;};
+    for(const {v,at} of rows){S+=v;Q+=v*v;for(const [i,m] of at.entries()){add([m],v);if(pairs)for(const o of at.slice(i+1))add([m,o],v);}}
+    const judged=[...groups.values()].filter(g=>g.n>=least&&N-g.n>=least);if(!found.length)tried=judged.length;const one=(x:[string,string])=>groups.get(JSON.stringify([x]))!;
+    let best:{g:G;p:number;z:number}|null=null;
+    for(const g of judged){const raw=chance(g.n,g.s,g.q,N-g.n,S-g.s,Q-g.q),p=Math.min(1,raw*Math.max(tried,judged.length));if(p>=0.05)continue;
+     if(g.at.length===2&&!g.at.every(x=>{const par=one(x);return par.n-g.n<least||chance(g.n,g.s,g.q,par.n-g.n,par.s-g.s,par.q-g.q)<0.05;}))continue;
+     // the strongest: by the size of the difference against its own uncertainty; of two as strong, the simpler (one kind before a pair)
+     const m1=g.s/g.n,m2=(S-g.s)/(N-g.n),pp=S/N,se=rate?Math.sqrt(pp*(1-pp)*(1/g.n+1/(N-g.n))):Math.sqrt(Math.max(0,(g.q-g.n*m1*m1)/(g.n-1))/g.n+Math.max(0,((Q-g.q)-(N-g.n)*m2*m2)/(N-g.n-1))/(N-g.n)),z=se?Math.abs(m1-m2)/se:Infinity;
+     if(!best||z>best.z||z===best.z&&g.at.length<best.g.at.length)best={g,p,z};}
+    if(!best)break;const g=best.g;const row:Row={group:g.at.map(([d,k])=>d+': '+k).join(' · ')};for(const d of by)row[d]=g.at.find(x=>x[0]===d)?.[1]??null;
+    found.push({...row,n:g.n,mean:round(g.s/g.n,4),others:round((S-g.s)/(N-g.n),4),difference:round(g.s/g.n-(S-g.s)/(N-g.n),4),p:Number(best.p.toPrecision(3))});
+    rows=rows.filter(x=>!g.at.every(([d,k])=>x.at.some(y=>y[0]===d&&y[1]===k)));}
+   return {rows:found,found:found.length,tried,of:total,mean:round(whole,4),note:found.length?'p allows for the '+tried+' groups tried. Each group is compared with the rows left after the groups above it were set aside ("others"); a pair is listed only when it also differs from the rest of each of its two kinds.':'None of the '+tried+' groups tried differs from the others by more than chance would give (p under 0.05 after allowing for how many were tried).'};}},
  'calc.regress':{args:'{rows, y, x}',title:'How one number depends on several others at once: the best straight-line rule y = intercept + b1·x1 + b2·x2 …, with how much each x adds for one more of it when the others stay the same, and r2 — the share of the ups and downs of y the rule accounts for (0 to 1). {x} is one field or up to 8',
   run:a=>{const yf=field(a,'y'),xf=fields(a,'x');if(xf.length>8)fail('x is at most 8 fields.');const pts=rowsOf(a).map(r=>[numOf(r[yf]),...xf.map(f=>xOf(r[f]))]).filter((p):p is number[]=>p.every(v=>v!==null));const n=pts.length,k=xf.length+1;if(n<k+1)fail('Only '+n+' rows have all of these numbers; at least '+(k+1)+' are needed.');
    const X=pts.map(p=>[1,...p.slice(1)]),Y=pts.map(p=>p[0]);const A=Array.from({length:k},(_,i)=>Array.from({length:k+1},(_2,j)=>j<k?X.reduce((s,r)=>s+r[i]*r[j],0):X.reduce((s,r,ri)=>s+r[i]*Y[ri],0)));

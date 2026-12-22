@@ -126,3 +126,18 @@ test('every one of these tools is an operation of the refinery that any layer ma
  const ops=(await at('operations')).PLATFORM_OPERATIONS;for(const n of Object.keys(more.MORE)){assert.equal(ops[n].layer,'refine',n);assert.equal(ops[n].tool,true);assert.ok(ops[n].title.length>40,n);}
  assert.ok(Object.keys(more.MORE).length>=45);
 });
+
+test('which groups stand out: one bad driver is found once, and a zone that is slow on one weekday only as that pair',async()=>{
+ // eight weeks of a courier's deliveries: Dev runs late everywhere; Millard is slow on Fridays and at no other time
+ const rows=JSON.parse((await import('node:fs')).readFileSync(new URL('./data/deliveries.json',import.meta.url),'utf8'));
+ const r=await t('calc.standouts',{rows,field:'late',by:['driver','zone','weekday']});
+ assert.deepEqual(r.rows.map(x=>x.group),['driver: Dev','zone: Millard · weekday: Fri']);assert.equal(r.of,535);near(r.mean,78/535,1e-4);
+ const dev=r.rows[0];assert.deepEqual([dev.driver,dev.zone,dev.weekday,dev.n],['Dev',null,null,113]);near(dev.mean,0.5398,1e-3);assert.ok(dev.p<1e-6&&dev.difference>0.4);
+ // in minutes, not as a rate: the same two
+ const m=await t('calc.standouts',{rows,field:'minutes',by:['driver','zone','weekday']});assert.deepEqual(m.rows.map(x=>x.group),['driver: Dev','zone: Millard · weekday: Fri']);
+ // without pairs the Friday problem is seen only as far as one field shows it: Millard as a whole
+ const single=await t('calc.standouts',{rows,field:'late',by:['driver','zone','weekday'],pairs:false});assert.deepEqual(single.rows.map(x=>x.group),['driver: Dev','zone: Millard']);
+ // where nothing differs, nothing is said
+ const flat=await t('calc.standouts',{rows:rows.filter(x=>x.driver!=='Dev'&&!(x.zone==='Millard'&&x.weekday==='Fri')),field:'late',by:['driver','zone','weekday']});assert.equal(flat.found,0);assert.match(flat.note,/None of the \d+ groups tried/);
+ await assert.rejects(()=>t('calc.standouts',{rows:rows.slice(0,10),field:'late',by:['driver']}),/at least 16 are needed/);
+});
