@@ -97,3 +97,10 @@ test('a page of one object made after the lists of its class: the maker is told 
  assert.deepEqual(r.apart,['late_thing_list']);assert.match(r.note,/do not lead to it/);
  const again=await call('page.install',{id:'browse',params:{class:'late_thing'},audience:'members',renew:true},out);assert.equal(again.apart,undefined);assert.deepEqual((await call('page.get',{id:'late_thing_list'},out)).blocks[0].open,{page:'late_thing_page',param:'id'});
 });
+
+test('what a row points to is shown by its name: the block carries the names, the value stays the id',async()=>{
+ await call('class.define',{reason:'tree',source:'class org_unit {\n  @layer data\n  name: text\n  above: ref org_unit\n}'});
+ await call('org_unit.create',{reason:'three',items:[{id:'u0',data:{name:'Head office'}},{id:'u1',data:{name:'Sales',above:'u0'}},{id:'u2',data:{name:'Field',above:'u1'}}]});
+ await call('page.install',{id:'browse',params:{class:'org_unit'},audience:'members'},out);const b=(await call('page.show',{id:'org_unit_list'},member)).blocks[0];
+ assert.deepEqual(b.names,{above:{u0:'Head office',u1:'Sales'}});assert.equal(b.rows.find(r=>r.name==='Field').above,'u1');
+});

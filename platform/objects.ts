@@ -825,7 +825,15 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
   // A reader is shown the fields the block names, in that order — not the bookkeeping of the objects.
   const named=Array.isArray(read.fields)&&!read.group?(read.fields as string[]):null;
   const rows=named?(r.rows as Row[]).map(x=>Object.fromEntries(named.map(f=>[f,x[f]??null]))):r.rows;
-  out.push({block:i,title,class:read.class,rows,...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{}),...(show&&show!=='table'?{show}:{}),...(told?{with:colsOf(told)}:{}),...(links?{links:colsOf(links)}:{}),...(leads?{open:leads}:{})});}
+  // What a row points to is shown by its name, where it has one: a reader is not shown the ids objects are kept by.
+  // Only through what the reader may read; the value itself stays the id, for what leads on from it.
+  let names:Record<string,Record<string,string>>|undefined;
+  if(named){const d=await describe(db,reach,{name:String(read.class)}).catch(()=>null) as {fields?:{key:string;type:string;ref?:string}[]}|null;
+   for(const f of (d?.fields||[]).filter(x=>x.type==='ref'&&x.ref&&named.includes(x.key))){const ids=[...new Set((rows as Row[]).map(x=>x[f.key]).filter(v=>typeof v==='string'&&v))].slice(0,500) as string[];if(!ids.length)continue;
+    const td=await describe(db,reach,{name:f.ref!}).catch(()=>null) as {fields?:{key:string;type:string}[]}|null;const nf=['name','title','label'].find(k=>td?.fields?.some(x=>x.key===k&&x.type==='text'));if(!nf)continue;
+    const got=await list(db,reach,{class:f.ref!,where:{id:{in:ids}},fields:['id',nf],limit:500} as never as ListArgs).catch(()=>null) as {rows?:Row[]}|null;
+    const m:Record<string,string>={};for(const x of got?.rows||[])if(typeof x[nf]==='string'&&x[nf])m[String(x.id)]=x[nf] as string;if(Object.keys(m).length)(names??={})[f.key]=m;}}
+  out.push({block:i,title,class:read.class,rows,...(names?{names}:{}),...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{}),...(show&&show!=='table'?{show}:{}),...(told?{with:colsOf(told)}:{}),...(links?{links:colsOf(links)}:{}),...(leads?{open:leads}:{})});}
  // What else there is about the same things: the classes this page shows (with the layer of each), and the other pages that show them.
  const shows=[...new Set(blocks.map(b=>b&&b.class).filter(x=>typeof x==='string') as string[])];const about:Row[]=[];
  if(only===null){for(const n of shows){const k=await kindOf(db,n).catch(()=>null);if(k&&sees(c,k.layer))about.push({class:n,layer:k.layer});}}
