@@ -17,7 +17,7 @@ const ANSWERS=[
  [/api\.xero\.com\/connections/,[{id:'c-1',tenantId:'tenant-1',tenantType:'ORGANISATION',tenantName:'Made Up Ltd'}]],
  [/api\.xero\.com\/api\.xro\/2\.0\/BankTransactions/,{BankTransactions:[line('bt-1','2026-02-18','SPEND','9000.00','Rent'),line('bt-2','2026-04-10','SPEND','1000.00','Tools')]}]];
 const asked=[];const door={json:async url=>{asked.push(url);const hit=ANSWERS.find(([re])=>re.test(url));if(!hit)throw new Error('the stand-in has no answer for '+url);return hit[1];}};
-const stood=Object.fromEntries(['stripe','xero','paypal'].map(id=>[id,{describe:real[id].describe,run:(op,params,exits)=>real[id].run(op,params,{...exits,http:{...exits.http,...door}})}]));
+const stood=Object.fromEntries(['stripe','xero','paypal','chargebee'].map(id=>[id,{describe:real[id].describe,run:(op,params,exits)=>real[id].run(op,params,{...exits,http:{...exits.http,...door}})}]));
 app.install({sources:stood,packs:Object.fromEntries(['subscription','money_movement'].map(id=>[id,packs[id]]))});
 const db=await openDb({memory:true});test.after(()=>db.close());
 const boss=layers.callerFor('work','user:admin'),dana=layers.callerFor('data','user:dana'),refine=layers.callerFor('refine','user:admin'),out=layers.callerFor('io_out','user:admin');const call=(c,t,a)=>o.callTool(db,c,t,a);

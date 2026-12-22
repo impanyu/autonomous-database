@@ -761,7 +761,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'deal-hubspot',source:'hubspot',operation:'deals',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at'},every:'1d'},
    {id:'deal-pipedrive',source:'pipedrive',operation:'deals',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at'},every:'1d',note:'Archived deals are not read.'},
    {id:'deal-salesforce',source:'salesforce',operation:'opportunities',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at',kind:'type'},every:'1d'}]},
- {id:'subscription',title:'Subscriptions',also:'subscriptions recurring plans mrr saas memberships 订阅 会员 续费',means:'Who pays a user\'s own business again and again, how much, since when and until when, from the payment accounts they connected.',needs:['stripe'],
+ {id:'subscription',title:'Subscriptions',also:'subscriptions recurring plans mrr saas memberships 订阅 会员 续费',means:'Who pays a user\'s own business again and again, how much, since when and until when, from the payment accounts they connected.',needs:['stripe','chargebee'],
   definition:`class subscription {
   @layer data
   @means "A subscription in a payment account its user connected: one customer paying for one plan, period after period. Named after the user, the platform and the subscription's id there."
@@ -778,7 +778,8 @@ export const PACKS:ClassPack[]=[
   cancel_at: date "When it is set to end"
   trial_end: date "When its free trial ends"
 }`,
-  feeds:[{id:'subscription-stripe',source:'stripe',operation:'subscriptions',params:{status:'all',count:10000},key:'id',map:{since:'start_date'},every:'1d'}]},
+  feeds:[{id:'subscription-chargebee',source:'chargebee',operation:'subscriptions',params:{count:50000},key:'id',map:{since:'started_at'},every:'1d',note:'The 50,000 latest changed, cancelled ones too.'},
+   {id:'subscription-stripe',source:'stripe',operation:'subscriptions',params:{status:'all',count:10000},key:'id',map:{since:'start_date'},every:'1d'}]},
  {id:'money_movement',title:'Money in and out',also:'cash flow bank transactions ledger cash money in out balance 现金流 流水 资金 收支',means:'Every movement of money on the payment and bank accounts a user connected: what came in, what went out, the fees.',needs:['stripe','paypal','xero'],
   definition:`class money_movement {
   @layer data
@@ -1013,7 +1014,7 @@ export const PACKS:ClassPack[]=[
   position: number "Average position of the result, 1 being the top"
 }`,
   feeds:[{id:'search-query-search-console',source:'search_console',operation:'performance',params:{by:['date','query','page'],count:50000},key:'id',map:{day:'date'},every:'1d',note:'The last 28 settled days of the connection\'s site: the most clicked queries and pages of each day, not the rare ones Google withholds.'}]},
- {id:'invoice',title:'Invoices',also:'invoices bills billing receivables accounts receivable 发票 账单 应收',means:'Invoices a user\'s own business sent to its customers, from every accounting and billing platform they connected.',needs:['quickbooks','xero','stripe'],
+ {id:'invoice',title:'Invoices',also:'invoices bills billing receivables accounts receivable 发票 账单 应收',means:'Invoices a user\'s own business sent to its customers, from every accounting and billing platform they connected.',needs:['quickbooks','xero','stripe','chargebee'],
   definition:`class invoice {
   @layer data
   @means "An invoice sent to a customer, from an accounting or billing account its user connected. Named after the user, the platform and the invoice's id there."
@@ -1029,7 +1030,8 @@ export const PACKS:ClassPack[]=[
   status: text, indexed "Where it stands, in the platform's own words (paid, open, overdue, AUTHORISED, draft, void …)"
   currency: text "The currency of the amounts"
 }`,
-  feeds:[{id:'invoice-quickbooks',source:'quickbooks',operation:'invoices',params:{count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer_email:'email'},every:'6h',note:'QuickBooks keeps no status: paid, open or overdue is worked out from what is owed and the due day.'},
+  feeds:[{id:'invoice-chargebee',source:'chargebee',operation:'invoices',params:{count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',balance:'amount_due'},every:'6h',note:'Chargebee names the customer of an invoice by id only.'},
+   {id:'invoice-quickbooks',source:'quickbooks',operation:'invoices',params:{count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer_email:'email'},every:'6h',note:'QuickBooks keeps no status: paid, open or overdue is worked out from what is owed and the due day.'},
    {id:'invoice-xero',source:'xero',operation:'invoices',params:{kind:'sales',count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer:'contact',customer_id:'contact_id',balance:'amount_due'},every:'6h',note:'Sales invoices only; bills from suppliers are left out.'},
    {id:'invoice-stripe',source:'stripe',operation:'invoices',params:{count:10000},key:'id',map:{issued_at:'created',due_at:'due_date',customer:'customer_name',balance:'amount_remaining'},every:'6h'}]},
 ];
