@@ -63,3 +63,14 @@ test('the class library is found by the words people look for a class by',async(
  assert.deepEqual(miss,[]);
  assert.equal((await call(dana,'class.library',{q:'deal'})).rows[0].id,'deal');assert.equal((await call(dana,'class.library',{q:'zzzz'})).total,0);assert.equal((await call(dana,'class.library',{})).total,Object.keys(packs).length);
 });
+
+// Pages name an object by a class's field called name (title, subject …), else by its first field of words. So the
+// first field of words of a class is one that says which thing it is — not its currency, its status or where it is.
+test('the field a page names each object by says which thing it is',async()=>{
+ const pl=await at('platform/pagelib');const poor=[];
+ for(const id of Object.keys(packs)){const d=await o.describe(db,boss,{name:id}).catch(()=>null);if(!d)continue;const s=pl.shapeOf(id,d);
+  if(/^(currency|status|state|site|property|account|account_id|country|region|city|kind_id|.*_id)$/.test(s.name)&&!['subscription'].includes(id))poor.push(id+' is named by '+s.name);}
+ assert.deepEqual(poor,[]);
+ const names=Object.fromEntries(await Promise.all(['payment','money_movement','ad_result','web_traffic','search_query','order','support_ticket'].map(async id=>[id,pl.shapeOf(id,await o.describe(db,boss,{name:id})).name])));
+ assert.deepEqual(names,{payment:'customer_name',money_movement:'kind',ad_result:'campaign',web_traffic:'channel',search_query:'query',order:'number',support_ticket:'subject'});
+});

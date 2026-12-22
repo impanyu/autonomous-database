@@ -703,10 +703,10 @@ export const PACKS:ClassPack[]=[
   made_at: date, indexed "When it was made"
   amount: number "What was charged"
   refunded: number "What was given back"
+  customer_name: text, searchable "Who paid"
   currency: text "The currency of the amounts"
   status: text, indexed "Where it stands, in the platform's own words (succeeded, completed, pending, failed …)"
   customer_id: text, indexed "Who paid, by their id on the platform (empty where the platform names none)"
-  customer_name: text, searchable "Who paid"
   customer_email: text, indexed "Their e-mail address"
   country: text "The country of the card or account"
   paid_by: text "How it was paid (card, bank transfer …)"
@@ -778,8 +778,8 @@ export const PACKS:ClassPack[]=[
   on: date, indexed "When it happened"
   amount: number "The amount: money in above zero, money out below"
   fee: number "The platform's fee on it"
-  currency: text, indexed "The currency of the amounts"
   kind: text, indexed "What sort of movement, as the platform names it (charge, refund, payout, fee …)"
+  currency: text, indexed "The currency of the amounts"
   status: text, indexed "Where it stands"
   description: text, searchable "What it was for"
 }`,
@@ -861,10 +861,10 @@ export const PACKS:ClassPack[]=[
   definition:`class ad_result {
   @layer data
   @means "What one advertising campaign did on one day, in an advertising account its user connected. Named after the user, the platform, the account, the campaign and the day."
+  campaign: text, searchable "The campaign's name"
   channel: text, indexed "The advertising platform (Google Ads, Meta Ads)"
   account: text, indexed "The advertising account's name"
   account_id: text, indexed "The advertising account's number there"
-  campaign: text, searchable "The campaign's name"
   campaign_id: text, indexed "The campaign's number there"
   day: date, indexed "The day, by the account's clock"
   spend: number "What the advertising cost that day"
@@ -880,9 +880,9 @@ export const PACKS:ClassPack[]=[
   definition:`class web_traffic {
   @layer data
   @means "The visits to one website or app on one day that came through one channel, from an analytics account its user connected. Named after the user, the platform, the property, the day and the channel."
+  channel: text, indexed "How the visitors came (Organic Search, Paid Search, Direct, Email …)"
   property: text, indexed "The website or app, by its number in the analytics"
   day: date, indexed "The day, by the property's clock"
-  channel: text, indexed "How the visitors came (Organic Search, Paid Search, Direct, Email …)"
   sessions: number "Visits that began"
   users: number "People who visited; not to be added up across days or channels"
   new_users: number "People seen for the first time"
@@ -895,9 +895,9 @@ export const PACKS:ClassPack[]=[
   definition:`class search_query {
   @layer data
   @means "One query for which one page of a website was shown in Google Search on one day, from a search console its user connected. Named after the user, the platform, the site, the day, the query and the page."
+  query: text, searchable "What was searched for"
   site: text, indexed "The website, as the search console writes it"
   day: date, indexed "The day, Pacific Time"
-  query: text, searchable "What was searched for"
   page: text, searchable "The address of the page that was shown"
   clicks: number "How many times the result was clicked"
   impressions: number "How many times the result was shown"
