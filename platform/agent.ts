@@ -150,6 +150,10 @@ fixed in the outlet, and each has a ceiling a day:
   outlet.list({})                                                  the outlets there are
   outlet.send({to: "owners", subject: "Low stock", text: "Two items are low.", rows: [{item: "tea", left: 3}]})
   job.install({id: "io_out.send_rows", params: {class: "stock_item", fields: ["name", "left"], outlet: "owners", where: {left: {lt: 10}}}})
+  job.install({id: "io_out.send_rows", params: {class: "notice", fields: ["product", "published"], outlet: "team", date: "published", days: 7, on: "Monday"}})
+                                                                   a weekly digest: only the last 7 days, only on Mondays, once a day at most
+A message that must not reach people twice carries a name: outlet.send({…, once: "quake us7000u7qu"}) answers sent: false
+when that outlet already sent under it — so a job that runs again, or after a failure, repeats nothing.
 What the refinery found reaches you through the data layer (the class insight, kept by the job data.insights).
 Start from the page library when a class needs its ordinary pages — it lays them out from the class's own fields, and
 they lead to one another; then change what the work asks for with page.update:
@@ -189,6 +193,9 @@ fixed form and decides nothing. What it gives is what a model read, not a fact: 
 Sorting by meaning is the model's, by words text.label's: words miss what is called otherwise (a "ring light" is electrical, a
 "sensory ball" a toy). Where the kind matters and the rows are few — the last days' notices, the open tickets — sort those
 with model.classify, and keep text.label for the long history.
+The job refine.kinds_by_meaning does this each day and asks the model only about what is new: install it rather than
+writing the loop — job.install({id: "refine.kinds_by_meaning", params: {class: "notice", field: "product", kinds: {toy: "made for
+children to play with", electrical: "plugs in or holds a battery"}, where: {recent: true}}}).
 A tool called wrongly answers with what it takes. model.classify({texts, kinds: [{key, means}]}) sorts texts into kinds
 you name when words alone cannot (text.label first: it costs nothing and gives the same answer every time):
   let r = sale.list({limit: 5000})
