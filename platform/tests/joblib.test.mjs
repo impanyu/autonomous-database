@@ -348,3 +348,14 @@ test('refine.rate: a no-show rate kept as findings — the whole, the channels t
  assert.equal(f.find(x=>x.subject==='phone'),undefined,'four rows say nothing sure');assert.match(f.find(x=>x.subject==='web').says,/lower than/);assert.match(f.find(x=>x.subject==='2026-11').says,/2026-11: 50% no show or canceled \(50 of 100/);
  for(const q of ['no-show rate','win rate','转化率','退货率']){const l=await call('job.library',{q},refine);assert.ok((l.rows||l.patterns||l.items||[]).slice(0,3).some(x=>x.id==='refine.rate'),q+' → '+JSON.stringify((l.rows||l.patterns||l.items||[]).slice(0,3).map(x=>x.id)));}
 });
+
+test('refine.headcount: a staff kept as findings — where it stands, each department, each month',async()=>{
+ await call('class.define',{reason:'staff',source:'class crew_member {\n  @layer data\n  dept: text, indexed\n  joined: date\n  gone: date\n}'});
+ const items=[];for(let i=0;i<10;i++)items.push({id:'o'+i,data:{dept:'Ops',joined:'2024-01-15'}});for(let i=0;i<4;i++)items.push({id:'s'+i,data:{dept:'Sales',joined:'2026-02-10'}});
+ items.push({id:'x1',data:{dept:'Ops',joined:'2024-01-15',gone:'2026-03-20'}},{id:'x2',data:{dept:'Sales',joined:'2026-02-10',gone:'2026-06-05'}},{id:'x3',data:{dept:'Sales',joined:'2026-02-10',gone:'2026-09-05'}});
+ await call('crew_member.create',{reason:'rows',items});
+ await call('job.install',{id:'refine.headcount',params:{class:'crew_member',hired:'joined',left:'gone',by:'dept',months:3},every:'off'},refine);const r=await run('refine.headcount_crew_member',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ assert.equal(r.returned.headcount,14);const f=(await call('finding.list',{where:{about:'crew_member'},limit:20},refine)).rows;
+ assert.match(f.find(x=>x.subject==='now').says,/crew_member: 14 now; \d+ joined and \d+ left in twelve months \(a turnover of [\d.]+%\); those here have usually been [\d.]+ years/);assert.match(f.find(x=>x.subject==='Sales').says,/Sales: 4 now; .*2 left within their first year/);assert.equal(f.filter(x=>x.kind==='headcount month').length,3);
+ for(const q of ['turnover','headcount','离职率','attrition']){const l=await call('job.library',{q},refine);assert.ok((l.rows||l.patterns||l.items||[]).slice(0,3).some(x=>x.id==='refine.headcount'),q+' → '+JSON.stringify((l.rows||l.patterns||l.items||[]).slice(0,3).map(x=>x.id)));}
+});

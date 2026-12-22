@@ -183,3 +183,16 @@ test('biz.rate: how often a field has a value, with its sure range, by group (to
  r=await t('biz.rate',{rows,field:'st',is:'absent'});assert.equal(r.hits,0);assert.equal(r.low,0);assert.match(r.note,/check how the values are written/);
  await assert.rejects(t('biz.rate',{rows,field:'st'}),/is says which values/);await assert.rejects(t('biz.rate',{rows,field:'st',is:'no show',among:['held']}),/in is but not in among/);await assert.rejects(t('biz.rate',{rows:[{st:null}],field:'st',is:'x'}),/No row has a value/);
 });
+
+test('biz.headcount: joiners, leavers and headcount month by month; the turnover of twelve months; how long people stay; by department',async()=>{
+ const P=[];for(let i=0;i<10;i++)P.push({h:'2024-01-15',l:null,d:'Ops'});for(let i=0;i<4;i++)P.push({h:'2026-02-10',l:null,d:'Sales'});
+ P.push({h:'2024-01-15',l:'2026-03-20',d:'Ops'},{h:'2026-02-10',l:'2026-06-05',d:'Sales'},{h:'2026-02-10',l:'2026-09-05',d:'Sales'},{h:'bad',l:null,d:'Ops'},{h:'2026-05-01',l:'2026-04-01',d:'Ops'},{h:'2027-06-01',l:null,d:'Ops'});
+ let r=await t('biz.headcount',{rows:P,hired:'h',left:'l',by:'d',months:3,today:'2026-12-15'});
+ assert.deepEqual({n:r.n,sk:r.skipped,as:r.as_of,head:r.headcount,j:r.joined_12m,l:r.left_12m,first:r.left_in_first_year},{n:18,sk:2,as:'2026-12-15',head:14,j:6,l:3,first:2});
+ // headcount at the ends of Jan..Dec 2026: 11, 17, 16, 16, 16, 15, 15, 15, 14, 14, 14, 14 → average 14.75; 3 left
+ assert.equal(r.turnover_12m,0.2034);assert.deepEqual(r.rows,[{month:'2026-10',joined:0,left:0,headcount:14},{month:'2026-11',joined:0,left:0,headcount:14},{month:'2026-12',joined:0,left:0,headcount:14}]);
+ assert.ok(r.tenure_years>2.8&&r.tenure_years<3,r.tenure_years);assert.ok(r.tenure_of_leavers_years>0.3&&r.tenure_of_leavers_years<0.6,r.tenure_of_leavers_years);
+ assert.deepEqual(r.groups.map(g=>[g.d,g.headcount,g.left_12m,g.joined_12m,g.left_in_first_year]),[['Sales',4,2,6,2],['Ops',10,1,0,0]]);assert.ok(r.groups[0].turnover_12m>r.groups[1].turnover_12m);
+ r=await t('biz.headcount',{rows:P,hired:'h',today:'2026-12-15'});assert.equal(r.headcount,18);assert.match(r.note,/everyone counts as still there/);assert.equal(r.rows.length,12);
+ await assert.rejects(t('biz.headcount',{rows:[{h:null}],hired:'h'}),/No row has a date/);
+});
