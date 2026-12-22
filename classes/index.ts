@@ -878,6 +878,7 @@ export const PACKS:ClassPack[]=[
   kind: text, indexed "The kind of meeting, by its name"
   status: text, indexed "booked (to come), held (its time has passed), canceled or no show"
   starts: date, indexed "When the meeting starts"
+  ends: date "When the meeting ends"
   minutes: number "How long it is, in minutes"
   host: text, indexed "Who hosts it"
   place: text, indexed "How it is held: a video call, a phone call, in person"
