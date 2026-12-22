@@ -387,7 +387,7 @@ function accountsTab(m){m.appendChild(el('h2',{text:'My accounts'}));
 
 // ── what a page's blocks are drawn as: words, numbers that stand alone, a chart, a table ──
 var GO_PAGE=null,HASHAT='',OPEN_CLASS=null;   // set by the front page: opens a page, narrowed
-function fmt(v){if(typeof v!=='number')return show(v);var a=Math.abs(v);return a>=1e12?(v/1e12).toFixed(a>=1e13?0:1)+'T':a>=1e9?(v/1e9).toFixed(a>=1e10?0:1)+'B':a>=1e6?(v/1e6).toFixed(a>=1e7?0:1)+'M':a>=1e4?(v/1e3).toFixed(0)+'K':String(Math.round(v*100)/100)}
+function fmt(v){if(typeof v!=='number')return show(v);var a=Math.abs(v);return a>=1e12?(v/1e12).toFixed(a>=1e13?0:1)+'T':a>=1e9?(v/1e9).toFixed(a>=1e10?0:1)+'B':a>=1e6?(v/1e6).toFixed(a>=1e7?0:1)+'M':a>=1e4?(v/1e3).toFixed(0)+'K':a>0&&a<1?String(Number(v.toPrecision(3))):String(Math.round(v*100)/100)}
 function full(v){return typeof v==='number'?v.toLocaleString('en'):show(v)}
 function sv(tag,attrs,kids){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.keys(attrs||{}).forEach(function(k){if(attrs[k]!=null)e.setAttribute(k,attrs[k])});(kids||[]).forEach(function(k){if(k)e.appendChild(k)});return e}
 // A whole row that leads on (the block's open): its value fills a param of another page.
