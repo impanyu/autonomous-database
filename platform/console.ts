@@ -415,6 +415,8 @@ function legend(names){return el('div',{class:'legend'},names.map(function(y,i){
 function asTable(b){return el('details',{class:'asdata'},[el('summary',{text:'As a table'}),table(b.rows||[])])}
 function none(){return el('p',{class:'muted',text:'Nothing here.'})}
 function named(b,field,v,cls){var go=leadOn((b.links||{})[field],v);return el('span',{class:(cls||'')+(go?' go':''),text:show(v),on:go?{click:go}:null})}
+// A range widened to round numbers, so that the five lines of a chart stand at figures people read (0, 2500, 5000 …) and zero is one of them when the values go both ways.
+function nice(rg){var min=rg[0],max=rg[1],span=max-min;if(!(span>0)||!isFinite(span))return rg;if(max<=0){var m=nice([-max,-min]);return [-m[1],-m[0]]}var mag=Math.pow(10,Math.floor(Math.log(span/4)/Math.LN10)-1),steps=[10,12.5,15,20,25,30,40,50,60,75,80,100,125,150,200,250,300,400,500,600,750,800,1000],i,k,st,lo,e;for(i=0;i<steps.length;i++){st=steps[i]*mag;e=st*1e-9;if(min<0){for(k=1;k<4;k++)if(-k*st<=min+e&&(4-k)*st>=max-e)return [-k*st,(4-k)*st]}else{lo=Math.floor(min/st+1e-9)*st;if(lo+4*st>=max-e)return [lo,lo+4*st]}}return rg}
 function range(rows,keys,zero){var max=-Infinity,min=Infinity;rows.forEach(function(r){keys.forEach(function(k){var n=num(r[k]);if(n>max)max=n;if(n<min)min=n})});if(zero&&min>0)min=0;if(zero&&max<0)max=0;if(max===min)max=min+1;return [min,max]}
 function axes(svg,W,H,L,R,T,B,min,max,rows,x,px){[0,.25,.5,.75,1].forEach(function(t){var v=min+(max-min)*t,yy=T+(H-T-B)*(1-t);svg.appendChild(sv('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'var(--line)','stroke-width':1}));var tx=sv('text',{x:L-8,y:yy+4,'text-anchor':'end','font-size':11,fill:'var(--muted)'});tx.textContent=fmt(v);svg.appendChild(tx)});
  var step=Math.max(1,Math.ceil(rows.length/7)),end=rows.length-1;rows.forEach(function(r,i){if(i!==end&&(i%step||end-i<step*0.7))return;var tx=sv('text',{x:px(i),y:H-8,'text-anchor':'middle','font-size':11,fill:'var(--muted)'});tx.textContent=show(r[x]).slice(0,12);svg.appendChild(tx)})}
@@ -432,13 +434,13 @@ DRAW.bar=function(b,w,stack){var rows=(b.rows||[]).slice(0,60),ys=ysOf(w),x=w.x,
  fig.appendChild(bars);fig.appendChild(asTable(b));return fig};
 DRAW.stacked=function(b,w){return DRAW.bar(b,w,true)};
 DRAW.column=function(b,w){var rows=(b.rows||[]).slice(0,48),ys=ysOf(w),x=w.x,fig=el('div',{class:'fig'});if(!rows.length)return none();
- var W=720,H=250,L=46,R=8,T=10,B=26,pw=W-L-R,ph=H-T-B,rg=range(rows,ys,true),min=rg[0],max=rg[1],slot=pw/rows.length,bw=Math.min(40,Math.max(2,(slot-4)/ys.length-2)),py=function(v){return T+ph-(v-min)/(max-min)*ph},px=function(i){return L+slot*(i+.5)};
+ var W=720,H=250,L=46,R=8,T=10,B=26,pw=W-L-R,ph=H-T-B,rg=nice(range(rows,ys,true)),min=rg[0],max=rg[1],slot=pw/rows.length,bw=Math.min(40,Math.max(2,(slot-4)/ys.length-2)),py=function(v){return T+ph-(v-min)/(max-min)*ph},px=function(i){return L+slot*(i+.5)};
  if(ys.length>1)fig.appendChild(legend(ys));var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':b.title||'chart'});axes(svg,W,H,L,R,T,B,min,max,rows,x,px);
  rows.forEach(function(r,i){ys.forEach(function(y,k){var v=num(r[y]),y0=py(Math.max(0,min)),y1=py(v),left=px(i)-(ys.length*(bw+2)-2)/2+k*(bw+2);
    var rect=sv('rect',{x:left,y:Math.min(y0,y1),width:bw,height:Math.max(1,Math.abs(y1-y0)),rx:Math.min(4,bw/2),fill:C[k]});var t=sv('title');t.textContent=show(r[x])+' — '+(ys.length>1?y+': ':'')+full(r[y]);rect.appendChild(t);svg.appendChild(rect)})});
  fig.appendChild(el('div',{class:'line'},[svg]));fig.appendChild(asTable(b));return fig};
 DRAW.line=function(b,w,fill){var rows=(b.rows||[]).slice(0,400),ys=ysOf(w),x=w.x,fig=el('div',{class:'fig'});if(!rows.length)return none();if(rows.length<2)return DRAW.numbers(b);
- var W=720,H=250,L=46,R=12,T=10,B=26,pw=W-L-R,ph=H-T-B,rg=range(rows,ys,!!fill),min=rg[0],max=rg[1],px=function(i){return L+i*pw/(rows.length-1)},py=function(v){return T+ph-(v-min)/(max-min)*ph};
+ var W=720,H=250,L=46,R=12,T=10,B=26,pw=W-L-R,ph=H-T-B,rg=nice(range(rows,ys,!!fill)),min=rg[0],max=rg[1],px=function(i){return L+i*pw/(rows.length-1)},py=function(v){return T+ph-(v-min)/(max-min)*ph};
  if(ys.length>1)fig.appendChild(legend(ys));var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':b.title||'chart'});axes(svg,W,H,L,R,T,B,min,max,rows,x,px);
  ys.forEach(function(y,k){var pts=rows.map(function(r,i){return px(i)+','+py(num(r[y]))}).join(' ');
   if(fill)svg.appendChild(sv('polygon',{points:px(0)+','+py(min)+' '+pts+' '+px(rows.length-1)+','+py(min),fill:C[k],opacity:.16}));
