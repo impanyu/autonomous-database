@@ -714,7 +714,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'payment-stripe',source:'stripe',operation:'charges',params:{count:10000},key:'id',map:{made_at:'created',refunded:'amount_refunded',paid_by:'payment_method_type',failure:'failure_message'},every:'6h'},
    {id:'payment-square',source:'square',operation:'payments',params:{count:10000},key:'id',map:{made_at:'created_at',amount:'total',description:'note'},every:'6h',note:'The last year of payments, tips included in the amount.'},
    {id:'payment-paypal',source:'paypal',operation:'transactions',params:{received:true,days:365,count:10000},key:'id',map:{customer_name:'payer_name',customer_email:'payer_email',description:'subject'},every:'1d',note:'Payments received over the last year: fees, refunds and withdrawals are left out.'}]},
- {id:'company',title:'Companies',means:'The companies a user\'s own business deals with, from the customer lists they connected.',needs:['hubspot'],
+ {id:'company',title:'Companies',means:'The companies a user\'s own business deals with, from the customer lists they connected.',needs:['hubspot','salesforce'],
   definition:`class company {
   @layer data
   @means "A company in a customer list its user connected. Named after the user, the platform and the company's id there."
@@ -731,8 +731,9 @@ export const PACKS:ClassPack[]=[
   stage: text, indexed "Where it stands with the business (lead, opportunity, customer …)"
   since: date "Since when it is on the list"
 }`,
-  feeds:[{id:'company-hubspot',source:'hubspot',operation:'companies',params:{count:50000},key:'id',map:{stage:'lifecycle_stage',since:'created_at'},every:'1d'}]},
- {id:'deal',title:'Deals',means:'What a user\'s own business is trying to sell, or has sold, from the customer lists they connected.',needs:['hubspot'],
+  feeds:[{id:'company-hubspot',source:'hubspot',operation:'companies',params:{count:50000},key:'id',map:{stage:'lifecycle_stage',since:'created_at'},every:'1d'},
+   {id:'company-salesforce',source:'salesforce',operation:'accounts',params:{count:50000},key:'id',map:{kind:'type',since:'created_at'},every:'1d'}]},
+ {id:'deal',title:'Deals',means:'What a user\'s own business is trying to sell, or has sold, from the customer lists they connected.',needs:['hubspot','salesforce'],
   definition:`class deal {
   @layer data
   @means "A deal in a customer list its user connected: one sale being worked on, won or lost. Named after the user, the platform and the deal's id there."
@@ -748,7 +749,62 @@ export const PACKS:ClassPack[]=[
   probability: number "The chance of winning its step carries, 0 to 1"
   since: date "When it was opened"
 }`,
-  feeds:[{id:'deal-hubspot',source:'hubspot',operation:'deals',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at'},every:'1d'}]},
+  feeds:[{id:'deal-hubspot',source:'hubspot',operation:'deals',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at'},every:'1d'},
+   {id:'deal-salesforce',source:'salesforce',operation:'opportunities',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at',kind:'type'},every:'1d'}]},
+ {id:'support_ticket',title:'Support tickets',means:'What customers asked a user\'s own business for help with, and how fast each was dealt with, from the help desks they connected.',needs:['zendesk','salesforce'],
+  definition:`class support_ticket {
+  @layer data
+  @means "A request for help in a help desk its user connected: a ticket or a case. Named after the user, the platform and the ticket's id there."
+  subject: text, searchable "What it is about, in a line"
+  description: text, searchable "What was asked, as first written"
+  status: text, indexed "Where it stands, as the platform names it (new, open, pending, solved, closed …)"
+  priority: text, indexed "How urgent it was marked"
+  kind: text, indexed "What sort of request (question, incident, problem, task …)"
+  channel: text, indexed "How it came: email, web, phone, chat"
+  requester_id: text, indexed "Who asked, by their id on the platform"
+  assignee_id: text, indexed "Who has it, by their id on the platform"
+  organization_id: text, indexed "The organization of the one who asked"
+  tags: text "Its tags, comma-separated"
+  satisfaction: text, indexed "What the one who asked said afterwards (good, bad, offered …)"
+  closed: flag "It is done"
+  since: date, indexed "When it came"
+  changed_at: date "When it last changed there"
+  solved_at: date "When it was solved"
+  first_reply_minutes: number "Minutes until an agent first replied, by the clock"
+  resolution_minutes: number "Minutes until it was solved for the last time, by the clock"
+  resolution_business_minutes: number "The same, counting business hours only"
+  replies: number "Public replies by agents"
+  reopens: number "Times it was opened again after it was solved"
+  url: text "Its page on the platform"
+}`,
+  feeds:[{id:'support-ticket-zendesk',source:'zendesk',operation:'tickets',params:{count:100000},key:'id',map:{kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d'},
+   {id:'support-ticket-zendesk-times',source:'zendesk',operation:'ticket_metrics',params:{count:100000},key:'ticket_id',create:false,map:{first_reply_minutes:'first_reply_minutes',resolution_minutes:'full_resolution_minutes',resolution_business_minutes:'full_resolution_business_minutes',solved_at:'solved_at',replies:'replies',reopens:'reopens'},every:'1d',note:'How long each ticket took: fills the tickets already there.'},
+   {id:'support-ticket-salesforce',source:'salesforce',operation:'cases',params:{count:50000},key:'id',map:{kind:'type',channel:'origin',requester_id:'contact_id',assignee_id:'owner_id',organization_id:'account_id',since:'created_at',changed_at:'updated_at',solved_at:'closed_at'},every:'1d'}]},
+ {id:'work_item',title:'Work items',means:'The tasks, bugs and stories of a user\'s own team, from the trackers they connected.',needs:['jira'],
+  definition:`class work_item {
+  @layer data
+  @means "One piece of work in a tracker its user connected: a task, a bug, a story, an epic. Named after the user, the platform and the item's key there."
+  name: text, searchable "What it is, in a line"
+  kind: text, indexed "Bug, task, story, epic …"
+  status: text, indexed "Where it stands, by the team's own name"
+  status_category: text, indexed "To Do, In Progress or Done"
+  priority: text, indexed "How urgent it was marked"
+  resolution: text "How it ended, once it did"
+  project: text, indexed "The project it belongs to, by its key"
+  assignee: text, indexed "Who has it"
+  reporter: text "Who raised it"
+  parent: text, indexed "The item above it: the epic of a story, the task of a sub-task"
+  labels: text "Its labels, comma-separated"
+  components: text "The parts of the product it touches, comma-separated"
+  since: date, indexed "When it was raised"
+  changed_at: date "When it last changed there"
+  resolved_at: date "When it was resolved"
+  due: date "The day it is due"
+  estimate_hours: number "Hours it was estimated at"
+  spent_hours: number "Hours logged on it"
+  url: text "Its page on the platform"
+}`,
+  feeds:[{id:'work-item-jira',source:'jira',operation:'issues',params:{jql:'created >= -730d ORDER BY updated DESC',count:100000},key:'id',map:{name:'summary',kind:'type',since:'created_at',changed_at:'updated_at'},every:'1d',note:'The issues raised in the last two years (Jira answers no search without a limit of some kind).'}]},
  {id:'email_campaign',title:'Email campaigns',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
   definition:`class email_campaign {
   @layer data
