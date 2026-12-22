@@ -426,7 +426,7 @@ var DRAW={};
 DRAW.numbers=function(b){var rows=b.rows||[],out=[];if(!rows.length)return none();var keys=Object.keys(rows[0]);var nk=keys.filter(function(k){return typeof rows[0][k]==='number'}),lk=keys.filter(function(k){return nk.indexOf(k)<0})[0];
  // one row alone: what it says in words or days stands beside its numbers (the oldest day, the name of the largest)
  if(rows.length===1){nk=keys.filter(function(k){var v=rows[0][k];return typeof v==='number'||(typeof v==='string'&&v!==''&&v.length<=40)});lk=null}
- rows.slice(0,rows.length===1?1:12).forEach(function(r){nk.forEach(function(k){out.push(el('div',{title:full(r[k])},[el('b',typeof r[k]==='number'?{text:fmt(r[k])}:{class:'w',text:fmt(r[k])}),el('small',{text:rows.length===1||!lk?k:show(r[lk])+(nk.length>1?' · '+k:'')})]))})});
+ rows.slice(0,rows.length===1?1:12).forEach(function(r){nk.forEach(function(k){out.push(el('div',{title:full(r[k])},[el('b',typeof r[k]==='number'?{text:fmt(r[k])}:{class:'w',text:fmt(r[k])}),el('small',{text:rows.length===1||!lk?k.replace(/_/g,' '):show(r[lk])+(nk.length>1?' · '+k.replace(/_/g,' '):'')})]))})});
  if(!out.length)return table(rows);return el('div',{class:'nums'},out)};
 DRAW.bar=function(b,w,stack){var rows=(b.rows||[]).slice(0,60),ys=ysOf(w),x=w.x,fig=el('div',{class:'fig'});if(!rows.length)return none();
  var top=stack?Math.max.apply(null,rows.map(function(r){return ys.reduce(function(a,y){return a+Math.max(0,num(r[y]))},0)}))||1:Math.max(range(rows,ys,true)[1],0)||1;
