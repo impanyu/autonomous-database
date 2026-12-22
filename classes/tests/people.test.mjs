@@ -144,3 +144,17 @@ test('one directory of customers from eleven platforms, searched by words; anoth
  const all=await call(amy,'page.show',{id});assert.equal(all.blocks[0].rows.length,11);const found=await call(amy,'page.show',{id,block:0,q:'Rosen'});assert.deepEqual(found.blocks[0].rows.map(r=>r.name),['Jenny Rosen']);
  assert.equal((await call(bob,'page.show',{id})).blocks[0].rows.length,0);
 });
+
+// The pieces made ready fit one another as they are: the jobs and pages of the library, laid on the ready-made classes
+// with the fields those classes really have, run on what the connected accounts filled — no field is renamed for them.
+test('the jobs and pages made ready work on the ready-made people, time and shop classes as filled',async()=>{
+ const refine=layers.callerFor('refine','agent:refine');const job=async(id,params,cls)=>{await call(refine,'job.install',{id,params,every:'off'});const r=await call(boss,'job.run',{id:id+'_'+cls});assert.equal(r.error,undefined,id+': '+JSON.stringify(r).slice(0,500));return r.returned;};
+ const hc=await job('refine.headcount',{class:'employee',hired:'since',left:'left',by:'department'},'employee');assert.equal(hc.headcount,1);
+ const ab=await job('refine.absence',{class:'time_off',start:'starts',end:'ends',who:'name',kind:'kind'},'time_off');assert.ok(ab.findings!==undefined);
+ const ut=await job('refine.utilization',{class:'time_entry',hours:'hours',billable:'billable',by:'person',date:'since',amount:'billable_amount',billed:'billed'},'time_entry');assert.deepEqual([ut.hours,ut.utilization],[2.5,1]);
+ const f=(await call(refine,'finding.list',{limit:100})).rows;assert.match(f.find(x=>x.about==='employee'&&x.subject==='Product').says,/Product: 1 now/);assert.match(f.find(x=>x.about==='time_off'&&x.kind==='absence kind').says,/Vacation: /);
+ assert.equal(f.find(x=>x.about==='time_entry'&&x.subject==='all').says,'time_entry: 2.5 hours, 2.5 of them billable (100%), worth 250, 250 of it not yet invoiced');
+ for(const [id,cls,min] of [['schedule','time_off',5],['schedule','booking',4],['stock','product',5],['workload','support_ticket',4],['ratings','form_response',0]]){
+  const fits=(await call(out,'page.library',{class:cls})).rows.find(x=>x.id===id);if(id==='ratings'&&!fits.fits)continue;assert.equal(fits.fits,true,id+' on '+cls+': '+fits.note);
+  const made=await call(out,'page.install',{id,params:{class:cls},audience:'members'});const pg=await call(amy,'page.show',{id:made.made[0].id});assert.ok(pg.blocks.length>=min&&pg.blocks.every(b=>Array.isArray(b.rows)),id+' on '+cls);assert.ok(pg.blocks.some(b=>b.rows.length>0),id+' on '+cls+' shows its user\'s rows');}
+});
