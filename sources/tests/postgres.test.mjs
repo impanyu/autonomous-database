@@ -68,3 +68,28 @@ test('a platform brings the database in, is told the account\'s settings on conn
   await assert.rejects(()=>o.callTool(db,layers.callerFor('work','user:admin'),'source.ask',{id:'postgres',operation:'tables',connection:'postgres.amy'}),/10\.0\.0\.5 is on this machine or a private network: only a database at a public address is connected to/);
  }finally{await db.close();}
 });
+
+// A real PostgreSQL, spoken to over the wire by the platform's own door: the engine the platform's tests run on
+// (PGlite), behind a small listener that passes the protocol's bytes through. What the source asks is then answered
+// by PostgreSQL itself — its catalogue, its types, its refusal of a write in a read-only session.
+test('the source\'s questions are answered by a real PostgreSQL through the platform\'s door',async()=>{
+ process.env.PLATFORM_LOCAL_SOURCES='on';
+ const {PGlite}=await import('@electric-sql/pglite');const {createServer}=await import('node:net');const pgl=new PGlite();
+ await pgl.exec(`create table orders (id serial primary key, email text, total numeric(10,2), status text, created_at timestamptz, meta jsonb, big bigint);
+  insert into orders (email,total,status,created_at,meta,big) select 'a'||g||'@example.org', (g*1.5)::numeric(10,2), case when g%3=0 then 'refunded' else 'paid' end, timestamptz '2026-11-01 00:00+00' + g*interval '1 day', jsonb_build_object('n',g), 9007199254740993 from generate_series(1,40) g;
+  create schema sales; create view sales.by_status as select status, count(*)::int as n from orders group by status;`);
+ const server=createServer(sock=>{let chain=Promise.resolve();sock.on('data',d=>{chain=chain.then(async()=>{const out=await pgl.execProtocolRaw(new Uint8Array(d));if(!sock.destroyed)sock.write(out);}).catch(()=>sock.destroy());});sock.on('error',()=>{});});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ try{const src=await at('platform/sources');const real=src.exitsFor(all.postgres,[],{},{});
+  const exits={...real,settings:{host:'127.0.0.1',port:String(server.address().port),database:'postgres',user:'postgres'},env:n=>n==='OWN_POSTGRES_PASSWORD'?'pw':undefined};
+  const t=await all.postgres.run('tables',{},exits);assert.deepEqual(t.rows.map(r=>[r.name,r.kind]),[['orders','table'],['sales.by_status','view']]);
+  const c=await all.postgres.run('columns',{table:'orders'},exits);assert.deepEqual(c.rows.map(r=>r.column+':'+r.type),['id:integer','email:text','total:numeric','status:text','created_at:timestamp with time zone','meta:jsonb','big:bigint']);
+  const r=await all.postgres.run('rows',{table:'orders',columns:['id','total','created_at','meta','big'],where_column:'status',where_value:'paid',since_column:'created_at',since:'2026-12-01',order_by:'-id',count:3},exits);
+  assert.deepEqual(r.rows[0],{id:40,total:60,created_at:'2026-12-11T00:00:00.000Z',meta:'{"n":40}',big:'9007199254740993'});assert.equal(r.rows.length,3);       // a number too large to hold exactly stays text
+  assert.deepEqual((await all.postgres.run('rows',{table:'sales.by_status',order_by:'status'},exits)).rows,[{status:'paid',n:27},{status:'refunded',n:13}]);
+  await assert.rejects(()=>all.postgres.run('rows',{table:'orders',where_column:'id; drop table orders',where_value:'1'},exits),/has no column/);
+  // the session is read-only: PostgreSQL itself refuses a write
+  const door=await real.sql({engine:'postgres',host:'127.0.0.1',port:server.address().port,database:'postgres',user:'postgres',password:'pw'});
+  await assert.rejects(()=>door.ask('delete from orders'),/read-only transaction/);assert.equal((await door.ask('select count(*)::int as n from orders'))[0].n,40);await door.close();
+ }finally{server.close();await pgl.close();}
+});
