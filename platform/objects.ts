@@ -923,7 +923,7 @@ async function put(db:EntityDb,c:Caller,k:Kind,id:string,patch:Row,reason:string
  if(own&&!named)mayWrite(c,k,layer);
  const next=await merged(db,k,id,cur,patch);
  if(k.name==='agent')await checkAgent(db,id,next,!cur);
- if(k.name==='page')await checkPage(db,next);
+ if(k.name==='page'){const seen:Row={...next,id};await checkPage(db,seen);delete seen.id;Object.assign(next,seen);}
  if(k.name==='component')await checkComponent(db,id,next,c);
  if(k.name==='resource')await (await import('./resources')).checkResource(id,next,cur);
  if(k.name==='user')await (await import('./access')).checkUser(db,id,next,cur);

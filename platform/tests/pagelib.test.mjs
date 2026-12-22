@@ -1,0 +1,57 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {scratch} from './_emit.mjs';
+// The page library (pagelib.ts): templates of pages that lay themselves out from a class's own fields.
+const {at}=scratch('pagelib-test');
+const {openDb}=await at('open'),o=await at('objects'),layers=await at('layers'),lib=await at('pagelib');
+const db=await openDb({memory:true});test.after(()=>db.close());
+const boss=layers.callerFor('work','user:admin'),out=layers.callerFor('io_out','agent:io_out'),data=layers.callerFor('data','agent:data');
+const member={writes:[],sees:[],by:'user:m',user:'m'};const call=(t,a,c=boss)=>o.callTool(db,c,t,a);
+await call('class.define',{reason:'trial',source:`class site_ {\n  @layer data\n  x: text\n}\nclass peak {\n  @layer data\n  name: text, required, searchable\n  country: text, indexed\n  kind: text, indexed\n  height: number\n  first_climbed: date\n  spot: place\n  photo: text\n  description: text\n  wikipedia: text\n}\nclass memo {\n  @layer data\n  title: text, required, searchable\n  author: text, indexed\n  body: text\n}\nclass tie {\n  @layer data\n  buyer: text\n  seller: text\n  amount: number\n}\nclass unit {\n  @layer data\n  name: text, required\n  part_of: text\n  staff: number\n}\nclass reading {\n  @layer data\n  taken: date\n  level: number\n}`});
+await call('peak.create',{items:[{id:'p1',data:{name:'Fuji',country:'Japan',kind:'volcano',height:3776,first_climbed:'1868-01-01',spot:{lat:35.36,lon:138.73},photo:'https://example.org/fuji.jpg',description:'# Fuji\nA cone.'}},{id:'p2',data:{name:'Eiger',country:'Switzerland',kind:'mountain',height:3967,first_climbed:'1858-08-11',spot:{lat:46.58,lon:8.0}}},{id:'p3',data:{name:'Aso',country:'Japan',kind:'volcano',height:1592}}],reason:'three'});
+await call('memo.create',{id:'m1',data:{title:'On peaks',author:'ana',body:'## Peaks\nThey are high.'},reason:'one'});
+await call('tie.create',{items:[{id:'t1',data:{buyer:'a',seller:'b',amount:5}},{id:'t2',data:{buyer:'a',seller:'c',amount:2}}],reason:'two'});
+await call('unit.create',{items:[{id:'co',data:{name:'Company',staff:9}},{id:'eng',data:{name:'Engineering',part_of:'co',staff:5}}],reason:'two'});
+await call('reading.create',{items:[{id:'r1',data:{taken:'2024-01-01',level:3}},{id:'r2',data:{taken:'2024-01-02',level:5}}],reason:'two'});
+
+test('the library lists its pages, shows one, and says which fit a class',async()=>{
+ const l=await call('page.library',{},out);assert.equal(l.total,Object.keys(lib.PATTERNS).length);assert.ok(l.total>=13);assert.deepEqual(l.rows.find(r=>r.id==='site').params,['class']);
+ assert.deepEqual((await call('page.library',{q:'numbered circles'},out)).rows.map(r=>r.id),['map']);assert.match((await call('page.library',{id:'detail'},out)).means,/serves every object/);
+ const fit=Object.fromEntries((await call('page.library',{class:'tie'},out)).rows.map(r=>[r.id,r]));assert.equal(fit.browse.fits,true);assert.equal(fit.map.fits,false);assert.match(fit.map.note,/nothing says where/);assert.equal(fit.timeline.fits,false);assert.match(fit.network.note,/It is told from and to/);
+ await assert.rejects(call('page.library',{id:'nope'},out),/has no page "nope"/);
+});
+
+test('a whole set of pages for a class, laid out from its fields, that lead to one another',async()=>{
+ await assert.rejects(call('page.install',{id:'site',params:{class:'peak'}},data),/Pages are kept by the way out/);
+ const r=await call('page.install',{id:'site',params:{class:'peak'},audience:'members'},out);
+ assert.deepEqual(r.made.map(m=>m.id),['peak_page','peak_list','peak_overview','peak_map','peak_timeline']);
+ // the page of one, named after it: its facts, its picture, its text, its place
+ const one=await call('page.show',{id:'peak_page',params:{id:'p1'}},member);assert.equal(one.title,'Fuji');assert.deepEqual(one.blocks.map(b=>b.show),['record','image','text','map']);assert.equal(one.blocks[0].rows[0].country,'Japan');assert.equal(one.blocks[0].rows[0].description,undefined);
+ // the list: searched, narrowed by what the class is indexed by, each row leading to the page of one; counts lead back narrowed
+ const list=await call('page.show',{id:'peak_list'},member);assert.equal(list.title,'Peaks');assert.equal(list.blocks[0].search,true);assert.deepEqual(list.blocks[0].filters,['country','kind']);assert.deepEqual(list.blocks[0].open,{page:'peak_page',param:'id'});
+ assert.deepEqual(list.blocks[0].rows.map(x=>x.name),['Aso','Eiger','Fuji']);assert.equal(list.blocks[0].rows[0].spot,undefined);assert.equal(list.blocks[1].show,'bar');assert.deepEqual(list.blocks[1].links.country,{page:'peak_list',block:0,filter:'country'});
+ assert.deepEqual((await call('page.show',{id:'peak_list',block:0,filters:{country:'Japan'}},member)).blocks[0].rows.map(x=>x.name),['Aso','Fuji']);
+ const ov=await call('page.show',{id:'peak_overview'},member);assert.deepEqual(ov.blocks.map(b=>b.show||'table'),['numbers','bar','pie','ranking','table']);assert.equal(ov.blocks[0].rows[0].peaks,3);assert.equal(ov.blocks[3].rows[0].name,'Eiger');
+ const map=await call('page.show',{id:'peak_map'},member);assert.deepEqual(map.blocks.map(b=>b.show||'table'),['clusters','density','table']);assert.equal(map.blocks[0].rows.length,3);assert.deepEqual(map.blocks[0].open,{page:'peak_page',param:'id'});
+ const tl=await call('page.show',{id:'peak_timeline'},member);assert.equal(tl.blocks[0].show,'timeline');assert.equal(tl.blocks[0].rows[0].name,'Fuji');
+ // they name one another
+ assert.ok(list.related.some(x=>x.id==='peak_map')&&list.related.some(x=>x.id==='peak_overview'));
+ // again: refused, unless asked to lay them out again
+ await assert.rejects(call('page.install',{id:'site',params:{class:'peak'}},out),/There are pages "peak_page", "peak_list".*renew: true/);
+ assert.equal((await call('page.install',{id:'site',params:{class:'peak'},audience:'members',renew:true},out)).made.every(m=>m.renewed),true);
+});
+
+test('each pattern fits the classes it is for, and says so when it does not',async()=>{
+ const ok=async(id,params,name)=>{const r=await call('page.install',{id,params,audience:'staff',...(name?{name}:{})},out);for(const m of r.made){const p=await call('page.show',{id:m.id,...(m.params?{params:{id:params.example||(params.class==='memo'?'m1':'p1')}}:{})},boss);assert.ok(p.blocks.length>=1,m.id);}return r.made.map(m=>m.id);};
+ assert.deepEqual(await ok('cards',{class:'peak'}),['peak_cards']);assert.deepEqual(await ok('gallery',{class:'peak'}),['peak_gallery']);assert.deepEqual(await ok('board',{class:'peak',by:'kind'}),['peak_board']);
+ assert.deepEqual(await ok('trend',{class:'reading'}),['reading_trend']);assert.deepEqual(await ok('reader',{class:'memo'}),['memo_reader_one','memo_reader']);
+ assert.deepEqual(await ok('network',{class:'tie',from:'buyer',to:'seller',value:'amount'}),['tie_web']);assert.deepEqual(await ok('tree',{class:'unit',parent:'part_of'}),['unit_tree']);
+ assert.deepEqual(await ok('browse',{class:'tie'},'deals'),['deals_list']);assert.deepEqual(await ok('detail',{class:'unit',example:'co'}),['unit_page']);
+ // a list made after the page of one leads to it
+ const b=await call('page.install',{id:'browse',params:{class:'unit'},audience:'staff'},out);assert.deepEqual((await call('page.show',{id:b.made[0].id},boss)).blocks[0].open,{page:'unit_page',param:'id'});
+ const reader=await call('page.show',{id:'memo_reader_one',params:{id:'m1'}},boss);assert.equal(reader.title,'On peaks');assert.equal(reader.blocks[0].show,'text');
+ await assert.rejects(call('page.install',{id:'map',params:{class:'tie'}},out),/does not fit: "tie" has no field of type place.*page\.library\(\{class: "tie"\}\)/);
+ await assert.rejects(call('page.install',{id:'timeline',params:{class:'peak',date:'height'}},out),/"height" is a field of type number; this is a field of type date/);
+ await assert.rejects(call('page.install',{id:'network',params:{class:'tie',from:'buyer'}},out),/needs to:/);
+ await assert.rejects(call('page.install',{id:'board',params:{class:'peak',by:'colour'}},out),/"peak" has no field "colour"/);
+ await assert.rejects(call('page.install',{id:'browse',params:{class:'nothing'}},out),/There is no class "nothing"/);
+ await assert.rejects(call('page.install',{id:'browse',params:{class:'peak',colour:'red'}},out),/is not told colour/);
+});

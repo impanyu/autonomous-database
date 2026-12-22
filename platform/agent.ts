@@ -128,11 +128,27 @@ audience is administrators, staff (everyone who works in a layer) or members (ev
 reader type words (the class needs a text field; class.mark({id, field, searchable: true, reason}) by the class's layer makes it found by whole words, best first); filters are fields the reader
 narrows by. A page for staff or members shows classes of the data layer and of io_out. Each block is tried when the
 page is saved; people open it under Pages in the console. Try it as a reader would see it:
-  page.show({id: "drug_lookup", block: 0, q: "aspirin", filters: {form: "tablet"}})`;
+  page.show({id: "drug_lookup", block: 0, q: "aspirin", filters: {form: "tablet"}})
+Start from the page library when a class needs its ordinary pages — it lays them out from the class's own fields, and
+they lead to one another; then change what the work asks for with page.update:
+  page.library({class: "drug"})                                   which ready-made pages fit the class
+  page.install({id: "site", params: {class: "drug"}, audience: "members", reason: "…"})
+      → the page of one drug, the list whose rows open it, the class at a glance, the map and the timeline when it has them
+  also: browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree`;
 // What is worked out by program, for every agent.
-export const TOOLS_NOTE=`Working-out is done by tools, not by you: calc.* (stats, outliers, trend, correlate, group, join, pivot, unpivot,
-convert, duplicates, periods), text.* (normalize, similar, parse) and geo.* (distance, nearest) take rows you already
-hold and give plain values; model.classify({texts, kinds: [{key, means}]}) sorts texts into kinds you name:
+export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take rows you already hold and give plain values:
+  rows       calc.filter, sort, select, union, flatten, sample, join, group, pivot, unpivot, crosstab, compare (two versions),
+             profile (what a table nobody described is like), duplicates
+  numbers    calc.stats, quantiles, bins, rank, share, ratio, scale, fill (gaps), outliers, correlate, trend, regress,
+             test (do two groups differ), cluster (groups found), convert (units)
+  over time  calc.periods, running, moving, change, index, growth, forecast, anomalies
+  dates      date.parse (dates as people write them), parts, diff, shift, range
+  words      text.normalize, similar, parse, extract (emails, urls, money, dates … in a text), clean (markup out),
+             keywords, label (sorted into kinds by the words they hold — by rule, no model), split (chunks), count, fill, diff
+  places     geo.parse, distance, nearest, within (a radius, a box, a boundary), bounds, grid, cluster, path, area
+  ties       graph.degree, rank, groups, path, tree — rows that say what is tied to what, or what is under what
+A tool called wrongly answers with what it takes. model.classify({texts, kinds: [{key, means}]}) sorts texts into kinds
+you name when words alone cannot (text.label first: it costs nothing and gives the same answer every time):
   let r = sale.list({limit: 5000})
   let by = calc.group({rows: r.rows, by: ["region"], agg: {total: "sum:amount", mid: "median:amount"}})
   let same = text.similar({left: a_names, right: b_names, least: 0.85})

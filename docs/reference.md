@@ -217,6 +217,8 @@ Layer: io_out. What people are shown: a title and blocks, each block one read of
 
 | Action | Does | On |
 |---|---|---|
+| `page.library` | The pages the library offers ready-made — browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree, and site (a whole set for a class). Each is told a class and lays itself out from the class's own fields ({q} finds by words; {id} shows one; {class} says which fit that class) | one object ({id}) or the whole class |
+| `page.install` | Make pages of a pattern of the library ({id: "site", params: {class: "volcano"}, audience: "members"}): ordinary pages, named after the class (or {name}), that lead to one another; {renew: true} lays out again the ones already here | one object ({id}) |
 | `page.show` | Open a page ({id}): its blocks, read for you. A page that takes params is opened with them ({id: "drug", params: {id: "d1"}}). {block: 0, q: "words", filters: {field: value}, offset} searches and narrows one block where it allows it; {block, sort: "-<column>"} puts its rows in another order; {block, options: "<a filter>"} gives the values that filter may take. With nothing, the pages you may open | one object ({id}) or the whole class |
 
 ### `agent` — Agent
