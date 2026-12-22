@@ -632,7 +632,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'charging-station-list',source:'bnetza_charging',operation:'search',params:{fast:true,order:'power',count:5000},key:'deviceId',map:{display_name:'displayName',kind:'type',rated_kw:'ratedKw',opening_hours:'openingHours'},every:'30d',note:'The 5,000 most powerful fast chargers.'}]},
  // What belongs to a user: filled only through that user's own connected accounts (one feed per account), and theirs
  // alone to read. Written from each platform's documentation; none has been run against a real account yet.
- {id:'order',title:'Orders',means:'Orders of a user\'s own shops, from every shop platform they connected.',needs:['shopify','woocommerce'],
+ {id:'order',title:'Orders',means:'Orders of a user\'s own shops, from every shop platform they connected.',needs:['shopify','woocommerce','square'],
   definition:`class order {
   @layer data
   @means "An order placed in a shop its user connected. It is named after the user, the platform and the order's id there."
@@ -654,8 +654,9 @@ export const PACKS:ClassPack[]=[
   note: text "What the buyer wrote"
 }`,
   feeds:[{id:'order-shopify',source:'shopify',operation:'orders',params:{count:10000},key:'id',map:{number:'name',placed_at:'created_at',status:'financial_status',fulfillment:'fulfillment_status'},every:'6h'},
-   {id:'order-woocommerce',source:'woocommerce',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',discounts:'discount',note:'customer_note'},every:'6h'}]},
- {id:'customer',title:'Customers',means:'Customers of a user\'s own shops and payment accounts.',needs:['shopify','woocommerce','stripe'],
+   {id:'order-woocommerce',source:'woocommerce',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',discounts:'discount',note:'customer_note'},every:'6h'},
+   {id:'order-square',source:'square',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',status:'state',fulfillment:'fulfillment_state',discounts:'discount'},every:'6h'}]},
+ {id:'customer',title:'Customers',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp'],
   definition:`class customer {
   @layer data
   @means "A customer of a business its user connected. Named after the user, the platform and the customer's id there."
@@ -671,8 +672,12 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'customer-shopify',source:'shopify',operation:'customers',params:{count:10000},key:'id',map:{spent:'amount_spent',since:'created_at'},every:'1d'},
    {id:'customer-woocommerce',source:'woocommerce',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
-   {id:'customer-stripe',source:'stripe',operation:'customers',params:{count:10000},key:'id',map:{since:'created'},every:'1d'}]},
- {id:'product',title:'Products',means:'What a user\'s own shops sell.',needs:['shopify','woocommerce','stripe'],
+   {id:'customer-stripe',source:'stripe',operation:'customers',params:{count:10000},key:'id',map:{since:'created'},every:'1d'},
+   {id:'customer-square',source:'square',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
+   {id:'customer-hubspot',source:'hubspot',operation:'contacts',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The contacts of the CRM, whether or not they have bought.'},
+   {id:'customer-klaviyo',source:'klaviyo',operation:'profiles',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'Every profile the account knows, whether or not they have bought.'},
+   {id:'customer-mailchimp',source:'mailchimp',operation:'members',params:{count:50000},key:'id',map:{since:'opted_in_at'},every:'1d',note:'The members of every audience; a person on several is one customer.'}]},
+ {id:'product',title:'Products',means:'What a user\'s own shops sell.',needs:['shopify','woocommerce','stripe','square'],
   definition:`class product {
   @layer data
   @means "A product a user's shop sells. Named after the user, the platform and the product's id there."
@@ -687,8 +692,9 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'product-shopify',source:'shopify',operation:'products',params:{count:10000},key:'id',map:{name:'title',kind:'product_type',price:'price_min',stock:'total_inventory',address:'url',listed_at:'created_at'},every:'1d'},
    {id:'product-woocommerce',source:'woocommerce',operation:'products',params:{count:10000},key:'id',map:{kind:'type',stock:'stock_quantity',address:'url',listed_at:'created_at'},every:'1d'},
-   {id:'product-stripe',source:'stripe',operation:'products',params:{count:10000},key:'id',map:{address:'url',listed_at:'created'},every:'1d'}]},
- {id:'payment',title:'Payments',means:'Payments a user\'s own payment account took.',needs:['stripe'],
+   {id:'product-stripe',source:'stripe',operation:'products',params:{count:10000},key:'id',map:{address:'url',listed_at:'created'},every:'1d'},
+   {id:'product-square',source:'square',operation:'catalog_items',params:{count:10000},key:'id',map:{address:'url',listed_at:'created_at'},every:'1d'}]},
+ {id:'payment',title:'Payments',means:'Payments a user\'s own payment accounts took.',needs:['stripe','square','paypal'],
   definition:`class payment {
   @layer data
   @means "A payment taken through a payment account its user connected. Named after the user, the platform and the payment's id there."
@@ -696,7 +702,7 @@ export const PACKS:ClassPack[]=[
   amount: number "What was charged"
   refunded: number "What was given back"
   currency: text "The currency of the amounts"
-  status: text, indexed "succeeded, pending or failed"
+  status: text, indexed "Where it stands, in the platform's own words (succeeded, completed, pending, failed …)"
   customer_name: text, searchable "Who paid"
   customer_email: text, indexed "Their e-mail address"
   country: text "The country of the card or account"
@@ -704,6 +710,60 @@ export const PACKS:ClassPack[]=[
   description: text, searchable "What it was for"
   failure: text "Why it failed, when it did"
 }`,
-  feeds:[{id:'payment-stripe',source:'stripe',operation:'charges',params:{count:10000},key:'id',map:{made_at:'created',refunded:'amount_refunded',paid_by:'payment_method_type',failure:'failure_message'},every:'6h'}]},
+  feeds:[{id:'payment-stripe',source:'stripe',operation:'charges',params:{count:10000},key:'id',map:{made_at:'created',refunded:'amount_refunded',paid_by:'payment_method_type',failure:'failure_message'},every:'6h'},
+   {id:'payment-square',source:'square',operation:'payments',params:{count:10000},key:'id',map:{made_at:'created_at',amount:'total',description:'note'},every:'6h',note:'The last year of payments, tips included in the amount.'},
+   {id:'payment-paypal',source:'paypal',operation:'transactions',params:{received:true,days:365,count:10000},key:'id',map:{customer_name:'payer_name',customer_email:'payer_email',description:'subject'},every:'1d',note:'Payments received over the last year: fees, refunds and withdrawals are left out.'}]},
+ {id:'company',title:'Companies',means:'The companies a user\'s own business deals with, from the customer lists they connected.',needs:['hubspot'],
+  definition:`class company {
+  @layer data
+  @means "A company in a customer list its user connected. Named after the user, the platform and the company's id there."
+  name: text, searchable "Its name"
+  domain: text, indexed "The domain of its website"
+  website: text "Its website"
+  industry: text, indexed "Its trade, in the platform's own words"
+  kind: text, indexed "What it is to the business (prospect, partner, vendor …)"
+  phone: text "Its telephone number"
+  city: text "The city it is in"
+  country: text, indexed "Country"
+  employees: number "How many people work there"
+  annual_revenue: number "What it turns over in a year, in the account's currency"
+  stage: text, indexed "Where it stands with the business (lead, opportunity, customer …)"
+  since: date "Since when it is on the list"
+}`,
+  feeds:[{id:'company-hubspot',source:'hubspot',operation:'companies',params:{count:50000},key:'id',map:{stage:'lifecycle_stage',since:'created_at'},every:'1d'}]},
+ {id:'deal',title:'Deals',means:'What a user\'s own business is trying to sell, or has sold, from the customer lists they connected.',needs:['hubspot'],
+  definition:`class deal {
+  @layer data
+  @means "A deal in a customer list its user connected: one sale being worked on, won or lost. Named after the user, the platform and the deal's id there."
+  name: text, searchable "What the deal is called"
+  amount: number "What it is worth"
+  currency: text "The currency of the amount"
+  stage: text, indexed "The step it is at, as the platform names it"
+  pipeline: text, indexed "The line of steps it moves along"
+  kind: text "New business or business with an existing customer"
+  closes_at: date, indexed "When it closed, or is expected to"
+  closed: flag "It is over, won or lost"
+  won: flag "It was won"
+  probability: number "The chance of winning its step carries, 0 to 1"
+  since: date "When it was opened"
+}`,
+  feeds:[{id:'deal-hubspot',source:'hubspot',operation:'deals',params:{count:50000},key:'id',map:{closes_at:'close_date',since:'created_at'},every:'1d'}]},
+ {id:'email_campaign',title:'Email campaigns',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
+  definition:`class email_campaign {
+  @layer data
+  @means "A mailing sent, or to be sent, to a list of people from a mailing account its user connected. Named after the user, the platform and the campaign's id there."
+  name: text, searchable "What its makers call it"
+  subject: text, searchable "The subject line, where the platform gives it"
+  status: text, indexed "Where it stands, in the platform's own words (draft, scheduled, sent …)"
+  audience: text "The list it went to, where the platform names it"
+  sent_at: date, indexed "When it went out"
+  recipients: number "How many were sent"
+  opens: number "How many people opened it"
+  clicks: number "How many people clicked a link in it"
+  open_rate: number "People who opened it, as a share (0 to 1) of what was delivered"
+  click_rate: number "People who clicked, as a share (0 to 1) of what was delivered"
+}`,
+  feeds:[{id:'email-campaign-mailchimp',source:'mailchimp',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d'},
+   {id:'email-campaign-klaviyo',source:'klaviyo',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d',note:'Numbers for the campaigns of the last twelve months; Klaviyo gives no subject line.'}]},
 ];
 export function classLibrary():Record<string,ClassPack>{return Object.fromEntries(PACKS.map(p=>[p.id,p]));}
