@@ -373,7 +373,7 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 
 What is at hand before anything is written. Each is asked about in full where it is used: `describe`, `component.list`, `page.library`, `job.library`, `source.library`.
 
-### Refinery tools (98)
+### Refinery tools (99)
 
 | Tool | Told | Does |
 |---|---|---|
@@ -392,6 +392,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `biz.margin` | `{rows, revenue, cost, by?}` | What is left of what was sold |
 | `biz.pipeline` | `{rows, stage, amount, won?, lost?, probability?}` | The sales pipeline from the rows of deals |
 | `biz.price` | `{rows, price, quantity, cost?}` | How much the quantity sold moves with the price (price elasticity) |
+| `biz.rate` | `{rows, field, is, among?, by?, date?}` | How often something happens — a no-show rate, a win rate, a return rate, a share of defects |
 | `biz.reconcile` | `{left, right, amount, date?, ref?, days?, tolerance?}` | Which payment belongs to which order |
 | `biz.recurring` | `{rows, customer, amount, start, end?, today?}` | Recurring revenue month by month, from the rows of subscriptions |
 | `biz.reorder` | `{rows, item, date, quantity, lead_days, stock?, service?, today?, days?}` | When to order again |
@@ -576,7 +577,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `cross` | class, across?, down?, value? | A class counted, or one of its numbers summed, by two of its fields at once: the pattern as a grid of shaded cells, the exact figures as a table with totals — for sales by region and month, cases by clinic and cause. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
 
-### Jobs made ready (49)
+### Jobs made ready (50)
 
 | Job | Layer | Told | Does |
 |---|---|---|---|
@@ -609,6 +610,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `refine.margin` | refine | class, revenue, cost, by, top?, most? | What is left of what was sold, and what loses money |
 | `refine.pipeline` | refine | class, stage, amount, probability?, won?, lost?, most? | The sales pipeline: what is open stage by stage, and how much is won |
 | `refine.service` | refine | class, opened, closed?, by?, target_hours?, top?, most? | How fast requests are dealt with, and what is still waiting |
+| `refine.rate` | refine | class, field, is, among?, by?, date?, months?, top?, most? | How often something happens: a no-show rate, a win rate, a return rate |
 | `refine.satisfaction` | refine | class, score, scale?, by?, date?, months?, top?, most? | How satisfied people are: the net promoter score or the share satisfied |
 | `refine.backlog` | refine | class, opened, closed?, every?, periods?, most? | Whether work is keeping up: what came, what was done, what is still open |
 | `refine.recurring` | refine | class, customer, amount, start, end?, months?, most? | Recurring revenue month by month, and who was lost |

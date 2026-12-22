@@ -171,3 +171,15 @@ test('biz.satisfaction, biz.backlog: the net promoter score or the share satisfi
  b=await t('biz.backlog',{rows:w,opened:'came'});assert.equal(b.open,9);assert.match(b.note,/every row counts as still open/);await assert.rejects(t('biz.backlog',{rows:w,opened:'came',every:'day'}),/every is "week" or "month"/);
 });
 
+
+test('biz.rate: how often a field has a value, with its sure range, by group (told higher or lower when clear of the rest) and by month',async()=>{
+ const rows=[];for(let i=0;i<200;i++)rows.push({st:i<40?'No Show':i<50?'canceled':'held',who:'web',at:i<100?'2026-11-10':'2026-12-10'});
+ for(let i=0;i<50;i++)rows.push({st:i<30?'no show':'held',who:'ads',at:'2026-12-11'});for(let i=0;i<4;i++)rows.push({st:i<2?'no show':'held',who:'phone',at:'x'});rows.push({st:null,who:'web'},{st:'',who:'web'});
+ let r=await t('biz.rate',{rows,field:'st',is:'no show',by:'who',date:'at'});
+ assert.deepEqual({n:r.n,h:r.hits,rate:r.rate,sk:r.skipped,un:r.undated},{n:254,h:72,rate:0.2835,sk:2,un:4});assert.ok(r.low>0.23&&r.low<0.2835&&r.high>0.2835&&r.high<0.345,r.low+' '+r.high);
+ assert.deepEqual(r.rows.map(x=>[x.who,x.n,x.hits,x.rate,x.differs]),[['ads',50,30,0.6,'higher'],['phone',4,2,0.5,null],['web',200,40,0.2,'lower']]);assert.deepEqual(r.months.map(x=>[x.month,x.n,x.hits]),[['2026-11',100,40],['2026-12',150,30]]);
+ r=await t('biz.rate',{rows,field:'st',is:['canceled','no show'],among:['canceled','no show','held']});assert.deepEqual([r.n,r.hits,r.rate],[254,82,0.3228]);
+ r=await t('biz.rate',{rows:[{won:true},{won:false},{won:false},{won:'open'}],field:'won',is:true,among:[true,false]});assert.deepEqual([r.n,r.hits,r.rate,r.skipped],[3,1,0.3333,1]);assert.ok(r.low>0.05&&r.high<0.8);
+ r=await t('biz.rate',{rows,field:'st',is:'absent'});assert.equal(r.hits,0);assert.equal(r.low,0);assert.match(r.note,/check how the values are written/);
+ await assert.rejects(t('biz.rate',{rows,field:'st'}),/is says which values/);await assert.rejects(t('biz.rate',{rows,field:'st',is:'no show',among:['held']}),/in is but not in among/);await assert.rejects(t('biz.rate',{rows:[{st:null}],field:'st',is:'x'}),/No row has a value/);
+});

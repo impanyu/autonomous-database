@@ -337,3 +337,14 @@ test('refine.satisfaction and refine.backlog: the net promoter score by channel 
  const J={nps:'refine.satisfaction','满意度':'refine.satisfaction','customer satisfaction':'refine.satisfaction',backlog:'refine.backlog','积压':'refine.backlog',throughput:'refine.backlog'};
  for(const [q,id] of Object.entries(J)){const l=await call('job.library',{q},refine);assert.ok((l.rows||l.patterns||l.items||[]).slice(0,3).some(x=>x.id===id),q+' → '+JSON.stringify((l.rows||l.patterns||l.items||[]).slice(0,3).map(x=>x.id)));}
 });
+
+test('refine.rate: a no-show rate kept as findings — the whole, the channels that stand clear of it, and each month',async()=>{
+ await call('class.define',{reason:'bookings',source:'class visit_slot {\n  @layer data\n  outcome: text, indexed\n  channel: text, indexed\n  starts: date\n}'});
+ const items=[];for(let i=0;i<200;i++)items.push({id:'w'+i,data:{outcome:i<40?'no show':i<50?'canceled':'held',channel:'web',starts:i<100?'2026-11-10':'2026-12-10'}});for(let i=0;i<50;i++)items.push({id:'a'+i,data:{outcome:i<30?'no show':'held',channel:'ads',starts:'2026-12-11'}});for(let i=0;i<4;i++)items.push({id:'p'+i,data:{outcome:i<2?'no show':'held',channel:'phone',starts:'2026-12-12'}});
+ for(let i=0;i<items.length;i+=100)await call('visit_slot.create',{reason:'rows',items:items.slice(i,i+100)});
+ await call('job.install',{id:'refine.rate',params:{class:'visit_slot',field:'outcome',is:'no show, canceled',by:'channel',date:'starts'},every:'off'},refine);const r=await run('refine.rate_visit_slot',refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));
+ assert.deepEqual({n:r.returned.n,h:r.returned.hits,rate:r.returned.rate},{n:254,h:82,rate:0.3228});const f=(await call('finding.list',{where:{about:'visit_slot'},limit:20},refine)).rows;
+ assert.match(f.find(x=>x.subject==='all').says,/visit_slot: 32\.3% no show or canceled \(82 of 254; surely between 2\d\.\d% and 3\d\.\d%\)/);assert.match(f.find(x=>x.subject==='ads').says,/ads: 60% no show or canceled \(30 of 50; .*\) — higher than the 32\.3% of all/);
+ assert.equal(f.find(x=>x.subject==='phone'),undefined,'four rows say nothing sure');assert.match(f.find(x=>x.subject==='web').says,/lower than/);assert.match(f.find(x=>x.subject==='2026-11').says,/2026-11: 50% no show or canceled \(50 of 100/);
+ for(const q of ['no-show rate','win rate','转化率','退货率']){const l=await call('job.library',{q},refine);assert.ok((l.rows||l.patterns||l.items||[]).slice(0,3).some(x=>x.id==='refine.rate'),q+' → '+JSON.stringify((l.rows||l.patterns||l.items||[]).slice(0,3).map(x=>x.id)));}
+});
