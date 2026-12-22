@@ -9,7 +9,8 @@ function stage(holder){const box=document.createElement('div');box.className='sp
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,W/H,.01,1000);camera.position.set(1.4,1.05,1.75);
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enableZoom=false;box.addEventListener('click',()=>{controls.enableZoom=true;});box.addEventListener('mouseleave',()=>{controls.enableZoom=false;});
  scene.add(new THREE.AmbientLight(0xffffff,1.1));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(3,5,4);scene.add(sun);
- let live=true;const tick=()=>{if(!live)return;if(!box.isConnected){live=false;renderer.dispose();return;}controls.update();renderer.render(scene,camera);requestAnimationFrame(tick);};requestAnimationFrame(()=>requestAnimationFrame(tick));
+ // off the page (a tab or a slide not in front) it rests and looks again; gone for a minute, it lets go
+ let away=0;const tick=()=>{if(!box.isConnected){if(++away>120){renderer.dispose();return;}setTimeout(tick,500);return;}away=0;controls.update();renderer.render(scene,camera);requestAnimationFrame(tick);};requestAnimationFrame(()=>requestAnimationFrame(tick));
  new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}).observe(box);
  return {box,scene,camera,controls,renderer};}
 function label(text,color){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='28px system-ui,sans-serif';g.fillStyle=color;g.textAlign='center';g.fillText(String(text).slice(0,18),128,40);
@@ -42,5 +43,7 @@ export function model(holder,b,w,h){const rows=(b.rows||[]).filter(r=>r[w.src]!=
  for(const r of rows){const wrap=document.createElement('div');wrap.className='docwrap';holder.appendChild(wrap);if(w.title){const t=document.createElement('b');t.textContent=h.show(r[w.title]);wrap.appendChild(t);}
   const st=stage(wrap);const src=h.isUrl(r[w.src])?Promise.resolve(h.show(r[w.src])):h.bytesOf(b,r[w.src]).then(f=>f.url);
   src.then(url=>new GLTFLoader().loadAsync(url)).then(g=>{const obj=g.scene,box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),mid=box.getCenter(new THREE.Vector3()),s=1.6/(Math.max(size.x,size.y,size.z)||1);
+   // a model that names no colour is white, and one without normals is flat: give it shading, and a tone that shows on the page
+   obj.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();for(const m of [].concat(o.material)){m.side=THREE.DoubleSide;if(m.flatShading!==undefined&&!o.geometry.index)m.flatShading=true;if(!m.map&&m.color&&m.color.getHex()===0xffffff&&!o.geometry.attributes.color)m.color.set(0x8fa3b8);m.needsUpdate=true;}});
    obj.position.sub(mid);const hold=new THREE.Group();hold.add(obj);hold.scale.setScalar(s);st.scene.add(hold);})
    .catch(()=>{st.box.remove();say(wrap,'This model cannot be shown (a .glb file is shown).');});}}
