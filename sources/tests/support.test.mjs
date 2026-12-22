@@ -93,3 +93,44 @@ test('jira: what is missing or refused is said in words a user can act on',async
  const {PublicHttpError}=await at('sources/http');const refuse=status=>jexits({json:async()=>{throw Object.assign(Object.create(PublicHttpError.prototype),{message:'The source answered '+status,status});}});
  await assert.rejects(jrun('projects',{},refuse(401)),/did not accept the token/);await assert.rejects(jrun('users',{},refuse(403)),/browse users and groups/);await assert.rejects(jrun('sprints',{board:1},refuse(404)),/check the site.*board/);await assert.rejects(jrun('issues',{jql:'nonsense ='},refuse(400)),/Check the JQL/);
 });
+
+// Salesforce: signed in to; the same stand-in hands the access token.
+const srun=(operation,params,exits)=>all.salesforce.run(operation,params,exits);
+const sexits=({key='sf_token_made_up',settings={domain:'acme'},json})=>{const calls=[];const no=name=>async()=>{throw new Error('the code asked for '+name+', which this stand-in does not answer');};
+ return {calls,settings,env:name=>name==='SALESFORCE_ACCESS_TOKEN'?key:undefined,http:{json:async(url,o)=>{calls.push({url,o});return json(url,o,calls.length);},post:no('post'),raw:no('raw'),text:no('text'),download:no('download')}};};
+
+test('salesforce is described as signed in to per user, and its specification has nothing missing',()=>{
+ const d=all.salesforce.describe;assert.equal(d.per_user,true);assert.equal(d.key_name,'SALESFORCE_ACCESS_TOKEN');assert.equal(d.base,'https://{domain}.my.salesforce.com');
+ assert.deepEqual([d.sign_in.authorize,d.sign_in.token,d.sign_in.scopes,d.sign_in.client_id,d.sign_in.client_secret],['https://login.salesforce.com/services/oauth2/authorize','https://login.salesforce.com/services/oauth2/token',['api','refresh_token'],'SALESFORCE_CLIENT_ID','SALESFORCE_CLIENT_SECRET']);
+ assert.deepEqual(Object.keys(d.operations).sort(),['accounts','cases','contacts','leads','opportunities']);assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='salesforce')),[]);
+});
+
+test('salesforce opportunities: one SOQL question, the rest followed by nextRecordsUrl; plain names, probability as a share',async()=>{
+ const opp=i=>({attributes:{type:'Opportunity'},Id:'006'+i,Name:'Deal '+i,StageName:'Negotiation',Amount:12000,Probability:75,ExpectedRevenue:9000,CloseDate:'2026-12-20',IsClosed:false,IsWon:false,ForecastCategoryName:'Commit',AccountId:'001A',Account:{Name:'Acme'},OwnerId:'005B',Owner:{Name:'Mia'},CreatedDate:'2026-11-01T00:00:00.000+0000',LastModifiedDate:'2026-12-10T00:00:00.000+0000'});
+ const ex=sexits({json:async(url,o,n)=>n===1?{done:false,totalSize:3,nextRecordsUrl:'/services/data/v64.0/query/01gD0000002HU6KIAW-2000',records:[opp(1),opp(2)]}:{done:true,totalSize:3,records:[opp(3)]}});
+ const r=await srun('opportunities',{status:'open',close_from:'2026-10-01',close_to:'2026-12-31',changed_from:'2026-12-01',count:1000},ex);
+ const u=new URL(ex.calls[0].url);assert.equal(u.origin+u.pathname,'https://acme.my.salesforce.com/services/data/v64.0/query');
+ const soql=q(ex.calls[0].url).get('q');assert.ok(soql.startsWith('SELECT Id, Name, StageName, Amount, Probability,'),soql);assert.ok(soql.endsWith(' FROM Opportunity WHERE IsClosed = false AND CloseDate >= 2026-10-01 AND CloseDate <= 2026-12-31 AND LastModifiedDate >= 2026-12-01T00:00:00Z ORDER BY LastModifiedDate DESC LIMIT 1000'),soql);
+ assert.equal(ex.calls[1].url,'https://acme.my.salesforce.com/services/data/v64.0/query/01gD0000002HU6KIAW-2000');assert.equal(ex.calls[0].o.headers.Authorization,'Bearer sf_token_made_up');assert.equal(ex.calls[0].o.noCache,true);
+ assert.equal(r.rows.length,3);assert.deepEqual({id:r.rows[0].id,stage:r.rows[0].stage,amount:r.rows[0].amount,p:r.rows[0].probability,acc:r.rows[0].account,own:r.rows[0].owner,won:r.rows[0].won,url:r.rows[0].url},{id:'0061',stage:'Negotiation',amount:12000,p:0.75,acc:'Acme',own:'Mia',won:false,url:'https://acme.my.salesforce.com/0061'});
+ const lost=sexits({json:async()=>({done:true,records:[]})});await srun('opportunities',{status:'lost'},lost);assert.ok(q(lost.calls[0].url).get('q').includes('WHERE IsClosed = true AND IsWon = false ORDER BY'));
+ // an address of the rest that is not the org's own query path is not followed
+ const odd=sexits({json:async()=>({done:false,nextRecordsUrl:'https://elsewhere.example/x',records:[opp(1)]})});await srun('opportunities',{},odd);assert.equal(odd.calls.length,1);
+});
+
+test('salesforce accounts, contacts, leads and cases ask their object with their filters',async()=>{
+ const asked=async(op,args,row)=>{const ex=sexits({json:async()=>({done:true,records:[row]})});const r=await srun(op,args,ex);return {soql:q(ex.calls[0].url).get('q'),row:r.rows[0]};};
+ const a=await asked('accounts',{},{Id:'001A',Name:'Acme',Industry:'Retail',AnnualRevenue:5e6,NumberOfEmployees:40,BillingCountry:'FR',Owner:{Name:'Mia'}});assert.ok(a.soql.includes(' FROM Account ORDER BY LastModifiedDate DESC LIMIT 500'));assert.deepEqual({n:a.row.name,i:a.row.industry,r:a.row.annual_revenue,e:a.row.employees,c:a.row.country,o:a.row.owner},{n:'Acme',i:'Retail',r:5e6,e:40,c:'FR',o:'Mia'});
+ const c=await asked('contacts',{changed_from:'2026-12-01'},{Id:'003C',Name:'Emma R',Email:'emma@acme.example',Account:{Name:'Acme'}});assert.ok(c.soql.includes(' FROM Contact WHERE LastModifiedDate >= 2026-12-01T00:00:00Z ORDER BY'));assert.deepEqual({n:c.row.name,e:c.row.email,a:c.row.account},{n:'Emma R',e:'emma@acme.example',a:'Acme'});
+ const l=await asked('leads',{status:'open'},{Id:'00QL',Name:'Lee',Company:'Beta',Status:'Working',LeadSource:'Web',IsConverted:false});assert.ok(l.soql.includes(' FROM Lead WHERE IsConverted = false ORDER BY'));assert.deepEqual({c:l.row.company,s:l.row.status,src:l.row.source,v:l.row.converted},{c:'Beta',s:'Working',src:'Web',v:false});
+ const k=await asked('cases',{status:'closed'},{Id:'500K',CaseNumber:'00001026',Subject:'Broken',Status:'Closed',Origin:'Email',IsClosed:true,ClosedDate:'2026-12-02T00:00:00.000+0000',Contact:{Name:'Emma R'}});assert.ok(k.soql.includes(' FROM Case WHERE IsClosed = true ORDER BY'));assert.deepEqual({n:k.row.number,o:k.row.origin,c:k.row.closed,t:k.row.contact},{n:'00001026',o:'Email',c:true,t:'Emma R'});
+});
+
+test('salesforce: what is missing or refused is said in words a user can act on',async()=>{
+ const never=async()=>{throw new Error('asked')};
+ await assert.rejects(srun('accounts',{},sexits({key:'',json:never})),/user's own sign-in.*connection.begin/);await assert.rejects(srun('accounts',{},sexits({settings:{},json:never})),/does not say which org.*My Domain/);
+ const full=sexits({settings:{domain:'https://Acme--uat.sandbox.my.salesforce.com/'},json:async()=>({done:true,records:[]})});await srun('accounts',{},full);assert.ok(full.calls[0].url.startsWith('https://acme--uat.sandbox.my.salesforce.com/services/data/'));
+ await assert.rejects(srun('accounts',{},sexits({settings:{domain:'evil.example/x?'},json:never})),/does not say which org/);
+ const {PublicHttpError}=await at('sources/http');const refuse=status=>sexits({json:async()=>{throw Object.assign(Object.create(PublicHttpError.prototype),{message:'The source answered '+status,status});}});
+ await assert.rejects(srun('accounts',{},refuse(401)),/signs in again/);await assert.rejects(srun('accounts',{},refuse(403)),/API requests for the day|API access/);await assert.rejects(srun('cases',{},refuse(400)),/hidden from them/);
+});
