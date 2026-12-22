@@ -657,7 +657,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'order-shopify',source:'shopify',operation:'orders',params:{count:10000},key:'id',map:{number:'name',placed_at:'created_at',status:'financial_status',fulfillment:'fulfillment_status'},every:'6h'},
    {id:'order-woocommerce',source:'woocommerce',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',discounts:'discount',note:'customer_note'},every:'6h'},
    {id:'order-square',source:'square',operation:'orders',params:{count:10000},key:'id',map:{placed_at:'created_at',status:'state',fulfillment:'fulfillment_state',discounts:'discount'},every:'6h'}]},
- {id:'customer',title:'Customers',also:'customers clients buyers contacts subscribers crm 客户 顾客 联系人',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks','pipedrive','intercom'],
+ {id:'customer',title:'Customers',also:'customers clients buyers contacts subscribers crm 客户 顾客 联系人',means:'Customers and contacts of a user\'s own shops, payment accounts, customer lists and mailing lists.',needs:['shopify','woocommerce','stripe','square','hubspot','klaviyo','mailchimp','quickbooks','pipedrive','intercom','salesforce'],
   definition:`class customer {
   @layer data
   @means "A customer of a business its user connected. Named after the user, the platform and the customer's id there."
@@ -677,6 +677,7 @@ export const PACKS:ClassPack[]=[
    {id:'customer-square',source:'square',operation:'customers',params:{count:10000},key:'id',map:{since:'created_at'},every:'1d'},
    {id:'customer-pipedrive',source:'pipedrive',operation:'persons',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The persons of the sales account, whether or not they have bought.'},
    {id:'customer-intercom',source:'intercom',operation:'contacts',params:{count:50000},key:'id',every:'1d',note:'The users and leads of the workspace, whether or not they have bought.'},
+   {id:'customer-salesforce',source:'salesforce',operation:'contacts',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The contacts of the CRM — people at accounts — whether or not they have bought. Leads are not among them.'},
    {id:'customer-hubspot',source:'hubspot',operation:'contacts',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'The contacts of the CRM, whether or not they have bought.'},
    {id:'customer-klaviyo',source:'klaviyo',operation:'profiles',params:{count:50000},key:'id',map:{since:'created_at'},every:'1d',note:'Every profile the account knows, whether or not they have bought.'},
    {id:'customer-mailchimp',source:'mailchimp',operation:'members',params:{count:50000},key:'id',map:{since:'opted_in_at'},every:'1d',note:'The members of every audience; a person on several is one customer.'},
