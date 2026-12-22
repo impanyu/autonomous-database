@@ -46,15 +46,24 @@ function tipFor(map,layer,h,linkField,b,rows){const pop=new ml.Popup({closeButto
  map.on('mouseleave',layer,()=>{map.getCanvas().style.cursor='';pop.remove();});
  map.on('click',layer,ev=>{const f=ev.features&&ev.features[0];if(!f)return;if(b&&rows&&f.properties.i!==undefined&&h.rowGo){const go=h.rowGo(b,rows[f.properties.i]);if(go)return go();}if(f.properties.go&&linkField){const go=h.leadOn(linkField,JSON.parse(f.properties.raw));if(go)go();}});}
 const say=(holder,t)=>{const p=document.createElement('p');p.className='muted';p.textContent=t;holder.appendChild(p);};
-// Places as dots; a value, where one is named, sets the size of each.
+// Places as dots; a value, where one is named, sets the size of each, and a kind (by) its colour: the four kinds with
+// most places each get a colour of their own, in the order of their names, and the rest are grey.
 export function map(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let top=0;const link=w.title?(b.links||{})[w.title]:null;
+ const tally=new Map();if(w.by)for(const r of rows){if(!pointOf(r,w))continue;const g=h.show(r[w.by])||'—';tally.set(g,(tally.get(g)||0)+1);}
+ const kinds=[...tally].sort((x,y)=>y[1]-x[1]).slice(0,4).map(x=>x[0]).sort(),rest=tally.size-kinds.length;
+ const cs=['--s1','--s2','--s3','--s4'].map((n,i)=>tone(n,['#257de0','#f47230','#00b894','#f2a600'][i])),grey=tone('--muted','#8a8f98');
  for(const [i,r] of rows.entries()){const p=pointOf(r,w);if(!p)continue;const v=w.value?num(r[w.value]):null;if(v!==null&&v>top)top=v;pts.push(p);
-  feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{i,title:w.title?h.show(r[w.title]):'',note:[w.note?h.show(r[w.note]):'',w.value?w.value+': '+h.full(r[w.value]):''].filter(Boolean).join(' · '),v:v===null?0:v,go:link||b.open?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
+  feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{i,title:w.title?h.show(r[w.title]):'',note:[w.note?h.show(r[w.note]):'',w.value?w.value+': '+h.full(r[w.value]):''].filter(Boolean).join(' · '),v:v===null?0:v,k:w.by?kinds.indexOf(h.show(r[w.by])||'—'):0,go:link||b.open?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
  if(!feats.length)return say(holder,'Nothing here has a place.');
+ // (the kinds with fewer places are drawn last, on top: the few stand out among the many)
+ if(w.by){const size=f=>f.properties.k<0?Infinity:tally.get(kinds[f.properties.k]);feats.sort((x,y)=>size(y)-size(x));}
+ if(w.by)for(const f of feats){const g=f.properties.k<0?'':kinds[f.properties.k];if(!w.note||w.note!==w.by)f.properties.note=[w.by+': '+(g||h.show(rows[f.properties.i][w.by])||'—'),f.properties.note].filter(Boolean).join(' · ');}
  const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
-  m.addLayer({id:'dots',type:'circle',source:'d',paint:{'circle-color':tone('--s1','#257de0'),'circle-opacity':.8,'circle-stroke-color':tone('--bg','#fff'),'circle-stroke-width':1.5,
+  m.addLayer({id:'dots',type:'circle',source:'d',paint:{'circle-color':w.by?['match',['get','k'],0,cs[0],1,cs[1],2,cs[2],3,cs[3],grey]:cs[0],'circle-opacity':.8,'circle-stroke-color':tone('--bg','#fff'),'circle-stroke-width':1.5,
    'circle-radius':w.value&&top>0?['interpolate',['linear'],['sqrt',['/',['max',['get','v'],0],top]],0,3,1,18]:5}});
   fit(m,pts);tipFor(m,'dots',h,link,b,rows);});
+ if(w.by&&tally.size){const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';const add=(c,t)=>{const sp=document.createElement('span'),d=document.createElement('i');d.style.background=c;sp.append(d,t);k.appendChild(sp);};
+  kinds.forEach((g,i)=>add(cs[i],g+' ('+tally.get(g)+')'));if(rest>0)add(grey,rest+' other'+(rest>1?' kinds':' kind'));holder.appendChild(k);}
  if(feats.length<rows.length)say(holder,(rows.length-feats.length)+' of '+rows.length+' have no place and are not on the map.');}
 // Where things are dense: the more (or the more of a value) in one spot, the stronger the colour.
 export function density(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let top=0;
