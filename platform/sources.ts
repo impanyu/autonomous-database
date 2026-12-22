@@ -221,7 +221,9 @@ export async function fetchFrom(o:{url:string;paceKey?:string;paceMs?:number;fre
   catch(e){last=e;const code=causeOf(e);
    // a certificate that cannot be checked is not a busy source: asking again changes nothing
    if(/CERT|SELF_SIGNED|ALTNAME/.test(code))throw new Error('The certificate of '+u.hostname+' could not be checked ('+code+'): the source is not asked over a connection that cannot be trusted.');
-   if(e instanceof FetchError?!(e.status===429||e.status>=500):!/fetch failed|timeout|aborted|ECONN|socket/i.test(String((e as Error).message)))throw e;}
+   if(e instanceof FetchError?!(e.status===429||e.status>=500):!/fetch failed|timeout|aborted|ECONN|socket/i.test(String((e as Error).message)))throw e;
+   // one that gave nothing for the whole wait is asked once more and no further: a third full wait tells nothing new
+   if(attempt>=1&&!(e instanceof FetchError)&&/timeout|aborted|ABORT/i.test(String((e as Error).message)+code))break;}
  }
  const code=causeOf(last);if(code&&last instanceof Error&&!(last instanceof FetchError)&&/fetch failed/i.test(last.message))throw new Error('No connection to '+u.hostname+' ('+code+').');
  throw last;
