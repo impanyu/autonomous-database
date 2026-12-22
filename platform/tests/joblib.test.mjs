@@ -174,3 +174,15 @@ test('data.from_file on a workbook: one job a sheet, and both follow the workboo
  assert.deepEqual((await run('data.from_file_bill',data)).returned,{objects:3,created:1,updated:0,same:2});assert.deepEqual((await run('data.from_file_receipt',data)).returned,{objects:2,created:1,updated:0,same:1});
  const p=await call('receipt.get',{id:'P-2'},data);assert.equal(p.invoice,'I-1');assert.equal(p.amount,60.5);assert.equal(String((await call('bill.get',{id:'I-3'},data)).due).slice(0,10),'2027-01-05');
 });
+
+test('refine.aging and refine.lifetime: what is owed by age and by whom; how long members stay, by kind',async()=>{
+ await call('class.define',{reason:'owed',source:'class open_bill {\n  @layer data\n  who: text, indexed\n  due: date\n  left: number\n}\nclass member {\n  @layer data\n  plan: text, indexed\n  began: date\n  left_on: date\n}'});
+ const ago=n=>new Date(Date.now()-n*86400000).toISOString().slice(0,10);
+ await call('open_bill.create',{reason:'bills',items:[['b1','Ann',-8,100],['b2','Ann',10,50],['b3','Bo',45,300],['b4','Bo',140,40]].map(([id,who,late,left])=>({id,data:{who,due:ago(late),left}}))});
+ await call('member.create',{reason:'members',items:[...Array.from({length:10},(_,i)=>({id:'o'+i,data:{plan:'old',began:ago(200),...(i<2?{left_on:ago(190)}:i<5?{left_on:ago(100)}:{})}})),...Array.from({length:10},(_,i)=>({id:'n'+i,data:{plan:'new',began:ago(20)}}))]});
+ const run1=async(id,params)=>{await call('job.install',{id,params,every:'off'},refine);const r=await run('refine.'+id.split('.')[1]+'_'+params.class,refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));return r.returned;};
+ const ag=await run1('refine.aging',{class:'open_bill',due:'due',amount:'left',by:'who'});assert.equal(ag.total,490);assert.equal(ag.overdue,390);assert.equal(ag.late,2);
+ const f=(await call('finding.list',{where:{about:'open_bill'},limit:20},refine)).rows;assert.match(f.find(x=>x.subject==='Bo').says,/Bo owes 340 overdue of 340 in all; the oldest is 140 days late/);assert.match(f.find(x=>x.subject==='all').says,/490 is owed, 390 of it overdue .*31-60 300.*over_90 40/);
+ const lf=await run1('refine.lifetime',{class:'member',start:'began',end:'left_on',by:'plan'});assert.equal(lf.began,20);assert.equal(lf.ended,5);assert.equal(lf.kinds,2);
+ const g=(await call('finding.list',{where:{about:'member'},limit:20},refine)).rows;assert.match(g.find(x=>x.subject==='old').says,/old: 10 began, 5 ended; 80% still there after 30 days; 80% still there after 90 days; 50% still there after 180 days; half have gone by day 100/);
+});
