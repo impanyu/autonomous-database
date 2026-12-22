@@ -25,7 +25,7 @@ function base(opts){const bg=tone('--soft','#eef1f5'),ln=tone('--line','#d5dae3'
  if(opts.tiles){style.sources.tiles={type:'raster',tiles:[opts.tiles],tileSize:256,attribution:opts.credit||''};style.layers=[{id:'tiles',type:'raster',source:'tiles'}];}
  return style;}
 function open(holder,opts){setUp();const box=document.createElement('div');box.className='mapbox';holder.appendChild(box);
- const map=new ml.Map({container:box,style:base(opts),center:[0,20],zoom:1,attributionControl:opts.tiles?{compact:true}:false,dragRotate:false,pitchWithRotate:false,renderWorldCopies:true,maxZoom:18});
+ const map=new ml.Map({container:box,style:base(opts),center:[0,20],zoom:1,attributionControl:opts.tiles?{compact:true}:false,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,maxZoom:18});
  map.addControl(new ml.NavigationControl({showCompass:false}),'top-right');map.scrollZoom.disable();box.addEventListener('click',()=>map.scrollZoom.enable());box.addEventListener('mouseleave',()=>map.scrollZoom.disable());
  return map;}
 function fit(map,pts){if(!pts.length)return;let w=180,s=90,e=-180,n=-90;for(const [x,y] of pts){if(x<w)w=x;if(x>e)e=x;if(y<s)s=y;if(y>n)n=y;}
