@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {scratch} from './_emit.mjs';
+// Every tool of the refinery is given nothing, no rows, one row, rows of junk and arguments of the wrong kind: it
+// answers or says in words what it lacks. It never fails as a program does, hangs, or gives a number that is not one.
+const {at}=scratch('refine-robust-test');const {openDb}=await at('open'),layers=await at('layers'),o=await at('objects');
+const rf=await at('refine'),rm=await at('refine-more'),rb=await at('refine-business'),rl=await at('refine-learn');const tools={...rf.TOOLS,...rm.MORE,...rb.BUSINESS,...rl.LEARN};
+test('no tool of the refinery breaks on nothing, on junk, or on the wrong kind of argument',async()=>{
+ const db=await openDb({memory:true});const c=layers.callerFor('refine','agent:refine');
+ const ugly=/Cannot read|is not a function|is not iterable|undefined|NaN|of null|Maximum call|Invalid array|not defined|\[object/;const bad=[];
+ const one=[{a:1,b:'x',d:'2026-01-01'}],junk=[{a:null,b:null,d:null},{a:'q',b:5,d:'never'},{}];
+ for(const [name,t] of Object.entries(tools)){const keys=String(t.args).match(/[a-z_]+/gi)||[];
+  const fill=(rows,v)=>Object.fromEntries(keys.map(k=>[k,k==='rows'||k==='left'||k==='right'?rows:k==='values'||k==='flows'?v:k==='today'?'2026-12-22':['amount','value','actual','plan','x','y','rate','periods'].includes(k)?'a':['date','due','start','end','from','to'].includes(k)?'d':'b']));
+  for(const [label,args] of [['nothing',{}],['no rows',fill([],[])],['one row',fill(one,[1])],['junk',fill(junk,[null,'q',{}])],['rows only',{rows:junk}],['wrong kinds',Object.fromEntries(keys.map(k=>[k,7]))]]){
+   try{const r=await Promise.race([o.callTool(db,c,name,args),new Promise((_,j)=>setTimeout(()=>j(new Error('HUNG')),10000))]);if(/NaN|Infinity/.test(JSON.stringify(r)))bad.push(name+' ['+label+'] gave a number that is not one');}
+   catch(e){const m=String(e&&e.message);if(ugly.test(m)||m==='HUNG'||e instanceof TypeError||e instanceof RangeError)bad.push(name+' ['+label+'] '+m.slice(0,120));}}}
+ await db.close();assert.deepEqual(bad,[]);assert.ok(Object.keys(tools).length>=86);
+});
