@@ -39,3 +39,15 @@ test('every class of the library is brought in: defined, with its sources and it
  // a class that points to another came with it
  assert.ok((await o.describe(db,dana,{name:'airport'})).fields.some(f=>f.key==='country'&&f.ref==='country'));
 });
+
+// A number of a class is filled from a column its source says is a number, a date from a date: what a feed would
+// otherwise find out only when it runs against an account.
+test('every feed fills numbers from numbers and dates from dates',()=>{
+ const bad=[];let checked=0;
+ for(const p of Object.values(packs)){
+  const fields=Object.fromEntries([...p.definition.matchAll(/^\s{2}([a-z][a-z0-9_]*):\s*([a-z]+)/gm)].map(m=>[m[1],m[2]]));
+  for(const f of p.feeds||[]){const op=sources[f.source]?.describe.operations[f.operation];if(!op)continue;const given=Object.fromEntries((op.returns?.fields||[]).map(x=>[norm(x.name),x]));
+   for(const [k,t] of Object.entries(fields)){const col=given[norm((f.map||{})[k]??k)];if(!col||(t!=='number'&&t!=='date'))continue;checked++;
+    if(col.type!==t)bad.push(p.id+'.'+k+' ('+t+') is filled from '+f.source+'.'+f.operation+'.'+col.name+' ('+col.type+')');}}}
+ assert.deepEqual(bad,[]);assert.ok(checked>250,String(checked));
+});
