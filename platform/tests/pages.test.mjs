@@ -166,3 +166,25 @@ test('a page is a template: a visit fills in its params, so one page serves ever
  assert.equal((await call('page.show',{id:'any',params:{class:'drug'}},member)).blocks[0].rows.length,3);
  await assert.rejects(call('page.show',{id:'any',params:{class:'note'}},member),/./);
 });
+test('a reader finds the way on a page as on a site: a row leads to the page of its thing, a column sorts, a filter offers its values',async()=>{
+ await call('page.create',{id:'drug_list',data:{title:'Drug list',audience:'members',blocks:[{title:'All',class:'drug',fields:['id','name','form','dose'],sort:'name',filters:['form'],open:{page:'drug',param:'id'}},{title:'By form',class:'drug',group:['form'],agg:{n:'count'}}]},reason:'the list leads to each'},out);
+ const p=await call('page.show',{id:'drug_list'},other);assert.deepEqual(p.blocks[0].open,{page:'drug',param:'id'});assert.deepEqual(p.blocks[0].rows.map(r=>r.name),['Humira','Ozempic','Rybelsus']);
+ // the reader's own order, by a column that is shown — and by nothing else
+ assert.deepEqual((await call('page.show',{id:'drug_list',block:0,sort:'-dose'},other)).blocks[0].rows.map(r=>r.name),['Humira','Rybelsus','Ozempic']);
+ assert.deepEqual((await call('page.show',{id:'drug_list',block:1,sort:'-n'},other)).blocks[0].rows[0],{form:'injection',n:2});
+ await assert.rejects(call('page.show',{id:'drug_list',block:0,sort:'ingredient'},member),/put in order by a column it shows: id, name, form, dose/);
+ // the values a filter may take, with how many — counted as the reader may read (d4 is hers alone)
+ assert.deepEqual((await call('page.show',{id:'drug_list',block:0,options:'form'},other)).options,[{value:'injection',n:2},{value:'tablet',n:1}]);
+ assert.deepEqual((await call('page.show',{id:'drug_list',block:0,options:'form'},member)).options.find(o=>o.value==='tablet'),{value:'tablet',n:2});
+ await assert.rejects(call('page.show',{id:'drug_list',block:0,options:'name'},member),/is not narrowed by "name"/);
+ const bad=(open,re,fields=['id','name'])=>assert.rejects(call('page.create',{id:'bado',data:{title:'B',audience:'members',blocks:[{title:'x',class:'drug',fields,open}]},reason:'wrong'},out),re);
+ await bad({page:'drug',param:'id'},/fills "id" from "id", which the block does not show/,['name']);
+ await bad({page:'drug',param:'nope'},/page "drug" takes no "nope"/);
+ await bad({page:'nowhere',param:'id'},/open leads to a page "nowhere" that is not there/);
+ await bad({page:'drug'},/open is \{"page"/);
+ // a page leads only where its own readers may go
+ await call('page.create',{id:'drug_admin',data:{title:'Drug $id, for the desk',audience:'staff',params:['id'],example:{id:'d1'},blocks:[{title:'x',class:'drug',where:{id:'$id'},fields:['name']}]},reason:'for staff'},out);
+ await bad({page:'drug_admin',param:'id'},/page "drug_admin" is for staff, and this page is for members: its readers could not open it/);
+ await assert.rejects(call('page.create',{id:'bado',data:{title:'B',audience:'members',blocks:[{title:'x',class:'drug',fields:['id'],links:{id:{page:'drug_admin',param:'id'}}}]},reason:'wrong'},out),/its readers could not open it/);
+ await assert.rejects(call('page.create',{id:'bado',data:{title:'B',audience:'members',blocks:[{title:'w',text:'See [the desk](page:desk).'}]},reason:'wrong'},out),/page "desk" is for staff/);
+});

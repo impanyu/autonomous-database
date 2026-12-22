@@ -114,6 +114,10 @@ page a class when one page with params serves them all — "$name" stands wherev
   page.create({id: "drug", reason: "…", data: {title: "Drug $id", audience: "members", params: ["id"], example: {id: "d1"},
     blocks: [{title: "The drug", class: "drug", where: {id: "$id"}, fields: ["name", "maker", "form"], show: "record"}]}})
   … and a list leads to it: links: {name: {page: "drug", param: "id"}} (the value clicked fills the param; with: {…} fills others).
+  A whole row leads on with open: {page: "drug", param: "id", field: "id"} (name the field in fields) — a table row, a card,
+  a line of a list, a dot on a map. Words link with params too: [Ozempic](page:drug?id=d1). Give readers ways on: a list
+  that opens the page of each thing, counts whose bars open the list narrowed, filters for the fields people narrow by
+  (they are offered as choices), a first page of words that links to the others. A reader also sorts by clicking a column.
 layout: "tabs" or "slides" shows the blocks one at a time (slides: a presentation, in order). Blocks you put together
 often are kept as a component of your own and used by name:
   component.create({id: "kind_overview", reason: "…", data: {title: "Counts of a kind", means: "…", params: ["class", "field"], example: {class: "drug", field: "form"},

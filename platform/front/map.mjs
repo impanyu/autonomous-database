@@ -30,22 +30,22 @@ function open(holder,opts){setUp();const box=document.createElement('div');box.c
  return map;}
 function fit(map,pts){if(!pts.length)return;let w=180,s=90,e=-180,n=-90;for(const [x,y] of pts){if(x<w)w=x;if(x>e)e=x;if(y<s)s=y;if(y>n)n=y;}
  if(w===e&&s===n){map.jumpTo({center:[w,s],zoom:9});return;}map.fitBounds([[w,Math.max(-85,s)],[e,Math.min(85,n)]],{padding:40,duration:0,maxZoom:12});}
-function tipFor(map,layer,h,linkField){const pop=new ml.Popup({closeButton:false,closeOnClick:false,offset:10});
+function tipFor(map,layer,h,linkField,b,rows){const pop=new ml.Popup({closeButton:false,closeOnClick:false,offset:10});
  map.on('mousemove',layer,ev=>{const f=ev.features&&ev.features[0];if(!f)return;map.getCanvas().style.cursor=f.properties.go?'pointer':'default';const d=document.createElement('div');d.className='maptip';
   const b=document.createElement('b');b.textContent=f.properties.title||'';d.appendChild(b);if(f.properties.note){const s=document.createElement('div');s.textContent=f.properties.note;d.appendChild(s);}
   pop.setLngLat(ev.lngLat).setDOMContent(d).addTo(map);});
  map.on('mouseleave',layer,()=>{map.getCanvas().style.cursor='';pop.remove();});
- map.on('click',layer,ev=>{const f=ev.features&&ev.features[0];if(f&&f.properties.go&&linkField){const go=h.leadOn(linkField,JSON.parse(f.properties.raw));if(go)go();}});}
+ map.on('click',layer,ev=>{const f=ev.features&&ev.features[0];if(!f)return;if(b&&rows&&f.properties.i!==undefined&&h.rowGo){const go=h.rowGo(b,rows[f.properties.i]);if(go)return go();}if(f.properties.go&&linkField){const go=h.leadOn(linkField,JSON.parse(f.properties.raw));if(go)go();}});}
 const say=(holder,t)=>{const p=document.createElement('p');p.className='muted';p.textContent=t;holder.appendChild(p);};
 // Places as dots; a value, where one is named, sets the size of each.
 export function map(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let top=0;const link=w.title?(b.links||{})[w.title]:null;
- for(const r of rows){const p=pointOf(r,w);if(!p)continue;const v=w.value?num(r[w.value]):null;if(v!==null&&v>top)top=v;pts.push(p);
-  feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{title:w.title?h.show(r[w.title]):'',note:[w.note?h.show(r[w.note]):'',w.value?w.value+': '+h.full(r[w.value]):''].filter(Boolean).join(' · '),v:v===null?0:v,go:link?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
+ for(const [i,r] of rows.entries()){const p=pointOf(r,w);if(!p)continue;const v=w.value?num(r[w.value]):null;if(v!==null&&v>top)top=v;pts.push(p);
+  feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{i,title:w.title?h.show(r[w.title]):'',note:[w.note?h.show(r[w.note]):'',w.value?w.value+': '+h.full(r[w.value]):''].filter(Boolean).join(' · '),v:v===null?0:v,go:link||b.open?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
  if(!feats.length)return say(holder,'Nothing here has a place.');
  const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
   m.addLayer({id:'dots',type:'circle',source:'d',paint:{'circle-color':tone('--s1','#257de0'),'circle-opacity':.8,'circle-stroke-color':tone('--bg','#fff'),'circle-stroke-width':1.5,
    'circle-radius':w.value&&top>0?['interpolate',['linear'],['sqrt',['/',['max',['get','v'],0],top]],0,3,1,18]:5}});
-  fit(m,pts);tipFor(m,'dots',h,link);});
+  fit(m,pts);tipFor(m,'dots',h,link,b,rows);});
  if(feats.length<rows.length)say(holder,(rows.length-feats.length)+' of '+rows.length+' have no place and are not on the map.');}
 // Where things are dense: the more (or the more of a value) in one spot, the stronger the colour.
 export function density(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let top=0;
@@ -69,7 +69,7 @@ export function shapes(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let l
   s.append(h.fmt(lo)+' ',bar,' '+h.fmt(hi)+' · '+w.value);k.appendChild(s);holder.appendChild(k);}}
 // Many places gathered into circles that say how many; they come apart as the map is brought closer.
 export function clusters(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];const link=w.title?(b.links||{})[w.title]:null;
- for(const r of rows){const p=pointOf(r,w);if(!p)continue;pts.push(p);feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{title:w.title?h.show(r[w.title]):'',note:w.note?h.show(r[w.note]):'',go:link?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
+ for(const [i,r] of rows.entries()){const p=pointOf(r,w);if(!p)continue;pts.push(p);feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{i,title:w.title?h.show(r[w.title]):'',note:w.note?h.show(r[w.note]):'',go:link||b.open?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
  if(!feats.length)return say(holder,'Nothing here has a place.');const c=tone('--s1','#257de0'),paper=tone('--bg','#fff');
  const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats},cluster:true,clusterRadius:44,clusterMaxZoom:13});
   m.addLayer({id:'groups',type:'circle',source:'d',filter:['has','point_count'],paint:{'circle-color':c,'circle-opacity':.85,'circle-stroke-color':paper,'circle-stroke-width':2,'circle-radius':['step',['get','point_count'],13,10,17,50,22,250,28]}});
@@ -81,7 +81,7 @@ export function clusters(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];con
   m.on('render',()=>{if(m.isSourceLoaded('d'))count();});
   m.on('click','groups',ev=>{const f=ev.features[0];m.getSource('d').getClusterExpansionZoom(f.properties.cluster_id).then(z=>m.easeTo({center:f.geometry.coordinates,zoom:z}));});
   m.on('mouseenter','groups',()=>{m.getCanvas().style.cursor='pointer';});m.on('mouseleave','groups',()=>{m.getCanvas().style.cursor='';});
-  fit(m,pts);tipFor(m,'ones',h,link);});
+  fit(m,pts);tipFor(m,'ones',h,link,b,rows);});
  if(feats.length<rows.length)say(holder,(rows.length-feats.length)+' of '+rows.length+' have no place and are not on the map.');}
 // Places joined in the order they are read; one line a group where a field to group by is named.
 export function track(holder,b,w,h){const rows=b.rows||[],pts=[],lines=new Map(),stops=[];const link=w.title?(b.links||{})[w.title]:null;
