@@ -109,3 +109,21 @@ test('more patterns of the refinery and of the auditor: what stepped out of line
  const pc=await ok('io_out.pages_check',{},out);assert.deepEqual(pc.stopped,{reason:'0 pages cannot be opened, 1 show nothing',evidence:{broken:[],empty:['trends'],fine:1}});
  assert.ok((await call('job.library',{})).total>=22);
 });
+
+test('patterns for a business: customers worth winning back, cohorts, what carries the trade, when to order again, what adverts bring back',async()=>{
+ await call('class.define',{reason:'a shop',source:'class purchase {\n  @layer data\n  buyer: text, indexed\n  on: date\n  paid: number\n  sku: text, indexed\n  qty: number\n}\nclass advert_day {\n  @layer data\n  channel: text, indexed\n  on: date\n  cost: number\n  clicks: number\n  sales: number\n  income: number\n}'});
+ const day=n=>new Date(Date.UTC(2026,0,1)+n*86400000).toISOString().slice(0,10);const items=[];let k=0;const buy=(buyer,n,paid,sku)=>items.push({id:'p'+(k++),data:{buyer,on:day(n),paid,sku,qty:1}});
+ for(let i=0;i<12;i++)buy('ann',i*10,200,'bread');for(let i=0;i<6;i++)buy('cy',i*5,150,'bread');buy('bob',2,30,'jam');buy('di',108,40,'jam');for(const w of ['f1','f2','f3','f4','f5']){buy(w,50,20,'tea');buy(w,80,20,'tea');}
+ await call('purchase.create',{reason:'purchases',items});
+ const ok=async(id,params,name)=>{await call('job.install',{id,params,every:'off'},refine);const r=await run('refine.'+id.split('.')[1]+'_'+params.class,refine);assert.equal(r.error,undefined,JSON.stringify(r).slice(0,600));return r;};
+ const cu=await ok('refine.customers',{class:'purchase',customer:'buyer',date:'on',amount:'paid'});assert.equal(cu.returned.customers,9);assert.equal(cu.returned.win_back,1);
+ const back=await call('finding.get',{id:'customers.purchase.back.cy'},refine);assert.equal(back.kind,'win back');assert.match(back.says,/^cy \((at risk|cannot lose)\) bought 6 times, 900 in all, last on 2026-01-26 — 85 days ago, usually every 5 days$/);
+ assert.ok((await call('finding.list',{where:{kind:'customer kind',about:'purchase'}},refine)).rows.length>=3);
+ const co=await ok('refine.cohorts',{class:'purchase',customer:'buyer',date:'on'});assert.equal(co.returned.customers,9);const jan=await call('finding.get',{id:'cohort.purchase.2026-01'},refine);assert.equal(jan.detail.size,3);assert.match(jan.says,/^3 customers first bought in 2026-01; 33\.3% bought again the month after$/);
+ const bs=await ok('refine.best_sellers',{class:'purchase',item:'sku',value:'paid'});assert.equal(bs.returned.a,1);assert.match((await call('finding.get',{id:'abc.purchase.paid.bread'},refine)).says,/^bread is number 1 by paid: 3300, 9[0-9.]+% of the whole$/);
+ const ro=await ok('refine.reorder',{class:'purchase',item:'sku',date:'on',quantity:'qty',lead_days:10,days:60});assert.ok(ro.returned.items>=2);assert.match((await call('finding.get',{id:'reorder.purchase.tea'},refine)).says,/^tea: about 0\.08 a day; order again when 5 are left \(4 of them a cushion\)$/);
+ await call('advert_day.create',{reason:'adverts',items:[{id:'a1',data:{channel:'search',on:day(1),cost:100,clicks:200,sales:10,income:500}},{id:'a2',data:{channel:'search',on:day(2),cost:100,clicks:200,sales:10,income:500}},{id:'a3',data:{channel:'social',on:day(1),cost:300,clicks:300,sales:3,income:150}}]});
+ await call('job.install',{id:'refine.adverts',params:{class:'advert_day',by:['channel'],spend:'cost',clicks:'clicks',conversions:'sales',revenue:'income'},every:'off'},refine);
+ const ad=await run('refine.adverts_advert_day',refine);assert.equal(ad.error,undefined,JSON.stringify(ad).slice(0,600));assert.equal(ad.returned.spend,500);
+ assert.equal((await call('finding.get',{id:'adverts.advert_day.search'},refine)).says,'search: spent 200, 5 back for each unit spent, 10 a sale, 0.5 a click');assert.equal((await call('finding.get',{id:'adverts.advert_day'},refine)).detail.roas,2.3);
+});
