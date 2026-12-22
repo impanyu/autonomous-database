@@ -196,6 +196,7 @@ Layer: io_out. What a page is put together from. The platform's own (kind: drawn
 | `title` | text | required | Its name, a few words. |
 | `means` | text |  | What it shows, one sentence. |
 | `fits` | text |  | What it suits: the kind of data and the question it answers. |
+| `also` | text |  | What it is also called, in other words and languages: what a search for it may say. |
 | `kind` | text |  | drawn (the platform's: a way of drawing) or made (the way out's: blocks put together). |
 | `needs` | json |  | For a drawn component: what "with" must say — [{"key": "x", "what": "column", "required": true, "means": "…"}]. |
 | `params` | list |  | For a made component: the names a use fills in. |

@@ -79,7 +79,7 @@ test('a block is drawn by a component, told which columns to draw; words stand a
  const f=await call('page.show',{id:'findings'},member);assert.equal(f.blocks[0].show,'text');assert.equal(f.layout,'slides');assert.deepEqual(f.blocks[0].rows,[{body:'# Findings\nTwo forms.'}]);
 });
 test('the components are kept as objects to choose from; every example of the platform\'s own is a block that works; the way out keeps its own',async()=>{
- await (await at('jobs')).startJobs?.(db).catch(()=>{});
+ await (await at('jobs')).syncBuiltins(db);await db.query(`update jobs set status='paused' where owner in ('platform','project')`);
  const comps=await at('components');
  // each of the platform's components, tried with its own example on a class that has such columns
  await call('class.define',{reason:'to draw',source:'class sale {\n  @layer data\n  name: text\n  spot: place\n  outline: json\n  region: text\n  month: text\n  day: date\n  status: text\n  amount: number\n  units: number\n  goal: number\n  photo: text\n  body: text\n}'});
@@ -120,7 +120,9 @@ test('the components are kept as objects to choose from; every example of the pl
  await assert.rejects(call('page.create',{id:'k2',data:{title:'K',audience:'members',blocks:[{use:'kind_overview',with:{class:'sale'}}]},reason:'x y z'},out),/it lacks field/);
  await assert.rejects(call('page.create',{id:'k2',data:{title:'K',audience:'members',blocks:[{use:'nothing',with:{}}]},reason:'x y z'},out),/no component "nothing" made of blocks/);
  await assert.rejects(call('component.create',{id:'c2',data:{title:'C',params:['class'],blocks:[{title:'$other',class:'$class'}]},reason:'x y z'},out),/use \$other, which params does not name/);
- await assert.rejects(call('component.create',{id:'bar',data:{title:'Mine',blocks:[{title:'x',class:'sale'}]},reason:'x y z'},out),/one of the platform's components/);
+ await assert.rejects(call('component.create',{id:'bar',data:{title:'Mine',blocks:[{title:'x',class:'sale'}]},reason:'x y z'},out),/already has "bar"/);
+ await assert.rejects(call('component.update',{id:'bar',data:{title:'Mine'},reason:'x y z'},out),/one of the platform's components/);
+ await assert.rejects(call('component.delete',{id:'bar',reason:'x y z'},out),/used, not deleted/);{const r=await call('component.delete',{where:{kind:'drawn'},reason:'x y z'},out);assert.equal(r.deleted,0);assert.match(r.failed[0].error,/used, not deleted/);}await assert.rejects(call('component.delete',{id:'bar',reason:'x y z'}),/used, not deleted/);assert.equal((await call('component.list',{where:{id:'bar'},fields:['title']},out)).rows.length,1);
  await assert.rejects(call('component.create',{id:'c3',data:{title:'C',blocks:[{title:'x',class:'sale'}]},reason:'x y z'},clerk),/./);
 });
 test('a file\'s bytes are opened by whoever reads files, and by whoever is shown the file on a page they may open — no one else',async()=>{
@@ -207,4 +209,14 @@ test('the title of a page may carry what it shows, and a class names the page of
  assert.equal((await call('page.show',{id:'drug_named',params:{id:'nothing'}},member)).title,'·');
  await assert.rejects(call('page.create',{id:'bado',data:{title:'{dose}',audience:'members',blocks:[{title:'x',class:'drug',fields:['name']}]},reason:'wrong'},out),/The title holds \{dose\}.*it shows: name/);
  const c=await o.describe(db,out,{name:'drug'});const pg=c.pages.find(x=>x.id==='drug_named');assert.equal(pg.of,'id');assert.equal(pg.title,'… · …');assert.equal(c.pages.find(x=>x.id==='drug_list').of,undefined);
+});
+
+// A component is found by the name people know the chart by, in English and Chinese, not only by the platform's own.
+test('the components are found by what people call them',async()=>{
+ const comps=await at('components');assert.deepEqual(Object.keys(comps.COMPONENTS).filter(k=>!comps.KNOWN_AS[k]),[]);
+ assert.equal((await call('component.list',{where:{kind:'drawn'},limit:200,fields:['title']},out)).rows.length,Object.keys(comps.COMPONENTS).length);assert.deepEqual(Object.keys(comps.KNOWN_AS).filter(k=>!comps.COMPONENTS[k]),[]);
+ const W={sankey:'flow',donut:'pie',kpi:'numbers',choropleth:'countries','org chart':'tree',kanban:'board',pivot:'crosstab',sparkline:'sparklines',leaderboard:'ranking','word cloud':'wordcloud',stock:'candlestick',roadmap:'gantt',pdf:'document',metric:'numbers',distribution:'histogram',hierarchy:'tree',dumbbell:'range','80 20':'pareto',
+  '漏斗':'funnel','饼图':'pie','看板':'board','地图':'map','折线':'line','热力图':'heatmap','排行':'ranking','甘特':'gantt','词云':'wordcloud','透视表':'crosstab','K线':'candlestick','桑基':'flow','雷达':'radar','瀑布':'waterfall','仪表盘':'gauge','指标':'numbers'};
+ const miss=[];for(const [q,want] of Object.entries(W)){const r=await call('component.list',{q,limit:8,fields:['title']},out);if(!r.rows.some(x=>x.id===want))miss.push(q+' → '+want+' (got '+r.rows.map(x=>x.id).join(', ')+')');}
+ assert.deepEqual(miss,[]);
 });
