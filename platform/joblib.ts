@@ -19,6 +19,15 @@ const FINDING=`class finding {
   detail: json "The numbers and ids behind it"
   found_by: text, indexed "The job that found it"
 }`;
+// What the refinery found, as the data layer keeps it for the way out.
+const INSIGHT=`class insight {
+  @layer data
+  @means "Something the refinery worked out, kept in the data layer so that pages show it and outlets send it: of what kind, about which class and object, said in a sentence"
+  kind: text, indexed "win back, reorder, outlier, trend, advert, best seller…"
+  about: text, indexed "The class it is about"
+  subject: text, indexed "The object, group or series it is about"
+  says: text, searchable "The finding in a sentence"
+}`;
 // Parts every refinery pattern shares, written out in each job so that the job reads whole.
 const READ=`function read(fields) {
   let out = []
@@ -82,10 +91,18 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
   means:'Asks one operation of a source and looks at what comes: the run stops when it fails, gives fewer rows than the least expected, or no longer gives a column that is needed — a source that moved or changed shape shows as a failed check before the data goes stale.',
   params:[{key:'source',type:'ref',of:'source',means:'The source to watch.',required:true},{key:'operation',type:'text',means:'Which of its operations.',required:true},{key:'params',type:'json',means:'The parameters it is asked with.',default:{}},{key:'least',type:'number',means:'The fewest rows it should give.',default:1},{key:'columns',type:'list',means:'Columns that must be there.',default:[]}],
   script:`let got = null\ntry { got = source.ask({id: p.source, operation: p.operation, params: p.params, limit: 500}) } catch (e) { stop(p.source + "." + p.operation + " does not answer: " + str(e), {source: p.source}) }\nlet have = []\nif (len(got.rows) > 0) { have = keys(got.rows[0]) }\nlet missing = []\nfor (c of p.columns) { if (!contains(have, c)) { push(missing, c) } }\nif (len(got.rows) < p.least) { stop(p.source + "." + p.operation + " gave " + str(len(got.rows)) + " rows, fewer than " + str(p.least), {columns: have}) }\nif (len(missing) > 0) { stop(p.source + "." + p.operation + " no longer gives " + join(missing, ", "), {columns: have}) }\nreturn {rows: len(got.rows), columns: have}`},
+ {id:'data.insights',layer:'data',every:'1d',classes:INSIGHT,title:'What the refinery found, kept in the data layer',
+  means:'Brings the refinery\'s findings into the data layer as the class insight — customers to win back, items to order again, outliers, trends — so that pages show them and outlets send them: the way out reads the data layer only. What the refinery no longer finds is taken away. (The numbers behind one kind of finding come in by a feed of their own: {from: "finding", where: {kind: …}, map: {…: "detail.…"}}.)',
+  params:[],
+  script:`let have = feed.list({where: {class: "insight"}, limit: 5}).rows\nif (len(have) == 0) {\n  feed.create({id: "insights", data: {class: "insight", from: "finding", map: {kind: "kind", about: "about", subject: "subject", says: "says"}, removes: true}, reason: "what the refinery found, kept for pages and outlets"})\n}\nlet r = feed.run({id: "insights"})\nif (r.ok == false) { stop("the findings could not be brought in: " + str(r.problem), {}) }\nreturn {created: r.created, updated: r.updated, same: r.same, insights: insight.list({count: true, limit: 1}).total}`},
  {id:'data.refresh',layer:'data',every:'1d',title:'A class brought up to date from all its feeds',
   means:'Runs every feed that fills a class, one after another, and says what each made, changed and left; the run stops when a feed failed or the class ends up empty — so one job keeps a class current and shows when it could not.',
   params:[{key:'class',type:'class',means:'The class to keep up to date.',required:true}],
   script:`let feeds = feed.list({where: {class: "{{class}}"}, limit: 200}).rows\nif (len(feeds) == 0) { stop("{{class}} has no feed", {}) }\nlet ran = []\nlet failed = []\nfor (f of feeds) {\n  if (f.status == "off") { continue }\n  let r = feed.run({id: f.id})\n  if (r.ok) { push(ran, {feed: f.id, created: r.created, updated: r.updated, same: r.same}) } else { push(failed, {feed: f.id, problem: r.problem}) }\n}\nlet n = {{class}}.list({count: true, limit: 1}).total\nif (len(failed) > 0) { stop(str(len(failed)) + " of the feeds of {{class}} failed", {failed: failed, ran: ran}) }\nif (n == 0) { stop("{{class}} holds nothing after its feeds ran", {ran: ran}) }\nreturn {objects: n, ran: ran}`},
+ {id:'io_out.send_rows',layer:'io_out',every:'1d',title:'A class\'s rows sent out, by chat or mail',
+  means:'Reads the first rows of a class — in an order, under a condition — and sends them out by an outlet as a small table: the orders of the day, what is low in stock, the newest sign-ups, or what the refinery found (the class insight, once the data layer keeps it: the job data.insights). Nothing is sent when there are no rows.',
+  params:[{key:'class',type:'class',means:'The class to send rows of.',required:true},{key:'fields',type:'fields',of:'class',means:'The fields to show, a few.',required:true},{key:'outlet',type:'text',means:'The outlet to send by (outlet.list({}) lists them).',required:true},{key:'title',type:'text',means:'What the message is called.'},{key:'sort',type:'text',means:'The order: a field, or "-field" for the largest first.'},{key:'where',type:'json',means:'Only the rows under this condition: {status: "open"} or {stock: {lt: 10}}.'},{key:'rows',type:'number',means:'How many rows at most (50 at most).',default:20}],
+  script:`let q = {fields: p.fields, limit: p.rows}\nif (p.sort != null && p.sort != "") { q.sort = p.sort }\nif (p.where != null) { q.where = p.where }\nlet r = {{class}}.list(q)\nif (len(r.rows) == 0) { return {sent: false, why: "no rows"} }\nlet title = p.title\nif (title == null || title == "") { title = "{{class}}" }\nlet shown = []\nfor (x of r.rows) {\n  let row = {}\n  for (f of p.fields) { row[f] = x[f] }\n  push(shown, row)\n}\nlet s = outlet.send({to: p.outlet, subject: title, text: str(len(shown)) + " shown.", rows: shown})\nreturn {sent: true, rows: len(shown), left_today: s.left_today}`},
  {id:'io_out.page_check',layer:'io_out',every:'1d',title:'Whether a page still shows something in every block',
   means:'Opens a page as its readers see it and looks at each block: the run stops when the page cannot be opened or a block shows nothing — a page that went empty shows as a failed check before a reader finds it.',
   params:[{key:'page',type:'ref',of:'page',means:'The page to check.',required:true}],
@@ -190,7 +207,7 @@ export async function install(db:Db,c:Caller,a:{id?:unknown;name?:unknown;params
  for(const x of p.params){let v=given[x.key];if(v===undefined||v===null||v===''){if(x.required)throw new Error('"'+p.id+'" needs '+x.key+': '+x.means);v=x.default;}
   if(x.type==='class'){const d=await o.describe(db as never,{writes:[],sees:[...c.sees],by:c.by},{name:String(v)}).catch(()=>null) as {fields?:{key:string}[]}|null;
    if(!d||!NAME.test(String(v)))throw new Error(x.key+': there is no class "'+String(v)+'" that the '+p.layer+' layer reads.');fieldsOf.set(x.key,(d.fields||[]).map(f=>f.key));}
-  else if((x.type==='field'||x.type==='fields')&&(v===undefined||v===null)){v=null;}       // a field that may be left out
+  else if(v===undefined||v===null){v=null;}       // what may be left out, left out: the script sees null
   else if(x.type==='field'||x.type==='fields'){const list=x.type==='fields'?(typeof v==='string'?[v]:v):[v];
    if(!Array.isArray(list)||!list.length||list.length>10||list.some(f=>typeof f!=='string'))throw new Error(x.key+' is '+(x.type==='fields'?'a list of fields':'a field')+' of the class: '+x.means);
    const have=fieldsOf.get(x.of||'')||[];const bad=(list as string[]).filter(f=>!have.includes(f));if(bad.length)throw new Error(x.key+': "'+String(vals[x.of||''])+'" has no field '+bad.join(', ')+'. It has: '+have.join(', ')+'.');

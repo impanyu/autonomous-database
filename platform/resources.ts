@@ -64,7 +64,7 @@ export async function check(db:Db,o:{id?:string}={}):Promise<{checked:number;cha
 // What may not be decided: a resource that holds what the platform is using cannot be turned off — its content is
 // moved first. (The database the platform runs on is never turned off from inside.)
 export async function checkResource(id:string,next:Row,cur:Row|null):Promise<void>{
- const kinds=['database','files','model','connection','tools','browser'];
+ const kinds=['database','files','model','connection','tools','browser','outlet'];
  if(!kinds.includes(String(next.kind)))throw new Error('kind is one of: '+kinds.join(', ')+'.');
  if(next.status!==undefined&&next.status!==null&&!['on','off'].includes(String(next.status)))throw new Error('status is on or off.');
  for(const k of Object.keys(next)){if(/secret|password|token/i.test(k)||(typeof next[k]==='string'&&/^(sk-|adp_|ghp_|AKIA)[A-Za-z0-9_-]{16,}/.test(String(next[k]))))throw new Error('A resource never holds a secret: name the key (key_name) and keep its value where the process is started.');}
@@ -72,6 +72,7 @@ export async function checkResource(id:string,next:Row,cur:Row|null):Promise<voi
  if(next.key_name!==undefined&&next.key_name!==null&&next.key_name!==''){const p=(await import('./sources')).keyNameProblem(next.key_name);if(p)throw new Error('key_name '+p+'.');}
  if(next.kind==='model')(await import('./models')).checkModel(next);
  if(next.kind==='tools')(await import('./tools')).checkTools(next);
+ if(next.kind==='outlet')(await import('./outlets')).checkOutlet(next);
  if(next.kind==='browser')(await import('./browser')).checkBrowser(next);
  if(cur&&String(next.status)==='off'&&String(cur.status||'on')!=='off'){
   if(id==='database')throw new Error('The database the platform runs on cannot be turned off from inside it.');

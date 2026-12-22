@@ -296,7 +296,7 @@ Layer: work. Something the platform runs on: a database, a file store, a model, 
 | Field | Type | Marks | Means |
 |---|---|---|---|
 | `id` | text |  | The object id (given at create, or assigned). |
-| `kind` | text | required | database, files, model, connection, browser (a Chromium run for this machine with remote debugging on, where: its address — for pages that show nothing until their scripts have run), or tools (a server of tools outside, spoken to in MCP: where is its https address, key_name its key if it needs one, settings {"allow": ["tool", …]} the tools that may be called, when not all). |
+| `kind` | text | required | database, files, model, connection, browser (a Chromium run for this machine with remote debugging on, where: its address — for pages that show nothing until their scripts have run), outlet (where word is sent out, to a fixed place: provider slack, discord or webhook with key_name naming the address to post to; or provider email with where the mail server, key_name its password, settings {"from": "…", "to": ["…"]}; limit {"per_day": 50}), or tools (a server of tools outside, spoken to in MCP: where is its https address, key_name its key if it needs one, settings {"allow": ["tool", …]} the tools that may be called, when not all). |
 | `provider` | text |  | What provides it, for example PostgreSQL or a folder on a disk. |
 | `where` | text |  | Where it is — the place only, never a name and password. |
 | `can` | list |  | What it can do, for example relational, keyword search, vector search. |

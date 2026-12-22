@@ -24,7 +24,7 @@ export type Source={id:string;title?:string;base:string;licence?:string;terms?:s
 export class FetchError extends Error{
  constructor(public status:number,public host:string,public detail=''){super('The source answered '+status+(status===429?' (too many requests)':status===401||status===403?' (not allowed: a key may be needed)':'')+(detail?': '+detail:'')+'.');this.name='FetchError';}
 }
-const AGENT='autonomous-data-platform/0.1 (data platform; obeys robots.txt)';
+export const AGENT='autonomous-data-platform/0.1 (data platform; obeys robots.txt)';
 const MAX=()=>(Number(process.env.PLATFORM_FETCH_MAX_MB)||20)*1024*1024;
 const local=()=>process.env.PLATFORM_LOCAL_SOURCES==='on';       // for trying things out against this machine
 const NAME=/^[a-z][a-z0-9_]{0,40}$/;

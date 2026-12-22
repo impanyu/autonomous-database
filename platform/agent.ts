@@ -139,6 +139,12 @@ reader type words (the class needs a text field; class.mark({id, field, searchab
 narrows by. A page for staff or members shows classes of the data layer and of io_out. Each block is tried when the
 page is saved; people open it under Pages in the console. Try it as a reader would see it:
   page.show({id: "drug_lookup", block: 0, q: "aspirin", filters: {form: "tablet"}})
+Word is sent out by an outlet — a chat channel, a webhook, mail — that an administrator set up; who receives is
+fixed in the outlet, and each has a ceiling a day:
+  outlet.list({})                                                  the outlets there are
+  outlet.send({to: "owners", subject: "Low stock", text: "Two items are low.", rows: [{item: "tea", left: 3}]})
+  job.install({id: "io_out.send_rows", params: {class: "stock_item", fields: ["name", "left"], outlet: "owners", where: {left: {lt: 10}}}})
+What the refinery found reaches you through the data layer (the class insight, kept by the job data.insights).
 Start from the page library when a class needs its ordinary pages — it lays them out from the class's own fields, and
 they lead to one another; then change what the work asks for with page.update:
   page.library({class: "drug"})                                   which ready-made pages fit the class
