@@ -620,7 +620,10 @@ async function sendRequest(db:EntityDb,c:Caller,a:Row):Promise<unknown>{
 }
 // An agent object: one per agent the platform runs; what it listens to must be something its layers can hear.
 // An administrators' page: its blocks are reads of classes, each tried once before the page is kept.
-const BLOCK_KEYS=['title','class','where','fields','sort','limit','group','agg','search','filters','show','with','chart','links','open','text'];
+const BLOCK_KEYS=['title','class','where','fields','sort','limit','group','agg','search','filters','show','with','chart','links','open','text','columns'];
+// What is kept forgets the order an object's keys were written in: a block remembers the order of its aggregates in columns,
+// set when the page is made, and its rows come out in it.
+const inOrder=(agg:unknown,columns:unknown):unknown=>{if(!agg||typeof agg!=='object'||Array.isArray(agg)||!Array.isArray(columns))return agg;const o=agg as Row,first=(columns as unknown[]).map(String).filter(k=>k in o);return Object.fromEntries([...first,...Object.keys(o).filter(k=>!first.includes(k))].map(k=>[k,o[k]]));};
 // How a block is drawn (the reads are the same; the way out chooses what the reader sees): a table, a chart, numbers
 // that stand alone, or words — a report written into the page, or the text of a field of the objects read.
 
@@ -664,6 +667,8 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   if(!b||typeof b!=='object'||Array.isArray(b))throw new Error(at+' is an object.');
   const bad=Object.keys(b).filter(k=>!BLOCK_KEYS.includes(k));if(bad.length)throw new Error(at+': unknown '+bad.join(', ')+'. A block has: '+BLOCK_KEYS.join(', ')+'.');
   const r=b as Row;
+  if(r.columns!==undefined&&!(Array.isArray(r.columns)&&r.agg&&(r.columns as unknown[]).every(k=>typeof k==='string'&&k in (r.agg as Row))))throw new Error(at+': columns is the order of the aggregates, each a name in agg: ["total", "counted"].');
+  if(r.agg&&typeof r.agg==='object'&&!Array.isArray(r.agg)){r.agg=inOrder(r.agg,r.columns);if(Object.keys(r.agg as Row).length>1)r.columns=Object.keys(r.agg as Row);else delete r.columns;}
   // Words written into the page: a report, an introduction, links to other pages — no class is read.
   if(r.class===undefined&&r.text!==undefined){if(typeof r.text!=='string'||!r.text.trim()||r.text.length>20000)throw new Error(at+': text is the words to show, up to 20,000 characters.');
    const more=Object.keys(r).filter(k=>k!=='text'&&k!=='title');if(more.length)throw new Error(at+': a block of words has a title and text only (not '+more.join(', ')+').');
@@ -709,7 +714,7 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   if(r.search&&(r.group||!k.fields.some(f=>f.type==='text')))throw new Error(at+': search needs a list (no group) of a class with a text field; "'+k.name+'" has '+(r.group?'a group here':'none')+'.');
   if(r.filters!==undefined){if(!Array.isArray(r.filters)||r.filters.length>8||r.filters.some(f=>typeof f!=='string'))throw new Error(at+': filters is a list of up to 8 fields the reader may narrow by.');
    for(const f of r.filters as string[]){if(f!=='id'&&!k.fields.some(x=>x.key===f))throw new Error(at+': "'+k.name+'" has no field "'+f+'" to narrow by.');if(r.where&&typeof r.where==='object'&&f in (r.where as Row))throw new Error(at+': "'+f+'" is fixed by the block\'s where already; the reader does not narrow by it.');}}
-  const {search:_s,filters:_f,title:_t,show:_w,with:_c,links:_l,open:_o,...read}=r;void _s;void _f;void _t;void _w;void _c;void _l;void _o;
+  const {search:_s,filters:_f,title:_t,show:_w,with:_c,links:_l,open:_o,columns:_k,...read}=r;void _k;void _s;void _f;void _t;void _w;void _c;void _l;void _o;
   try{await list(db,{writes:[],sees:LAYERS,by:'check'},{...(read as ListArgs),limit:1});}catch(e){throw new Error(at+' ("'+String(r.title)+'") cannot be read: '+(e as Error).message);}
  }
 }
@@ -799,7 +804,7 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
  const out:Row[]=[];
  for(const [i,b] of blocks.entries()){if(only!==null&&i!==only)continue;
   if(b.class===undefined&&b.text!==undefined){if(only===i&&(a.q!==undefined||a.filters!==undefined||a.offset!==undefined))throw new Error('"'+String(b.title||'These words')+'" is words: it is not searched or narrowed.');out.push({block:i,title:b.title||'',text:b.text});continue;}
-  const {search,filters,title,show,with:told,links,open:leads,...read}=b;const args:Row={...read};const allowed=(Array.isArray(filters)?filters:[]) as string[];
+  const {search,filters,title,show,with:told,links,open:leads,columns,...read}=b;if(read.agg)read.agg=inOrder(read.agg,columns);const args:Row={...read};const allowed=(Array.isArray(filters)?filters:[]) as string[];
   // The values one of its filters may take, most frequent first — for a reader to choose from rather than type.
   if(only===i&&a.options!==undefined&&a.options!==null){const f=String(a.options);if(!allowed.includes(f))throw new Error('"'+String(title)+'" is not narrowed by "'+f+'"'+(allowed.length?'. It is narrowed by: '+allowed.join(', ')+'.':'.'));
    const g=await list(db,reach,{class:String(read.class),...(read.where?{where:read.where}:{}),group:[f],agg:{n:'count'},sort:'-n',limit:200} as never as ListArgs) as {rows:Row[]};
