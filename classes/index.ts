@@ -947,7 +947,7 @@ export const PACKS:ClassPack[]=[
   since: date, indexed "The day the time was spent"
 }`,
   feeds:[{id:'time-entry-harvest',source:'harvest',operation:'time_entries',params:{count:20000},key:'id',map:{since:'day'},every:'1d',note:'The 20,000 latest entries the token\'s user may see.'}]},
- {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo'],
+ {id:'email_campaign',title:'Email campaigns',also:'newsletter email marketing campaigns mailing 邮件营销 群发',means:'The mailings a user\'s own business sent, and how they did, from every mailing platform they connected.',needs:['mailchimp','klaviyo','brevo'],
   definition:`class email_campaign {
   @layer data
   @means "A mailing sent, or to be sent, to a list of people from a mailing account its user connected. Named after the user, the platform and the campaign's id there."
@@ -962,7 +962,8 @@ export const PACKS:ClassPack[]=[
   open_rate: number "People who opened it, as a share (0 to 1) of what was delivered"
   click_rate: number "People who clicked, as a share (0 to 1) of what was delivered"
 }`,
-  feeds:[{id:'email-campaign-mailchimp',source:'mailchimp',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d'},
+  feeds:[{id:'email-campaign-brevo',source:'brevo',operation:'campaigns',params:{count:1000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d',note:'The 1,000 latest sent campaigns; numbers for those of the last six months.'},
+   {id:'email-campaign-mailchimp',source:'mailchimp',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d'},
    {id:'email-campaign-klaviyo',source:'klaviyo',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d',note:'Numbers for the campaigns of the last twelve months; Klaviyo gives no subject line.'}]},
  {id:'ad_result',title:'Advertising results',also:'advertising ads campaigns ppc spend roas 广告 投放 广告效果',means:'What a user\'s own advertising did each day, campaign by campaign, from every advertising platform they connected.',needs:['google_ads','meta_ads'],
   definition:`class ad_result {
