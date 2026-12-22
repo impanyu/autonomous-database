@@ -129,3 +129,21 @@ test('patterns for a business: customers worth winning back, cohorts, what carri
  const ad=await run('refine.adverts_advert_day',refine);assert.equal(ad.error,undefined,JSON.stringify(ad).slice(0,600));assert.equal(ad.returned.spend,500);
  assert.equal((await call('finding.get',{id:'adverts.advert_day.search'},refine)).says,'search: spent 200, 5 back for each unit spent, 10 a sale, 0.5 a click');assert.equal((await call('finding.get',{id:'adverts.advert_day'},refine)).detail.roas,2.3);
 });
+
+test('texts sorted into kinds by meaning: the model is asked once for each text, and again only for what is new or changed',async()=>{
+ const {createServer}=await import('node:http');const asked=[];
+ const server=createServer((req,res)=>{let b='';req.on('data',d=>b+=d);req.on('end',()=>{const body=JSON.parse(b||'{}');const user=body.messages.at(-1).content;const texts=[...user.matchAll(/<text n="\d+">\n([\s\S]*?)\n<\/text>/g)].map(m=>m[1]);asked.push(texts);
+  res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({kinds:texts.map(t=>/light|charger/.test(t)?'electrical':/ball|doll/.test(t)?'toy':null)})}}],usage:{prompt_tokens:100,completion_tokens:10}}));});});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));test.after(()=>server.close());
+ await call('resource.create',{id:'ponder',data:{kind:'model',status:'on',where:'http://127.0.0.1:'+server.address().port,settings:{model:'stand-in'},serves:['think']},reason:'a model'});
+ await call('class.define',{reason:'notices',source:'class notice {\n  @layer data\n  product: text\n  recent: flag\n}'});
+ await call('notice.create',{reason:'notices',items:[['n1','TONEOF ring light',true],['n2','Magnetic sensory ball',true],['n3','Ladies shoes',true],['n4','An old doll',false]].map(([id,product,recent])=>({id,data:{product,recent}}))});
+ const params={class:'notice',field:'product',kinds:{toy:'made for children to play with',electrical:'plugs in or holds a battery'},about:'product recall notices',where:{recent:true}};
+ await call('job.install',{id:'refine.kinds_by_meaning',params,every:'off'},refine);
+ const r1=await run('refine.kinds_by_meaning_notice',refine);assert.equal(r1.error,undefined,JSON.stringify(r1).slice(0,600));
+ assert.deepEqual([r1.returned.sorted,r1.returned.kept_as_before,r1.returned.model_calls,r1.returned.counts],[3,0,1,{electrical:1,toy:1,none:1}]);assert.deepEqual(asked,[['TONEOF ring light','Magnetic sensory ball','Ladies shoes']]);
+ const f=await call('finding.get',{id:'meaning.notice.product.n1'},refine);assert.equal(f.detail.label,'electrical');assert.match(f.says,/n1 is electrical \(sorted by meaning, by ponder\)/);
+ await call('notice.update',{id:'n3',data:{product:'USB charger'},reason:'corrected'});await call('notice.create',{id:'n5',data:{product:'A doll house',recent:true},reason:'new'});
+ const r2=await run('refine.kinds_by_meaning_notice',refine);assert.deepEqual([r2.returned.sorted,r2.returned.kept_as_before,r2.returned.model_calls],[2,2,1],JSON.stringify(r2).slice(0,600));assert.deepEqual(asked[1],['USB charger','A doll house']);
+ assert.equal((await call('finding.get',{id:'meaning.notice.product.n3'},refine)).detail.label,'electrical');assert.equal((await call('finding.list',{where:{found_by:'refine.kinds_by_meaning_notice'}},refine)).rows.length,4);
+});

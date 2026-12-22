@@ -151,6 +151,69 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
   means:'Reads a text field of a class and keeps, for each object, the kind its words put it in — by rule, with no model asked: the same answer every time, and the words that decided it are kept. What matches no kind is counted and left out.',
   params:[{key:'class',type:'class',means:'The class to look through.',required:true},{key:'field',type:'field',of:'class',means:'The text field.',required:true},{key:'kinds',type:'json',means:'The kinds and the words of each: {air: ["air", "emission"], water: ["water", "wetland"]}.',required:true},MOST],
   script:`${READ}\n${KEEP}\nlet r = text.label({rows: read([p.field]), field: p.field, kinds: p.kinds})\nlet n = 0\nfor (x of r.rows) {\n  if (x.kind == "other") { continue }\n  keep("label.{{class}}." + p.field + "." + x.id, {kind: "label", about: "{{class}}", subject: x.id, says: x.id + " is " + x.kind + " (" + join(x.kind_because, ", ") + ")", detail: {field: p.field, label: x.kind, because: x.kind_because}})\n  n = n + 1\n}\nreturn {labelled: n, counts: r.counts, findings: sweep()}`},
+ {id:'refine.kinds_by_meaning',layer:'refine',every:'1d',classes:FINDING,title:'Texts sorted into kinds by what they mean',
+  means:'Reads a text field of a class and keeps, for each object, the kind a model puts it in by its meaning — where words would miss what is called otherwise (a ring light is electrical, a sensory ball a toy). Each text is asked about once: a later run asks only for what is new or whose text changed, so a daily run costs little. What fits no kind is kept as "none". For a long history sort by words (refine.labels) and keep this for the rows where the kind matters — narrowed with where.',
+  params:[{key:'class',type:'class',means:'The class to look through.',required:true},{key:'field',type:'field',of:'class',means:'The text field (its first 1,500 characters are read).',required:true},{key:'kinds',type:'json',means:'The kinds, each with what it means: {toy: "anything made for children to play with", electrical: "small household goods that plug in or hold a battery"} (2 to 40, lowercase words).',required:true},{key:'about',type:'text',means:'What the texts are, in a few words: "product recall notices".'},{key:'where',type:'json',means:'Only the objects under this condition: {recent: true} or {published: {gte: "2026-12-01"}}.'},{key:'most',type:'number',means:'How many objects are sorted at most.',default:500}],
+  script:`${KEEP}
+let rows = []
+let off = 0
+while (off < p.most) {
+  let q = {fields: [p.field], limit: 500, offset: off, sort: "id"}
+  if (p.where != null) { q.where = p.where }
+  let r = {{class}}.list(q)
+  for (x of r.rows) { push(rows, x) }
+  if (len(r.rows) < 500) { break }
+  off = off + 500
+}
+if (off >= p.most) { stop("More than " + str(p.most) + " objects of {{class}} would be sorted: narrow them with where (the last days, the open ones), or install the job again with a larger most.", {}) }
+let old = {}
+off = 0
+while (true) {
+  let f = finding.list({where: {found_by: p.job}, fields: ["subject", "says", "detail"], sort: "id", limit: 500, offset: off}).rows
+  for (o of f) { old[o.subject] = o }
+  if (len(f) < 500) { break }
+  off = off + 500
+}
+let todo = []
+let same = 0
+for (x of rows) {
+  if (x[p.field] == null) { continue }
+  let t = str(x[p.field]).slice(0, 1500)
+  if (trim(t) == "") { continue }
+  let o = old[x.id]
+  if (o != null && o.detail != null && o.detail.text == t) {
+    keep(o.id, {kind: "label", about: "{{class}}", subject: x.id, says: o.says, detail: o.detail})
+    same = same + 1
+  } else { push(todo, {id: x.id, text: t}) }
+}
+let kinds = []
+for (k of keys(p.kinds)) { push(kinds, {key: k, means: str(p.kinds[k])}) }
+let counts = {}
+let asked = 0
+let model_name = null
+let i = 0
+while (i < len(todo)) {
+  let part = todo.slice(i, i + 50)
+  let texts = []
+  for (x of part) { push(texts, x.text) }
+  let a = {texts: texts, kinds: kinds}
+  if (p.about != null && p.about != "") { a.about = p.about }
+  let r = model.classify(a)
+  model_name = r.model
+  asked = asked + 1
+  let j = 0
+  for (x of part) {
+    let k = r.kinds[j]
+    j = j + 1
+    let says = x.id + " fits none of the kinds"
+    if (k != null) { says = x.id + " is " + k }
+    if (k == null) { k = "none" }
+    keep("meaning.{{class}}." + p.field + "." + x.id, {kind: "label", about: "{{class}}", subject: x.id, says: says + " (sorted by meaning, by " + r.model + ")", detail: {field: p.field, label: k, by: "model", model: r.model, text: x.text}})
+  }
+  i = i + 50
+}
+for (f of found_now) { let k = f.detail.label; if (counts[k] == null) { counts[k] = 0 }; counts[k] = counts[k] + 1 }
+return {sorted: len(todo), kept_as_before: same, model_calls: asked, model: model_name, counts: counts, findings: sweep()}`},
  {id:'refine.keywords',layer:'refine',every:'7d',classes:FINDING,title:'The words that mark each group out',
   means:'Reads a text field of a class and keeps, for each value of the grouping fields, the words its texts use far more than the others do — what each maker, region or year is about, without anyone reading them all.',
   params:[{key:'class',type:'class',means:'The class to look through.',required:true},{key:'field',type:'field',of:'class',means:'The text field.',required:true},{key:'by',type:'fields',of:'class',means:'The fields to group by.',required:true},{key:'top',type:'number',means:'How many words a group.',default:8},MOST],
