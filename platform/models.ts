@@ -23,7 +23,10 @@ const today=()=>new Date().toISOString().slice(0,10);
 export async function modelsFor(db:Db,purpose:Purpose):Promise<ModelResource[]>{
  const {list}=await import('./objects');
  const rows=((await list(db,READER,{class:'resource',where:{kind:'model'},limit:200} as never)) as {rows:Row[]}).rows as unknown as ModelResource[];
- return rows.filter(m=>String(m.status||'on')==='on'&&Array.isArray(m.serves)&&m.serves.includes(purpose)).sort((a,b)=>(a.settings?.order??100)-(b.settings?.order??100)||a.id.localeCompare(b.id));
+ const serving=(p:Purpose)=>rows.filter(m=>String(m.status||'on')==='on'&&Array.isArray(m.serves)&&m.serves.includes(p)).sort((a,b)=>(a.settings?.order??100)-(b.settings?.order??100)||a.id.localeCompare(b.id));
+ // Reading a text (extract: sorting, summing up, translating, naming what it mentions) is the lesser part of what a
+ // model that thinks does: where no model is set to serve it, those that think stand in — within their own limits.
+ const got=serving(purpose);return got.length||purpose!=='extract'?got:serving('think');
 }
 // What may be said of a model resource (called from the resource's own check).
 export function checkModel(next:Row):void{

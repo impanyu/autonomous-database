@@ -183,6 +183,9 @@ fixed form and decides nothing. What it gives is what a model read, not a fact: 
   made       model.draw ({prompt}: a picture kept as a file — it illustrates, it is no record)
              model.world ({files: [photographs of one place]}: a scene in three dimensions kept as a file, shown by the
              component "world"; slow work comes back as {working, continue} — call again with {continue})
+Sorting by meaning is the model's, by words text.label's: words miss what is called otherwise (a "ring light" is electrical, a
+"sensory ball" a toy). Where the kind matters and the rows are few — the last days' notices, the open tickets — sort those
+with model.classify, and keep text.label for the long history.
 A tool called wrongly answers with what it takes. model.classify({texts, kinds: [{key, means}]}) sorts texts into kinds
 you name when words alone cannot (text.label first: it costs nothing and gives the same answer every time):
   let r = sale.list({limit: 5000})

@@ -143,3 +143,11 @@ test('a scene in three dimensions from photographs: started, asked after, and ke
  reply=()=>({status:402,body:{error:{code:'CREDITS_UNAVAILABLE',message:'no credit left'}}});await assert.rejects(()=>call(dana,'model.world',{files:[a,b]}),/402 \(out of credit.*no credit left/);
  assert.ok((await call(boss,'model.usage',{})).rows.some(r=>r.resource==='atlas'&&r.purpose==='world'&&r.calls>=4));
 });
+test('where no model is set to read texts, those that think stand in; a model set for it is used first',async()=>{
+ const m=await at('models');
+ for(const r of (await call(boss,'resource.list',{where:{kind:'model'},limit:200})).rows)if((r.serves||[]).includes('extract')&&r.status!=='off')await call(boss,'resource.update',{id:r.id,data:{status:'off'},reason:'for the test'});
+ await call(boss,'resource.create',{id:'ponder',data:{kind:'model',status:'on',where:base+'/v1',settings:{model:'big-thinker'},serves:['think']},reason:'a model to think with'});
+ assert.ok((await m.modelsFor(db,'extract')).map(x=>x.id).includes('ponder'));assert.deepEqual((await m.modelsFor(db,'see')).map(x=>x.id).filter(x=>x==='ponder'),[]);
+ await call(boss,'resource.create',{id:'reader2',data:{kind:'model',status:'on',where:base+'/v1',settings:{model:'small-reader'},serves:['extract']},reason:'a model to read with'});
+ assert.deepEqual((await m.modelsFor(db,'extract')).map(x=>x.id),['reader2']);
+});
