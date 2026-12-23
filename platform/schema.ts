@@ -109,8 +109,6 @@ end $f$`,
   `create table if not exists secrets(id text primary key, sealed text not null, at timestamptz not null default now())`,
  ]},
  {version:7,name:'a key has a name of its own, may end by itself, and may be one that only reads',statements:[
-  // A class may take entries from the people who use the platform, not only from its layer (objects.ts: entries).
-  'alter table object_kinds add column if not exists entries text',
   'alter table platform_keys add column if not exists id text',
   'alter table platform_keys add column if not exists expires_at timestamptz',
   'alter table platform_keys add column if not exists read_only boolean not null default false',
@@ -165,6 +163,10 @@ end $f$`,
      union all select k.name, k.fields, k.parent, up.n+1 from object_kinds k join up on k.name=up.parent where up.n < 8) select x from up, jsonb_array_elements(up.fields) x) f(e) on true
    where coalesce((e->>'searchable')::boolean, false) and o.data->(e->>'key') is not null and jsonb_typeof(o.data->(e->>'key')) <> 'null'
    group by o.kind, o.id on conflict (kind, id) do update set tsv=excluded.tsv`,
+ ]},
+ // (A step that has run somewhere is never added to: a database that ran it would not get the addition.)
+ {version:11,name:'a class may take entries from the people who use the platform',statements:[
+  'alter table object_kinds add column if not exists entries text',
  ]},
 ];
 export async function migratePlatform(db:Db):Promise<{applied:number[];version:number}>{
