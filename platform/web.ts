@@ -14,6 +14,8 @@ function piece(html:string):string{
  for(const tag of ['article','main']){const a=new RegExp('<'+tag+'\\b[^>]*>','i').exec(s);if(!a)continue;const end=s.toLowerCase().lastIndexOf('</'+tag);
   if(end>a.index){const inner=s.slice(a.index,end);if(inner.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').length>600){s=inner;break;}}}
  return s.replace(/<header\b[\s\S]*?<\/header>/gi,m=>/<h1\b/i.test(m)?m:' ');}
+const THIN=200;      // fewer letters than this is a page that has not been drawn yet
+const bare=(html:string):number=>html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().length;
 export async function readWeb(_db:Db,a:{url?:unknown;most?:unknown}):Promise<Row>{
  const given=String(a.url??'').trim();if(!given||given.length>2000)throw new Error('url is the address of the page to read: "https://…".');
  let u:URL;try{u=new URL(/^[a-z][a-z0-9+.-]*:/i.test(given)?given:'https://'+given);}catch{throw new Error('"'+given.slice(0,80)+'" is not an address. Give it whole: "https://example.org/a-page".');}
@@ -21,10 +23,18 @@ export async function readWeb(_db:Db,a:{url?:unknown;most?:unknown}):Promise<Row
  if(u.username||u.password)throw new Error('An address with a name and password in it is not read.');
  const most=a.most===undefined||a.most===null?20000:Number(a.most);if(!Number.isFinite(most)||most<200||most>60000)throw new Error('most is how many letters of the text to give, from 200 to 60000 (20000 when left out).');
  const {fetchFrom}=await import('./sources'),readers=await import('./readers'),h=await import('./html');
- const got=await fetchFrom({url:u.toString(),headers:{accept:'text/html, application/xhtml+xml, application/pdf;q=0.9, text/plain;q=0.8, */*;q=0.5'},maxBytes:12*1024*1024,timeoutMs:30_000,retries:1,freshS:300});
+ let got=await fetchFrom({url:u.toString(),headers:{accept:'text/html, application/xhtml+xml, application/pdf;q=0.9, text/plain;q=0.8, */*;q=0.5'},maxBytes:12*1024*1024,timeoutMs:30_000,retries:1,freshS:300});
  if(got.status>=400)throw new Error('The site answered '+got.status+' for that address.');
+ // A page that says next to nothing until its scripts have run is opened once more in the browser an administrator
+ // set up, when there is one: the same door and the same rules (sources.ts, fetchFrom), held for every request it makes.
+ let opened=false;
+ if(readers.kindOf(got.bytes,new URL(got.url||u.toString()).pathname,got.type)==='html'&&bare(piece(new TextDecoder('utf-8',{fatal:false}).decode(got.bytes)))<THIN){
+  const {list}=await import('./objects');
+  const all=((await list(_db,{writes:['work'],sees:['io_in','data','refine','io_out','audit','work'],by:'platform'} as never,{class:'resource',where:{kind:'browser'},limit:20} as never)) as {rows:Row[]}).rows;
+  const browser=all.find(b=>String(b.status||'on')==='on');
+  if(browser){try{const again=await fetchFrom({url:u.toString(),maxBytes:12*1024*1024,timeoutMs:45_000,freshS:0,render:browser as never});if(again.status<400&&bare(piece(new TextDecoder('utf-8',{fatal:false}).decode(again.bytes)))>=THIN){got=again;opened=true;}}catch{/* the plain answer stands */}}}
  const at=new URL(got.url||u.toString()),kind=readers.kindOf(got.bytes,at.pathname,got.type);
- const out:Row={url:at.toString(),site:at.hostname.replace(/^www\./,''),kind,fetched_at:got.fetched_at};
+ const out:Row={url:at.toString(),site:at.hostname.replace(/^www\./,''),kind,fetched_at:got.fetched_at,...(opened?{opened_in:'browser'}:{})};
  let text='',links:Row[]=[];
  if(kind==='html'){const src=new TextDecoder('utf-8',{fatal:false}).decode(got.bytes);
   out.title=(meta(src,['og:title','twitter:title'])||h.htmlTitle(src)).slice(0,300);

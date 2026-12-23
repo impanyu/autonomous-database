@@ -15,6 +15,8 @@ const server=createServer((req,res)=>{const u=new URL(req.url,'http://x');seen.p
  if(u.pathname==='/data.json')return send(200,'application/json',JSON.stringify([{name:'Bolt',price:2.5},{name:'Nut',price:0.4},{name:'Washer',price:0.1}]));
  // a page that shows nothing until its script has run; it also asks for a picture and for an address on a private network
  if(u.pathname==='/shop')return send(200,'text/html','<html><body><h1>Shop</h1><img src="/logo.png"><div id="t">Loading…</div><script>fetch("http://192.168.77.1/inside").catch(()=>{});fetch("/data.json").then(r=>r.json()).then(rows=>{document.getElementById("t").innerHTML="<table><tr><th>name</th><th>price</th></tr>"+rows.map(r=>"<tr><td>"+r.name+"</td><td>"+r.price+"</td></tr>").join("")+"</table>";});</script></body></html>');
+ if(u.pathname==='/story')return send(200,'text/html','<html><head><title>The story</title></head><body><main id="m">Loading…</main><script>document.getElementById("m").innerHTML="<h1>The story</h1><p>"+"The river rose in the night and by morning the lower road was under water. ".repeat(6)+"</p>"</script></body></html>');
+ if(u.pathname==='/plain')return send(200,'text/html','<html><head><title>Plain</title></head><body><main><p>'+'Nothing here needs a script to be read, and so no browser is asked. '.repeat(6)+'</p></main></body></html>');
  if(u.pathname==='/private/page')return send(200,'text/html','<html><body><table><tr><th>a</th></tr><tr><td>1</td></tr></table></body></html>');
  if(u.pathname==='/logo.png')return send(200,'image/png','x');
  send(404,'text/plain','no');});
@@ -52,6 +54,9 @@ test('a page that shows nothing until its scripts have run is opened in the brow
  seen.length=0;await assert.rejects(()=>call(ina,'source.ask',{id:'shop',operation:'hidden'}),/robots\.txt does not allow fetching \/private\/page/);assert.ok(!seen.some(s=>s.path==='/private/page'));
  // the official way failing, the page is the other way: the answer says which way gave it and what was tried
  const w=await call(ina,'source.ask',{id:'shop',operation:'items'});assert.equal(w.way,'page');assert.equal(w.total,3);assert.equal(w.tried[0].operation,'items');assert.match(w.tried[0].problem,/503/);
+ // one page read (web.read): next to nothing in the plain answer, so it is opened in the browser; a page that reads plainly is not
+ const story=await call(boss,'web.read',{url:base+'/story'});assert.equal(story.opened_in,'browser');assert.match(story.text,/the lower road was under water/);assert.equal(story.title,'The story');
+ const plain=await call(boss,'web.read',{url:base+'/plain'});assert.equal(plain.opened_in,undefined);assert.match(plain.text,/no browser is asked/);
  // a browser turned off is no browser
  await call(boss,'resource.update',{id:'chromium',data:{status:'off'},reason:'not now'});await assert.rejects(()=>call(ina,'source.ask',{id:'shop',operation:'page'}),/none is set up/);
 });

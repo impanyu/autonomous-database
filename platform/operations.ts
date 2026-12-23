@@ -96,7 +96,7 @@ export const PLATFORM_OPERATIONS:Record<string,Operation>={
   run:async(db,a,by)=>(await import('./models')).classify(db,by||{writes:[],sees:[],by:'?'},a as never)},
  'model.embed':{layer:'work',open:true,args:'{texts}',title:'Numbers that stand for the meaning of each text ({texts}), for finding what is near in meaning',
   run:async(db,a,by)=>(await import('./models')).embed(db,by||{writes:[],sees:[],by:'?'},a as never)},
- 'web.read':{reads:true,layer:'work',open:true,args:'{url, most?}',title:'One page of the web read ({url}): its title, who published it and when where it says, its words without the menus round them (most: how many letters, 20000 when left out), its opening lines and the pages its text points to. Only a public address, as the site\'s robots.txt allows; nothing is stored by reading',
+ 'web.read':{reads:true,layer:'work',open:true,args:'{url, most?}',title:'One page of the web read ({url}): its title, who published it and when where it says, its words without the menus round them (most: how many letters, 20000 when left out), its opening lines and the pages its text points to. Only a public address, as the site\'s robots.txt allows; a page that shows nothing until its scripts have run is opened in the browser, where an administrator set one up (opened_in says so); nothing is stored by reading',
   run:async(db,a)=>(await import('./web')).readWeb(db,a as never)},
  'model.summarize':{layer:'work',open:true,args:'{text, words?, about?}',title:'A text said shortly ({text; words: the most, default 120}): a summary in the language of the text and its main points',
   run:async(db,a,by)=>(await import('./models')).summarize(db,by||{writes:[],sees:[],by:'?'},a as never)},
