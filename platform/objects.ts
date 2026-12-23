@@ -834,7 +834,10 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
  const admin=c.writes.includes('work'),staff=c.writes.length>0,sys:Caller={writes:[],sees:[...LAYERS],by:'page'};
  const may=(p:Row)=>{const au=String(p.audience||'administrators');return admin||(au==='staff'&&staff)||au==='members';};
  if(a.id===undefined||a.id===null||a.id===''){const all=(await list(db,sys,{class:'page',limit:500} as ListArgs) as {rows:Row[]}).rows.filter(may);
-  return {pages:all.sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0)||String(x.title).localeCompare(String(y.title))).map(p=>({id:p.id,title:p.title,means:p.means||'',audience:p.audience||'administrators',...(Array.isArray(p.params)&&p.params.length?{params:p.params,example:p.example}:{})}))};}
+  // what each page is about: the class its first block reads, by its title — so that a front page can gather the pages of one subject
+  const first=(p:Row)=>{const b=(Array.isArray(p.blocks)?p.blocks:[]).find((x:Row)=>x&&typeof x.class==='string');return b?String((b as Row).class):'';},titles=new Map<string,string>();
+  for(const n of new Set(all.map(first).filter(Boolean))){const k=await kindOf(db,n);titles.set(n,String(k?.title&&k.title!==n?k.title:n.replace(/_/g,' ')));}
+  return {pages:all.sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0)||String(x.title).localeCompare(String(y.title))).map(p=>({id:p.id,title:p.title,means:p.means||'',audience:p.audience||'administrators',...(first(p)?{about:titles.get(first(p))}:{}),...(Array.isArray(p.params)&&p.params.length?{params:p.params,example:p.example}:{})}))};}
  const p=await get(db,sys,{class:'page',id:String(a.id)}) as Row|null;if(!p||!may(p))throw new Error('There is no page "'+String(a.id)+'" for you. page.show({}) lists the pages you may open.');
  const audience=String(p.audience||'administrators');const reach:Caller={writes:[],sees:audience==='administrators'?[...LAYERS]:PAGE_REACH,by:c.by,...(c.user?{user:c.user}:{}),...(c.seen?{seen:c.seen}:{})};
  const given=await pageParams(p,a.params);
