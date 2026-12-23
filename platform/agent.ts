@@ -197,6 +197,10 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              differently), paths (from step to step), survival (how long things last, some not ended yet), concentration,
              weighted, allocate (a total shared out exactly), split; text.mask (who someone is, taken out), text.summary;
              date.fiscal, date.workday; geo.hull, geo.inside (which area each place lies in)
+  at work    calc.simulate (a figure not known exactly, tried many times: a range to plan by), round, key (the same thing
+             sent twice lands on one object), currency (the caller gives the rates), rhythm (when in the week things
+             happen); text.sentiment (pleased or not, by rule), text.contact (emails and phones written one way);
+             geo.round (the order to visit stops in); biz.depreciation, biz.tiers (commission, bands), biz.pace (will the budget last)
   a business biz.customers (each customer: how lately, how often, how much — and what kind that makes, who is overdue),
              biz.cohorts (do those won in a month still buy), biz.funnel (where people drop out), biz.abc (which few carry
              the trade), biz.reorder (when to order again), biz.ads (what adverts bring back: ctr, cpa, roas, cac),
