@@ -42,6 +42,14 @@ test('the router is shown the nearest pages the reader may open and names one: i
  // a page the router makes up is no page
  says=['{"page":"secrets"}'];assert.equal((await route(db,amy,{q:'the users here'})).page,null);
 });
+test('with no model for meaning, the router is shown more pages, each more briefly — a question in other words still finds its page',async()=>{
+ await call(boss,'resource.update',{id:'light',data:{serves:['extract']},reason:'no vectors for a while'});
+ for(let i=0;i<14;i++)await call(boss,'page.create',{id:'filler'+i,data:{title:'Filler '+i,means:'Something else.',audience:'members',blocks:[{title:'Drugs',class:'drug',fields:['name'],limit:5}]},reason:'more pages than ten'});
+ says=['{"page":"cities"}'];const r=await route(db,amy,{q:'城市人口'});assert.equal(r.page.id,'cities');
+ const shown=seen.at(-1).body.messages[1].content;assert.match(shown,/- cities: Cities — Every city and its people\. \(searchable\)/);assert.equal((shown.match(/^- /gm)||[]).length,16);
+ for(let i=0;i<14;i++)await call(boss,'page.delete',{id:'filler'+i,reason:'done'});
+ await call(boss,'resource.update',{id:'light',data:{serves:['extract','embed']},reason:'vectors again'});
+});
 test('when the router names none, the way out is asked for the page — once — and the reader is told it is being prepared',async()=>{
  says=['{"page":null}'];const off=await route(db,amy,{q:'rainfall by month'});assert.deepEqual([off.page,off.preparing],[null,false]);assert.match(off.why,/no agent is at work/);
  process.env.PLATFORM_AGENTS='on';says=['{"page":null}'];
