@@ -1,0 +1,556 @@
+day,channel,campaign,impressions,clicks,spend,conversions,revenue
+2026-09-01,Google Ads,Winter Sale,11329,384,351.73,26,1721.19
+2026-09-01,Google Ads,Brand search,9094,559,304.5,36,1315.86
+2026-09-01,Meta Ads,Lookalike,7920,156,116.69,1,37.94
+2026-09-01,Meta Ads,Retargeting,9166,261,226.95,4,131.38
+2026-09-01,LinkedIn Ads,Decision makers,8872,47,168.04,1,94.48
+2026-09-02,Google Ads,Winter Sale,9266,286,243.31,17,1256.28
+2026-09-02,Google Ads,Brand search,7650,404,196.13,26,1005.8
+2026-09-02,Meta Ads,Lookalike,11231,182,122.35,2,65.85
+2026-09-02,Meta Ads,Retargeting,6689,154,125.92,3,93.18
+2026-09-02,LinkedIn Ads,Decision makers,6387,35,116.32,1,87.59
+2026-09-03,Google Ads,Winter Sale,10507,375,343.05,19,1341.33
+2026-09-03,Google Ads,Brand search,6394,337,180.57,23,828.19
+2026-09-03,Meta Ads,Lookalike,10295,167,112.24,2,76.16
+2026-09-03,Meta Ads,Retargeting,6139,160,116.1,3,87.58
+2026-09-03,LinkedIn Ads,Decision makers,6514,37,137.21,0,0.0
+2026-09-04,Google Ads,Winter Sale,10683,409,384.87,24,1748.86
+2026-09-04,Google Ads,Brand search,6893,399,191.98,27,980.86
+2026-09-04,Meta Ads,Lookalike,6317,129,88.09,1,36.09
+2026-09-04,Meta Ads,Retargeting,10349,289,250.25,4,113.94
+2026-09-04,LinkedIn Ads,Decision makers,8335,47,171.09,1,97.18
+2026-09-05,Google Ads,Winter Sale,7969,311,303.73,19,1269.43
+2026-09-05,Google Ads,Brand search,6340,436,236.44,34,1240.64
+2026-09-05,Meta Ads,Lookalike,10570,178,123.02,2,75.85
+2026-09-05,Meta Ads,Retargeting,11088,241,198.68,5,156.5
+2026-09-05,LinkedIn Ads,Decision makers,6096,41,137.82,0,0.0
+2026-09-06,Google Ads,Winter Sale,10423,388,320.43,20,1412.7
+2026-09-06,Google Ads,Brand search,9632,619,279.44,52,1961.0
+2026-09-06,Meta Ads,Lookalike,8048,129,90.23,1,35.88
+2026-09-06,Meta Ads,Retargeting,7713,170,131.35,3,86.32
+2026-09-06,LinkedIn Ads,Decision makers,11965,73,281.95,2,197.37
+2026-09-07,Google Ads,Winter Sale,8941,310,266.22,16,1211.47
+2026-09-07,Google Ads,Brand search,8886,557,302.54,45,1684.78
+2026-09-07,Meta Ads,Lookalike,10249,200,152.2,2,64.76
+2026-09-07,Meta Ads,Retargeting,10094,274,199.2,6,192.13
+2026-09-07,LinkedIn Ads,Decision makers,6414,39,129.35,1,83.34
+2026-09-08,Google Ads,Winter Sale,9447,308,276.55,19,1405.08
+2026-09-08,Google Ads,Brand search,8775,470,227.05,36,1394.25
+2026-09-08,Meta Ads,Lookalike,7238,149,101.16,1,33.22
+2026-09-08,Meta Ads,Retargeting,10636,283,225.15,4,116.07
+2026-09-08,LinkedIn Ads,Decision makers,11479,61,201.69,1,81.39
+2026-09-09,Google Ads,Winter Sale,11473,441,369.67,30,2300.83
+2026-09-09,Google Ads,Brand search,10595,687,317.39,49,1950.14
+2026-09-09,Meta Ads,Lookalike,7125,141,96.54,1,34.27
+2026-09-09,Meta Ads,Retargeting,11823,280,240.16,6,184.82
+2026-09-09,LinkedIn Ads,Decision makers,6441,43,144.52,1,96.41
+2026-09-10,Google Ads,Winter Sale,7099,213,205.75,14,950.34
+2026-09-10,Google Ads,Brand search,8145,522,272.78,38,1385.85
+2026-09-10,Meta Ads,Lookalike,6772,113,71.5,1,34.18
+2026-09-10,Meta Ads,Retargeting,9213,213,166.19,4,129.08
+2026-09-10,LinkedIn Ads,Decision makers,10974,66,253.84,1,92.23
+2026-09-11,Google Ads,Winter Sale,7713,301,264.97,14,1033.48
+2026-09-11,Google Ads,Brand search,6897,457,243.49,42,1530.85
+2026-09-11,Meta Ads,Lookalike,7852,122,77.45,1,35.66
+2026-09-11,Meta Ads,Retargeting,6221,163,126.83,2,61.58
+2026-09-11,LinkedIn Ads,Decision makers,8596,49,192.41,1,87.68
+2026-09-12,Google Ads,Winter Sale,9263,366,307.29,23,1755.75
+2026-09-12,Google Ads,Brand search,10022,530,280.62,42,1574.8
+2026-09-12,Meta Ads,Lookalike,10223,204,149.4,2,65.13
+2026-09-12,Meta Ads,Retargeting,11993,332,257.89,6,192.1
+2026-09-12,LinkedIn Ads,Decision makers,10508,63,212.95,1,97.69
+2026-09-13,Google Ads,Winter Sale,11241,363,297.4,21,1501.69
+2026-09-13,Google Ads,Brand search,11601,781,395.12,56,2370.05
+2026-09-13,Meta Ads,Lookalike,9385,148,102.62,1,34.45
+2026-09-13,Meta Ads,Retargeting,9422,255,220.75,5,139.2
+2026-09-13,LinkedIn Ads,Decision makers,11849,77,275.82,2,196.57
+2026-09-14,Google Ads,Winter Sale,6329,230,206.88,16,1047.25
+2026-09-14,Google Ads,Brand search,11535,626,304.26,57,2233.12
+2026-09-14,Meta Ads,Lookalike,7199,121,83.83,1,38.24
+2026-09-14,Meta Ads,Retargeting,8964,213,178.01,4,114.7
+2026-09-14,LinkedIn Ads,Decision makers,11928,75,261.05,2,187.7
+2026-09-15,Google Ads,Winter Sale,7348,284,256.11,15,973.18
+2026-09-15,Google Ads,Brand search,11097,596,310.53,47,1768.1
+2026-09-15,Meta Ads,Lookalike,8988,138,95.98,1,34.41
+2026-09-15,Meta Ads,Retargeting,6156,169,142.33,2,65.5
+2026-09-15,LinkedIn Ads,Decision makers,10894,59,211.14,1,97.01
+2026-09-16,Google Ads,Winter Sale,6966,265,234.61,13,873.76
+2026-09-16,Google Ads,Brand search,7075,474,254.43,31,1354.86
+2026-09-16,Meta Ads,Lookalike,10527,205,152.21,2,75.83
+2026-09-16,Meta Ads,Retargeting,9117,258,225.52,5,143.89
+2026-09-16,LinkedIn Ads,Decision makers,11269,68,240.45,2,166.75
+2026-09-17,Google Ads,Winter Sale,8786,282,273.04,20,1467.7
+2026-09-17,Google Ads,Brand search,10225,634,311.4,50,2065.69
+2026-09-17,Meta Ads,Lookalike,11457,182,127.57,1,33.15
+2026-09-17,Meta Ads,Retargeting,10994,291,214.74,6,164.7
+2026-09-17,LinkedIn Ads,Decision makers,6212,41,152.13,1,98.53
+2026-09-18,Google Ads,Winter Sale,9649,351,310.84,22,1676.66
+2026-09-18,Google Ads,Brand search,10474,682,374.43,64,2422.15
+2026-09-18,Meta Ads,Lookalike,10962,226,162.86,2,75.7
+2026-09-18,Meta Ads,Retargeting,7448,202,148.39,4,129.57
+2026-09-18,LinkedIn Ads,Decision makers,9684,52,195.29,1,96.63
+2026-09-19,Google Ads,Winter Sale,7271,288,273.86,14,899.23
+2026-09-19,Google Ads,Brand search,6018,383,183.67,29,1217.86
+2026-09-19,Meta Ads,Lookalike,8283,138,93.32,1,36.58
+2026-09-19,Meta Ads,Retargeting,8946,215,187.5,4,116.5
+2026-09-19,LinkedIn Ads,Decision makers,10259,59,219.12,2,169.59
+2026-09-20,Google Ads,Winter Sale,11153,403,356.5,20,1500.5
+2026-09-20,Google Ads,Brand search,8506,574,308.09,38,1571.08
+2026-09-20,Meta Ads,Lookalike,8520,155,98.79,1,31.52
+2026-09-20,Meta Ads,Retargeting,6588,178,137.44,3,95.96
+2026-09-20,LinkedIn Ads,Decision makers,7243,49,160.84,1,93.7
+2026-09-21,Google Ads,Winter Sale,8834,310,268.71,21,1489.02
+2026-09-21,Google Ads,Brand search,6290,394,210.47,37,1611.29
+2026-09-21,Meta Ads,Lookalike,11550,226,143.28,3,102.57
+2026-09-21,Meta Ads,Retargeting,8011,176,138.71,3,85.45
+2026-09-21,LinkedIn Ads,Decision makers,10949,65,241.98,1,92.52
+2026-09-22,Google Ads,Winter Sale,10483,347,288.84,16,1116.93
+2026-09-22,Google Ads,Brand search,7863,409,212.06,36,1464.51
+2026-09-22,Meta Ads,Lookalike,7156,119,81.4,1,35.67
+2026-09-22,Meta Ads,Retargeting,9152,258,216.55,4,128.2
+2026-09-22,LinkedIn Ads,Decision makers,7528,46,157.92,1,97.86
+2026-09-23,Google Ads,Winter Sale,10324,333,280.6,22,1441.98
+2026-09-23,Google Ads,Brand search,7744,449,208.32,36,1299.09
+2026-09-23,Meta Ads,Lookalike,7360,143,102.73,1,33.45
+2026-09-23,Meta Ads,Retargeting,6358,160,121.2,2,58.88
+2026-09-23,LinkedIn Ads,Decision makers,6555,37,122.4,1,87.74
+2026-09-24,Google Ads,Winter Sale,11500,407,379.46,21,1613.54
+2026-09-24,Google Ads,Brand search,10725,585,264.0,40,1561.39
+2026-09-24,Meta Ads,Lookalike,10285,170,108.13,1,34.58
+2026-09-24,Meta Ads,Retargeting,10902,284,233.07,6,180.91
+2026-09-24,LinkedIn Ads,Decision makers,7724,47,154.49,1,95.74
+2026-09-25,Google Ads,Winter Sale,11375,441,393.57,24,1600.77
+2026-09-25,Google Ads,Brand search,10533,565,256.06,37,1507.85
+2026-09-25,Meta Ads,Lookalike,10311,178,118.53,2,73.91
+2026-09-25,Meta Ads,Retargeting,7898,199,165.25,3,81.38
+2026-09-25,LinkedIn Ads,Decision makers,7005,36,121.75,1,98.88
+2026-09-26,Google Ads,Winter Sale,10477,395,351.89,21,1576.37
+2026-09-26,Google Ads,Brand search,10530,723,372.82,52,1882.31
+2026-09-26,Meta Ads,Lookalike,9976,185,129.7,2,68.39
+2026-09-26,Meta Ads,Retargeting,8830,235,193.64,4,111.71
+2026-09-26,LinkedIn Ads,Decision makers,7591,44,144.39,1,92.44
+2026-09-27,Google Ads,Winter Sale,8761,305,294.15,18,1286.25
+2026-09-27,Google Ads,Brand search,10787,694,360.61,58,2226.28
+2026-09-27,Meta Ads,Lookalike,10904,181,123.95,2,70.89
+2026-09-27,Meta Ads,Retargeting,11155,275,207.97,6,177.39
+2026-09-27,LinkedIn Ads,Decision makers,10258,54,204.91,1,83.77
+2026-09-28,Google Ads,Winter Sale,8341,305,269.61,15,960.88
+2026-09-28,Google Ads,Brand search,7403,393,190.64,37,1587.9
+2026-09-28,Meta Ads,Lookalike,8617,169,120.69,2,66.46
+2026-09-28,Meta Ads,Retargeting,7197,199,162.54,3,93.43
+2026-09-28,LinkedIn Ads,Decision makers,6653,43,144.17,1,87.2
+2026-09-29,Google Ads,Winter Sale,8263,313,265.99,19,1446.62
+2026-09-29,Google Ads,Brand search,6705,412,195.33,29,1223.93
+2026-09-29,Meta Ads,Lookalike,10985,168,105.97,1,36.68
+2026-09-29,Meta Ads,Retargeting,9712,246,213.06,5,155.92
+2026-09-29,LinkedIn Ads,Decision makers,6056,36,141.36,1,95.13
+2026-09-30,Google Ads,Winter Sale,7037,274,246.99,15,1145.55
+2026-09-30,Google Ads,Brand search,10971,580,283.62,48,1869.59
+2026-09-30,Meta Ads,Lookalike,11694,190,144.21,2,76.84
+2026-09-30,Meta Ads,Retargeting,6670,171,134.38,3,97.71
+2026-09-30,LinkedIn Ads,Decision makers,6807,35,114.43,1,92.53
+2026-10-01,Google Ads,Winter Sale,9771,320,270.08,22,1657.43
+2026-10-01,Google Ads,Brand search,9673,536,248.87,43,1645.07
+2026-10-01,Meta Ads,Lookalike,7364,151,111.01,1,31.86
+2026-10-01,Meta Ads,Retargeting,8408,203,169.02,4,108.15
+2026-10-01,LinkedIn Ads,Decision makers,7426,44,144.27,1,89.32
+2026-10-02,Google Ads,Winter Sale,8394,272,244.5,16,1065.1
+2026-10-02,Google Ads,Brand search,7140,396,217.16,34,1436.65
+2026-10-02,Meta Ads,Lookalike,6752,133,86.49,1,33.13
+2026-10-02,Meta Ads,Retargeting,10544,300,238.95,6,170.0
+2026-10-02,LinkedIn Ads,Decision makers,11256,73,280.0,2,164.88
+2026-10-03,Google Ads,Winter Sale,7225,240,203.55,12,870.04
+2026-10-03,Google Ads,Brand search,9276,578,300.33,42,1690.32
+2026-10-03,Meta Ads,Lookalike,8983,170,116.22,2,67.05
+2026-10-03,Meta Ads,Retargeting,9831,244,180.52,3,86.72
+2026-10-03,LinkedIn Ads,Decision makers,7781,51,175.2,1,97.69
+2026-10-04,Google Ads,Winter Sale,8755,325,309.08,23,1521.28
+2026-10-04,Google Ads,Brand search,10034,535,288.81,40,1445.21
+2026-10-04,Meta Ads,Lookalike,8468,158,119.03,2,67.19
+2026-10-04,Meta Ads,Retargeting,8598,212,185.38,4,130.45
+2026-10-04,LinkedIn Ads,Decision makers,9410,64,207.8,1,91.97
+2026-10-05,Google Ads,Winter Sale,11945,364,358.93,23,1613.05
+2026-10-05,Google Ads,Brand search,7359,468,225.54,38,1586.64
+2026-10-05,Meta Ads,Lookalike,7740,147,101.94,1,36.36
+2026-10-05,Meta Ads,Retargeting,7182,193,143.16,4,108.96
+2026-10-05,LinkedIn Ads,Decision makers,7311,48,174.83,1,84.73
+2026-10-06,Google Ads,Winter Sale,8663,292,268.92,20,1320.63
+2026-10-06,Google Ads,Brand search,10649,606,274.87,44,1617.04
+2026-10-06,Meta Ads,Lookalike,11182,225,166.36,3,95.63
+2026-10-06,Meta Ads,Retargeting,6656,144,108.54,2,63.39
+2026-10-06,LinkedIn Ads,Decision makers,6357,36,137.67,1,98.77
+2026-10-07,Google Ads,Winter Sale,6829,243,218.41,12,816.87
+2026-10-07,Google Ads,Brand search,9943,549,262.7,49,2125.58
+2026-10-07,Meta Ads,Lookalike,10830,179,120.04,1,35.37
+2026-10-07,Meta Ads,Retargeting,8790,205,173.18,4,120.8
+2026-10-07,LinkedIn Ads,Decision makers,10041,65,232.58,1,82.97
+2026-10-08,Google Ads,Winter Sale,6485,232,213.76,14,940.3
+2026-10-08,Google Ads,Brand search,10576,698,374.01,47,1743.32
+2026-10-08,Meta Ads,Lookalike,7849,159,103.74,1,36.71
+2026-10-08,Meta Ads,Retargeting,10210,270,220.57,4,118.52
+2026-10-08,LinkedIn Ads,Decision makers,6839,41,155.98,1,92.61
+2026-10-09,Google Ads,Winter Sale,7181,241,205.13,14,1029.35
+2026-10-09,Google Ads,Brand search,6783,375,197.62,25,976.23
+2026-10-09,Meta Ads,Lookalike,7241,121,80.28,1,37.29
+2026-10-09,Meta Ads,Retargeting,8838,207,154.11,3,83.46
+2026-10-09,LinkedIn Ads,Decision makers,7959,47,158.24,1,87.01
+2026-10-10,Google Ads,Winter Sale,8066,294,288.67,20,1420.53
+2026-10-10,Google Ads,Brand search,6503,425,191.41,33,1277.49
+2026-10-10,Meta Ads,Lookalike,6467,113,79.54,1,31.88
+2026-10-10,Meta Ads,Retargeting,7365,169,141.0,3,91.5
+2026-10-10,LinkedIn Ads,Decision makers,7541,48,175.91,1,95.97
+2026-10-11,Google Ads,Winter Sale,9133,331,317.22,17,1146.95
+2026-10-11,Google Ads,Brand search,10459,591,322.91,45,1947.46
+2026-10-11,Meta Ads,Lookalike,8961,150,94.95,1,37.64
+2026-10-11,Meta Ads,Retargeting,8045,228,196.55,3,94.23
+2026-10-11,LinkedIn Ads,Decision makers,6980,46,180.76,1,81.81
+2026-10-12,Google Ads,Winter Sale,10681,383,376.19,20,1523.53
+2026-10-12,Google Ads,Brand search,11728,634,323.75,58,2357.44
+2026-10-12,Meta Ads,Lookalike,8840,161,110.01,2,72.0
+2026-10-12,Meta Ads,Retargeting,10590,284,223.34,5,155.74
+2026-10-12,LinkedIn Ads,Decision makers,7863,41,147.46,1,93.88
+2026-10-13,Google Ads,Winter Sale,9780,343,315.7,21,1543.81
+2026-10-13,Google Ads,Brand search,8757,560,288.53,50,1836.95
+2026-10-13,Meta Ads,Lookalike,7736,148,97.16,1,35.27
+2026-10-13,Meta Ads,Retargeting,9254,198,172.22,3,90.14
+2026-10-13,LinkedIn Ads,Decision makers,10686,61,225.42,1,89.71
+2026-10-14,Google Ads,Winter Sale,6938,233,211.88,12,820.9
+2026-10-14,Google Ads,Brand search,6485,359,167.26,32,1363.2
+2026-10-14,Meta Ads,Lookalike,8611,173,132.15,1,33.93
+2026-10-14,Meta Ads,Retargeting,6541,167,133.18,3,88.77
+2026-10-14,LinkedIn Ads,Decision makers,6188,36,127.24,1,93.43
+2026-10-15,Google Ads,Winter Sale,10999,364,355.98,20,1482.39
+2026-10-15,Google Ads,Brand search,11249,719,395.05,50,2015.66
+2026-10-15,Meta Ads,Lookalike,9801,164,109.92,2,75.7
+2026-10-15,Meta Ads,Retargeting,7447,176,126.85,3,94.21
+2026-10-15,LinkedIn Ads,Decision makers,9952,66,231.27,1,89.86
+2026-10-16,Google Ads,Winter Sale,6523,248,208.74,15,987.97
+2026-10-16,Google Ads,Brand search,10880,681,373.96,49,2015.17
+2026-10-16,Meta Ads,Lookalike,6389,128,81.73,1,34.21
+2026-10-16,Meta Ads,Retargeting,9929,218,173.48,4,109.22
+2026-10-16,LinkedIn Ads,Decision makers,9137,50,190.57,1,98.98
+2026-10-17,Google Ads,Winter Sale,7956,302,279.42,15,1019.99
+2026-10-17,Google Ads,Brand search,6829,355,173.57,33,1287.39
+2026-10-17,Meta Ads,Lookalike,10785,193,127.85,1,37.77
+2026-10-17,Meta Ads,Retargeting,8661,215,173.27,5,150.78
+2026-10-17,LinkedIn Ads,Decision makers,7488,48,168.79,1,87.08
+2026-10-18,Google Ads,Winter Sale,10954,388,353.37,24,1527.47
+2026-10-18,Google Ads,Brand search,11720,649,296.35,47,2064.68
+2026-10-18,Meta Ads,Lookalike,8472,145,94.66,1,34.08
+2026-10-18,Meta Ads,Retargeting,7854,184,159.48,3,93.24
+2026-10-18,LinkedIn Ads,Decision makers,11969,72,248.43,1,96.88
+2026-10-19,Google Ads,Winter Sale,6125,227,202.25,13,910.75
+2026-10-19,Google Ads,Brand search,7455,408,210.42,34,1262.7
+2026-10-19,Meta Ads,Lookalike,7452,125,80.77,1,32.45
+2026-10-19,Meta Ads,Retargeting,7372,207,179.93,3,94.23
+2026-10-19,LinkedIn Ads,Decision makers,10716,65,229.09,1,89.62
+2026-10-20,Google Ads,Winter Sale,9312,352,316.97,25,1910.73
+2026-10-20,Google Ads,Brand search,11755,660,348.96,53,1926.97
+2026-10-20,Meta Ads,Lookalike,7507,136,97.98,1,32.91
+2026-10-20,Meta Ads,Retargeting,9703,269,204.74,4,111.31
+2026-10-20,LinkedIn Ads,Decision makers,6200,35,125.11,1,87.9
+2026-10-21,Google Ads,Winter Sale,6057,226,212.67,13,933.75
+2026-10-21,Google Ads,Brand search,9564,569,311.27,50,1984.26
+2026-10-21,Meta Ads,Lookalike,11409,228,147.29,2,66.87
+2026-10-21,Meta Ads,Retargeting,7365,159,129.91,3,86.43
+2026-10-21,LinkedIn Ads,Decision makers,7481,51,179.17,1,91.74
+2026-10-22,Google Ads,Winter Sale,7470,251,213.76,16,1118.57
+2026-10-22,Google Ads,Brand search,9162,630,293.04,50,2185.76
+2026-10-22,Meta Ads,Lookalike,6905,108,71.16,1,33.92
+2026-10-22,Meta Ads,Retargeting,7832,205,171.47,4,109.23
+2026-10-22,LinkedIn Ads,Decision makers,10738,61,214.37,1,95.24
+2026-10-23,Google Ads,Winter Sale,7921,253,249.69,16,1195.46
+2026-10-23,Google Ads,Brand search,11697,684,372.52,45,1821.3
+2026-10-23,Meta Ads,Lookalike,7976,139,94.54,1,34.75
+2026-10-23,Meta Ads,Retargeting,11632,255,211.26,4,122.9
+2026-10-23,LinkedIn Ads,Decision makers,6956,45,155.56,1,84.06
+2026-10-24,Google Ads,Winter Sale,11777,358,344.08,19,1267.97
+2026-10-24,Google Ads,Brand search,7341,458,212.71,42,1810.62
+2026-10-24,Meta Ads,Lookalike,6644,104,72.39,1,38.29
+2026-10-24,Meta Ads,Retargeting,6284,156,116.76,3,88.65
+2026-10-24,LinkedIn Ads,Decision makers,10254,68,237.88,1,83.15
+2026-10-25,Google Ads,Winter Sale,8071,294,287.54,15,1010.3
+2026-10-25,Google Ads,Brand search,11593,668,331.08,45,1927.53
+2026-10-25,Meta Ads,Lookalike,7096,120,84.42,1,37.94
+2026-10-25,Meta Ads,Retargeting,6928,169,127.95,3,90.42
+2026-10-25,LinkedIn Ads,Decision makers,7481,47,166.02,1,97.57
+2026-10-26,Google Ads,Winter Sale,11236,426,351.44,22,1608.59
+2026-10-26,Google Ads,Brand search,9905,514,263.6,35,1263.13
+2026-10-26,Meta Ads,Lookalike,6679,106,81.21,1,32.35
+2026-10-26,Meta Ads,Retargeting,9060,210,151.44,3,86.88
+2026-10-26,LinkedIn Ads,Decision makers,6401,42,138.73,1,95.93
+2026-10-27,Google Ads,Winter Sale,10125,334,322.79,23,1571.43
+2026-10-27,Google Ads,Brand search,10877,684,352.08,44,1593.38
+2026-10-27,Meta Ads,Lookalike,7849,123,87.62,1,37.28
+2026-10-27,Meta Ads,Retargeting,11443,254,206.96,6,172.01
+2026-10-27,LinkedIn Ads,Decision makers,10862,61,222.88,1,98.32
+2026-10-28,Google Ads,Winter Sale,7516,248,231.2,13,822.35
+2026-10-28,Google Ads,Brand search,10464,600,276.94,44,1774.53
+2026-10-28,Meta Ads,Lookalike,6859,124,80.42,1,36.44
+2026-10-28,Meta Ads,Retargeting,7910,213,171.94,3,97.81
+2026-10-28,LinkedIn Ads,Decision makers,9652,59,197.46,1,89.47
+2026-10-29,Google Ads,Winter Sale,11051,336,287.2,20,1440.9
+2026-10-29,Google Ads,Brand search,8108,489,238.96,46,1681.38
+2026-10-29,Meta Ads,Lookalike,8315,161,107.51,1,36.64
+2026-10-29,Meta Ads,Retargeting,6425,138,114.73,2,57.32
+2026-10-29,LinkedIn Ads,Decision makers,11186,77,250.61,2,167.36
+2026-10-30,Google Ads,Winter Sale,9239,347,309.82,20,1392.77
+2026-10-30,Google Ads,Brand search,10847,704,383.82,60,2388.55
+2026-10-30,Meta Ads,Lookalike,11550,189,127.89,2,70.51
+2026-10-30,Meta Ads,Retargeting,6585,187,156.4,3,90.43
+2026-10-30,LinkedIn Ads,Decision makers,7487,50,183.54,1,97.2
+2026-10-31,Google Ads,Winter Sale,6247,199,192.22,9,681.08
+2026-10-31,Google Ads,Brand search,8379,427,207.41,29,1127.88
+2026-10-31,Meta Ads,Lookalike,11368,219,166.09,3,103.28
+2026-10-31,Meta Ads,Retargeting,10593,237,198.07,5,157.32
+2026-10-31,LinkedIn Ads,Decision makers,6077,36,134.42,1,90.98
+2026-11-01,Google Ads,Winter Sale,11449,441,366.25,30,2040.57
+2026-11-01,Google Ads,Brand search,10600,571,275.07,45,1674.0
+2026-11-01,Meta Ads,Lookalike,6088,106,72.14,1,33.8
+2026-11-01,Meta Ads,Retargeting,9062,204,177.81,3,88.44
+2026-11-01,LinkedIn Ads,Decision makers,8185,53,191.32,1,86.37
+2026-11-02,Google Ads,Winter Sale,10021,366,353.42,24,1537.5
+2026-11-02,Google Ads,Brand search,11063,702,353.4,47,1973.48
+2026-11-02,Meta Ads,Lookalike,10451,168,111.08,1,34.43
+2026-11-02,Meta Ads,Retargeting,10499,225,190.17,3,81.47
+2026-11-02,LinkedIn Ads,Decision makers,11467,71,234.68,1,81.74
+2026-11-03,Google Ads,Winter Sale,7290,232,209.42,14,1024.32
+2026-11-03,Google Ads,Brand search,11926,654,296.07,51,1927.72
+2026-11-03,Meta Ads,Lookalike,6957,118,81.83,1,33.5
+2026-11-03,Meta Ads,Retargeting,7302,189,142.76,3,90.92
+2026-11-03,LinkedIn Ads,Decision makers,6257,33,114.38,1,84.06
+2026-11-04,Google Ads,Winter Sale,9907,311,263.65,17,1145.77
+2026-11-04,Google Ads,Brand search,6642,376,180.94,27,1131.59
+2026-11-04,Meta Ads,Lookalike,10077,159,104.5,1,37.58
+2026-11-04,Meta Ads,Retargeting,6829,150,112.57,2,61.54
+2026-11-04,LinkedIn Ads,Decision makers,6944,37,124.31,1,91.26
+2026-11-05,Google Ads,Winter Sale,10383,415,352.05,27,1883.32
+2026-11-05,Google Ads,Brand search,9414,591,291.28,53,2073.75
+2026-11-05,Meta Ads,Lookalike,7118,136,101.03,1,37.69
+2026-11-05,Meta Ads,Retargeting,8104,218,189.59,4,122.7
+2026-11-05,LinkedIn Ads,Decision makers,7084,46,164.49,1,97.73
+2026-11-06,Google Ads,Winter Sale,11085,333,278.4,16,1067.45
+2026-11-06,Google Ads,Brand search,7150,427,229.54,35,1356.38
+2026-11-06,Meta Ads,Lookalike,11759,187,126.4,2,72.4
+2026-11-06,Meta Ads,Retargeting,9598,230,188.41,4,111.96
+2026-11-06,LinkedIn Ads,Decision makers,10449,70,233.34,2,189.81
+2026-11-07,Google Ads,Winter Sale,7306,254,215.48,17,1274.71
+2026-11-07,Google Ads,Brand search,10816,728,345.99,47,1773.57
+2026-11-07,Meta Ads,Lookalike,8888,156,108.74,1,35.06
+2026-11-07,Meta Ads,Retargeting,7472,164,128.52,3,86.48
+2026-11-07,LinkedIn Ads,Decision makers,9983,52,176.81,1,90.87
+2026-11-08,Google Ads,Winter Sale,8344,251,210.71,16,1127.41
+2026-11-08,Google Ads,Brand search,9553,613,319.2,58,2220.28
+2026-11-08,Meta Ads,Lookalike,10222,197,130.52,2,69.31
+2026-11-08,Meta Ads,Retargeting,10643,265,221.32,6,197.41
+2026-11-08,LinkedIn Ads,Decision makers,7685,42,150.54,1,90.46
+2026-11-09,Google Ads,Winter Sale,6128,234,223.49,15,1073.87
+2026-11-09,Google Ads,Brand search,11745,762,377.4,52,2274.4
+2026-11-09,Meta Ads,Lookalike,11791,187,140.7,2,64.1
+2026-11-09,Meta Ads,Retargeting,11581,285,247.39,6,186.36
+2026-11-09,LinkedIn Ads,Decision makers,11628,76,251.85,2,187.96
+2026-11-10,Google Ads,Winter Sale,9180,317,296.68,22,1473.03
+2026-11-10,Google Ads,Brand search,6595,428,203.02,36,1380.94
+2026-11-10,Meta Ads,Lookalike,11705,202,153.95,2,75.22
+2026-11-10,Meta Ads,Retargeting,6564,167,129.33,3,82.12
+2026-11-10,LinkedIn Ads,Decision makers,7260,48,160.44,1,86.5
+2026-11-11,Google Ads,Winter Sale,6386,236,208.87,14,964.1
+2026-11-11,Google Ads,Brand search,7220,471,233.41,32,1241.97
+2026-11-11,Meta Ads,Lookalike,8674,161,101.74,1,32.15
+2026-11-11,Meta Ads,Retargeting,9210,223,166.27,4,114.87
+2026-11-11,LinkedIn Ads,Decision makers,11890,61,235.26,1,84.19
+2026-11-12,Google Ads,Winter Sale,10323,387,322.16,23,1717.36
+2026-11-12,Google Ads,Brand search,11404,664,320.39,49,1898.08
+2026-11-12,Meta Ads,Lookalike,8317,150,111.92,1,35.52
+2026-11-12,Meta Ads,Retargeting,11119,245,209.67,5,144.07
+2026-11-12,LinkedIn Ads,Decision makers,10803,57,210.13,1,93.1
+2026-11-13,Google Ads,Winter Sale,8421,306,296.03,18,1304.56
+2026-11-13,Google Ads,Brand search,11820,706,323.77,48,2038.8
+2026-11-13,Meta Ads,Lookalike,6145,94,60.62,1,34.33
+2026-11-13,Meta Ads,Retargeting,10956,312,246.82,6,179.6
+2026-11-13,LinkedIn Ads,Decision makers,10835,62,201.64,2,179.6
+2026-11-14,Google Ads,Winter Sale,9458,338,282.61,24,1563.52
+2026-11-14,Google Ads,Brand search,10275,615,302.04,54,2243.32
+2026-11-14,Meta Ads,Lookalike,10048,163,121.85,1,37.11
+2026-11-14,Meta Ads,Retargeting,6198,161,117.78,3,84.92
+2026-11-14,LinkedIn Ads,Decision makers,6317,35,126.31,0,0.0
+2026-11-15,Google Ads,Winter Sale,11499,452,383.66,13,830.21
+2026-11-15,Google Ads,Brand search,9059,522,268.91,20,730.84
+2026-11-15,Meta Ads,Lookalike,8305,129,85.27,1,32.82
+2026-11-15,Meta Ads,Retargeting,7546,213,160.5,3,82.66
+2026-11-15,LinkedIn Ads,Decision makers,9322,49,181.23,1,98.52
+2026-11-16,Google Ads,Winter Sale,10378,338,328.43,11,778.66
+2026-11-16,Google Ads,Brand search,8770,586,265.38,20,801.81
+2026-11-16,Meta Ads,Lookalike,9319,175,112.58,2,76.67
+2026-11-16,Meta Ads,Retargeting,7327,184,142.45,3,85.4
+2026-11-16,LinkedIn Ads,Decision makers,11979,72,256.17,2,175.05
+2026-11-17,Google Ads,Winter Sale,8589,292,282.38,9,692.79
+2026-11-17,Google Ads,Brand search,9163,498,255.37,18,754.74
+2026-11-17,Meta Ads,Lookalike,11427,210,140.59,2,67.91
+2026-11-17,Meta Ads,Retargeting,6472,148,119.94,3,92.51
+2026-11-17,LinkedIn Ads,Decision makers,11524,75,277.74,1,86.26
+2026-11-18,Google Ads,Winter Sale,7510,240,234.78,7,494.13
+2026-11-18,Google Ads,Brand search,7858,441,223.75,18,743.05
+2026-11-18,Meta Ads,Lookalike,6416,114,74.07,1,33.45
+2026-11-18,Meta Ads,Retargeting,10405,298,258.98,5,163.95
+2026-11-18,LinkedIn Ads,Decision makers,7071,37,142.93,1,82.48
+2026-11-19,Google Ads,Winter Sale,9087,343,339.35,8,570.99
+2026-11-19,Google Ads,Brand search,7749,405,213.51,18,784.19
+2026-11-19,Meta Ads,Lookalike,6270,96,66.23,1,32.76
+2026-11-19,Meta Ads,Retargeting,10125,250,184.72,5,151.63
+2026-11-19,LinkedIn Ads,Decision makers,6879,38,148.16,0,0.0
+2026-11-20,Google Ads,Winter Sale,9840,303,289.1,8,519.1
+2026-11-20,Google Ads,Brand search,8598,579,296.63,25,994.91
+2026-11-20,Meta Ads,Lookalike,6498,99,75.93,1,32.44
+2026-11-20,Meta Ads,Retargeting,8270,192,142.13,3,86.71
+2026-11-20,LinkedIn Ads,Decision makers,7928,43,154.22,1,82.99
+2026-11-21,Google Ads,Winter Sale,10052,360,308.39,9,660.27
+2026-11-21,Google Ads,Brand search,9452,527,269.68,21,887.28
+2026-11-21,Meta Ads,Lookalike,11291,226,170.96,2,74.78
+2026-11-21,Meta Ads,Retargeting,9487,243,200.99,4,115.19
+2026-11-21,LinkedIn Ads,Decision makers,7904,41,134.62,1,91.84
+2026-11-22,Google Ads,Winter Sale,11164,355,305.21,12,833.81
+2026-11-22,Google Ads,Brand search,9208,609,313.42,22,842.58
+2026-11-22,Meta Ads,Lookalike,6602,104,68.6,1,38.32
+2026-11-22,Meta Ads,Retargeting,10457,254,219.04,4,113.91
+2026-11-22,LinkedIn Ads,Decision makers,6874,44,158.59,1,81.54
+2026-11-23,Google Ads,Winter Sale,10420,345,303.13,8,520.7
+2026-11-23,Google Ads,Brand search,6432,402,182.75,18,777.35
+2026-11-23,Meta Ads,Lookalike,6704,116,76.8,1,32.09
+2026-11-23,Meta Ads,Retargeting,11630,300,224.08,4,128.57
+2026-11-23,LinkedIn Ads,Decision makers,8224,46,173.93,1,84.55
+2026-11-24,Google Ads,Winter Sale,9356,343,293.61,11,801.63
+2026-11-24,Google Ads,Brand search,7215,381,194.84,15,561.92
+2026-11-24,Meta Ads,Lookalike,8334,128,80.94,1,32.04
+2026-11-24,Meta Ads,Retargeting,11248,322,279.37,5,152.53
+2026-11-24,LinkedIn Ads,Decision makers,8834,48,175.0,1,96.04
+2026-11-25,Google Ads,Winter Sale,10987,400,385.07,11,714.8
+2026-11-25,Google Ads,Brand search,8043,533,270.79,21,760.93
+2026-11-25,Meta Ads,Lookalike,6061,105,75.27,1,32.45
+2026-11-25,Meta Ads,Retargeting,8525,237,195.71,3,83.43
+2026-11-25,LinkedIn Ads,Decision makers,7330,39,136.18,1,96.56
+2026-11-26,Google Ads,Winter Sale,6798,252,236.88,8,596.9
+2026-11-26,Google Ads,Brand search,9549,627,324.64,23,839.04
+2026-11-26,Meta Ads,Lookalike,9665,152,110.28,1,33.07
+2026-11-26,Meta Ads,Retargeting,10224,258,189.44,5,156.87
+2026-11-26,LinkedIn Ads,Decision makers,11518,65,253.56,2,192.01
+2026-11-27,Google Ads,Winter Sale,6695,255,239.11,7,528.01
+2026-11-27,Google Ads,Brand search,8733,565,303.65,26,1081.34
+2026-11-27,Meta Ads,Lookalike,8571,148,96.72,1,31.95
+2026-11-27,Meta Ads,Retargeting,10375,228,192.39,4,118.93
+2026-11-27,LinkedIn Ads,Decision makers,6410,43,140.22,1,95.52
+2026-11-28,Google Ads,Winter Sale,8453,299,266.85,9,615.77
+2026-11-28,Google Ads,Brand search,9472,496,256.63,18,733.35
+2026-11-28,Meta Ads,Lookalike,9026,150,103.77,1,38.37
+2026-11-28,Meta Ads,Retargeting,11220,238,195.94,4,116.71
+2026-11-28,LinkedIn Ads,Decision makers,8826,49,180.11,1,87.89
+2026-11-29,Google Ads,Winter Sale,6919,250,227.05,7,457.94
+2026-11-29,Google Ads,Brand search,9334,564,288.29,19,707.73
+2026-11-29,Meta Ads,Lookalike,8911,161,119.94,1,34.07
+2026-11-29,Meta Ads,Retargeting,11259,270,210.89,5,163.03
+2026-11-29,LinkedIn Ads,Decision makers,11773,72,249.24,2,163.6
+2026-11-30,Google Ads,Winter Sale,6613,208,197.87,7,460.31
+2026-11-30,Google Ads,Brand search,9501,497,264.43,17,648.08
+2026-11-30,Meta Ads,Lookalike,9915,165,110.62,1,37.19
+2026-11-30,Meta Ads,Retargeting,10032,259,203.53,4,112.36
+2026-11-30,LinkedIn Ads,Decision makers,11644,75,255.74,2,189.12
+2026-12-01,Google Ads,Winter Sale,11355,364,321.27,11,807.2
+2026-12-01,Google Ads,Brand search,10731,731,401.49,32,1238.41
+2026-12-01,Meta Ads,Lookalike,8345,135,93.68,1,36.82
+2026-12-01,Meta Ads,Retargeting,11235,268,201.59,5,136.41
+2026-12-01,LinkedIn Ads,Decision makers,11853,80,313.42,2,180.58
+2026-12-02,Google Ads,Winter Sale,8088,290,237.52,8,565.45
+2026-12-02,Google Ads,Brand search,10378,657,355.54,21,804.47
+2026-12-02,Meta Ads,Lookalike,10029,189,129.03,2,74.04
+2026-12-02,Meta Ads,Retargeting,8177,211,182.06,4,109.39
+2026-12-02,LinkedIn Ads,Decision makers,10390,61,213.43,1,82.42
+2026-12-03,Google Ads,Winter Sale,8102,281,247.35,9,672.26
+2026-12-03,Google Ads,Brand search,7640,394,182.66,17,726.62
+2026-12-03,Meta Ads,Lookalike,9369,151,101.72,1,36.87
+2026-12-03,Meta Ads,Retargeting,10675,232,183.17,4,123.35
+2026-12-03,LinkedIn Ads,Decision makers,8561,52,170.69,1,97.16
+2026-12-04,Google Ads,Winter Sale,11078,341,289.93,9,676.47
+2026-12-04,Google Ads,Brand search,10851,644,294.91,25,971.01
+2026-12-04,Meta Ads,Lookalike,8679,160,120.33,2,76.65
+2026-12-04,Meta Ads,Retargeting,10004,261,215.05,5,139.9
+2026-12-04,LinkedIn Ads,Decision makers,10918,61,212.57,1,93.95
+2026-12-05,Google Ads,Winter Sale,10231,377,332.3,13,895.74
+2026-12-05,Google Ads,Brand search,11639,775,392.7,36,1370.25
+2026-12-05,Meta Ads,Lookalike,10038,176,127.45,2,67.78
+2026-12-05,Meta Ads,Retargeting,10466,267,230.0,5,136.4
+2026-12-05,LinkedIn Ads,Decision makers,7045,45,166.64,1,93.27
+2026-12-06,Google Ads,Winter Sale,10744,348,341.02,9,681.88
+2026-12-06,Google Ads,Brand search,10515,536,278.4,19,702.53
+2026-12-06,Meta Ads,Lookalike,9853,158,112.13,1,32.24
+2026-12-06,Meta Ads,Retargeting,10061,268,232.17,4,110.71
+2026-12-06,LinkedIn Ads,Decision makers,11759,69,273.11,2,176.22
+2026-12-07,Google Ads,Winter Sale,11668,354,305.12,8,506.62
+2026-12-07,Google Ads,Brand search,7930,541,296.01,17,695.45
+2026-12-07,Meta Ads,Lookalike,8543,170,119.83,1,34.6
+2026-12-07,Meta Ads,Retargeting,6537,183,147.12,4,126.24
+2026-12-07,LinkedIn Ads,Decision makers,8087,46,174.22,1,89.82
+2026-12-08,Google Ads,Winter Sale,10168,315,287.97,9,573.13
+2026-12-08,Google Ads,Brand search,9460,621,290.07,21,843.44
+2026-12-08,Meta Ads,Lookalike,8964,185,131.01,2,66.3
+2026-12-08,Meta Ads,Retargeting,11282,314,236.7,6,169.98
+2026-12-08,LinkedIn Ads,Decision makers,6795,36,122.27,1,93.99
+2026-12-09,Google Ads,Winter Sale,6214,226,188.26,7,530.12
+2026-12-09,Google Ads,Brand search,8062,444,216.73,16,576.46
+2026-12-09,Meta Ads,Lookalike,7428,141,99.88,1,35.91
+2026-12-09,Meta Ads,Retargeting,11725,308,248.85,5,158.38
+2026-12-09,LinkedIn Ads,Decision makers,8389,57,212.98,1,91.06
+2026-12-10,Google Ads,Winter Sale,7989,313,304.59,11,745.2
+2026-12-10,Google Ads,Brand search,8226,467,238.85,17,709.25
+2026-12-10,Meta Ads,Lookalike,6512,110,69.94,1,33.63
+2026-12-10,Meta Ads,Retargeting,6378,172,127.79,3,97.37
+2026-12-10,LinkedIn Ads,Decision makers,11479,61,230.25,1,92.48
+2026-12-11,Google Ads,Winter Sale,10081,311,257.11,8,510.25
+2026-12-11,Google Ads,Brand search,7348,483,225.23,16,657.37
+2026-12-11,Meta Ads,Lookalike,10452,185,118.68,2,64.25
+2026-12-11,Meta Ads,Retargeting,9258,248,207.53,4,108.71
+2026-12-11,LinkedIn Ads,Decision makers,11528,78,256.71,2,192.15
+2026-12-12,Google Ads,Winter Sale,6666,223,200.16,7,495.52
+2026-12-12,Google Ads,Brand search,11083,666,327.69,28,1182.96
+2026-12-12,Meta Ads,Lookalike,11416,198,149.32,2,75.38
+2026-12-12,Meta Ads,Retargeting,10992,296,237.87,5,153.06
+2026-12-12,LinkedIn Ads,Decision makers,6551,33,112.44,1,85.99
+2026-12-13,Google Ads,Winter Sale,8230,296,272.55,10,700.92
+2026-12-13,Google Ads,Brand search,10694,668,334.4,24,867.01
+2026-12-13,Meta Ads,Lookalike,10859,168,114.6,1,33.54
+2026-12-13,Meta Ads,Retargeting,9951,276,229.7,6,192.28
+2026-12-13,LinkedIn Ads,Decision makers,10568,67,231.95,2,187.21
+2026-12-14,Google Ads,Winter Sale,9779,343,339.39,11,695.45
+2026-12-14,Google Ads,Brand search,7641,391,212.8,17,664.14
+2026-12-14,Meta Ads,Lookalike,6206,125,84.34,1,31.93
+2026-12-14,Meta Ads,Retargeting,9819,277,208.08,6,179.87
+2026-12-14,LinkedIn Ads,Decision makers,8928,60,203.21,1,93.26
+2026-12-15,Google Ads,Winter Sale,6097,189,175.19,6,387.82
+2026-12-15,Google Ads,Brand search,7859,522,268.0,23,950.32
+2026-12-15,Meta Ads,Lookalike,8186,164,114.38,2,66.42
+2026-12-15,Meta Ads,Retargeting,10828,300,253.95,5,150.06
+2026-12-15,LinkedIn Ads,Decision makers,8669,57,191.55,1,95.42
+2026-12-16,Google Ads,Winter Sale,10359,384,355.02,11,811.6
+2026-12-16,Google Ads,Brand search,11317,679,358.18,29,1065.3
+2026-12-16,Meta Ads,Lookalike,11354,180,136.73,2,74.32
+2026-12-16,Meta Ads,Retargeting,7018,170,136.9,3,85.31
+2026-12-16,LinkedIn Ads,Decision makers,7047,36,142.0,1,82.18
+2026-12-17,Google Ads,Winter Sale,11670,468,440.48,14,1064.43
+2026-12-17,Google Ads,Brand search,8547,450,211.34,16,681.86
+2026-12-17,Meta Ads,Lookalike,7122,119,82.05,1,32.0
+2026-12-17,Meta Ads,Retargeting,6372,145,115.16,2,60.88
+2026-12-17,LinkedIn Ads,Decision makers,7124,45,177.72,1,89.75
+2026-12-18,Google Ads,Winter Sale,9188,295,266.05,7,519.55
+2026-12-18,Google Ads,Brand search,6667,424,226.19,14,550.92
+2026-12-18,Meta Ads,Lookalike,10909,195,144.2,2,71.85
+2026-12-18,Meta Ads,Retargeting,8599,190,154.82,3,86.17
+2026-12-18,LinkedIn Ads,Decision makers,10620,70,272.28,2,172.45
+2026-12-19,Google Ads,Winter Sale,9451,325,285.5,8,540.83
+2026-12-19,Google Ads,Brand search,11408,733,330.69,31,1344.11
+2026-12-19,Meta Ads,Lookalike,10292,200,134.55,2,63.91
+2026-12-19,Meta Ads,Retargeting,10893,310,261.08,6,193.56
+2026-12-19,LinkedIn Ads,Decision makers,6337,34,122.29,1,81.66
+2026-12-20,Google Ads,Winter Sale,6129,216,212.4,5,351.88
+2026-12-20,Google Ads,Brand search,6681,446,244.9,19,702.87
+2026-12-20,Meta Ads,Lookalike,11967,204,138.74,2,69.73
+2026-12-20,Meta Ads,Retargeting,8974,235,205.95,5,149.94
+2026-12-20,LinkedIn Ads,Decision makers,11624,61,222.24,1,90.2

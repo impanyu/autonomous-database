@@ -1,0 +1,27 @@
+# Acceptance trials
+
+Three small businesses' data with known facts planted in it, each with the request a person would send. A trial asks
+whether the platform's own agents — with a model, and no outside help — build a working database from the file, and
+whether what they say matches what is in the data.
+
+| Trial | File | Request | What is planted |
+|---|---|---|---|
+| `timesheets/` | 948 blocks of time of a consulting firm of six | `goal45.json` | a billable share of 67.9%; one person's share falling from 2 November; billable work not yet invoiced, most of it on one project |
+| `adverts/` | 555 days of advertising on three platforms | `goal46.json` | two campaigns that lose money; one platform's conversion rate halving from 15 November |
+| `ledger/` | 116 lines of a studio's books | `goal47.json` | a month that spends more than it earns; a cost that doubled; one payment made twice |
+
+`expected.txt` holds the figures the answers are checked against.
+
+The same facts are found without any model by `platform/tests/trades.test.mjs`, which builds like data and runs the
+jobs the library offers for it: that test says the tools are right; a trial says the agents use them rightly.
+
+## Running one
+
+Each run costs model calls (about 80 to 120 with a strong model), billed to whoever's key the instance uses.
+
+1. Start an instance of its own, with agents on (`PLATFORM_AGENTS=on`) and an empty database.
+2. Give it a model: `resource.create` with `kind: "model"`, the address, the name of the key, and a ceiling of calls a day.
+3. Send the file: `POST /files?name=<file name>` with the file as the body.
+4. Send the request: `POST /call` with the trial's `goal*.json` as the body.
+5. Wait until no task is queued or running (`task.list`), then read what each agent reported, the pages (`page.show`),
+   the jobs (`job.list`) and the calls used (`model.usage`), and compare the figures with `expected.txt`.

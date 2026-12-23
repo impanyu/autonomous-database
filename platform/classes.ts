@@ -6,4 +6,4 @@ export type FieldType='text'|'number'|'date'|'flag'|'list'|'json'|'ref'|'place';
 export type Field={key:string;type:FieldType;means?:string;required?:boolean;unique?:boolean;indexed?:boolean;searchable?:boolean;semantic?:boolean;long?:boolean;ref?:string;column?:string;by?:string;needed_for?:string[]};
 export type History='full'|'limited'|'none';
 export type Kind={name:string;layer:Layer;title:string;means:string;origin:'platform'|'agent';fields:Field[];history:History;
- table?:{name:string;key:string[];filter?:Record<string,string>};layerField?:string;writable:boolean;parent?:string};
+ table?:{name:string;key:string[];filter?:Record<string,string>};layerField?:string;writable:boolean;parent?:string;entries?:'members'};

@@ -1,0 +1,26 @@
+a45 timesheets: billable share 67.9% of 3792 h
+  Priya before Nov 2: 81%
+  Priya from Nov 2: 44%
+  Ben before Nov 2: 55%
+  Ben from Nov 2: 54%
+  not invoiced: 580 h, 100275 money; by project {'Harbor audit': 57420, 'Rail study': 25600, 'Grid plan': 17255}
+a46 ads:
+  Google Ads: click rate 4.75%, cost per click 0.65, cost per conversion 11.0, return 4.46
+  Meta Ads: click rate 2.14%, cost per click 0.76, cost per conversion 54.3, return 0.57
+  LinkedIn Ads: click rate 0.60%, cost per click 3.56, cost per conversion 165.3, return 0.55
+  Winter Sale: click rate 3.50%, cost per click 0.90, cost per conversion 18.3, return 3.84
+  Brand search: click rate 5.99%, cost per click 0.50, cost per conversion 7.8, return 5.10
+  Lookalike: click rate 1.76%, cost per click 0.69, cost per conversion 78.7, return 0.44
+  Retargeting: click rate 2.52%, cost per click 0.81, cost per conversion 45.9, return 0.65
+  Decision makers: click rate 0.60%, cost per click 3.56, cost per conversion 165.3, return 0.55
+  Google conversion rate before Nov 15: 7.06%
+  Google conversion rate from Nov 15: 3.52%
+a47 ledger:
+  2026-07: in 16564, out 11159, left 5404
+  2026-08: in 16289, out 10927, left 5362
+  2026-09: in 17118, out 11412, left 5706
+  2026-10: in 15835, out 13430, left 2406
+  2026-11: in 20212, out 12172, left 8040
+  2026-12: in 16683, out 21076, left -4392
+  Workshops share of income 75%; Software by month {'2026-07': 918, '2026-08': 947, '2026-09': 918, '2026-10': 984, '2026-11': 1877, '2026-12': 1935}
+  made twice: [('2026-10-01', '-2400', 'Studio rent')]

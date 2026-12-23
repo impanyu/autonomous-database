@@ -61,11 +61,18 @@ export async function install(db:Db,c:Caller,a:{ids?:unknown;all?:unknown;feeds?
    const diff:Row={};for(const [k,v] of Object.entries(data))if(canon(cur[k]??null)!==canon(v??null))diff[k]=v;
    if(Object.keys(diff).length){await o.update(db,c,{class:'feed',id:fid,data:diff,reason});updated++;}else same++;}
   const accounts=await feedsOfAccounts(db,c,{classes:[id],status});created+=accounts.created;
-  out.push({class:id,...(here&&!renew?{kept:true}:{defined:(defined.defined||[]).map(d=>d.class)}),sources,feeds:{created,updated,same}});}
+  // The jobs that belong to it (a class of addresses to read comes with the job that reads them): set to work once.
+  const jobs:string[]=[];
+  for(const j of p.jobs||[]){try{const r=await (await import('./joblib')).install(db,c,{id:j.id,params:{class:id,...(j.params||{})},reason}) as {job:string};jobs.push(r.job);}
+   catch(e){if(!/There is a job .* already/.test((e as Error).message))throw e;}}
+  out.push({class:id,...(here&&!renew?{kept:true}:{defined:(defined.defined||[]).map(d=>d.class)}),sources,feeds:{created,updated,same},...(jobs.length?{jobs}:{})});}
  // Its pages with it, when asked: the page library lays out the ordinary set for each class (the page of one, the
  // list, the class at a glance, the map and the timeline where it has them). Pages that are here already are left.
  if(a.pages!==undefined&&a.pages!==null&&a.pages!==false){const audience=a.pages===true?'members':String(a.pages);const pl=await import('./pagelib');
   for(const row of out){try{const r=await pl.install(db,c,{id:'site',params:{class:row.class},audience,reason}) as {made:Row[]};row.pages=r.made.map(m=>m.id);}
-   catch(e){const m=(e as Error).message;if(/already/.test(m))row.pages='kept (there are pages of that name already)';else throw e;}}}
+   catch(e){const m=(e as Error).message;if(/already/.test(m))row.pages='kept (there are pages of that name already)';else throw e;}
+   // and the pages made for this class in particular: where its people add to it and work with what they added
+   for(const pg of packs[String(row.class)].pages||[]){try{const r=await pl.install(db,c,{id:pg.id,params:{class:row.class,...(pg.params||{})},audience,reason}) as {made:Row[]};row.pages=[...(Array.isArray(row.pages)?row.pages as string[]:[]),...r.made.map(m=>String(m.id))];}
+    catch(e){if(!/already/.test((e as Error).message))throw e;}}}}
  return {installed:out,next:status==='on'?'The feeds run by themselves when they are due (feed.due({}) runs them now).':'The feeds are off: turn one on with feed.update({id, data: {status: "on"}, reason}).'};
 }

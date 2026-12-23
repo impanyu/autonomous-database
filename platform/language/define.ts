@@ -22,11 +22,11 @@
 // method acts on the class it was called on). Dependency-free (tests transpile this file alone).
 export type FieldDef={key:string;type:string;means?:string;required?:boolean;unique?:boolean;indexed?:boolean;searchable?:boolean;semantic?:boolean;ref?:string;by?:string;needed_for?:string[]};
 export type MethodDef={name:string;means:string;script:string;static?:boolean;params?:string[]};
-export type ClassDef={name:string;extends?:string;layer?:string;title?:string;means?:string;history?:string;fields:FieldDef[];methods:MethodDef[]};
+export type ClassDef={name:string;extends?:string;layer?:string;title?:string;means?:string;history?:string;entries?:string;fields:FieldDef[];methods:MethodDef[]};
 export type JobDef={id:string;title:string;triggers:{every?:string;on?:string;action?:string;field?:string}[];script:string};
 // problems: the classes and jobs of the text that could not be read, each with its line and why — the rest is defined.
 export type Defs={classes:ClassDef[];jobs:JobDef[];problems:string[]};
-const WORD=/^[a-z][a-z0-9_]*$/,TYPES=['text','number','date','flag','list','json','ref','place'],DIRECTIVES=['layer','title','means','history'];
+const WORD=/^[a-z][a-z0-9_]*$/,TYPES=['text','number','date','flag','list','json','ref','place'],DIRECTIVES=['layer','title','means','history','entries'];
 
 export function parseDefs(src:string):Defs{
  const out:Defs={classes:[],jobs:[],problems:[]};let i=0;

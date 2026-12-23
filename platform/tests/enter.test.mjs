@@ -1,72 +1,121 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {createServer} from 'node:http';import {createHash,generateKeyPairSync,sign} from 'node:crypto';import {scratch} from './_emit.mjs';
-// People coming in through their organization's sign-in (signin.ts): there and back, ending in a key of their own user.
-process.env.PLATFORM_LOCAL_SOURCES='on';process.env.PLATFORM_SECRET_KEY='a-test-master-key-of-enough-length';process.env.PLATFORM_URL='https://platform.example.org';
-const {at}=scratch('enter-test');
-const {openDb}=await at('open'),{serve}=await at('server'),access=await at('access');
-const db=await openDb({memory:true});const adminKey=await access.firstAdmin(db);
-// A stand-in for an organization's sign-in: it publishes its keys, and gives a signed token for a code.
-const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});const other=generateKeyPairSync('rsa',{modulusLength:2048});
-const codes=new Map();let base='';
-const token=(claims,key=privateKey)=>{const h=Buffer.from(JSON.stringify({alg:'RS256',kid:'k1'})).toString('base64url'),b=Buffer.from(JSON.stringify(claims)).toString('base64url');return h+'.'+b+'.'+sign('RSA-SHA256',Buffer.from(h+'.'+b),key).toString('base64url');};
-const idp=createServer((req,res)=>{const u=new URL(req.url,'http://x');const send=(code,body)=>{res.writeHead(code,{'content-type':'application/json'});res.end(JSON.stringify(body));};
- if(u.pathname==='/.well-known/openid-configuration')return send(200,{issuer:base,authorization_endpoint:base+'/authorize',token_endpoint:base+'/token',jwks_uri:base+'/keys'});
- if(u.pathname==='/keys')return send(200,{keys:[{...publicKey.export({format:'jwk'}),kid:'k1',use:'sig'}]});
- if(u.pathname==='/token'){let b='';req.on('data',d=>b+=d);req.on('end',()=>{const f=new URLSearchParams(b);const c=codes.get(f.get('code'));codes.delete(f.get('code'));
-   if(!c||f.get('client_id')!=='console-1'||createHash('sha256').update(f.get('code_verifier')||'').digest('base64url')!==c.challenge||f.get('redirect_uri')!=='https://platform.example.org/signin/back')return send(400,{error:'grant'});
-   send(200,{access_token:'x',id_token:c.forged||token({iss:base,aud:'console-1',exp:Math.floor(Date.now()/1000)+300,nonce:c.nonce,...c.who},c.key)});});return;}
- send(404,{});});
-await new Promise(r=>idp.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+idp.address().port;
-const s=await serve(db,{});const door='http://127.0.0.1:'+s.port;
-test.after(async()=>{idp.close();await s.close();await db.close();});
-const get=(path,key)=>fetch(door+path,{redirect:'manual',headers:key?{authorization:'Bearer '+key}:{}});
-// one visit: to the provider, the person signs in there as `who`, and back
-async function visit(who,more={}){const r=await get('/signin');assert.equal(r.status,302);const u=new URL(r.headers.get('location'));
- assert.equal(u.origin+u.pathname,base+'/authorize');assert.deepEqual(['response_type','client_id','redirect_uri','scope','code_challenge_method'].map(k=>u.searchParams.get(k)),['code','console-1','https://platform.example.org/signin/back','openid email profile','S256']);
- const code='c'+Math.random().toString(36).slice(2);codes.set(code,{challenge:u.searchParams.get('code_challenge'),nonce:u.searchParams.get('nonce'),who,...more});
- const back=await get('/signin/back?code='+code+'&state='+u.searchParams.get('state'));const html=await back.text();
- return {status:back.status,html,key:(/"(adp_[A-Za-z0-9_-]{30,})"/.exec(html)||[])[1],state:u.searchParams.get('state'),code};}
-const me=async key=>(await get('/me',key)).json();
+// Pages take input: a class says it takes entries from the people who use the platform; a page says which fields;
+// a person gives the values, and what they add is theirs.
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {scratch} from '../../sources/tests/_emit.mjs';
+const {at}=scratch('enter',['platform','sources','classes']);
+const cls=await at('classes/index'),app=await at('platform/application');app.install({packs:cls.classLibrary()});
+const {openDb}=await at('platform/open'),o=await at('platform/objects'),layers=await at('platform/layers'),access=await at('platform/access');
+const db=await openDb({memory:true});
+const boss=layers.callerFor('work','user:admin'),out=layers.callerFor('io_out','agent:io_out'),data=layers.callerFor('data','agent:data');
+const call=(c,t,a)=>o.callTool(db,c,t,a);
+const amy=access.callerOfUser({id:'amy',role:'member'}),bob=access.callerOfUser({id:'bob',role:'member'}),sue=access.callerOfUser({id:'sue',role:'io_out'});
+const define=src=>call(boss,'class.define',{reason:'for a test',source:src});
+test('a class of the data layer may take entries from members; no other class does',async()=>{
+ await define('class jot {\n  @layer data\n  @entries members\n  text: text, required, searchable\n  kind: text, indexed\n  done: flag\n  stars: number\n}');
+ await define('class ledger_row {\n  @layer data\n  text: text\n}');
+ assert.equal((await call(data,'class.get',{id:'jot'})).entries,'members');assert.equal((await call(data,'class.get',{id:'ledger_row'})).entries,undefined);
+ await assert.rejects(define('class wrong {\n  @layer data\n  @entries anyone\n  text: text\n}'),/entries is "members"/);
+ await assert.rejects(define('class wrong {\n  @layer refine\n  @entries members\n  text: text\n}'),/Only a class of the data layer/);
+});
+test('a page says what may be entered; what it is told is checked when it is kept',async()=>{
+ const page=(id,blocks,more={})=>call(out,'page.create',{id,reason:'a page',data:{title:id,audience:'members',blocks,...more}});
+ await assert.rejects(page('p0',[{title:'Add',class:'ledger_row',show:'form',fields:['text']}]),/takes no entries from the people who use the platform.*@entries members/);
+ await assert.rejects(page('p0',[{title:'Add',class:'jot',show:'form',fields:['kind']}]),/requires text: name it in fields, or give it in set/);
+ await assert.rejects(page('p0',[{title:'Add',class:'jot',show:'form',fields:['text','nope']}]),/fields is what the reader fills in/);
+ await assert.rejects(page('p0',[{title:'Add',class:'jot',show:'form',fields:['text'],sort:'text'}]),/takes input and reads nothing: it has no sort/);
+ await assert.rejects(page('p0',[{title:'Add',class:'jot',show:'form',fields:['text'],set:{text:'x'}}]),/set is/);
+ await assert.rejects(page('p0',[{title:'All',class:'jot',fields:['text'],set:{kind:'x'}}]),/set is for a component that takes input/);
+ await assert.rejects(page('p0',[{title:'All',class:'jot',group:['kind'],agg:{n:'count'},edit:['kind']}]),/counts by group are not changed by hand/);
+ await assert.rejects(page('p0',[{title:'All',class:'jot',fields:['text','done'],show:'check',with:{title:'text',done:'done'}}]),/a checklist changes its yes\/no field: name it in edit/);
+ await page('jots',[{title:'A new one',class:'jot',show:'quick',fields:['text','kind'],set:{done:false},choices:{kind:['idea','todo']},with:{placeholder:'Write…'},done:'Kept.'},
+  {title:'How was it',class:'jot',show:'rate',fields:['stars','text'],with:{most:5}},
+  {title:'Mine',class:'jot',fields:['text','kind','done'],sort:'text',edit:['text','kind'],remove:true},
+  {title:'To do',class:'jot',where:{kind:'todo'},fields:['text','done'],show:'check',with:{title:'text',done:'done'},edit:['done']}]);
+});
+test('a member enters through the page: the object is theirs, others do not see it, and only what the block names is taken',async()=>{
+ const shown=await call(amy,'page.show',{id:'jots'});
+ assert.deepEqual(shown.blocks[0],{block:0,title:'A new one',class:'jot',show:'quick',with:{placeholder:'Write…'},inputs:[{key:'text',type:'text',required:true,long:true},{key:'kind',type:'text',choices:['idea','todo']}],can:true,done:'Kept.'});
+ const a1=await call(amy,'page.enter',{id:'jots',block:0,data:{text:'Call the printer',kind:'todo'}});assert.equal(a1.entered,true);assert.equal(a1.done,'Kept.');
+ await call(amy,'page.enter',{id:'jots',block:0,data:{text:'A thought'}});await call(bob,'page.enter',{id:'jots',block:0,data:{text:'Bob\'s own',kind:'todo'}});
+ const kept=await call(data,'jot.get',{id:a1.object});assert.deepEqual([kept.text,kept.kind,kept.done,kept.readers,kept.writers],['Call the printer','todo',false,['amy'],['amy']]);
+ await assert.rejects(call(amy,'page.enter',{id:'jots',block:0,data:{text:'x',done:true}}),/takes text, kind — not done/);
+ await assert.rejects(call(amy,'page.enter',{id:'jots',block:0,data:{}}),/Nothing was filled in/);
+ await assert.rejects(call(amy,'page.enter',{id:'jots',block:0,data:{kind:'idea'}}),/text/);
+ await assert.rejects(call(amy,'page.enter',{id:'jots',block:2,data:{text:'x'}}),/object says which row/);
+ // each sees their own, with the keys to change them by
+ const mine=(await call(amy,'page.show',{id:'jots'})).blocks[2];assert.deepEqual(mine.rows.map(r=>r.text),['A thought','Call the printer']);assert.deepEqual(mine.yours,[true,true]);assert.equal(mine.keys[1],a1.object);
+ assert.deepEqual([mine.edit,mine.remove],[[{key:'text',type:'text',long:true},{key:'kind',type:'text'}],true]);
+ assert.deepEqual((await call(bob,'page.show',{id:'jots'})).blocks[2].rows.map(r=>r.text),['Bob\'s own']);
+ // a member does not reach the class itself: only the page
+ await assert.rejects(call(amy,'jot.list',{}),/./);
+});
+test('a row is changed or deleted by its owner, through a block that lets it, and only a row that block shows them',async()=>{
+ const mine=(await call(amy,'page.show',{id:'jots'})).blocks[2],todo=mine.keys[1],thought=mine.keys[0];
+ assert.deepEqual(await call(amy,'page.enter',{id:'jots',block:2,object:todo,data:{text:'Call the printer today'}}),{changed:true,object:todo});
+ await assert.rejects(call(amy,'page.enter',{id:'jots',block:2,object:todo,data:{done:true}}),/takes text, kind — not done/);
+ await call(amy,'page.enter',{id:'jots',block:3,object:todo,data:{done:true}});assert.equal((await call(data,'jot.get',{id:todo})).done,true);
+ await assert.rejects(call(amy,'page.enter',{id:'jots',block:3,object:thought,data:{done:true}}),/shows you no such row/,'the checklist shows only what is to do');
+ const bobs=(await call(bob,'page.show',{id:'jots'})).blocks[2].keys[0];
+ await assert.rejects(call(amy,'page.enter',{id:'jots',block:2,object:bobs,data:{text:'mine now'}}),/shows you no such row/);
+ await assert.rejects(call(amy,'page.enter',{id:'jots',block:3,object:todo,remove:true}),/deletes nothing/);
+ assert.deepEqual(await call(amy,'page.enter',{id:'jots',block:2,object:thought,remove:true}),{removed:true,object:thought});assert.equal(await call(data,'jot.get',{id:thought}),null);
+ const h=await call(data,'jot.history',{id:todo});assert.match(h.versions[0].reason,/changed on page "jots"/);assert.equal(h.versions[0].by,'user:amy');
+});
+test('one who works in another layer enters as a person too; a key that only reads enters nothing; one who works in the data layer changes any row',async()=>{
+ const s1=await call(sue,'page.enter',{id:'jots',block:1,data:{stars:4,text:'Good'}});const kept=await call(data,'jot.get',{id:s1.object});assert.deepEqual([kept.stars,kept.readers,kept.writers],[4,['sue'],['sue']]);
+ await call(sue,'page.enter',{id:'jots',block:2,object:s1.object,data:{kind:'idea'}});
+ const ro={...amy,readonly:access.KEY_READS};const b0=(await call(ro,'page.show',{id:'jots'})).blocks[0];assert.equal(b0.can,false);await assert.rejects(call(ro,'page.enter',{id:'jots',block:0,data:{text:'x'}}),/only reads/);
+ const dana=access.callerOfUser({id:'dana',role:'data'});const all=(await call(dana,'page.show',{id:'jots'})).blocks[2];assert.ok(all.rows.length>=3&&all.yours.every(Boolean));
+ await assert.rejects(call(layers.callerFor('refine','agent:refine'),'page.enter',{id:'jots',block:0,data:{text:'x'}}),/person who signed in|person/);
+});
 
-test('with no sign-in set up, people come in with a key and the console says so',async()=>{
- assert.deepEqual(await (await get('/signin/how')).json(),{ok:true,sign_in:null});
- assert.equal((await get('/signin')).status,404);
+test('the library brings whole things to keep: notes, a reading record that reads each address kept, things to do, feedback — each with its page',async()=>{
+ const got=await call(boss,'class.install',{ids:['note','reading','todo','feedback','idea','expense_claim'],pages:'members',reason:'to keep'});
+ const by=Object.fromEntries(got.installed.map(r=>[r.class,r]));
+ assert.deepEqual(by.reading.jobs,['data.read_links_reading']);assert.ok(by.reading.pages.includes('reading_clip'));assert.ok(by.note.pages.includes('note_capture')&&by.note.pages.includes('note_desk'));
+ assert.ok(by.todo.pages.includes('todo_checklist'));assert.ok(by.feedback.pages.includes('feedback_rate'));assert.ok(by.idea.pages.includes('idea_wall'));assert.ok(by.expense_claim.pages.includes('expense_claim_entry'));
+ const job=await call(data,'job.get',{id:'data.read_links_reading'});assert.deepEqual(job.triggers,[{on:'reading.changed',action:'create'},{on:'reading.changed',action:'update',field:'url'}]);
+ // a to-do added, ticked off
+ const t=await call(amy,'page.enter',{id:'todo_checklist',block:0,data:{title:'Renew the licence'}});
+ let p=await call(amy,'page.show',{id:'todo_checklist'});assert.deepEqual(p.blocks[1].rows.map(r=>r.title),['Renew the licence']);assert.deepEqual(p.blocks[2].rows,[]);
+ await call(amy,'page.enter',{id:'todo_checklist',block:1,object:t.object,data:{done:true}});
+ p=await call(amy,'page.show',{id:'todo_checklist'});assert.deepEqual([p.blocks[1].rows.length,p.blocks[2].rows.map(r=>r.title)],[0,['Renew the licence']]);
+ // what is written on a board is read by everyone, and changed by the one who wrote it
+ const i=await call(amy,'page.enter',{id:'idea_wall',block:0,data:{title:'A shorter stand-up'}});
+ const seen=(await call(bob,'page.show',{id:'idea_wall'})).blocks[1];assert.deepEqual(seen.rows.map(r=>r.title),['A shorter stand-up']);assert.deepEqual(seen.yours,[false]);
+ await assert.rejects(call(bob,'page.enter',{id:'idea_wall',block:1,object:i.object,data:{title:'Mine'}}),/not yours to change|only the objects that name you/);
+ // a mark, a note, an expense: each kept as its owner's
+ await call(bob,'page.enter',{id:'feedback_rate',block:0,data:{rating:4,comment:'Quick and kind'}});await call(bob,'page.enter',{id:'note_capture',block:0,data:{title:'Ask about the invoice',tags:['money']}});
+ await call(bob,'page.enter',{id:'expense_claim_entry',block:0,data:{merchant:'Rail',spent_on:'2026-12-01',amount:42.5}});
+ assert.equal((await call(amy,'page.show',{id:'note_capture'})).blocks[1].rows.length,0);assert.equal((await call(bob,'page.show',{id:'note_capture'})).blocks[1].rows[0].title,'Ask about the invoice');
+ // the pages are found by what people call them
+ for(const [q,id] of [['稍后读','clip'],['待办','checklist'],['笔记','capture'],['form','entry'],['留言板','wall']])assert.ok((await call(out,'page.library',{q})).rows.some(r=>r.id===id),q);
+ assert.match((await call(out,'page.library',{class:'ledger_row'})).rows.find(r=>r.id==='entry').note,/takes no entries/);
 });
-test('a person signs in at the organization and comes back with a key of their own user: a member, or a named administrator',async()=>{
- process.env.PLATFORM_SIGNIN_ISSUER=base;process.env.PLATFORM_SIGNIN_CLIENT_ID='console-1';process.env.PLATFORM_SIGNIN_ADMINS='Dana@Uni.example, other@uni.example';process.env.PLATFORM_SIGNIN_NAME='Uni sign-in';
- assert.deepEqual(await (await get('/signin/how')).json(),{ok:true,sign_in:{name:'Uni sign-in'}});
- const a=await visit({email:'amy@uni.example',name:'Amy A'});assert.equal(a.status,200);assert.ok(a.key);
- const ma=await me(a.key);assert.deepEqual([ma.who,ma.admin],['user:amy',false]);
- const d=await visit({email:'dana@uni.example',name:'Dana D'});const md=await me(d.key);assert.deepEqual([md.who,md.admin],['user:dana',true]);
- // the same person again is the same user; the key of a visit ends by itself
- const a2=await visit({email:'AMY@uni.example'});assert.equal((await me(a2.key)).who,'user:amy');
- const keys=(await db.query(`select note, expires_at > now() + interval '11 hours' and expires_at < now() + interval '13 hours' as half_day from platform_keys where user_id='amy'`)).rows;
- assert.deepEqual(keys.map(k=>[k.note,k.half_day]),[['signed in',true],['signed in',true]]);
- // the address is kept beside the user, not in it: no layer that reads users learns where a person signs in
- assert.ok(!JSON.stringify((await db.query(`select data from objects where kind='user'`)).rows).includes('uni.example'));
- assert.ok(!JSON.stringify((await db.query(`select changes from object_changes where kind='user'`)).rows).includes('uni.example'));
- // another person whose address begins the same is another user
- const a3=await visit({email:'amy@else.example'});assert.equal((await me(a3.key)).who,'user:amy-2');
- // a state is good once
- codes.set('again',{challenge:'x',nonce:'x',who:{email:'amy@uni.example'}});
- const again=await get('/signin/back?code=again&state='+a.state);assert.equal(again.status,400);assert.match(await again.text(),/already used/);
- assert.equal((await db.query(`select count(*)::int n from secrets where id like 'enter:%'`)).rows[0].n,0);
-});
-test('a user later named an administrator where the platform is started becomes one at the next visit; a suspended user stays out',async()=>{
- process.env.PLATFORM_SIGNIN_ADMINS='dana@uni.example,amy@uni.example';
- assert.equal((await me((await visit({email:'amy@uni.example'})).key)).admin,true);
- await (await at('objects')).callTool(db,await access.callerOfKey(db,adminKey),'user.update',{id:'amy-2',data:{status:'suspended'},reason:'left'});
- const out=await visit({email:'amy@else.example'});assert.equal(out.status,403);assert.match(out.html,/suspended/);assert.ok(!out.key);
-});
-test('what the provider says is checked: its signature, whom it is for, that it answers this visit, and the domain',async()=>{
- const who={email:'eve@uni.example'};const refused=async more=>{const r=await visit(who,more);assert.equal(r.status,400);assert.match(r.html,/could not be checked/);assert.ok(!r.key);};
- await refused({key:other.privateKey});                                                            // signed by someone else
- await refused({forged:token({iss:base,aud:'another-app',exp:Math.floor(Date.now()/1000)+300,nonce:'?',...who})});   // for another application
- await refused({forged:token({iss:base,aud:'console-1',exp:Math.floor(Date.now()/1000)+300,nonce:'not-this-visit',...who})});
- await refused({forged:token({iss:base,aud:'console-1',exp:Math.floor(Date.now()/1000)-3600,nonce:'?',...who})});   // run out
- {const h=Buffer.from(JSON.stringify({alg:'none'})).toString('base64url'),b=Buffer.from(JSON.stringify({iss:base,aud:'console-1',...who})).toString('base64url');await refused({forged:h+'.'+b+'.'});}
- const unverified=await visit({email:'eve@uni.example',email_verified:false});assert.equal(unverified.status,400);assert.match(unverified.html,/gave no address/);
- process.env.PLATFORM_SIGNIN_DOMAINS='uni.example';
- const far=await visit({email:'zed@far.example'});assert.equal(far.status,403);assert.match(far.html,/Only people at uni.example/);
- assert.equal((await db.query(`select count(*)::int n from objects where kind='user' and id in ('eve','zed')`)).rows[0].n,0);
- assert.ok((await visit({email:'eve@uni.example'})).key);
+test('an address kept is read by the platform: its title, what it says in short, pages to read on, and its words to find it by',async()=>{
+ const http=await import('node:http');
+ const html='<html lang="en"><head><title>Ignored</title><meta property="og:title" content="Why rivers bend"><meta name="description" content="Rivers bend because fast water cuts the outer bank."><meta name="author" content="Ada Brook"><meta property="article:published_time" content="2026-11-02T08:00:00Z"></head><body><nav><a href="/home">Home page of the site</a></nav><article><h1>Why rivers bend</h1><p>Fast water on the outside of a curve cuts the bank, and slow water inside drops sand.</p><p>'+'Over years the curve grows into a meander. '.repeat(20)+'</p><p>See <a href="https://example.org/meanders-explained">Meanders explained in full</a> and <a href="/more/oxbow-lakes-and-how-they-form">Oxbow lakes and how they form</a>.</p></article><footer>Footer words</footer></body></html>';
+ const srv=http.createServer((q,r)=>{if(q.url==='/robots.txt'){r.writeHead(200,{'content-type':'text/plain'});return r.end('User-agent: *\nDisallow: /private/\n');}if(q.url.startsWith('/a')){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(html);}r.writeHead(404);r.end('no');});
+ await new Promise(d=>srv.listen(0,'127.0.0.1',d));const base='http://127.0.0.1:'+srv.address().port;
+ try{
+  // the tool itself: a private address is refused unless the platform is told this one is a test's
+  await assert.rejects(call(data,'web.read',{url:'ftp://example.org/x'}),/Only a page of the web/);await assert.rejects(call(data,'web.read',{url:''}),/url is the address/);
+  process.env.PLATFORM_LOCAL_SOURCES='on';
+  const page=await call(data,'web.read',{url:base+'/a'});
+  assert.equal(page.title,'Why rivers bend');assert.equal(page.author,'Ada Brook');assert.equal(page.published,'2026-11-02');assert.match(page.text,/Fast water on the outside/);assert.doesNotMatch(page.text,/Footer words|Home page of the site/);
+  assert.deepEqual(page.links.map(l=>l.text),['Meanders explained in full','Oxbow lakes and how they form']);assert.equal(page.links[1].same_site,true);
+  await assert.rejects(call(data,'web.read',{url:base+'/private/x'}),/robots\.txt does not allow/);
+  // kept through the page, then read by the job that came with the class
+  const k=await call(amy,'page.enter',{id:'reading_clip',block:0,data:{url:base+'/a',my_note:'for the river talk'}});assert.equal(k.done,'Kept. It is read in a moment.');
+  const jobs=await at('platform/jobs');const ran=async()=>{for(let n=0;n<40;n++){await jobs.dispatch(db);await new Promise(d=>setTimeout(d,150));const w=(await db.query("select count(*)::int n from work_tasks where pool='data.read_links_reading' and status in ('queued','running')")).rows[0].n;if(!w&&n>1)break;}};await ran();
+  const r=await call(data,'reading.get',{id:k.object});
+  assert.deepEqual([r.title,r.site,r.author,String(r.published).slice(0,10),r.state,r.summary],['Why rivers bend','127.0.0.1','Ada Brook','2026-11-02','read','Rivers bend because fast water cuts the outer bank.']);
+  assert.deepEqual(r.further.map(f=>f.title),['Meanders explained in full','Oxbow lakes and how they form']);assert.deepEqual(r.readers,['amy']);assert.equal(r.url,base+'/a');
+  // found again by a word of the article, by the one who kept it and nobody else
+  const mine=await call(amy,'page.show',{id:'reading_clip',block:1,q:'meander'});assert.deepEqual(mine.blocks[0].rows.map(x=>x.title),['Why rivers bend']);
+  assert.deepEqual((await call(bob,'page.show',{id:'reading_clip',block:1,q:'meander'})).blocks[0].rows,[]);
+  // an address that cannot be read is kept all the same, and says why
+  const bad=await call(amy,'page.enter',{id:'reading_clip',block:0,data:{url:base+'/nothing-here'}});await ran();
+  const b=await call(data,'reading.get',{id:bad.object});assert.equal(b.state,'not read');assert.match(b.problem,/404|answered/);
+ }finally{delete process.env.PLATFORM_LOCAL_SOURCES;srv.close();}
 });

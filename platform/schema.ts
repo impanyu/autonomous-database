@@ -109,6 +109,8 @@ end $f$`,
   `create table if not exists secrets(id text primary key, sealed text not null, at timestamptz not null default now())`,
  ]},
  {version:7,name:'a key has a name of its own, may end by itself, and may be one that only reads',statements:[
+  // A class may take entries from the people who use the platform, not only from its layer (objects.ts: entries).
+  'alter table object_kinds add column if not exists entries text',
   'alter table platform_keys add column if not exists id text',
   'alter table platform_keys add column if not exists expires_at timestamptz',
   'alter table platform_keys add column if not exists read_only boolean not null default false',

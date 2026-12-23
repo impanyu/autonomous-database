@@ -29,6 +29,7 @@ Layer: each object names its layer (layer). A class of objects: its layer, its f
 | `means` | text |  | What its objects are and what belongs in it (its scope). |
 | `fields` | json | required | [{key, type: text\|number\|date\|flag\|list\|json\|ref, means, required, unique, ref: "<class>" for type ref}]. A yes/no field another layer fills in (an approval, say): {key: "approved", type: "flag", by: "<the layer that writes it>", means, needed_for: ["<action>", …]} — only that layer sets it (<class>.update), it is cleared when the object changes, and the platform refuses an action in needed_for on an object where it is not true. A layer may add such a field of its own to any class it reads; only that layer changes or removes it. |
 | `history` | text |  | full (every change is kept; default) or none. |
+| `entries` | text |  | members: the people who use the platform may add objects of their own to it (a note, a request, an answer to a form) — each is theirs to read and change. Left out: only its layer adds to it. |
 | `extends` | text |  | The class it extends, if any: it has that class's fields and methods too, and adds its own (a method of the same name replaces the inherited one). Set when the class is made. |
 | `methods` | json |  | Its methods: [{name: "scale", means: "…", script: "<script>", static: false}]. Called as <class>.scale({id, …}): the script runs at once and its return value is the result. It gets args.id, args.this (the object's fields; null when there is no such object) and the other arguments; static: true is a method of the whole class (no id). A method runs with the rights of its class's layer, and every layer that can read the class may call it — it is how a class lets others act on its objects. |
 
@@ -223,6 +224,7 @@ Layer: io_out. What people are shown: a title and blocks, each block one read of
 |---|---|---|
 | `page.library` | The pages the library offers ready-made — browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree, and site (a whole set for a class). Each is told a class and lays itself out from the class's own fields ({q} finds by words; {id} shows one; {class} says which fit that class) | one object ({id}) or the whole class |
 | `page.install` | Make pages of a pattern of the library ({id: "site", params: {class: "volcano"}, audience: "members"}): ordinary pages, named after the class (or {name}), that lead to one another; {renew: true} lays out again the ones already here | one object ({id}) |
+| `page.enter` | Put something in through a page, as yourself ({id, block, data: {<field>: <value>}}): a block that takes input (form, quick, rate) adds an object of yours; {object: <a key the block gave>, data} changes a row the block lets you edit, {object, remove: true} deletes one. The page says which fields; you give only the values | one object ({id}) |
 | `page.show` | Open a page ({id}): its blocks, read for you. A page that takes params is opened with them ({id: "drug", params: {id: "d1"}}). {block: 0, q: "words", filters: {field: value}, offset} searches and narrows one block where it allows it; {block, sort: "-<column>"} puts its rows in another order; {block, options: "<a filter>"} gives the values that filter may take. With nothing, the pages you may open | one object ({id}) or the whole class |
 
 ### `agent` — Agent
@@ -484,7 +486,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `text.similar` | `{left, right, least?, top?}` | For each text of one list, the texts of another most like it (score 0 to 1, by the letters that differ and the words they share) |
 | `text.split` | `{text?, values?, rows?, field?, into, size?, overlap?}` | A text cut into pieces |
 
-### Components (66)
+### Components (70)
 
 | Component | Shows | Fits |
 |---|---|---|
@@ -554,8 +556,12 @@ What is at hand before anything is written. Each is asked about in full where it
 | `layers` | Areas over an ordered axis laid one on another, the top edge their total. | A total over time and what it is made of (2 to 4 parts). |
 | `links` | Tiles that open another site: a name, a line under it, where it leads. | Sources, references, further reading — addresses kept in a field. |
 | `text` | The first field shown as words: paragraphs, headings, lists, tables, links. | A report or a summary kept as an object (what the refinery wrote). |
+| `form` | A form: an input for each field named, by its type (words, a number, a date, yes or no, a choice), and a button that adds the object. | Entering a new thing with several details: a request, a contact, an expense, an answer to a questionnaire. |
+| `quick` | One line to type or paste into, and Enter: the first field takes it. The other fields, if any, open underneath. | Jotting something down fast: a note, a task, a link to read later, an idea. |
+| `rate` | A row of marks to click (1 to 5 unless told) for the first field, a number; the other fields, if any, as a short form beside it. | Asking how good something was: a score with a line of comment. |
+| `check` | Each row a line with a box to tick: ticking changes its yes/no field, for those who may change the row. | Things to do, to pack, to check: a list worked through item by item (edit names the yes/no field). |
 
-### Pages made ready (27)
+### Pages made ready (34)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -585,9 +591,16 @@ What is at hand before anything is written. Each is asked about in full where it
 | `results` | class, top?, bottom?, by?, date? | For a class whose objects each hold counts that follow from one another — ads shown, clicked and paid for; mails sent, opened and clicked; visits and what they brought: the totals, the rates between them taken of the totals (click rate, cost per click, what came back on what was spent), the same by kind, and each rate month by month. |
 | `money` | class, date?, amount?, kind? | For a class whose objects are movements of money, in above zero and out below — bank lines, a ledger, payment account movements: what was left of each month, what came in and what went out month by month, the totals, what the money went on by kind, and the largest sums out. |
 | `cross` | class, across?, down?, value? | A class counted, or one of its numbers summed, by two of its fields at once: the pattern as a grid of shaded cells, the exact figures as a table with totals — for sales by region and month, cases by clinic and cause. |
+| `entry` | class, fields? | For a class that takes entries from the people who use it — a request, an expense, a contact, an answer: a form with an input for each field, and under it what the reader has entered so far, where a row of theirs is changed or deleted by a click. |
+| `capture` | class, fields? | One line to type or paste into and Enter — a note, an idea, a thing to remember — with the rest of the fields a click away, and what the reader has kept so far as cards underneath, newest first, each changed or deleted by its owner. |
+| `checklist` | class, done? | A line to add a thing to do, the ones still open as a list with a box to tick, and the ones done under it. For a class with a yes/no field that says a thing is done. |
+| `rate` | class, score?, most? | A row of marks to click and a line to say why — feedback on a visit, a delivery, a lesson, a meal — and what the reader gave before. For a class with a number that is the mark. |
+| `clip` | class, url? | A line to paste the address of a page into — an article, a paper, a post — and what the reader has kept so far as cards: its title, where it is from and what it says in short, with the address to go back to; searched by words where the class is searchable. With the job "data.read_links" on the class, each address kept is read, summed up and given its further reading by the platform. |
+| `wall` | class, fields? | A line to write on and what everyone wrote, newest first: questions for a meeting, ideas, a guest book, notices. What is written here is read by everyone who may open the page; each line is changed or deleted by the one who wrote it. |
+| `desk` | class, fields? | One page with tabs for a class people keep themselves: a tab to add one (the form), a tab of theirs to change, and — where the class has them — a tab to tick things off and a tab of counts by kind. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
 
-### Jobs made ready (55)
+### Jobs made ready (56)
 
 | Job | Layer | Told | Does |
 |---|---|---|---|
@@ -598,6 +611,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `refine.match` | refine | class, field, other, other_field, least?, most? | The same things found in two classes that name them differently |
 | `io_in.source_watch` | io_in | source, operation, params?, least?, columns? | Whether a source still answers as it did |
 | `data.insights` | data |  | What the refinery found, kept in the data layer |
+| `data.read_links` | data | class, url, most? | Each address kept is read and summed up |
 | `data.refresh` | data | class | A class brought up to date from all its feeds |
 | `data.from_file` | data | class, file, key?, how? | A class kept in step with a file that is sent again |
 | `io_out.send_rows` | io_out | class, fields, outlet, title?, sort?, where?, rows?, date?, days?, on? | A class's rows sent out, by chat or mail |

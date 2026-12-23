@@ -1035,5 +1035,154 @@ export const PACKS:ClassPack[]=[
    {id:'invoice-quickbooks',source:'quickbooks',operation:'invoices',params:{count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer_email:'email'},every:'6h',note:'QuickBooks keeps no status: paid, open or overdue is worked out from what is owed and the due day.'},
    {id:'invoice-xero',source:'xero',operation:'invoices',params:{kind:'sales',count:20000},key:'id',map:{issued_at:'date',due_at:'due_date',customer:'contact',customer_id:'contact_id',balance:'amount_due'},every:'6h',note:'Sales invoices only; bills from suppliers are left out.'},
    {id:'invoice-stripe',source:'stripe',operation:'invoices',params:{count:10000},key:'id',map:{issued_at:'created',due_at:'due_date',customer:'customer_name',balance:'amount_remaining'},every:'6h'}]},
+ // ── what people keep themselves: each takes entries from the people who use the platform (@entries members), and what
+ //    one adds is theirs to read and change. Brought in with pages ({pages: "members"}) they come with the page to add
+ //    to them and work with what was added. ──
+ {id:'note',title:'Notes',also:'notes notebook memo jot write down knowledge wiki 笔记 记事 备忘 随手记 知识库',means:'Notes people write for themselves: a title, the note, tags, and whether it is pinned.',pages:[{id:'capture',params:{fields:['title','body','tags','pinned']}},{id:'desk',params:{fields:['title','body','tags','pinned']}}],
+  definition:`class note {
+  @layer data
+  @entries members
+  @means "A note someone wrote for themselves."
+  title: text, required, searchable "What it is about, in a line"
+  body: text, searchable "The note itself"
+  tags: list "Words to find it by"
+  pinned: flag, indexed "Kept at hand"
+  noted_on: date "The day it is about"
+}`},
+ {id:'reading',title:'Reading record',also:'read later reading list articles bookmarks clippings web clipper saved links papers 阅读记录 稍后读 收藏 剪藏 文章 书签 读过',means:'Pages of the web someone read or means to read: the address they kept, and what the platform read there — its title, where it is from, what it says in short, its main points, pages to read on and its words, so it is found again by searching.',
+  pages:[{id:'clip'}],jobs:[{id:'data.read_links',params:{url:'url'}}],
+  definition:`class reading {
+  @layer data
+  @entries members
+  @means "A page of the web someone kept: its address, and what was read there."
+  url: text, required, indexed "The address of the page, as it was kept"
+  title: text, searchable "Its title"
+  site: text, indexed "The site it is on"
+  author: text "Who wrote it, where the page says"
+  published: date "The day it was published, where the page says"
+  summary: text, searchable "What it says, in short"
+  points: list "Its main points"
+  further: json "Pages it points to, to read on: [{title, url}]"
+  text: text, searchable "The words of the page"
+  image: text "The address of its picture"
+  language: text "The language it is written in"
+  words: number "How many words it has"
+  my_note: text, searchable "What the reader thought of it"
+  tags: list "Words to find it by"
+  state: text, indexed "read, or not read (the page could not be read)"
+  problem: text "Why it could not be read"
+  read_at: date "The day the platform read it"
+}`},
+ {id:'todo',title:'Things to do',also:'todo to-do tasks checklist reminders 待办 任务 清单 提醒',means:'Things people mean to do: what, by when, how pressing, and whether it is done.',pages:[{id:'checklist'}],
+  definition:`class todo {
+  @layer data
+  @entries members
+  @means "A thing someone means to do."
+  title: text, required, searchable "What is to be done"
+  done: flag, indexed "Whether it is done"
+  due: date "The day it is due"
+  priority: text, indexed "high, normal or low"
+  note: text "Anything more about it"
+}`},
+ {id:'feedback',title:'Feedback',also:'feedback rating review satisfaction survey comments stars 反馈 评价 评分 满意度 意见',means:'What people thought of something: a mark out of five, what it was about, and a word of why.',pages:[{id:'rate',params:{score:'rating'}}],
+  definition:`class feedback {
+  @layer data
+  @entries members
+  @means "One person's mark for one thing, and why."
+  rating: number, required "The mark, 1 (poor) to 5 (very good)"
+  about: text, indexed "What it is about: a visit, an order, a lesson"
+  comment: text, searchable "Why, in their words"
+  given_on: date "The day it was given"
+}`},
+ {id:'journal_entry',title:'Journal',also:'journal diary log daily reflections 日记 日志 记录 复盘',means:'A journal: a day, what happened, and how it felt.',pages:[{id:'capture',params:{fields:['title','body','day','mood']}}],
+  definition:`class journal_entry {
+  @layer data
+  @entries members
+  @means "One entry of someone's journal."
+  title: text, required, searchable "The day in a line"
+  body: text, searchable "What happened"
+  day: date "The day it is about"
+  mood: number "How it felt, 1 (bad) to 5 (very good)"
+}`},
+ {id:'expense_claim',title:'Expense claims',also:'expenses claims reimbursement receipts travel costs 报销 费用 发票 差旅',means:'Money people spent for work and ask back: the day, what on, how much, and where it stands.',pages:[{id:'entry',params:{fields:['merchant','spent_on','amount','currency','category','note']}}],
+  definition:`class expense_claim {
+  @layer data
+  @entries members
+  @means "One expense someone asks to be paid back."
+  merchant: text, required, searchable "Who was paid"
+  spent_on: date, required "The day it was spent"
+  amount: number, required "How much"
+  currency: text "The currency, as a three-letter code"
+  category: text, indexed "travel, meals, lodging, supplies, software or other"
+  note: text "What it was for"
+  status: text, indexed "submitted, approved, paid or refused"
+}`},
+ {id:'service_request',title:'Requests',also:'requests tickets help desk it support facilities ask 申请 请求 工单 报修 求助',means:'What people ask a team for: what they need, how pressing it is, and where it stands.',pages:[{id:'entry',params:{fields:['subject','details','kind','urgency']}}],
+  definition:`class service_request {
+  @layer data
+  @entries members
+  @means "Something one person asked a team to do."
+  subject: text, required, searchable "What is asked, in a line"
+  details: text, searchable "What is needed, in full"
+  kind: text, indexed "What kind: access, equipment, repair, question or other"
+  urgency: text, indexed "low, normal or high"
+  status: text, indexed "open, under way, done or declined"
+  answer: text "What the team said"
+}`},
+ {id:'idea',title:'Ideas',also:'ideas suggestions proposals brainstorm backlog 想法 点子 建议 提案',means:'Ideas people put forward for everyone to read: what, and why it matters.',pages:[{id:'wall',params:{fields:['title','why','area']}}],
+  definition:`class idea {
+  @layer data
+  @entries members
+  @means "An idea someone put forward."
+  title: text, required, searchable "The idea, in a line"
+  why: text, searchable "Why it matters"
+  area: text, indexed "What it is about"
+  raised_on: date "The day it was raised"
+}`},
+ {id:'question',title:'Questions',also:'questions q&a ask faq town hall meeting 提问 问答 问题 答疑',means:'Questions people ask in the open, and the answers they got.',pages:[{id:'wall',params:{fields:['asks','topic']}}],
+  definition:`class question {
+  @layer data
+  @entries members
+  @means "A question someone asked."
+  asks: text, required, searchable "The question"
+  topic: text, indexed "What it is about"
+  answer: text, searchable "The answer it got"
+  answered: flag, indexed "Whether it was answered"
+}`},
+ {id:'meeting_note',title:'Meeting notes',also:'meeting minutes notes decisions action items 会议纪要 会议记录 决议 行动项',means:'What was said and decided at a meeting: who was there, the decisions, and what is to be done next.',pages:[{id:'entry',params:{fields:['title','held_on','attendees','notes','decisions','next_steps']}}],
+  definition:`class meeting_note {
+  @layer data
+  @entries members
+  @means "The notes of one meeting."
+  title: text, required, searchable "What the meeting was"
+  held_on: date "The day it was held"
+  attendees: list "Who was there"
+  notes: text, searchable "What was said"
+  decisions: text, searchable "What was decided"
+  next_steps: text, searchable "What is to be done, and by whom"
+}`},
+ {id:'enquiry',title:'Enquiries',also:'enquiry inquiry contact form lead sign up interest callback 咨询 询盘 联系表单 留资 线索',means:'People who got in touch: who they are, how to reach them, and what they want.',pages:[{id:'entry',params:{fields:['name','email','phone','company','message']}}],
+  definition:`class enquiry {
+  @layer data
+  @entries members
+  @means "One person getting in touch."
+  name: text, required, searchable "Their name"
+  email: text "Their email address"
+  phone: text "Their phone number"
+  company: text, indexed "Where they work"
+  message: text, searchable "What they want"
+  status: text, indexed "new, answered or closed"
+}`},
+ {id:'decision',title:'Decisions',also:'decision log record adr rationale 决策 决定 决议 记录',means:'Decisions a team took: what was decided, why, who decided, and when.',pages:[{id:'entry',params:{fields:['title','decided_on','decided_by','why','instead_of']}}],
+  definition:`class decision {
+  @layer data
+  @entries members
+  @means "One decision, kept so it is not argued again."
+  title: text, required, searchable "What was decided"
+  decided_on: date "The day"
+  decided_by: text, indexed "Who decided"
+  why: text, searchable "The reasons"
+  instead_of: text "What was considered and not chosen"
+}`},
 ];
 export function classLibrary():Record<string,ClassPack>{return Object.fromEntries(PACKS.map(p=>[p.id,p]));}

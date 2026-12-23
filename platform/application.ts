@@ -34,7 +34,10 @@ export type AgentDef={id:string;works_in:Layer[];does:string};
 // between two requests to a host, where its publisher asks for one.
 // packs: classes a library brings ready-made (platform/packs.ts): the class in the platform's language, the feeds
 // that fill it, the library sources those need, and the classes its refs point to.
-export type ClassPack={id:string;title:string;means:string;definition:string;also?:string;needs?:string[];with?:string[];feeds?:Row[]};
+export type ClassPack={id:string;title:string;means:string;definition:string;also?:string;needs?:string[];with?:string[];feeds?:Row[];
+ // What comes with it besides: pages of the page library made for it when its pages are asked for (each {id, params?}),
+ // and jobs of the job library set to work on it when it is brought in (each {id, params?}; class is filled in).
+ pages?:{id:string;params?:Row}[];jobs?:{id:string;params?:Row}[]};
 export type SourceHttpOptions={headers?:Record<string,string>;timeoutMs?:number;cacheMs?:number;noCache?:boolean;retries?:number};
 export type SourceExits={settings?:Record<string,string>;http:{json(url:string,o?:SourceHttpOptions):Promise<any>;text(url:string,o?:SourceHttpOptions):Promise<string>;raw(url:string,o?:SourceHttpOptions):Promise<{status:number;headers:Record<string,string>;bytes:Uint8Array;url:string}>;
   post(url:string,body:unknown,o?:{headers?:Record<string,string>;timeoutMs?:number;retries?:number;maxMB?:number}):Promise<any>;download(url:string,path:string,o?:{headers?:Record<string,string>;timeoutMs?:number;maxMB?:number}):Promise<void>};env:(name:string)=>string|undefined;

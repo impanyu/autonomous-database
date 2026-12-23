@@ -1,0 +1,949 @@
+day,person,project,client,hours,billable,rate,invoiced
+2026-09-01,Priya,Rail study,Northline,6.0,yes,160,yes
+2026-09-01,Priya,Internal,(none),2.0,no,0,no
+2026-09-01,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-09-01,Marco,Internal,(none),2.5,no,0,no
+2026-09-01,Lena,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-01,Lena,Internal,(none),2.5,no,0,no
+2026-09-01,Tomas,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-01,Tomas,Internal,(none),2.5,no,0,no
+2026-09-01,Aiko,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-01,Aiko,Internal,(none),2.5,no,0,no
+2026-09-01,Ben,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-01,Ben,Internal,(none),3.0,no,0,no
+2026-09-02,Priya,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-02,Priya,Internal,(none),1.5,no,0,no
+2026-09-02,Marco,Rail study,Northline,5.0,yes,160,yes
+2026-09-02,Marco,Internal,(none),3.0,no,0,no
+2026-09-02,Lena,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-02,Lena,Internal,(none),1.5,no,0,no
+2026-09-02,Tomas,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-02,Tomas,Internal,(none),3.0,no,0,no
+2026-09-02,Aiko,Grid plan,Voltis,5.5,yes,170,yes
+2026-09-02,Aiko,Internal,(none),2.5,no,0,no
+2026-09-02,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-09-02,Ben,Internal,(none),3.5,no,0,no
+2026-09-03,Priya,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-03,Priya,Internal,(none),2.5,no,0,no
+2026-09-03,Marco,Rail study,Northline,5.0,yes,160,yes
+2026-09-03,Marco,Internal,(none),3.0,no,0,no
+2026-09-03,Lena,Grid plan,Voltis,5.5,yes,170,yes
+2026-09-03,Lena,Internal,(none),2.5,no,0,no
+2026-09-03,Tomas,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-03,Tomas,Internal,(none),1.5,no,0,no
+2026-09-03,Aiko,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-03,Aiko,Internal,(none),2.5,no,0,no
+2026-09-03,Ben,Rail study,Northline,4.5,yes,160,yes
+2026-09-03,Ben,Internal,(none),3.5,no,0,no
+2026-09-04,Priya,Grid plan,Voltis,7.0,yes,170,yes
+2026-09-04,Priya,Internal,(none),1.0,no,0,no
+2026-09-04,Marco,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-04,Marco,Internal,(none),1.5,no,0,no
+2026-09-04,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-04,Lena,Internal,(none),2.0,no,0,no
+2026-09-04,Tomas,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-04,Tomas,Internal,(none),1.5,no,0,no
+2026-09-04,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-04,Aiko,Internal,(none),2.0,no,0,no
+2026-09-04,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-09-04,Ben,Internal,(none),3.5,no,0,no
+2026-09-07,Priya,Rail study,Northline,6.5,yes,160,yes
+2026-09-07,Priya,Internal,(none),1.5,no,0,no
+2026-09-07,Marco,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-07,Marco,Internal,(none),1.5,no,0,no
+2026-09-07,Lena,Grid plan,Voltis,5.5,yes,170,yes
+2026-09-07,Lena,Internal,(none),2.5,no,0,no
+2026-09-07,Tomas,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-07,Tomas,Internal,(none),1.5,no,0,no
+2026-09-07,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-07,Aiko,Internal,(none),2.0,no,0,no
+2026-09-07,Ben,Harbor audit,Port of Hale,4.5,yes,180,yes
+2026-09-07,Ben,Internal,(none),3.5,no,0,no
+2026-09-08,Priya,Rail study,Northline,6.0,yes,160,yes
+2026-09-08,Priya,Internal,(none),2.0,no,0,no
+2026-09-08,Marco,Rail study,Northline,5.0,yes,160,yes
+2026-09-08,Marco,Internal,(none),3.0,no,0,no
+2026-09-08,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-08,Lena,Internal,(none),2.0,no,0,no
+2026-09-08,Tomas,Grid plan,Voltis,5.5,yes,170,yes
+2026-09-08,Tomas,Internal,(none),2.5,no,0,no
+2026-09-08,Aiko,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-09-08,Aiko,Internal,(none),2.0,no,0,no
+2026-09-08,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-09-08,Ben,Internal,(none),3.5,no,0,no
+2026-09-09,Priya,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-09,Priya,Internal,(none),1.5,no,0,no
+2026-09-09,Marco,Rail study,Northline,6.0,yes,160,yes
+2026-09-09,Marco,Internal,(none),2.0,no,0,no
+2026-09-09,Lena,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-09,Lena,Internal,(none),2.5,no,0,no
+2026-09-09,Tomas,Rail study,Northline,5.0,yes,160,yes
+2026-09-09,Tomas,Internal,(none),3.0,no,0,no
+2026-09-09,Aiko,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-09-09,Aiko,Internal,(none),3.0,no,0,no
+2026-09-09,Ben,Grid plan,Voltis,3.5,yes,170,yes
+2026-09-09,Ben,Internal,(none),4.5,no,0,no
+2026-09-10,Priya,Grid plan,Voltis,7.0,yes,170,yes
+2026-09-10,Priya,Internal,(none),1.0,no,0,no
+2026-09-10,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-09-10,Marco,Internal,(none),2.5,no,0,no
+2026-09-10,Lena,Rail study,Northline,5.0,yes,160,yes
+2026-09-10,Lena,Internal,(none),3.0,no,0,no
+2026-09-10,Tomas,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-10,Tomas,Internal,(none),1.5,no,0,no
+2026-09-10,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-10,Aiko,Internal,(none),2.0,no,0,no
+2026-09-10,Ben,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-09-10,Ben,Internal,(none),4.0,no,0,no
+2026-09-11,Priya,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-11,Priya,Internal,(none),2.5,no,0,no
+2026-09-11,Marco,Rail study,Northline,6.0,yes,160,yes
+2026-09-11,Marco,Internal,(none),2.0,no,0,no
+2026-09-11,Lena,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-11,Lena,Internal,(none),1.5,no,0,no
+2026-09-11,Tomas,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-09-11,Tomas,Internal,(none),3.0,no,0,no
+2026-09-11,Aiko,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-11,Aiko,Internal,(none),1.5,no,0,no
+2026-09-11,Ben,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-09-11,Ben,Internal,(none),4.0,no,0,no
+2026-09-14,Priya,Grid plan,Voltis,7.5,yes,170,yes
+2026-09-14,Priya,Internal,(none),0.5,no,0,no
+2026-09-14,Marco,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-14,Marco,Internal,(none),3.0,no,0,no
+2026-09-14,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-14,Lena,Internal,(none),2.0,no,0,no
+2026-09-14,Tomas,Rail study,Northline,5.5,yes,160,yes
+2026-09-14,Tomas,Internal,(none),2.5,no,0,no
+2026-09-14,Aiko,Rail study,Northline,6.0,yes,160,yes
+2026-09-14,Aiko,Internal,(none),2.0,no,0,no
+2026-09-14,Ben,Rail study,Northline,4.0,yes,160,yes
+2026-09-14,Ben,Internal,(none),4.0,no,0,no
+2026-09-15,Priya,Harbor audit,Port of Hale,7.0,yes,180,yes
+2026-09-15,Priya,Internal,(none),1.0,no,0,no
+2026-09-15,Marco,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-09-15,Marco,Internal,(none),2.0,no,0,no
+2026-09-15,Lena,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-15,Lena,Internal,(none),3.0,no,0,no
+2026-09-15,Tomas,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-15,Tomas,Internal,(none),2.0,no,0,no
+2026-09-15,Aiko,Rail study,Northline,5.5,yes,160,yes
+2026-09-15,Aiko,Internal,(none),2.5,no,0,no
+2026-09-15,Ben,Grid plan,Voltis,4.0,yes,170,yes
+2026-09-15,Ben,Internal,(none),4.0,no,0,no
+2026-09-16,Priya,Rail study,Northline,6.0,yes,160,yes
+2026-09-16,Priya,Internal,(none),2.0,no,0,no
+2026-09-16,Marco,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-16,Marco,Internal,(none),1.5,no,0,no
+2026-09-16,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-16,Lena,Internal,(none),2.0,no,0,no
+2026-09-16,Tomas,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-16,Tomas,Internal,(none),2.5,no,0,no
+2026-09-16,Aiko,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-16,Aiko,Internal,(none),1.5,no,0,no
+2026-09-16,Ben,Rail study,Northline,5.0,yes,160,yes
+2026-09-16,Ben,Internal,(none),3.0,no,0,no
+2026-09-17,Priya,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-17,Priya,Internal,(none),1.5,no,0,no
+2026-09-17,Marco,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-09-17,Marco,Internal,(none),2.0,no,0,no
+2026-09-17,Lena,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-17,Lena,Internal,(none),1.5,no,0,no
+2026-09-17,Tomas,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-17,Tomas,Internal,(none),1.5,no,0,no
+2026-09-17,Aiko,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-17,Aiko,Internal,(none),3.0,no,0,no
+2026-09-17,Ben,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-17,Ben,Internal,(none),3.0,no,0,no
+2026-09-18,Priya,Rail study,Northline,6.5,yes,160,yes
+2026-09-18,Priya,Internal,(none),1.5,no,0,no
+2026-09-18,Marco,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-18,Marco,Internal,(none),1.5,no,0,no
+2026-09-18,Lena,Rail study,Northline,6.5,yes,160,yes
+2026-09-18,Lena,Internal,(none),1.5,no,0,no
+2026-09-18,Tomas,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-18,Tomas,Internal,(none),2.0,no,0,no
+2026-09-18,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-18,Aiko,Internal,(none),2.0,no,0,no
+2026-09-18,Ben,Rail study,Northline,4.5,yes,160,yes
+2026-09-18,Ben,Internal,(none),3.5,no,0,no
+2026-09-21,Priya,Rail study,Northline,6.5,yes,160,yes
+2026-09-21,Priya,Internal,(none),1.5,no,0,no
+2026-09-21,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-09-21,Marco,Internal,(none),2.5,no,0,no
+2026-09-21,Lena,Rail study,Northline,5.0,yes,160,yes
+2026-09-21,Lena,Internal,(none),3.0,no,0,no
+2026-09-21,Tomas,Rail study,Northline,6.5,yes,160,yes
+2026-09-21,Tomas,Internal,(none),1.5,no,0,no
+2026-09-21,Aiko,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-21,Aiko,Internal,(none),3.0,no,0,no
+2026-09-21,Ben,Rail study,Northline,4.0,yes,160,yes
+2026-09-21,Ben,Internal,(none),4.0,no,0,no
+2026-09-22,Priya,Rail study,Northline,6.0,yes,160,yes
+2026-09-22,Priya,Internal,(none),2.0,no,0,no
+2026-09-22,Marco,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-22,Marco,Internal,(none),2.5,no,0,no
+2026-09-22,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-22,Lena,Internal,(none),2.0,no,0,no
+2026-09-22,Tomas,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-22,Tomas,Internal,(none),2.0,no,0,no
+2026-09-22,Aiko,Grid plan,Voltis,5.5,yes,170,yes
+2026-09-22,Aiko,Internal,(none),2.5,no,0,no
+2026-09-22,Ben,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-22,Ben,Internal,(none),3.0,no,0,no
+2026-09-23,Priya,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-23,Priya,Internal,(none),1.5,no,0,no
+2026-09-23,Marco,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-09-23,Marco,Internal,(none),2.0,no,0,no
+2026-09-23,Lena,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-23,Lena,Internal,(none),1.5,no,0,no
+2026-09-23,Tomas,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-09-23,Tomas,Internal,(none),3.0,no,0,no
+2026-09-23,Aiko,Rail study,Northline,6.0,yes,160,yes
+2026-09-23,Aiko,Internal,(none),2.0,no,0,no
+2026-09-23,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-09-23,Ben,Internal,(none),3.5,no,0,no
+2026-09-24,Priya,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-24,Priya,Internal,(none),1.5,no,0,no
+2026-09-24,Marco,Grid plan,Voltis,6.0,yes,170,yes
+2026-09-24,Marco,Internal,(none),2.0,no,0,no
+2026-09-24,Lena,Grid plan,Voltis,5.5,yes,170,yes
+2026-09-24,Lena,Internal,(none),2.5,no,0,no
+2026-09-24,Tomas,Rail study,Northline,6.0,yes,160,yes
+2026-09-24,Tomas,Internal,(none),2.0,no,0,no
+2026-09-24,Aiko,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-24,Aiko,Internal,(none),2.5,no,0,no
+2026-09-24,Ben,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-09-24,Ben,Internal,(none),4.0,no,0,no
+2026-09-25,Priya,Rail study,Northline,6.5,yes,160,yes
+2026-09-25,Priya,Internal,(none),1.5,no,0,no
+2026-09-25,Marco,Rail study,Northline,5.0,yes,160,yes
+2026-09-25,Marco,Internal,(none),3.0,no,0,no
+2026-09-25,Lena,Rail study,Northline,6.0,yes,160,yes
+2026-09-25,Lena,Internal,(none),2.0,no,0,no
+2026-09-25,Tomas,Grid plan,Voltis,5.5,yes,170,yes
+2026-09-25,Tomas,Internal,(none),2.5,no,0,no
+2026-09-25,Aiko,Rail study,Northline,6.0,yes,160,yes
+2026-09-25,Aiko,Internal,(none),2.0,no,0,no
+2026-09-25,Ben,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-09-25,Ben,Internal,(none),4.0,no,0,no
+2026-09-28,Priya,Rail study,Northline,7.0,yes,160,yes
+2026-09-28,Priya,Internal,(none),1.0,no,0,no
+2026-09-28,Marco,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-28,Marco,Internal,(none),3.0,no,0,no
+2026-09-28,Lena,Grid plan,Voltis,5.5,yes,170,yes
+2026-09-28,Lena,Internal,(none),2.5,no,0,no
+2026-09-28,Tomas,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-09-28,Tomas,Internal,(none),3.0,no,0,no
+2026-09-28,Aiko,Rail study,Northline,6.0,yes,160,yes
+2026-09-28,Aiko,Internal,(none),2.0,no,0,no
+2026-09-28,Ben,Rail study,Northline,4.5,yes,160,yes
+2026-09-28,Ben,Internal,(none),3.5,no,0,no
+2026-09-29,Priya,Harbor audit,Port of Hale,7.5,yes,180,yes
+2026-09-29,Priya,Internal,(none),0.5,no,0,no
+2026-09-29,Marco,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-29,Marco,Internal,(none),1.5,no,0,no
+2026-09-29,Lena,Rail study,Northline,6.5,yes,160,yes
+2026-09-29,Lena,Internal,(none),1.5,no,0,no
+2026-09-29,Tomas,Grid plan,Voltis,5.0,yes,170,yes
+2026-09-29,Tomas,Internal,(none),3.0,no,0,no
+2026-09-29,Aiko,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-09-29,Aiko,Internal,(none),2.5,no,0,no
+2026-09-29,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-09-29,Ben,Internal,(none),3.5,no,0,no
+2026-09-30,Priya,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-09-30,Priya,Internal,(none),1.5,no,0,no
+2026-09-30,Marco,Rail study,Northline,6.0,yes,160,yes
+2026-09-30,Marco,Internal,(none),2.0,no,0,no
+2026-09-30,Lena,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-09-30,Lena,Internal,(none),3.0,no,0,no
+2026-09-30,Tomas,Grid plan,Voltis,6.5,yes,170,yes
+2026-09-30,Tomas,Internal,(none),1.5,no,0,no
+2026-09-30,Aiko,Rail study,Northline,6.0,yes,160,yes
+2026-09-30,Aiko,Internal,(none),2.0,no,0,no
+2026-09-30,Ben,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-09-30,Ben,Internal,(none),4.0,no,0,no
+2026-10-01,Priya,Grid plan,Voltis,6.5,yes,170,yes
+2026-10-01,Priya,Internal,(none),1.5,no,0,no
+2026-10-01,Marco,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-01,Marco,Internal,(none),2.0,no,0,no
+2026-10-01,Lena,Rail study,Northline,6.0,yes,160,yes
+2026-10-01,Lena,Internal,(none),2.0,no,0,no
+2026-10-01,Tomas,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-10-01,Tomas,Internal,(none),3.0,no,0,no
+2026-10-01,Aiko,Rail study,Northline,5.5,yes,160,yes
+2026-10-01,Aiko,Internal,(none),2.5,no,0,no
+2026-10-01,Ben,Harbor audit,Port of Hale,4.5,yes,180,yes
+2026-10-01,Ben,Internal,(none),3.5,no,0,no
+2026-10-02,Priya,Grid plan,Voltis,7.0,yes,170,yes
+2026-10-02,Priya,Internal,(none),1.0,no,0,no
+2026-10-02,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-10-02,Marco,Internal,(none),2.5,no,0,no
+2026-10-02,Lena,Grid plan,Voltis,6.5,yes,170,yes
+2026-10-02,Lena,Internal,(none),1.5,no,0,no
+2026-10-02,Tomas,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-02,Tomas,Internal,(none),2.0,no,0,no
+2026-10-02,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-02,Aiko,Internal,(none),2.0,no,0,no
+2026-10-02,Ben,Grid plan,Voltis,4.0,yes,170,yes
+2026-10-02,Ben,Internal,(none),4.0,no,0,no
+2026-10-05,Priya,Rail study,Northline,6.5,yes,160,yes
+2026-10-05,Priya,Internal,(none),1.5,no,0,no
+2026-10-05,Marco,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-10-05,Marco,Internal,(none),3.0,no,0,no
+2026-10-05,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-05,Lena,Internal,(none),2.0,no,0,no
+2026-10-05,Tomas,Grid plan,Voltis,5.5,yes,170,yes
+2026-10-05,Tomas,Internal,(none),2.5,no,0,no
+2026-10-05,Aiko,Rail study,Northline,6.5,yes,160,yes
+2026-10-05,Aiko,Internal,(none),1.5,no,0,no
+2026-10-05,Ben,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-10-05,Ben,Internal,(none),4.0,no,0,no
+2026-10-06,Priya,Rail study,Northline,6.0,yes,160,yes
+2026-10-06,Priya,Internal,(none),2.0,no,0,no
+2026-10-06,Marco,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-06,Marco,Internal,(none),2.5,no,0,no
+2026-10-06,Lena,Rail study,Northline,6.5,yes,160,yes
+2026-10-06,Lena,Internal,(none),1.5,no,0,no
+2026-10-06,Tomas,Rail study,Northline,6.0,yes,160,yes
+2026-10-06,Tomas,Internal,(none),2.0,no,0,no
+2026-10-06,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-06,Aiko,Internal,(none),2.0,no,0,no
+2026-10-06,Ben,Rail study,Northline,4.5,yes,160,yes
+2026-10-06,Ben,Internal,(none),3.5,no,0,no
+2026-10-07,Priya,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-07,Priya,Internal,(none),2.5,no,0,no
+2026-10-07,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-10-07,Marco,Internal,(none),2.5,no,0,no
+2026-10-07,Lena,Rail study,Northline,6.5,yes,160,yes
+2026-10-07,Lena,Internal,(none),1.5,no,0,no
+2026-10-07,Tomas,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-07,Tomas,Internal,(none),2.5,no,0,no
+2026-10-07,Aiko,Grid plan,Voltis,6.5,yes,170,yes
+2026-10-07,Aiko,Internal,(none),1.5,no,0,no
+2026-10-07,Ben,Rail study,Northline,4.0,yes,160,yes
+2026-10-07,Ben,Internal,(none),4.0,no,0,no
+2026-10-08,Priya,Harbor audit,Port of Hale,7.5,yes,180,yes
+2026-10-08,Priya,Internal,(none),0.5,no,0,no
+2026-10-08,Marco,Grid plan,Voltis,5.0,yes,170,yes
+2026-10-08,Marco,Internal,(none),3.0,no,0,no
+2026-10-08,Lena,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-10-08,Lena,Internal,(none),3.0,no,0,no
+2026-10-08,Tomas,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-08,Tomas,Internal,(none),2.0,no,0,no
+2026-10-08,Aiko,Grid plan,Voltis,5.5,yes,170,yes
+2026-10-08,Aiko,Internal,(none),2.5,no,0,no
+2026-10-08,Ben,Rail study,Northline,4.5,yes,160,yes
+2026-10-08,Ben,Internal,(none),3.5,no,0,no
+2026-10-09,Priya,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-09,Priya,Internal,(none),2.0,no,0,no
+2026-10-09,Marco,Rail study,Northline,6.0,yes,160,yes
+2026-10-09,Marco,Internal,(none),2.0,no,0,no
+2026-10-09,Lena,Rail study,Northline,5.0,yes,160,yes
+2026-10-09,Lena,Internal,(none),3.0,no,0,no
+2026-10-09,Tomas,Rail study,Northline,5.5,yes,160,yes
+2026-10-09,Tomas,Internal,(none),2.5,no,0,no
+2026-10-09,Aiko,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-10-09,Aiko,Internal,(none),2.0,no,0,no
+2026-10-09,Ben,Harbor audit,Port of Hale,4.5,yes,180,yes
+2026-10-09,Ben,Internal,(none),3.5,no,0,no
+2026-10-12,Priya,Rail study,Northline,7.0,yes,160,yes
+2026-10-12,Priya,Internal,(none),1.0,no,0,no
+2026-10-12,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-10-12,Marco,Internal,(none),2.5,no,0,no
+2026-10-12,Lena,Rail study,Northline,5.0,yes,160,yes
+2026-10-12,Lena,Internal,(none),3.0,no,0,no
+2026-10-12,Tomas,Rail study,Northline,6.0,yes,160,yes
+2026-10-12,Tomas,Internal,(none),2.0,no,0,no
+2026-10-12,Aiko,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-10-12,Aiko,Internal,(none),1.5,no,0,no
+2026-10-12,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-10-12,Ben,Internal,(none),3.5,no,0,no
+2026-10-13,Priya,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-13,Priya,Internal,(none),2.5,no,0,no
+2026-10-13,Marco,Grid plan,Voltis,5.0,yes,170,yes
+2026-10-13,Marco,Internal,(none),3.0,no,0,no
+2026-10-13,Lena,Rail study,Northline,6.0,yes,160,yes
+2026-10-13,Lena,Internal,(none),2.0,no,0,no
+2026-10-13,Tomas,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-13,Tomas,Internal,(none),2.0,no,0,no
+2026-10-13,Aiko,Rail study,Northline,6.5,yes,160,yes
+2026-10-13,Aiko,Internal,(none),1.5,no,0,no
+2026-10-13,Ben,Grid plan,Voltis,4.0,yes,170,yes
+2026-10-13,Ben,Internal,(none),4.0,no,0,no
+2026-10-14,Priya,Rail study,Northline,6.0,yes,160,yes
+2026-10-14,Priya,Internal,(none),2.0,no,0,no
+2026-10-14,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-10-14,Marco,Internal,(none),2.5,no,0,no
+2026-10-14,Lena,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-14,Lena,Internal,(none),2.5,no,0,no
+2026-10-14,Tomas,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-14,Tomas,Internal,(none),2.5,no,0,no
+2026-10-14,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-14,Aiko,Internal,(none),2.0,no,0,no
+2026-10-14,Ben,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-10-14,Ben,Internal,(none),4.0,no,0,no
+2026-10-15,Priya,Rail study,Northline,7.0,yes,160,yes
+2026-10-15,Priya,Internal,(none),1.0,no,0,no
+2026-10-15,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-10-15,Marco,Internal,(none),2.5,no,0,no
+2026-10-15,Lena,Rail study,Northline,6.5,yes,160,yes
+2026-10-15,Lena,Internal,(none),1.5,no,0,no
+2026-10-15,Tomas,Rail study,Northline,6.5,yes,160,yes
+2026-10-15,Tomas,Internal,(none),1.5,no,0,no
+2026-10-15,Aiko,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-10-15,Aiko,Internal,(none),2.0,no,0,no
+2026-10-15,Ben,Rail study,Northline,4.0,yes,160,yes
+2026-10-15,Ben,Internal,(none),4.0,no,0,no
+2026-10-16,Priya,Rail study,Northline,6.5,yes,160,yes
+2026-10-16,Priya,Internal,(none),1.5,no,0,no
+2026-10-16,Marco,Grid plan,Voltis,5.0,yes,170,yes
+2026-10-16,Marco,Internal,(none),3.0,no,0,no
+2026-10-16,Lena,Rail study,Northline,6.0,yes,160,yes
+2026-10-16,Lena,Internal,(none),2.0,no,0,no
+2026-10-16,Tomas,Rail study,Northline,6.5,yes,160,yes
+2026-10-16,Tomas,Internal,(none),1.5,no,0,no
+2026-10-16,Aiko,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-10-16,Aiko,Internal,(none),2.0,no,0,no
+2026-10-16,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-10-16,Ben,Internal,(none),3.5,no,0,no
+2026-10-19,Priya,Rail study,Northline,7.0,yes,160,yes
+2026-10-19,Priya,Internal,(none),1.0,no,0,no
+2026-10-19,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-10-19,Marco,Internal,(none),2.5,no,0,no
+2026-10-19,Lena,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-10-19,Lena,Internal,(none),2.0,no,0,no
+2026-10-19,Tomas,Grid plan,Voltis,5.5,yes,170,yes
+2026-10-19,Tomas,Internal,(none),2.5,no,0,no
+2026-10-19,Aiko,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-10-19,Aiko,Internal,(none),3.0,no,0,no
+2026-10-19,Ben,Harbor audit,Port of Hale,4.5,yes,180,yes
+2026-10-19,Ben,Internal,(none),3.5,no,0,no
+2026-10-20,Priya,Rail study,Northline,6.0,yes,160,yes
+2026-10-20,Priya,Internal,(none),2.0,no,0,no
+2026-10-20,Marco,Rail study,Northline,6.0,yes,160,yes
+2026-10-20,Marco,Internal,(none),2.0,no,0,no
+2026-10-20,Lena,Rail study,Northline,5.5,yes,160,yes
+2026-10-20,Lena,Internal,(none),2.5,no,0,no
+2026-10-20,Tomas,Grid plan,Voltis,5.5,yes,170,yes
+2026-10-20,Tomas,Internal,(none),2.5,no,0,no
+2026-10-20,Aiko,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-20,Aiko,Internal,(none),2.5,no,0,no
+2026-10-20,Ben,Rail study,Northline,5.0,yes,160,yes
+2026-10-20,Ben,Internal,(none),3.0,no,0,no
+2026-10-21,Priya,Rail study,Northline,6.0,yes,160,yes
+2026-10-21,Priya,Internal,(none),2.0,no,0,no
+2026-10-21,Marco,Grid plan,Voltis,6.5,yes,170,yes
+2026-10-21,Marco,Internal,(none),1.5,no,0,no
+2026-10-21,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-21,Lena,Internal,(none),2.0,no,0,no
+2026-10-21,Tomas,Rail study,Northline,5.0,yes,160,yes
+2026-10-21,Tomas,Internal,(none),3.0,no,0,no
+2026-10-21,Aiko,Grid plan,Voltis,5.5,yes,170,yes
+2026-10-21,Aiko,Internal,(none),2.5,no,0,no
+2026-10-21,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-10-21,Ben,Internal,(none),3.5,no,0,no
+2026-10-22,Priya,Grid plan,Voltis,7.0,yes,170,yes
+2026-10-22,Priya,Internal,(none),1.0,no,0,no
+2026-10-22,Marco,Grid plan,Voltis,5.5,yes,170,yes
+2026-10-22,Marco,Internal,(none),2.5,no,0,no
+2026-10-22,Lena,Grid plan,Voltis,6.5,yes,170,yes
+2026-10-22,Lena,Internal,(none),1.5,no,0,no
+2026-10-22,Tomas,Rail study,Northline,5.5,yes,160,yes
+2026-10-22,Tomas,Internal,(none),2.5,no,0,no
+2026-10-22,Aiko,Grid plan,Voltis,6.5,yes,170,yes
+2026-10-22,Aiko,Internal,(none),1.5,no,0,no
+2026-10-22,Ben,Rail study,Northline,5.0,yes,160,yes
+2026-10-22,Ben,Internal,(none),3.0,no,0,no
+2026-10-23,Priya,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-10-23,Priya,Internal,(none),2.0,no,0,no
+2026-10-23,Marco,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-10-23,Marco,Internal,(none),1.5,no,0,no
+2026-10-23,Lena,Grid plan,Voltis,6.5,yes,170,yes
+2026-10-23,Lena,Internal,(none),1.5,no,0,no
+2026-10-23,Tomas,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-10-23,Tomas,Internal,(none),1.5,no,0,no
+2026-10-23,Aiko,Grid plan,Voltis,5.5,yes,170,yes
+2026-10-23,Aiko,Internal,(none),2.5,no,0,no
+2026-10-23,Ben,Grid plan,Voltis,4.0,yes,170,yes
+2026-10-23,Ben,Internal,(none),4.0,no,0,no
+2026-10-26,Priya,Rail study,Northline,7.0,yes,160,yes
+2026-10-26,Priya,Internal,(none),1.0,no,0,no
+2026-10-26,Marco,Rail study,Northline,6.0,yes,160,yes
+2026-10-26,Marco,Internal,(none),2.0,no,0,no
+2026-10-26,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-26,Lena,Internal,(none),2.0,no,0,no
+2026-10-26,Tomas,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-26,Tomas,Internal,(none),2.5,no,0,no
+2026-10-26,Aiko,Grid plan,Voltis,5.0,yes,170,yes
+2026-10-26,Aiko,Internal,(none),3.0,no,0,no
+2026-10-26,Ben,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-10-26,Ben,Internal,(none),3.0,no,0,no
+2026-10-27,Priya,Rail study,Northline,7.0,yes,160,yes
+2026-10-27,Priya,Internal,(none),1.0,no,0,no
+2026-10-27,Marco,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-27,Marco,Internal,(none),2.5,no,0,no
+2026-10-27,Lena,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-10-27,Lena,Internal,(none),2.0,no,0,no
+2026-10-27,Tomas,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-27,Tomas,Internal,(none),2.5,no,0,no
+2026-10-27,Aiko,Grid plan,Voltis,5.0,yes,170,yes
+2026-10-27,Aiko,Internal,(none),3.0,no,0,no
+2026-10-27,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-10-27,Ben,Internal,(none),3.5,no,0,no
+2026-10-28,Priya,Grid plan,Voltis,5.5,yes,170,yes
+2026-10-28,Priya,Internal,(none),2.5,no,0,no
+2026-10-28,Marco,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-10-28,Marco,Internal,(none),2.0,no,0,no
+2026-10-28,Lena,Rail study,Northline,5.0,yes,160,yes
+2026-10-28,Lena,Internal,(none),3.0,no,0,no
+2026-10-28,Tomas,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-10-28,Tomas,Internal,(none),2.0,no,0,no
+2026-10-28,Aiko,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-10-28,Aiko,Internal,(none),3.0,no,0,no
+2026-10-28,Ben,Rail study,Northline,5.0,yes,160,yes
+2026-10-28,Ben,Internal,(none),3.0,no,0,no
+2026-10-29,Priya,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-10-29,Priya,Internal,(none),2.5,no,0,no
+2026-10-29,Marco,Grid plan,Voltis,5.5,yes,170,yes
+2026-10-29,Marco,Internal,(none),2.5,no,0,no
+2026-10-29,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-29,Lena,Internal,(none),2.0,no,0,no
+2026-10-29,Tomas,Grid plan,Voltis,6.0,yes,170,yes
+2026-10-29,Tomas,Internal,(none),2.0,no,0,no
+2026-10-29,Aiko,Rail study,Northline,6.0,yes,160,yes
+2026-10-29,Aiko,Internal,(none),2.0,no,0,no
+2026-10-29,Ben,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-10-29,Ben,Internal,(none),4.0,no,0,no
+2026-10-30,Priya,Rail study,Northline,6.5,yes,160,yes
+2026-10-30,Priya,Internal,(none),1.5,no,0,no
+2026-10-30,Marco,Grid plan,Voltis,6.5,yes,170,yes
+2026-10-30,Marco,Internal,(none),1.5,no,0,no
+2026-10-30,Lena,Rail study,Northline,5.5,yes,160,yes
+2026-10-30,Lena,Internal,(none),2.5,no,0,no
+2026-10-30,Tomas,Rail study,Northline,6.0,yes,160,yes
+2026-10-30,Tomas,Internal,(none),2.0,no,0,no
+2026-10-30,Aiko,Rail study,Northline,5.0,yes,160,yes
+2026-10-30,Aiko,Internal,(none),3.0,no,0,no
+2026-10-30,Ben,Harbor audit,Port of Hale,4.5,yes,180,yes
+2026-10-30,Ben,Internal,(none),3.5,no,0,no
+2026-11-02,Priya,Grid plan,Voltis,3.5,yes,170,yes
+2026-11-02,Priya,Internal,(none),4.5,no,0,no
+2026-11-02,Marco,Grid plan,Voltis,5.0,yes,170,yes
+2026-11-02,Marco,Internal,(none),3.0,no,0,no
+2026-11-02,Lena,Grid plan,Voltis,6.0,yes,170,yes
+2026-11-02,Lena,Internal,(none),2.0,no,0,no
+2026-11-02,Tomas,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-11-02,Tomas,Internal,(none),1.5,no,0,no
+2026-11-02,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-11-02,Aiko,Internal,(none),2.0,no,0,no
+2026-11-02,Ben,Grid plan,Voltis,4.0,yes,170,yes
+2026-11-02,Ben,Internal,(none),4.0,no,0,no
+2026-11-03,Priya,Rail study,Northline,4.0,yes,160,yes
+2026-11-03,Priya,Internal,(none),4.0,no,0,no
+2026-11-03,Marco,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-11-03,Marco,Internal,(none),1.5,no,0,no
+2026-11-03,Lena,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-11-03,Lena,Internal,(none),2.0,no,0,no
+2026-11-03,Tomas,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-11-03,Tomas,Internal,(none),2.0,no,0,no
+2026-11-03,Aiko,Rail study,Northline,5.5,yes,160,yes
+2026-11-03,Aiko,Internal,(none),2.5,no,0,no
+2026-11-03,Ben,Harbor audit,Port of Hale,4.5,yes,180,yes
+2026-11-03,Ben,Internal,(none),3.5,no,0,no
+2026-11-04,Priya,Rail study,Northline,3.5,yes,160,yes
+2026-11-04,Priya,Internal,(none),4.5,no,0,no
+2026-11-04,Marco,Rail study,Northline,5.5,yes,160,yes
+2026-11-04,Marco,Internal,(none),2.5,no,0,no
+2026-11-04,Lena,Rail study,Northline,6.0,yes,160,yes
+2026-11-04,Lena,Internal,(none),2.0,no,0,no
+2026-11-04,Tomas,Rail study,Northline,6.5,yes,160,yes
+2026-11-04,Tomas,Internal,(none),1.5,no,0,no
+2026-11-04,Aiko,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-11-04,Aiko,Internal,(none),3.0,no,0,no
+2026-11-04,Ben,Grid plan,Voltis,5.0,yes,170,yes
+2026-11-04,Ben,Internal,(none),3.0,no,0,no
+2026-11-05,Priya,Harbor audit,Port of Hale,3.5,yes,180,yes
+2026-11-05,Priya,Internal,(none),4.5,no,0,no
+2026-11-05,Marco,Harbor audit,Port of Hale,6.5,yes,180,yes
+2026-11-05,Marco,Internal,(none),1.5,no,0,no
+2026-11-05,Lena,Grid plan,Voltis,5.5,yes,170,yes
+2026-11-05,Lena,Internal,(none),2.5,no,0,no
+2026-11-05,Tomas,Grid plan,Voltis,6.0,yes,170,yes
+2026-11-05,Tomas,Internal,(none),2.0,no,0,no
+2026-11-05,Aiko,Rail study,Northline,5.5,yes,160,yes
+2026-11-05,Aiko,Internal,(none),2.5,no,0,no
+2026-11-05,Ben,Harbor audit,Port of Hale,4.5,yes,180,yes
+2026-11-05,Ben,Internal,(none),3.5,no,0,no
+2026-11-06,Priya,Harbor audit,Port of Hale,3.0,yes,180,yes
+2026-11-06,Priya,Internal,(none),5.0,no,0,no
+2026-11-06,Marco,Rail study,Northline,5.0,yes,160,yes
+2026-11-06,Marco,Internal,(none),3.0,no,0,no
+2026-11-06,Lena,Grid plan,Voltis,5.5,yes,170,yes
+2026-11-06,Lena,Internal,(none),2.5,no,0,no
+2026-11-06,Tomas,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-11-06,Tomas,Internal,(none),3.0,no,0,no
+2026-11-06,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-11-06,Aiko,Internal,(none),2.0,no,0,no
+2026-11-06,Ben,Grid plan,Voltis,4.0,yes,170,yes
+2026-11-06,Ben,Internal,(none),4.0,no,0,no
+2026-11-09,Priya,Grid plan,Voltis,3.0,yes,170,yes
+2026-11-09,Priya,Internal,(none),5.0,no,0,no
+2026-11-09,Marco,Grid plan,Voltis,6.0,yes,170,yes
+2026-11-09,Marco,Internal,(none),2.0,no,0,no
+2026-11-09,Lena,Grid plan,Voltis,6.5,yes,170,yes
+2026-11-09,Lena,Internal,(none),1.5,no,0,no
+2026-11-09,Tomas,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-11-09,Tomas,Internal,(none),3.0,no,0,no
+2026-11-09,Aiko,Harbor audit,Port of Hale,5.5,yes,180,yes
+2026-11-09,Aiko,Internal,(none),2.5,no,0,no
+2026-11-09,Ben,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-11-09,Ben,Internal,(none),3.0,no,0,no
+2026-11-10,Priya,Grid plan,Voltis,4.0,yes,170,yes
+2026-11-10,Priya,Internal,(none),4.0,no,0,no
+2026-11-10,Marco,Rail study,Northline,6.5,yes,160,yes
+2026-11-10,Marco,Internal,(none),1.5,no,0,no
+2026-11-10,Lena,Rail study,Northline,6.0,yes,160,yes
+2026-11-10,Lena,Internal,(none),2.0,no,0,no
+2026-11-10,Tomas,Grid plan,Voltis,5.5,yes,170,yes
+2026-11-10,Tomas,Internal,(none),2.5,no,0,no
+2026-11-10,Aiko,Rail study,Northline,6.5,yes,160,yes
+2026-11-10,Aiko,Internal,(none),1.5,no,0,no
+2026-11-10,Ben,Grid plan,Voltis,4.5,yes,170,yes
+2026-11-10,Ben,Internal,(none),3.5,no,0,no
+2026-11-11,Priya,Rail study,Northline,3.0,yes,160,yes
+2026-11-11,Priya,Internal,(none),5.0,no,0,no
+2026-11-11,Marco,Rail study,Northline,6.0,yes,160,yes
+2026-11-11,Marco,Internal,(none),2.0,no,0,no
+2026-11-11,Lena,Grid plan,Voltis,6.5,yes,170,yes
+2026-11-11,Lena,Internal,(none),1.5,no,0,no
+2026-11-11,Tomas,Grid plan,Voltis,6.5,yes,170,yes
+2026-11-11,Tomas,Internal,(none),1.5,no,0,no
+2026-11-11,Aiko,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-11-11,Aiko,Internal,(none),2.0,no,0,no
+2026-11-11,Ben,Grid plan,Voltis,4.0,yes,170,yes
+2026-11-11,Ben,Internal,(none),4.0,no,0,no
+2026-11-12,Priya,Harbor audit,Port of Hale,3.5,yes,180,yes
+2026-11-12,Priya,Internal,(none),4.5,no,0,no
+2026-11-12,Marco,Rail study,Northline,5.0,yes,160,yes
+2026-11-12,Marco,Internal,(none),3.0,no,0,no
+2026-11-12,Lena,Rail study,Northline,5.0,yes,160,yes
+2026-11-12,Lena,Internal,(none),3.0,no,0,no
+2026-11-12,Tomas,Grid plan,Voltis,5.0,yes,170,yes
+2026-11-12,Tomas,Internal,(none),3.0,no,0,no
+2026-11-12,Aiko,Harbor audit,Port of Hale,5.0,yes,180,yes
+2026-11-12,Aiko,Internal,(none),3.0,no,0,no
+2026-11-12,Ben,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-11-12,Ben,Internal,(none),4.0,no,0,no
+2026-11-13,Priya,Harbor audit,Port of Hale,4.0,yes,180,yes
+2026-11-13,Priya,Internal,(none),4.0,no,0,no
+2026-11-13,Marco,Rail study,Northline,5.0,yes,160,yes
+2026-11-13,Marco,Internal,(none),3.0,no,0,no
+2026-11-13,Lena,Grid plan,Voltis,6.5,yes,170,yes
+2026-11-13,Lena,Internal,(none),1.5,no,0,no
+2026-11-13,Tomas,Grid plan,Voltis,5.0,yes,170,yes
+2026-11-13,Tomas,Internal,(none),3.0,no,0,no
+2026-11-13,Aiko,Harbor audit,Port of Hale,6.0,yes,180,yes
+2026-11-13,Aiko,Internal,(none),2.0,no,0,no
+2026-11-13,Ben,Rail study,Northline,3.5,yes,160,yes
+2026-11-13,Ben,Internal,(none),4.5,no,0,no
+2026-11-16,Priya,Harbor audit,Port of Hale,3.5,yes,180,no
+2026-11-16,Priya,Internal,(none),4.5,no,0,no
+2026-11-16,Marco,Rail study,Northline,6.5,yes,160,yes
+2026-11-16,Marco,Internal,(none),1.5,no,0,no
+2026-11-16,Lena,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-11-16,Lena,Internal,(none),3.0,no,0,no
+2026-11-16,Tomas,Grid plan,Voltis,6.5,yes,170,yes
+2026-11-16,Tomas,Internal,(none),1.5,no,0,no
+2026-11-16,Aiko,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-11-16,Aiko,Internal,(none),2.5,no,0,no
+2026-11-16,Ben,Harbor audit,Port of Hale,4.5,yes,180,no
+2026-11-16,Ben,Internal,(none),3.5,no,0,no
+2026-11-17,Priya,Rail study,Northline,3.5,yes,160,yes
+2026-11-17,Priya,Internal,(none),4.5,no,0,no
+2026-11-17,Marco,Rail study,Northline,6.0,yes,160,yes
+2026-11-17,Marco,Internal,(none),2.0,no,0,no
+2026-11-17,Lena,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-11-17,Lena,Internal,(none),2.0,no,0,no
+2026-11-17,Tomas,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-11-17,Tomas,Internal,(none),2.5,no,0,no
+2026-11-17,Aiko,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-11-17,Aiko,Internal,(none),3.0,no,0,no
+2026-11-17,Ben,Rail study,Northline,4.0,yes,160,yes
+2026-11-17,Ben,Internal,(none),4.0,no,0,no
+2026-11-18,Priya,Rail study,Northline,3.5,yes,160,yes
+2026-11-18,Priya,Internal,(none),4.5,no,0,no
+2026-11-18,Marco,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-11-18,Marco,Internal,(none),2.0,no,0,no
+2026-11-18,Lena,Rail study,Northline,6.5,yes,160,yes
+2026-11-18,Lena,Internal,(none),1.5,no,0,no
+2026-11-18,Tomas,Grid plan,Voltis,5.5,yes,170,yes
+2026-11-18,Tomas,Internal,(none),2.5,no,0,no
+2026-11-18,Aiko,Grid plan,Voltis,5.5,yes,170,yes
+2026-11-18,Aiko,Internal,(none),2.5,no,0,no
+2026-11-18,Ben,Rail study,Northline,4.0,yes,160,yes
+2026-11-18,Ben,Internal,(none),4.0,no,0,no
+2026-11-19,Priya,Harbor audit,Port of Hale,3.5,yes,180,no
+2026-11-19,Priya,Internal,(none),4.5,no,0,no
+2026-11-19,Marco,Grid plan,Voltis,5.5,yes,170,yes
+2026-11-19,Marco,Internal,(none),2.5,no,0,no
+2026-11-19,Lena,Grid plan,Voltis,5.0,yes,170,yes
+2026-11-19,Lena,Internal,(none),3.0,no,0,no
+2026-11-19,Tomas,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-11-19,Tomas,Internal,(none),2.0,no,0,no
+2026-11-19,Aiko,Harbor audit,Port of Hale,6.5,yes,180,no
+2026-11-19,Aiko,Internal,(none),1.5,no,0,no
+2026-11-19,Ben,Grid plan,Voltis,4.0,yes,170,yes
+2026-11-19,Ben,Internal,(none),4.0,no,0,no
+2026-11-20,Priya,Grid plan,Voltis,3.5,yes,170,yes
+2026-11-20,Priya,Internal,(none),4.5,no,0,no
+2026-11-20,Marco,Rail study,Northline,5.0,yes,160,yes
+2026-11-20,Marco,Internal,(none),3.0,no,0,no
+2026-11-20,Lena,Rail study,Northline,5.0,yes,160,yes
+2026-11-20,Lena,Internal,(none),3.0,no,0,no
+2026-11-20,Tomas,Grid plan,Voltis,5.5,yes,170,yes
+2026-11-20,Tomas,Internal,(none),2.5,no,0,no
+2026-11-20,Aiko,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-11-20,Aiko,Internal,(none),3.0,no,0,no
+2026-11-20,Ben,Harbor audit,Port of Hale,4.5,yes,180,no
+2026-11-20,Ben,Internal,(none),3.5,no,0,no
+2026-11-23,Priya,Rail study,Northline,3.0,yes,160,yes
+2026-11-23,Priya,Internal,(none),5.0,no,0,no
+2026-11-23,Marco,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-11-23,Marco,Internal,(none),3.0,no,0,no
+2026-11-23,Lena,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-11-23,Lena,Internal,(none),2.0,no,0,no
+2026-11-23,Tomas,Harbor audit,Port of Hale,6.5,yes,180,no
+2026-11-23,Tomas,Internal,(none),1.5,no,0,no
+2026-11-23,Aiko,Rail study,Northline,6.0,yes,160,yes
+2026-11-23,Aiko,Internal,(none),2.0,no,0,no
+2026-11-23,Ben,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-11-23,Ben,Internal,(none),3.0,no,0,no
+2026-11-24,Priya,Harbor audit,Port of Hale,3.5,yes,180,no
+2026-11-24,Priya,Internal,(none),4.5,no,0,no
+2026-11-24,Marco,Rail study,Northline,5.0,yes,160,yes
+2026-11-24,Marco,Internal,(none),3.0,no,0,no
+2026-11-24,Lena,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-11-24,Lena,Internal,(none),2.5,no,0,no
+2026-11-24,Tomas,Harbor audit,Port of Hale,6.5,yes,180,no
+2026-11-24,Tomas,Internal,(none),1.5,no,0,no
+2026-11-24,Aiko,Rail study,Northline,5.5,yes,160,yes
+2026-11-24,Aiko,Internal,(none),2.5,no,0,no
+2026-11-24,Ben,Grid plan,Voltis,5.0,yes,170,yes
+2026-11-24,Ben,Internal,(none),3.0,no,0,no
+2026-11-25,Priya,Rail study,Northline,4.0,yes,160,yes
+2026-11-25,Priya,Internal,(none),4.0,no,0,no
+2026-11-25,Marco,Grid plan,Voltis,6.5,yes,170,yes
+2026-11-25,Marco,Internal,(none),1.5,no,0,no
+2026-11-25,Lena,Rail study,Northline,6.5,yes,160,yes
+2026-11-25,Lena,Internal,(none),1.5,no,0,no
+2026-11-25,Tomas,Grid plan,Voltis,6.0,yes,170,yes
+2026-11-25,Tomas,Internal,(none),2.0,no,0,no
+2026-11-25,Aiko,Grid plan,Voltis,6.5,yes,170,yes
+2026-11-25,Aiko,Internal,(none),1.5,no,0,no
+2026-11-25,Ben,Harbor audit,Port of Hale,4.0,yes,180,no
+2026-11-25,Ben,Internal,(none),4.0,no,0,no
+2026-11-26,Priya,Harbor audit,Port of Hale,3.5,yes,180,no
+2026-11-26,Priya,Internal,(none),4.5,no,0,no
+2026-11-26,Marco,Grid plan,Voltis,5.0,yes,170,yes
+2026-11-26,Marco,Internal,(none),3.0,no,0,no
+2026-11-26,Lena,Rail study,Northline,5.0,yes,160,yes
+2026-11-26,Lena,Internal,(none),3.0,no,0,no
+2026-11-26,Tomas,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-11-26,Tomas,Internal,(none),2.5,no,0,no
+2026-11-26,Aiko,Grid plan,Voltis,6.0,yes,170,yes
+2026-11-26,Aiko,Internal,(none),2.0,no,0,no
+2026-11-26,Ben,Grid plan,Voltis,4.0,yes,170,yes
+2026-11-26,Ben,Internal,(none),4.0,no,0,no
+2026-11-27,Priya,Rail study,Northline,3.5,yes,160,yes
+2026-11-27,Priya,Internal,(none),4.5,no,0,no
+2026-11-27,Marco,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-11-27,Marco,Internal,(none),3.0,no,0,no
+2026-11-27,Lena,Rail study,Northline,5.0,yes,160,yes
+2026-11-27,Lena,Internal,(none),3.0,no,0,no
+2026-11-27,Tomas,Grid plan,Voltis,5.0,yes,170,yes
+2026-11-27,Tomas,Internal,(none),3.0,no,0,no
+2026-11-27,Aiko,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-11-27,Aiko,Internal,(none),2.5,no,0,no
+2026-11-27,Ben,Rail study,Northline,5.0,yes,160,yes
+2026-11-27,Ben,Internal,(none),3.0,no,0,no
+2026-11-30,Priya,Rail study,Northline,3.5,yes,160,yes
+2026-11-30,Priya,Internal,(none),4.5,no,0,no
+2026-11-30,Marco,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-11-30,Marco,Internal,(none),2.5,no,0,no
+2026-11-30,Lena,Rail study,Northline,6.5,yes,160,yes
+2026-11-30,Lena,Internal,(none),1.5,no,0,no
+2026-11-30,Tomas,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-11-30,Tomas,Internal,(none),3.0,no,0,no
+2026-11-30,Aiko,Grid plan,Voltis,5.5,yes,170,yes
+2026-11-30,Aiko,Internal,(none),2.5,no,0,no
+2026-11-30,Ben,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-11-30,Ben,Internal,(none),3.0,no,0,no
+2026-12-01,Priya,Rail study,Northline,3.5,yes,160,no
+2026-12-01,Priya,Internal,(none),4.5,no,0,no
+2026-12-01,Marco,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-12-01,Marco,Internal,(none),2.5,no,0,no
+2026-12-01,Lena,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-12-01,Lena,Internal,(none),2.5,no,0,no
+2026-12-01,Tomas,Harbor audit,Port of Hale,6.5,yes,180,no
+2026-12-01,Tomas,Internal,(none),1.5,no,0,no
+2026-12-01,Aiko,Rail study,Northline,6.5,yes,160,no
+2026-12-01,Aiko,Internal,(none),1.5,no,0,no
+2026-12-01,Ben,Harbor audit,Port of Hale,4.5,yes,180,no
+2026-12-01,Ben,Internal,(none),3.5,no,0,no
+2026-12-02,Priya,Grid plan,Voltis,3.5,yes,170,no
+2026-12-02,Priya,Internal,(none),4.5,no,0,no
+2026-12-02,Marco,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-02,Marco,Internal,(none),2.0,no,0,no
+2026-12-02,Lena,Rail study,Northline,6.0,yes,160,no
+2026-12-02,Lena,Internal,(none),2.0,no,0,no
+2026-12-02,Tomas,Rail study,Northline,5.0,yes,160,no
+2026-12-02,Tomas,Internal,(none),3.0,no,0,no
+2026-12-02,Aiko,Rail study,Northline,6.5,yes,160,no
+2026-12-02,Aiko,Internal,(none),1.5,no,0,no
+2026-12-02,Ben,Harbor audit,Port of Hale,4.0,yes,180,no
+2026-12-02,Ben,Internal,(none),4.0,no,0,no
+2026-12-03,Priya,Harbor audit,Port of Hale,3.5,yes,180,no
+2026-12-03,Priya,Internal,(none),4.5,no,0,no
+2026-12-03,Marco,Rail study,Northline,6.0,yes,160,no
+2026-12-03,Marco,Internal,(none),2.0,no,0,no
+2026-12-03,Lena,Harbor audit,Port of Hale,6.5,yes,180,no
+2026-12-03,Lena,Internal,(none),1.5,no,0,no
+2026-12-03,Tomas,Grid plan,Voltis,5.5,yes,170,no
+2026-12-03,Tomas,Internal,(none),2.5,no,0,no
+2026-12-03,Aiko,Grid plan,Voltis,5.5,yes,170,no
+2026-12-03,Aiko,Internal,(none),2.5,no,0,no
+2026-12-03,Ben,Harbor audit,Port of Hale,4.0,yes,180,no
+2026-12-03,Ben,Internal,(none),4.0,no,0,no
+2026-12-04,Priya,Grid plan,Voltis,4.0,yes,170,no
+2026-12-04,Priya,Internal,(none),4.0,no,0,no
+2026-12-04,Marco,Grid plan,Voltis,6.0,yes,170,no
+2026-12-04,Marco,Internal,(none),2.0,no,0,no
+2026-12-04,Lena,Rail study,Northline,5.5,yes,160,no
+2026-12-04,Lena,Internal,(none),2.5,no,0,no
+2026-12-04,Tomas,Rail study,Northline,6.5,yes,160,no
+2026-12-04,Tomas,Internal,(none),1.5,no,0,no
+2026-12-04,Aiko,Grid plan,Voltis,6.5,yes,170,no
+2026-12-04,Aiko,Internal,(none),1.5,no,0,no
+2026-12-04,Ben,Rail study,Northline,4.0,yes,160,no
+2026-12-04,Ben,Internal,(none),4.0,no,0,no
+2026-12-07,Priya,Grid plan,Voltis,4.0,yes,170,no
+2026-12-07,Priya,Internal,(none),4.0,no,0,no
+2026-12-07,Marco,Grid plan,Voltis,6.0,yes,170,no
+2026-12-07,Marco,Internal,(none),2.0,no,0,no
+2026-12-07,Lena,Rail study,Northline,5.5,yes,160,no
+2026-12-07,Lena,Internal,(none),2.5,no,0,no
+2026-12-07,Tomas,Grid plan,Voltis,6.0,yes,170,no
+2026-12-07,Tomas,Internal,(none),2.0,no,0,no
+2026-12-07,Aiko,Rail study,Northline,5.0,yes,160,no
+2026-12-07,Aiko,Internal,(none),3.0,no,0,no
+2026-12-07,Ben,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-12-07,Ben,Internal,(none),3.0,no,0,no
+2026-12-08,Priya,Grid plan,Voltis,3.5,yes,170,no
+2026-12-08,Priya,Internal,(none),4.5,no,0,no
+2026-12-08,Marco,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-12-08,Marco,Internal,(none),3.0,no,0,no
+2026-12-08,Lena,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-08,Lena,Internal,(none),2.0,no,0,no
+2026-12-08,Tomas,Grid plan,Voltis,5.5,yes,170,no
+2026-12-08,Tomas,Internal,(none),2.5,no,0,no
+2026-12-08,Aiko,Harbor audit,Port of Hale,6.5,yes,180,no
+2026-12-08,Aiko,Internal,(none),1.5,no,0,no
+2026-12-08,Ben,Rail study,Northline,4.5,yes,160,no
+2026-12-08,Ben,Internal,(none),3.5,no,0,no
+2026-12-09,Priya,Harbor audit,Port of Hale,3.5,yes,180,no
+2026-12-09,Priya,Internal,(none),4.5,no,0,no
+2026-12-09,Marco,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-09,Marco,Internal,(none),2.0,no,0,no
+2026-12-09,Lena,Harbor audit,Port of Hale,6.5,yes,180,no
+2026-12-09,Lena,Internal,(none),1.5,no,0,no
+2026-12-09,Tomas,Rail study,Northline,6.5,yes,160,no
+2026-12-09,Tomas,Internal,(none),1.5,no,0,no
+2026-12-09,Aiko,Rail study,Northline,5.0,yes,160,no
+2026-12-09,Aiko,Internal,(none),3.0,no,0,no
+2026-12-09,Ben,Grid plan,Voltis,4.0,yes,170,no
+2026-12-09,Ben,Internal,(none),4.0,no,0,no
+2026-12-10,Priya,Harbor audit,Port of Hale,4.0,yes,180,no
+2026-12-10,Priya,Internal,(none),4.0,no,0,no
+2026-12-10,Marco,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-10,Marco,Internal,(none),2.0,no,0,no
+2026-12-10,Lena,Rail study,Northline,6.0,yes,160,no
+2026-12-10,Lena,Internal,(none),2.0,no,0,no
+2026-12-10,Tomas,Rail study,Northline,5.5,yes,160,no
+2026-12-10,Tomas,Internal,(none),2.5,no,0,no
+2026-12-10,Aiko,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-10,Aiko,Internal,(none),2.0,no,0,no
+2026-12-10,Ben,Rail study,Northline,4.0,yes,160,no
+2026-12-10,Ben,Internal,(none),4.0,no,0,no
+2026-12-11,Priya,Rail study,Northline,4.0,yes,160,no
+2026-12-11,Priya,Internal,(none),4.0,no,0,no
+2026-12-11,Marco,Rail study,Northline,5.5,yes,160,no
+2026-12-11,Marco,Internal,(none),2.5,no,0,no
+2026-12-11,Lena,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-11,Lena,Internal,(none),2.0,no,0,no
+2026-12-11,Tomas,Rail study,Northline,6.0,yes,160,no
+2026-12-11,Tomas,Internal,(none),2.0,no,0,no
+2026-12-11,Aiko,Rail study,Northline,5.5,yes,160,no
+2026-12-11,Aiko,Internal,(none),2.5,no,0,no
+2026-12-11,Ben,Harbor audit,Port of Hale,4.0,yes,180,no
+2026-12-11,Ben,Internal,(none),4.0,no,0,no
+2026-12-14,Priya,Harbor audit,Port of Hale,3.5,yes,180,no
+2026-12-14,Priya,Internal,(none),4.5,no,0,no
+2026-12-14,Marco,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-12-14,Marco,Internal,(none),3.0,no,0,no
+2026-12-14,Lena,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-14,Lena,Internal,(none),2.0,no,0,no
+2026-12-14,Tomas,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-14,Tomas,Internal,(none),2.0,no,0,no
+2026-12-14,Aiko,Rail study,Northline,6.0,yes,160,no
+2026-12-14,Aiko,Internal,(none),2.0,no,0,no
+2026-12-14,Ben,Rail study,Northline,5.0,yes,160,no
+2026-12-14,Ben,Internal,(none),3.0,no,0,no
+2026-12-15,Priya,Harbor audit,Port of Hale,3.0,yes,180,no
+2026-12-15,Priya,Internal,(none),5.0,no,0,no
+2026-12-15,Marco,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-12-15,Marco,Internal,(none),2.5,no,0,no
+2026-12-15,Lena,Rail study,Northline,6.0,yes,160,no
+2026-12-15,Lena,Internal,(none),2.0,no,0,no
+2026-12-15,Tomas,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-15,Tomas,Internal,(none),2.0,no,0,no
+2026-12-15,Aiko,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-12-15,Aiko,Internal,(none),3.0,no,0,no
+2026-12-15,Ben,Rail study,Northline,4.5,yes,160,no
+2026-12-15,Ben,Internal,(none),3.5,no,0,no
+2026-12-16,Priya,Rail study,Northline,4.0,yes,160,no
+2026-12-16,Priya,Internal,(none),4.0,no,0,no
+2026-12-16,Marco,Grid plan,Voltis,6.0,yes,170,no
+2026-12-16,Marco,Internal,(none),2.0,no,0,no
+2026-12-16,Lena,Rail study,Northline,6.0,yes,160,no
+2026-12-16,Lena,Internal,(none),2.0,no,0,no
+2026-12-16,Tomas,Rail study,Northline,6.0,yes,160,no
+2026-12-16,Tomas,Internal,(none),2.0,no,0,no
+2026-12-16,Aiko,Grid plan,Voltis,5.5,yes,170,no
+2026-12-16,Aiko,Internal,(none),2.5,no,0,no
+2026-12-16,Ben,Grid plan,Voltis,4.5,yes,170,no
+2026-12-16,Ben,Internal,(none),3.5,no,0,no
+2026-12-17,Priya,Rail study,Northline,3.5,yes,160,no
+2026-12-17,Priya,Internal,(none),4.5,no,0,no
+2026-12-17,Marco,Grid plan,Voltis,6.0,yes,170,no
+2026-12-17,Marco,Internal,(none),2.0,no,0,no
+2026-12-17,Lena,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-12-17,Lena,Internal,(none),2.5,no,0,no
+2026-12-17,Tomas,Harbor audit,Port of Hale,5.0,yes,180,no
+2026-12-17,Tomas,Internal,(none),3.0,no,0,no
+2026-12-17,Aiko,Grid plan,Voltis,6.0,yes,170,no
+2026-12-17,Aiko,Internal,(none),2.0,no,0,no
+2026-12-17,Ben,Grid plan,Voltis,4.0,yes,170,no
+2026-12-17,Ben,Internal,(none),4.0,no,0,no
+2026-12-18,Priya,Harbor audit,Port of Hale,3.0,yes,180,no
+2026-12-18,Priya,Internal,(none),5.0,no,0,no
+2026-12-18,Marco,Grid plan,Voltis,5.0,yes,170,no
+2026-12-18,Marco,Internal,(none),3.0,no,0,no
+2026-12-18,Lena,Rail study,Northline,6.5,yes,160,no
+2026-12-18,Lena,Internal,(none),1.5,no,0,no
+2026-12-18,Tomas,Harbor audit,Port of Hale,6.0,yes,180,no
+2026-12-18,Tomas,Internal,(none),2.0,no,0,no
+2026-12-18,Aiko,Harbor audit,Port of Hale,5.5,yes,180,no
+2026-12-18,Aiko,Internal,(none),2.5,no,0,no
+2026-12-18,Ben,Grid plan,Voltis,4.5,yes,170,no
+2026-12-18,Ben,Internal,(none),3.5,no,0,no

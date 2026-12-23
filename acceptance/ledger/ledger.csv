@@ -1,0 +1,117 @@
+line,date,amount,category,description
+L0001,2026-07-01,-2400,Rent,Studio rent
+L0007,2026-07-02,2565.89,Workshops,Workshop fees
+L0002,2026-07-04,2144.15,Workshops,Workshop fees
+L0019,2026-07-08,-136.36,Materials,Supplies
+L0011,2026-07-09,-918.1,Software,Subscriptions
+L0013,2026-07-09,-136.08,Materials,Supplies
+L0015,2026-07-09,-70.64,Materials,Supplies
+L0004,2026-07-10,2209.96,Workshops,Workshop fees
+L0008,2026-07-10,1265.59,Online courses,Course sales
+L0020,2026-07-10,-337.65,Marketing,Ads
+L0016,2026-07-13,-289.35,Materials,Supplies
+L0017,2026-07-13,-252.31,Materials,Supplies
+L0005,2026-07-14,2292.45,Workshops,Workshop fees
+L0003,2026-07-16,2256.63,Workshops,Workshop fees
+L0014,2026-07-18,-174.91,Materials,Supplies
+L0010,2026-07-19,705.48,Online courses,Course sales
+L0018,2026-07-19,-244.03,Materials,Supplies
+L0012,2026-07-25,-6200,Wages,Wages
+L0006,2026-07-27,2134.83,Workshops,Workshop fees
+L0009,2026-07-27,988.93,Online courses,Course sales
+L0021,2026-08-01,-2400,Rent,Studio rent
+L0027,2026-08-05,1163.84,Online courses,Course sales
+L0032,2026-08-05,-947.39,Software,Subscriptions
+L0025,2026-08-09,2541.61,Workshops,Workshop fees
+L0037,2026-08-09,-254.03,Materials,Supplies
+L0024,2026-08-10,1877.68,Workshops,Workshop fees
+L0029,2026-08-11,1227.49,Online courses,Course sales
+L0026,2026-08-12,1974.84,Workshops,Workshop fees
+L0022,2026-08-13,2262.68,Workshops,Workshop fees
+L0034,2026-08-17,-159.91,Materials,Supplies
+L0023,2026-08-18,2232.1,Workshops,Workshop fees
+L0031,2026-08-19,1253.2,Online courses,Course sales
+L0038,2026-08-20,-552.43,Marketing,Ads
+L0028,2026-08-21,911.83,Online courses,Course sales
+L0033,2026-08-25,-6200,Wages,Wages
+L0036,2026-08-25,-226.21,Materials,Supplies
+L0035,2026-08-26,-186.55,Materials,Supplies
+L0030,2026-08-27,843.39,Online courses,Course sales
+L0039,2026-09-01,-2400,Rent,Studio rent
+L0043,2026-09-02,2584.9,Workshops,Workshop fees
+L0050,2026-09-05,-918.06,Software,Subscriptions
+L0058,2026-09-06,-91.49,Materials,Supplies
+L0053,2026-09-12,-325.45,Materials,Supplies
+L0055,2026-09-13,-198.12,Materials,Supplies
+L0040,2026-09-17,2002.51,Workshops,Workshop fees
+L0057,2026-09-17,-354.71,Materials,Supplies
+L0046,2026-09-18,1187.59,Online courses,Course sales
+L0042,2026-09-19,1919.36,Workshops,Workshop fees
+L0044,2026-09-19,2301.73,Workshops,Workshop fees
+L0047,2026-09-19,985.91,Online courses,Course sales
+L0059,2026-09-19,-403.22,Marketing,Ads
+L0054,2026-09-20,-137.77,Materials,Supplies
+L0041,2026-09-21,2588.29,Workshops,Workshop fees
+L0052,2026-09-24,-264.26,Materials,Supplies
+L0056,2026-09-24,-118.89,Materials,Supplies
+L0051,2026-09-25,-6200,Wages,Wages
+L0045,2026-09-26,1866.22,Workshops,Workshop fees
+L0049,2026-09-26,719.91,Online courses,Course sales
+L0048,2026-09-27,961.37,Online courses,Course sales
+L0060,2026-10-01,-2400,Rent,Studio rent
+L0061,2026-10-01,-2400,Rent,Studio rent
+L0063,2026-10-02,2322.1,Workshops,Workshop fees
+L0065,2026-10-02,2011.4,Workshops,Workshop fees
+L0074,2026-10-03,-340.81,Materials,Supplies
+L0077,2026-10-04,-156.87,Materials,Supplies
+L0062,2026-10-05,2013.49,Workshops,Workshop fees
+L0066,2026-10-06,1944.94,Workshops,Workshop fees
+L0071,2026-10-08,-984.09,Software,Subscriptions
+L0075,2026-10-09,-287.92,Materials,Supplies
+L0076,2026-10-14,-99.41,Materials,Supplies
+L0064,2026-10-15,1853.73,Workshops,Workshop fees
+L0069,2026-10-17,1016.96,Online courses,Course sales
+L0067,2026-10-18,2468.46,Workshops,Workshop fees
+L0078,2026-10-18,-392.3,Marketing,Ads
+L0073,2026-10-19,-168.27,Materials,Supplies
+L0070,2026-10-20,1040.4,Online courses,Course sales
+L0072,2026-10-25,-6200,Wages,Wages
+L0068,2026-10-27,1163.72,Online courses,Course sales
+L0079,2026-11-01,-2400,Rent,Studio rent
+L0085,2026-11-03,2562.59,Workshops,Workshop fees
+L0089,2026-11-04,1282.5,Online courses,Course sales
+L0095,2026-11-04,-310.12,Materials,Supplies
+L0090,2026-11-05,1241.98,Online courses,Course sales
+L0091,2026-11-08,-1877.05,Software,Subscriptions
+L0082,2026-11-10,2295.19,Workshops,Workshop fees
+L0096,2026-11-11,-310.8,Materials,Supplies
+L0086,2026-11-15,2134.12,Workshops,Workshop fees
+L0093,2026-11-15,-319.1,Materials,Supplies
+L0084,2026-11-17,2074.17,Workshops,Workshop fees
+L0088,2026-11-17,1058.6,Online courses,Course sales
+L0097,2026-11-17,-450.72,Marketing,Ads
+L0094,2026-11-18,-304.29,Materials,Supplies
+L0081,2026-11-19,2263.81,Workshops,Workshop fees
+L0083,2026-11-20,1864.56,Workshops,Workshop fees
+L0087,2026-11-20,1206.58,Online courses,Course sales
+L0080,2026-11-25,2227.91,Workshops,Workshop fees
+L0092,2026-11-25,-6200,Wages,Wages
+L0098,2026-12-01,-2400,Rent,Studio rent
+L0105,2026-12-02,1277.83,Online courses,Course sales
+L0109,2026-12-06,-1934.52,Software,Subscriptions
+L0100,2026-12-07,2170.05,Workshops,Workshop fees
+L0106,2026-12-08,1194.46,Online courses,Course sales
+L0103,2026-12-10,2310.43,Workshops,Workshop fees
+L0108,2026-12-10,1025.35,Online courses,Course sales
+L0107,2026-12-11,724.53,Online courses,Course sales
+L0099,2026-12-13,2437.0,Workshops,Workshop fees
+L0116,2026-12-15,-9000,Tax,Quarterly tax payment
+L0102,2026-12-16,2551.76,Workshops,Workshop fees
+L0111,2026-12-18,-286.9,Materials,Supplies
+L0101,2026-12-20,1878.55,Workshops,Workshop fees
+L0114,2026-12-20,-159.74,Materials,Supplies
+L0115,2026-12-20,-568.84,Marketing,Ads
+L0112,2026-12-21,-212.74,Materials,Supplies
+L0104,2026-12-24,1113.51,Online courses,Course sales
+L0110,2026-12-25,-6200,Wages,Wages
+L0113,2026-12-25,-313.05,Materials,Supplies
