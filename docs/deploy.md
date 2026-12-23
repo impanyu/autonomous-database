@@ -56,6 +56,8 @@ the database in that folder (one process only; for more than light use, run Post
   The old keys keep working until taken back (`user.revoke_keys`).
 - **Backups**: everything is in the one Postgres database (`pg_dump`), plus the files folder or bucket, plus
   `PLATFORM_SECRET_KEY`. Restore all three together.
+  `platform/bin/backup.sh` does the first two once a day (from a timer or cron), keeps fourteen days, and says how to
+  restore; copy the folder it fills to another machine or a bucket, or a lost disk loses the backups with the data.
 - **Upgrading**: stop, replace the build, start. The schema moves forward by itself in numbered steps, each applied
   once. Take a backup first.
 - **Going back in time** inside the data needs no backup: every write is a version (`restore`, `task.undo`).
