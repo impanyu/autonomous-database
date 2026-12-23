@@ -16,6 +16,11 @@ test('the way out makes a page; who may open it is its audience; a reader search
  await page('desk',{title:'Desk',audience:'staff',blocks:[{title:'All drugs',class:'drug',fields:['name']}]});
  await page('queue',{title:'Waiting work',blocks:[{title:'Tasks',class:'task',fields:['kind','status']}]});
  assert.deepEqual((await call('page.show',{},member)).pages.map(p=>p.id),['lookup']);assert.deepEqual((await call('page.show',{},clerk)).pages.map(p=>p.id).sort(),['desk','lookup']);assert.deepEqual((await call('page.show',{})).pages.map(p=>p.id).sort(),['desk','lookup','queue']);
+ // words with no page named: the reader's pages are searched — those named so, and what their searchable blocks find, within the reader's own reach
+ const hit=await call('page.show',{q:'semaglutide'},member);assert.deepEqual([hit.q,hit.pages,hit.searched,hit.found.length,hit.found[0].page,hit.found[0].block,hit.found[0].title],['semaglutide',[],1,1,'lookup',0,'Find a drug']);
+ assert.ok(hit.found[0].rows.some(r=>r.name==='Private trial drug'),'her own drug is among them');assert.deepEqual((await call('page.show',{q:'semaglutide'},other)).found[0].rows.map(r=>r.name).sort(),['Ozempic','Rybelsus'],'not the drug that is another reader\'s alone');
+ const byName=await call('page.show',{q:'drug look'},member);assert.deepEqual([byName.pages.map(p=>p.id),byName.found],[['lookup'],[]]);
+ assert.deepEqual((await call('page.show',{q:'semaglutide'},clerk)).found.map(f=>f.page),['lookup'],'a block that is not searchable is not searched');
  await assert.rejects(call('page.show',{id:'desk'},member),/no page "desk" for you/);await assert.rejects(call('page.show',{id:'queue'},clerk),/no page "queue" for you/);assert.equal((await call('page.show',{id:'queue'})).blocks[0].class,'task');
  const p=await call('page.show',{id:'lookup'},member);assert.equal(p.title,'Drug lookup');assert.deepEqual(p.blocks[0].rows.map(r=>r.name),['Humira','Ozempic']);assert.equal(p.blocks[0].total,4);assert.match(p.blocks[0].more,/offset: 2/);
  assert.equal(p.blocks[0].search,true);assert.deepEqual(p.blocks[0].filters,['form']);assert.deepEqual(Object.keys(p.blocks[0].rows[0]),['name','ingredient','form']);
