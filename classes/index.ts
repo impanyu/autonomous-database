@@ -967,7 +967,7 @@ export const PACKS:ClassPack[]=[
   feeds:[{id:'email-campaign-brevo',source:'brevo',operation:'campaigns',params:{count:1000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d',note:'The 1,000 latest sent campaigns; numbers for those of the last six months.'},
    {id:'email-campaign-mailchimp',source:'mailchimp',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d'},
    {id:'email-campaign-klaviyo',source:'klaviyo',operation:'campaigns',params:{count:10000},key:'id',map:{opens:'unique_opens',clicks:'unique_clicks'},every:'1d',note:'Numbers for the campaigns of the last twelve months; Klaviyo gives no subject line.'}]},
- {id:'ad_result',title:'Advertising results',also:'advertising ads campaigns ppc spend roas 广告 投放 广告效果',means:'What a user\'s own advertising did each day, campaign by campaign, from every advertising platform they connected.',needs:['google_ads','meta_ads','linkedin_ads'],
+ {id:'ad_result',title:'Advertising results',also:'advertising ads campaigns ppc spend roas 广告 投放 广告效果',means:'What a user\'s own advertising did each day, campaign by campaign, from every advertising platform they connected.',needs:['google_ads','meta_ads','linkedin_ads','tiktok_ads'],
   definition:`class ad_result {
   @layer data
   @means "What one advertising campaign did on one day, in an advertising account its user connected. Named after the user, the platform, the account, the campaign and the day."
@@ -986,7 +986,8 @@ export const PACKS:ClassPack[]=[
 }`,
   feeds:[{id:'ad-result-google-ads',source:'google_ads',operation:'campaigns',params:{count:20000},key:'id',map:{day:'date',spend:'cost',revenue:'conversion_value'},every:'6h',note:'The last 30 days, a row a campaign and day; conversions are whatever the account counts as such.'},
    {id:'ad-result-meta-ads',source:'meta_ads',operation:'insights',params:{level:'campaign',count:20000},key:'id',map:{day:'date',conversions:'purchases',revenue:'purchase_value'},every:'6h',note:'The last 30 days, a row a campaign and day; conversions are purchases only.'},
-   {id:'ad-result-linkedin-ads',source:'linkedin_ads',operation:'results',params:{},key:'id',map:{day:'date',revenue:'conversion_value'},every:'6h',note:'The last 30 days, a row a campaign and day, by UTC; conversions are those the advertiser tracks with LinkedIn.'}]},
+   {id:'ad-result-linkedin-ads',source:'linkedin_ads',operation:'results',params:{},key:'id',map:{day:'date',revenue:'conversion_value'},every:'6h',note:'The last 30 days, a row a campaign and day, by UTC; conversions are those the advertiser tracks with LinkedIn.'},
+   {id:'ad-result-tiktok-ads',source:'tiktok_ads',operation:'results',params:{},key:'id',map:{day:'date',revenue:'purchase_value'},every:'6h',note:'The last 30 days, a row a campaign and day; conversions are what each campaign is optimised for, revenue is website purchases.'}]},
  {id:'web_traffic',title:'Website traffic',also:'web analytics visitors sessions pageviews 网站流量 访问量',means:'Visits to a user\'s own websites and apps each day, by the channel they came through, from the analytics they connected.',needs:['google_analytics'],
   definition:`class web_traffic {
   @layer data

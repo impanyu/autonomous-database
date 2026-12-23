@@ -20,7 +20,7 @@ test('every per-user source a class is filled from connects through the platform
  assert.ok(per.length>=17,String(per.length));await call(boss,'class.install',{all:true,feeds:'off'});const bad=[];let feeds=0;
  for(const id of per){const d=real[id].describe,settings={};
   for(const m of String(d.base).matchAll(/\{([a-z][a-z0-9_]*)\}/g))settings[m[1]]=m[1]==='dc'?'us19':id==='intercom'||id==='typeform'?'api.eu':id==='woocommerce'?'shop.acme1.example':'acme1';
-  for(const k of d.account_settings||[])if(!k.endsWith('?'))settings[k]=k==='realm'||(id==='harvest'&&k==='account')?'1234567890':k==='contact'?'data.acme1.example':'acme1';
+  for(const k of d.account_settings||[])if(!k.endsWith('?'))settings[k]=k==='realm'||((id==='harvest'||id==='tiktok_ads')&&k==='account')?'1234567890':k==='contact'?'data.acme1.example':'acme1';
   const r=await call(amy,'connection.connect',{source:id,secret:SECRET[id]||'tok-made-up-12345678',settings}).catch(e=>({error:e.message}));
   if(r.error){bad.push(id+': not connected — '+r.error);continue;}
   const want=Object.values(packs).flatMap(p=>(p.feeds||[]).filter(f=>f.source===id).map(f=>f.id+'.amy')).sort();assert.deepEqual([...r.feeds].sort(),want,id);

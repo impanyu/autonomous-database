@@ -331,3 +331,33 @@ test('linkedin ads: no key, several accounts, a dead token, a missing permission
  await assert.rejects(()=>run('linkedin_ads','results',{account:'1'},fail(429)),/asked too much for now \(HTTP 429\)/);
  await assert.rejects(()=>run('linkedin_ads','results',{account:'1'},fail(426)),/no longer serves the version 202611/);
 });
+
+// ── TikTok Ads: GET …/open_api/v2.0/report/integrated/get/ ──
+const ttExits=(o={})=>exitsOf({key:'tt-made-up-token',keyName:'TIKTOK_ADS_ACCESS_TOKEN',settings:{account:'7012345678901234567',currency:'usd'},...o});
+const ttRow=(c,day,more={})=>({dimensions:{campaign_id:c,stat_time_day:day},metrics:{campaign_name:'Camp '+c,spend:'12.50',impressions:'1000',clicks:'40',conversion:'3',complete_payment:'2',total_complete_payment_rate:'80.00',...more}});
+test('tiktok ads: the token goes in the Access-Token header; a row is a campaign and day; pages and 30-day parts are followed',async()=>{
+ const d=all.tiktok_ads.describe;assert.deepEqual([d.per_user,d.key_name,d.base,d.account_settings,Object.keys(d.operations),d.sign_in],[true,'TIKTOK_ADS_ACCESS_TOKEN','https://business-api.tiktok.com',['account','currency?'],['results'],undefined]);
+ assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='tiktok_ads')),[]);
+ let x=ttExits({json:async url=>q(url).get('page')==='1'?{code:0,message:'OK',data:{list:[ttRow('11','2026-12-01'),ttRow('12','2026-12-01 00:00:00',{complete_payment:'-',total_complete_payment_rate:'-'})],page_info:{page:1,page_size:1000,total_number:3,total_page:2}}}
+  :{code:0,data:{list:[ttRow('11','2026-12-02')],page_info:{page:2,total_page:2}}}});
+ let r=await run('tiktok_ads','results',{from:'2026-12-01',to:'2026-12-07'},x);
+ const u=new URL(x.calls[0].url);assert.equal(u.origin+u.pathname,'https://business-api.tiktok.com/open_api/v2.0/report/integrated/get/');
+ assert.deepEqual([u.searchParams.get('advertiser_ids'),u.searchParams.get('dimensions'),u.searchParams.get('start_date'),u.searchParams.get('end_date'),u.searchParams.get('page_size')],['["7012345678901234567"]','["campaign_id","stat_time_day"]','2026-12-01','2026-12-07','1000']);
+ assert.deepEqual(JSON.parse(u.searchParams.get('metrics')),['campaign_name','spend','impressions','clicks','conversion','complete_payment','total_complete_payment_rate']);
+ assert.ok(x.calls.every(c=>c.o.headers['Access-Token']==='tt-made-up-token'&&c.o.noCache===true&&!c.url.includes('tt-made-up')));assert.equal(x.calls.length,2);
+ assert.deepEqual(r.rows[0],{id:'7012345678901234567-11-2026-12-01',channel:'TikTok Ads',account_id:'7012345678901234567',campaign_id:'11',campaign:'Camp 11',date:'2026-12-01',spend:12.5,impressions:1000,clicks:40,conversions:3,purchases:2,purchase_value:80,currency:'USD'});
+ assert.deepEqual([r.rows[1].date,r.rows[1].purchases,r.rows[1].purchase_value,r.rows.length],['2026-12-01',null,null,3]);
+ x=ttExits({json:async()=>({code:0,data:{list:[],page_info:{total_page:1}}})});await run('tiktok_ads','results',{from:'2026-09-01',to:'2026-11-10'},x);
+ assert.deepEqual(x.calls.map(c=>q(c.url).get('start_date')+'..'+q(c.url).get('end_date')),['2026-09-01..2026-09-30','2026-10-01..2026-10-30','2026-10-31..2026-11-10']);
+ x=ttExits({json:async url=>JSON.parse(q(url).get('metrics')).includes('complete_payment')?{code:40002,message:'metrics not supported'}:{code:0,data:{list:[ttRow('11','2026-12-01',{complete_payment:undefined,total_complete_payment_rate:undefined})],page_info:{total_page:1}}}});
+ r=await run('tiktok_ads','results',{from:'2026-12-01',to:'2026-12-01'},x);assert.deepEqual([x.calls.length,r.rows[0].spend,r.rows[0].purchases],[2,12.5,null],'refused the purchase figures, the report is asked again without them');
+});
+test('tiktok ads: no key, no account, a dead token, a missing permission and a rate limit each say so, and never show the token',async()=>{
+ await assert.rejects(()=>run('tiktok_ads','results',{},exitsOf({keyName:'TIKTOK_ADS_ACCESS_TOKEN'})),/asked with a user's own key: ask through a connection \(connection\.connect\(\{source: "tiktok_ads"/);
+ await assert.rejects(()=>run('tiktok_ads','results',{},ttExits({settings:{}})),/does not say its ad account/);
+ const fail=code=>ttExits({json:async()=>({code,message:'no: tt-made-up-token'.replace('tt-made-up-token','…')})});
+ await assert.rejects(()=>run('tiktok_ads','results',{},fail(40105)),e=>/did not accept the token of this connection \(code 40105\)/.test(e.message)&&!e.message.includes('tt-made-up'));
+ await assert.rejects(()=>run('tiktok_ads','results',{},fail(40001)),/may not read the ad account 7012345678901234567 \(code 40001\)/);
+ await assert.rejects(()=>run('tiktok_ads','results',{},fail(40100)),/asked too much for now \(code 40100\)/);
+ await assert.rejects(()=>run('tiktok_ads','results',{},fail(50000)),/could not answer \(code 50000\)/);
+});
