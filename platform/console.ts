@@ -13,7 +13,7 @@ export const CONSOLE_HTML=String.raw`<!doctype html>
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased}
 header{display:flex;gap:12px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(10px)}
 .mark{width:22px;height:22px;flex:none;color:var(--accent)}header .brand{display:flex;gap:9px;align-items:center;cursor:pointer;letter-spacing:-.01em}
-header b{font-size:15px;white-space:nowrap}header .who{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:46vw}@media (max-width:560px){header{padding:10px 12px;gap:8px}header .who{max-width:34vw}}
+header b{font-size:15px;white-space:nowrap}header #chat{margin-left:auto}#chat[hidden]+.who{margin-left:auto}.who{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:46vw}@media (max-width:560px){header{padding:10px 12px;gap:8px}header .who{max-width:34vw}}
 [hidden]{display:none!important}
 .entry{display:grid;gap:13px;max-width:620px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:var(--shade)}.entry label{display:grid;gap:5px;font-size:12.5px;color:var(--muted)}.entry label.tick{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px}.entry input:not([type=checkbox]),.entry select,.entry textarea{width:100%;font-family:inherit;font-size:14.5px;padding:9px 11px;border-radius:8px;color:var(--fg)}.entry input:focus,.entry select:focus,.entry textarea:focus,.quick input:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
 .told{font-size:13px;color:var(--muted)}form.entry{max-width:640px}.told.bad{color:#c0392b}.quick{display:grid;gap:10px;max-width:760px}.quick .ql{display:flex;gap:8px}.quick .ql input{flex:1;min-width:0;font-size:16px;padding:13px 15px;border-radius:12px;box-shadow:var(--shade)}.quick .ql button{border-radius:12px;padding:0 18px}.quick a{font-size:12.5px;color:var(--muted);cursor:pointer}
@@ -928,7 +928,7 @@ function home(){VIEW='home';$('nav').hidden=true;$('who').className='who';var m=
 // The conversation is a page of its own (POST /ask): what was said stays above, the next question goes in below. The
 // one who answers reads as the person who asks; a kept page that answers is offered to open.
 var SAID=[];
-function chat(){VIEW='chat';$('nav').hidden=true;$('who').className='who';window.onhashchange=function(){if(location.hash!==HASHAT&&fromHash())home()};var m=clear($('main'));m.className='home chat';
+function chat(){VIEW='chat';HASHAT='';if(location.hash)history.pushState(null,'',location.pathname+location.search);$('nav').hidden=true;$('who').className='who';window.onhashchange=function(){if(location.hash!==HASHAT&&fromHash())home()};var m=clear($('main'));m.className='home chat';
  var log=el('div',{class:'log'}),box=el('textarea',{rows:'1',placeholder:L('Ask about the data…'),spellcheck:'false'}),send=el('button',{class:'act',text:L('Send')});
  m.appendChild(log);m.appendChild(el('div',{class:'say'},[box,send]));
  function one(x){var d=el('div',{class:'turn'},[el('div',{class:'me',text:x.q})]);
