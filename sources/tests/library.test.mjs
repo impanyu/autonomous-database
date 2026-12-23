@@ -65,6 +65,6 @@ test('the source library is found by the words people look for a source by',asyn
  const miss=[];for(const [q,want] of Object.entries(W)){const r=await call(dana,'source.library',{q,limit:8});if(!r.rows.some(x=>x.id===want))miss.push(q+' → '+want+' (got '+r.rows.slice(0,4).map(x=>x.id).join(', ')+')');}
  assert.deepEqual(miss,[]);
  // a short word inside a longer name is not a hit, and what is found by its name comes first
- assert.equal((await call(dana,'source.library',{q:'ebay'})).total,0);assert.deepEqual((await call(dana,'source.library',{q:'ads',limit:2})).rows.map(x=>x.id),['google_ads','meta_ads']);
+ assert.equal((await call(dana,'source.library',{q:'ebay'})).total,0);assert.deepEqual((await call(dana,'source.library',{q:'ads',limit:3})).rows.map(x=>x.id).sort(),['google_ads','linkedin_ads','meta_ads']);
  const src=await at('platform/sources');assert.deepEqual(Object.keys(src.KNOWN_AS).filter(id=>!all[id]),[]);
 });

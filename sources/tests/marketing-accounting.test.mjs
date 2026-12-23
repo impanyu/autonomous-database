@@ -301,3 +301,33 @@ test('xero: no sign-in, several organisations, a refused token, an organisation 
  await assert.rejects(()=>run('xero','contacts',{},xeroExits({json:async()=>{throw refusal(429,'api.xero.com','')}})),/60 requests a minute/);
  await assert.rejects(()=>run('xero','invoices',{status:'OVERDUE'},xeroExits()),/status/);
 });
+
+// ── LinkedIn Ads: GET …/rest/adAccounts?q=search; GET …/rest/adAccounts/<id>/adCampaigns?q=search; GET …/rest/adAnalytics?q=analytics ──
+const liExits=(o={})=>exitsOf({key:'AQVfaketoken',keyName:'LINKEDIN_ADS_ACCESS_TOKEN',...o});
+test('linkedin ads: described as asked per user with a pasted token; the token and the version go in headers, never in an address; a row is a campaign and day',async()=>{
+ const d=all.linkedin_ads.describe;assert.deepEqual([d.per_user,d.key_name,d.base,d.account_settings,Object.keys(d.operations).sort(),d.sign_in],[true,'LINKEDIN_ADS_ACCESS_TOKEN','https://api.linkedin.com',['account?'],['accounts','campaigns','results'],undefined]);
+ assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='linkedin_ads')),[]);
+ let x=liExits({json:async url=>url.includes('pageToken=')?{elements:[{id:2,name:'Old',currency:'EUR',status:'CANCELED',type:'BUSINESS',test:true}],metadata:{}}:{elements:[{id:512345678,name:'Shop Ltd',currency:'USD',status:'ACTIVE',type:'BUSINESS',test:false}],metadata:{nextPageToken:'p2'}}});
+ let r=await run('linkedin_ads','accounts',{},x);
+ assert.deepEqual(r.rows,[{id:'512345678',name:'Shop Ltd',currency:'USD',status:'ACTIVE',kind:'BUSINESS',test:false},{id:'2',name:'Old',currency:'EUR',status:'CANCELED',kind:'BUSINESS',test:true}]);
+ assert.ok(x.calls[0].url.startsWith('https://api.linkedin.com/rest/adAccounts?q=search&pageSize='));assert.ok(x.calls[1].url.includes('pageToken=p2'));
+ assert.deepEqual([x.calls[0].o.headers.Authorization,x.calls[0].o.headers['LinkedIn-Version'],x.calls[0].o.headers['X-Restli-Protocol-Version'],x.calls[0].o.noCache],['Bearer AQVfaketoken','202611','2.0.0',true]);
+ x=liExits({settings:{account:'512345678'},json:async url=>url.includes('adAnalytics')?{elements:[{dateRange:{start:{year:2026,month:12,day:1},end:{year:2026,month:12,day:1}},pivotValues:['urn:li:sponsoredCampaign:901'],impressions:1200,clicks:30,landingPageClicks:22,costInLocalCurrency:'19.91',externalWebsiteConversions:3,conversionValueInLocalCurrency:'450.00'},
+   {dateRange:{start:{year:2026,month:12,day:2}},pivotValues:['urn:li:sponsoredCampaign:902'],impressions:10,clicks:0,costInLocalCurrency:'0.5'}]}
+  :url.includes('adCampaigns')?{elements:[{id:901,name:'Hiring managers',status:'ACTIVE',type:'SPONSORED_UPDATES',costType:'CPM',campaignGroup:'urn:li:sponsoredCampaignGroup:77'},{id:902,name:'Retarget'}],metadata:{}}:{id:512345678,name:'Shop Ltd',currency:'USD'}});
+ r=await run('linkedin_ads','results',{from:'2026-12-01',to:'2026-12-07'},x);
+ assert.equal(x.calls[0].url,'https://api.linkedin.com/rest/adAnalytics?q=analytics&pivot=CAMPAIGN&timeGranularity=DAILY&dateRange=(start:(year:2026,month:12,day:1),end:(year:2026,month:12,day:7))&accounts=List(urn%3Ali%3AsponsoredAccount%3A512345678)&fields=dateRange,pivotValues,impressions,clicks,landingPageClicks,costInLocalCurrency,externalWebsiteConversions,conversionValueInLocalCurrency');
+ assert.deepEqual(r.rows[0],{id:'512345678-901-2026-12-01',channel:'LinkedIn Ads',account_id:'512345678',account:'Shop Ltd',campaign_id:'901',campaign:'Hiring managers',date:'2026-12-01',spend:19.91,impressions:1200,clicks:30,landing_page_clicks:22,conversions:3,conversion_value:450,currency:'USD'});
+ assert.deepEqual([r.rows[1].id,r.rows[1].campaign,r.rows[1].spend,r.rows[1].conversions],['512345678-902-2026-12-02','Retarget',0.5,null]);assert.ok(x.calls.every(c=>!c.url.includes('AQVfaketoken')));
+ r=await run('linkedin_ads','campaigns',{},x);assert.deepEqual(r.rows[0],{id:'901',account_id:'512345678',name:'Hiring managers',status:'ACTIVE',kind:'SPONSORED_UPDATES',cost_type:'CPM',group_id:'77'});
+});
+test('linkedin ads: no key, several accounts, a dead token, a missing permission, too many calls and a retired version each say so, and never show the token',async()=>{
+ await assert.rejects(()=>run('linkedin_ads','results',{},exitsOf({keyName:'LINKEDIN_ADS_ACCESS_TOKEN'})),/asked with a user's own key: ask through a connection \(connection\.connect\(\{source: "linkedin_ads"/);
+ await assert.rejects(()=>run('linkedin_ads','results',{},liExits({json:async()=>({elements:[{id:1,name:'A'},{id:2,name:'B'}],metadata:{}})})),/reaches 2 ad accounts: say which .*1 \(A\), 2 \(B\)/);
+ await assert.rejects(()=>run('linkedin_ads','results',{account:'abc'},liExits({})),/./);
+ const fail=status=>liExits({json:async()=>{throw refusal(status,'api.linkedin.com','{"message":"no"}');}});
+ await assert.rejects(()=>run('linkedin_ads','results',{account:'1'},fail(401)),e=>/did not accept the token of this connection \(HTTP 401\)/.test(e.message)&&!e.message.includes('AQVfake'));
+ await assert.rejects(()=>run('linkedin_ads','results',{account:'1'},fail(403)),/needs the permissions r_ads and r_ads_reporting/);
+ await assert.rejects(()=>run('linkedin_ads','results',{account:'1'},fail(429)),/asked too much for now \(HTTP 429\)/);
+ await assert.rejects(()=>run('linkedin_ads','results',{account:'1'},fail(426)),/no longer serves the version 202611/);
+});
