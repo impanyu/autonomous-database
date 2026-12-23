@@ -52,6 +52,8 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    const o=await import('./objects');
    if(req.method==='GET'&&url.pathname==='/me')return send(200,{ok:true,who:caller.by,writes:caller.writes,reads:caller.sees,admin:caller.writes.includes('work'),...(caller.readonly?{read_only:true}:{}),conversation:await (await import('./chat')).available(db),...(mapTiles()?{map:{tiles:mapTiles(),credit:String(process.env.PLATFORM_MAP_CREDIT||'').slice(0,200)}}:{})});
    // The conversation: a question in a person's own words, answered from what that person may read (chat.ts).
+   // The front page's box: words in, a page out (route.ts) — the page that shows what was asked, or none and one is asked for.
+   if(req.method==='POST'&&url.pathname==='/go'){const b=await body(req);return send(200,{ok:true,...await (await import('./route')).route(db,caller,b)});}
    if(req.method==='POST'&&url.pathname==='/ask'){const b=await body(req);return send(200,{ok:true,...await (await import('./chat')).answer(db,caller,b)});}
    if(req.method==='GET'&&url.pathname==='/classes'){const name=url.searchParams.get('name')||undefined;
     if(name!==undefined&&!/^[a-z][a-z0-9_]{0,39}$/.test(name))return send(400,{ok:false,error:'name is the name of a class, for example ?name=city.'});return send(200,{ok:true,...(await o.describe(db,caller,{name}) as object)});}

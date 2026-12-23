@@ -838,18 +838,7 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
   const first=(p:Row)=>{const b=(Array.isArray(p.blocks)?p.blocks:[]).find((x:Row)=>x&&typeof x.class==='string');return b?String((b as Row).class):'';},titles=new Map<string,string>();
   for(const n of new Set(all.map(first).filter(Boolean))){const k=await kindOf(db,n);titles.set(n,String(k?.title&&k.title!==n?k.title:n.replace(/_/g,' ')));}
   const listed=all.sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0)||String(x.title).localeCompare(String(y.title))).map(p=>({id:p.id,title:p.title,means:p.means||'',audience:p.audience||'administrators',...(first(p)?{about:titles.get(first(p))}:{}),...(Array.isArray(p.params)&&p.params.length?{params:p.params,example:p.example}:{})}));
-  if(a.q===undefined||a.q===null||String(a.q).trim()==='')return {pages:listed};
-  // Words with no page named: every page the reader may open is searched — those named so, and what each of their
-  // searchable blocks finds, read as the reader would read it there (the same blocks, the same reach).
-  const q=String(a.q).trim().slice(0,200),words=q.toLowerCase(),places:{p:Row;i:number}[]=[];
-  for(const p of all){if(Array.isArray(p.params)&&p.params.length)continue;(Array.isArray(p.blocks)?p.blocks:[]).forEach((b:Row,i:number)=>{if(b&&b.search===true&&places.length<120)places.push({p,i});});}
-  const found:Row[]=[];
-  for(let at=0;at<places.length;at+=8)for(const r of await Promise.all(places.slice(at,at+8).map(async({p,i})=>{
-   try{const x=await showPage(db,c,{id:p.id,block:i,q}) as {blocks?:Row[]};const bl=(x.blocks||[])[0];const rows=Array.isArray(bl?.rows)?bl.rows as Row[]:[];
-    return rows.length?{page:p.id,page_title:p.title,block:i,title:bl.title,class:bl.class,rows:rows.slice(0,6),...(bl.total!==undefined?{total:bl.total}:{}),...(bl.links?{links:bl.links}:{}),...(bl.open?{open:bl.open}:{})}:null;}catch{return null;}})))if(r){
-   // the same class found through several pages is given once: where the most was found, the first such
-   const had=found.findIndex(f=>f.class===r.class);if(had<0)found.push(r);else if(Number(r.total??r.rows.length)>Number(found[had].total??(found[had].rows as Row[]).length))found[had]=r;}
-  return {q,pages:listed.filter(p=>(String(p.title||'')+' '+String(p.means||'')+' '+String(p.id)).toLowerCase().includes(words)),found,searched:places.length};}
+  return {pages:listed};}
  const p=await get(db,sys,{class:'page',id:String(a.id)}) as Row|null;if(!p||!may(p))throw new Error('There is no page "'+String(a.id)+'" for you. page.show({}) lists the pages you may open.');
  const audience=String(p.audience||'administrators');const reach:Caller={writes:[],sees:audience==='administrators'?[...LAYERS]:PAGE_REACH,by:c.by,...(c.user?{user:c.user}:{}),...(c.seen?{seen:c.seen}:{})};
  const given=await pageParams(p,a.params);

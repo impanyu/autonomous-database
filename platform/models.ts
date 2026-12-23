@@ -130,6 +130,18 @@ export async function classify(db:Db,c:Caller,a:{texts?:unknown;kinds?:unknown;a
  });
  return {kinds:r.value.map(v=>typeof v==='string'&&keys.includes(v)?v:null),by:'model',model:r.model};
 }
+// One choice, answered as one JSON object: what a step of a fixed flow asks of a language model (the front page's
+// router, route.ts). The light model that reads and answers in a fixed form does it; where there is none, the one that thinks.
+export async function pick(db:Db,by:string,system:string,user:string):Promise<{value:Row;model:string}|null>{
+ const purpose:Purpose=(await modelsFor(db,'extract')).length?'extract':'think';if(!(await modelsFor(db,purpose)).length)return null;
+ const r=await ask(db,purpose,by,async m=>{
+  const res=await post(m,'/chat/completions',{model:m.settings?.model,...(purpose==='extract'?{...temp(m),response_format:{type:'json_object'}}:{}),messages:[{role:'system',content:system},{role:'user',content:user}]});
+  const out=String(((res.choices as Row[]|undefined)?.[0]?.message as Row|undefined)?.content||'');const m1=/\{[\s\S]*\}/.exec(out);
+  let obj:unknown;try{obj=JSON.parse(m1?m1[0]:out);}catch{throw new Error('it did not answer in the form asked');}
+  if(!obj||typeof obj!=='object'||Array.isArray(obj))throw new Error('it did not answer in the form asked');
+  return {value:obj as Row,tin:tokens(res,'prompt_tokens'),tout:tokens(res,'completion_tokens')};});
+ return {value:r.value,model:r.model};
+}
 // Think: a conversation continued by one answer. This is what an agent (agent.ts) decides with; a program may ask it
 // too, and then does what it will with the words.
 export async function think(db:Db,by:string,messages:{role:string;content:string}[]):Promise<{text:string;model:string}>{

@@ -20,7 +20,7 @@ function read(answer:string):{script?:string;answer?:string;open?:string;wanted?
 // keeps the pages is asked for it — a request in its queue, taken up in its own time. The same page is asked for once
 // a day at most, and a person's questions ask for a few a day; the page is for those the asker stands for, never wider.
 const WANTED_PER_DAY=()=>Math.max(0,Number(process.env.PLATFORM_CHAT_PAGES_PER_DAY)||5);
-async function want(db:Db,who:Caller,question:string,wanted:string):Promise<Row>{
+export async function want(db:Db,who:Caller,question:string,wanted:string):Promise<Row>{
  const by='chat:'+who.by;const today=Number((await db.query<{n:number}>(`select count(*)::int n from messages where topic='request' and sender=$1 and at>=current_date`,[by])).rows[0]?.n||0);
  if(today>=WANTED_PER_DAY())return {asked:false,why:'as many pages were asked for today as a day allows'};
  const audience=who.writes.includes('work')?'administrators':who.writes.length?'staff':'members';
