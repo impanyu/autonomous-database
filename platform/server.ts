@@ -46,6 +46,11 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
     try{return page(200,si.landing((await si.finish(db,{state:url.searchParams.get('state'),code:url.searchParams.get('code')})).key));}
     catch(e){const er=e as Error&{status?:number;severity?:unknown};if(er instanceof TypeError||typeof er.severity==='string')throw e;
      return page(Number(er.status)||400,'<!doctype html><meta charset="utf-8"><title>Not signed in</title><body style="font-family:system-ui;max-width:460px;margin:12vh auto;padding:0 16px"><h2>Not signed in</h2><p>'+String(er.message).replace(/[&<>]/g,ch=>'&#'+ch.charCodeAt(0)+';')+'</p><p><a href="/">Back</a></p>');}}
+   // The workers of models on machines of one's own pull their requests from here (pool.ts), showing the pool's token.
+   if(req.method==='POST'&&(url.pathname==='/api/llm/pool/claim'||url.pathname==='/api/llm/pool/result')){const pool=await import('./pool');
+    if(!pool.authorized(req.headers.authorization))return send(403,{error:'Forbidden.'});
+    let gone=false;req.on('close',()=>{gone=true;});const b=await body(req);
+    try{return send(200,url.pathname.endsWith('/claim')?await pool.claim(db,b,()=>gone):await pool.result(db,b));}catch(e){const st=Number((e as {status?:number}).status);if(st)return send(st,{error:(e as Error).message});throw e;}}
    const m=/^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization||''));
    const caller:Caller|null=m?await callerOfKey(db,m[1]):null;
    if(!caller)return send(401,{ok:false,error:m?'This key is not accepted: it is mistyped, was taken back, has ended, or its user is suspended or gone.':'A key is needed: Authorization: Bearer <key>.'},{'www-authenticate':'Bearer'});

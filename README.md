@@ -44,6 +44,9 @@ In the console, or from any program — every call is one method of one class, w
 
 The standard library, listed in full in [docs/reference.md](docs/reference.md#the-standard-library):
 
+- **Models on your own GPUs** — a model whose address is the word `pool` is served by workers that pull its requests
+  from the platform over outbound HTTPS (`platform/bin/pool-worker.mjs`, beside vLLM, Ollama or llama.cpp on a lab
+  machine or a cluster job): no port to open. Workers show `PLATFORM_POOL_TOKEN`; with none checking in the model is passed over.
 - **Sources** — about 1,000 studied sources (open data portals, statistics offices, science, markets), 45 of them a
   user's own business accounts connected with their own key — shops, payments, accounting, CRM, help desks, trackers,
   forms, scheduling, HR, time tracking, mailing, adverts, analytics: `source.library({q})`.

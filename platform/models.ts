@@ -14,7 +14,7 @@ export type Purpose='extract'|'see'|'embed'|'think'|'hear'|'speak'|'draw'|'world
 // agent decides with · hear: speech to words · speak: words to speech · draw: a picture from words · world: a scene in
 // three dimensions from pictures.
 export const PURPOSES:Purpose[]=['extract','see','embed','think','hear','speak','draw','world'];
-export type ModelResource={id:string;where:string;key_name?:string;serves:string[];status?:string;limit?:{calls_per_day?:number;tokens_per_day?:number};settings?:{model?:string;order?:number;timeout_ms?:number}};
+export type ModelResource={id:string;where:string;key_name?:string;serves:string[];status?:string;limit?:{calls_per_day?:number;tokens_per_day?:number};settings?:{model?:string;order?:number;timeout_ms?:number;extra?:Row};db?:Db};
 export type FieldAsked={key:string;type?:'text'|'number'|'date'|'flag'|'list';means?:string};
 const READER:Caller={writes:['work'],sees:['io_in','data','refine','io_out','audit','work'],by:'platform'} as Caller;
 const today=()=>new Date().toISOString().slice(0,10);
@@ -31,11 +31,15 @@ export async function modelsFor(db:Db,purpose:Purpose):Promise<ModelResource[]>{
 // What may be said of a model resource (called from the resource's own check).
 export function checkModel(next:Row):void{
  const serves=next.serves;if(!Array.isArray(serves)||!serves.length||serves.some(s=>!PURPOSES.includes(s as Purpose)))throw new Error('A model serves one or more of: '+PURPOSES.join(', ')+'.');
- let u:URL;try{u=new URL(String(next.where||''));}catch{throw new Error('A model\'s where is the address of its API, for example https://api.example.com/v1.');}
- const local=['localhost','127.0.0.1','[::1]'].includes(u.hostname);
- if(u.protocol!=='https:'&&!(u.protocol==='http:'&&local))throw new Error('A model is reached over https (http only on this machine).');
- if(u.username||u.password||u.search)throw new Error('where must not carry a name, a password or a key: give the address only and name the key (key_name).');
+ // where: the address of its API — or the word "pool": a model on a machine of one's own, whose workers pull its requests from here (pool.ts)
+ if(String(next.where||'')!=='pool'){
+  let u:URL;try{u=new URL(String(next.where||''));}catch{throw new Error('A model\'s where is the address of its API, for example https://api.example.com/v1 — or "pool" for one served by workers of your own that pull from here.');}
+  const local=['localhost','127.0.0.1','[::1]'].includes(u.hostname);
+  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&local))throw new Error('A model is reached over https (http only on this machine).');
+  if(u.username||u.password||u.search)throw new Error('where must not carry a name, a password or a key: give the address only and name the key (key_name).');
+ }
  const s=next.settings as Row|undefined;if(!s||typeof s.model!=='string'||!s.model)throw new Error('settings.model names the model at that address, for example {"model": "the-model-name"}.');
+ if(s.extra!==undefined&&(!s.extra||typeof s.extra!=='object'||Array.isArray(s.extra)))throw new Error('settings.extra is an object of further parts of each request to this model, for example {"chat_template_kwargs": {"enable_thinking": false}}.');
  if(s.key_header!==undefined&&!/^[A-Za-z][A-Za-z0-9-]{1,40}$/.test(String(s.key_header)))throw new Error('settings.key_header is the name of the header the key is sent in, where it is not the usual one.');
  if(next.key_name!==undefined&&next.key_name!==null&&!/^[A-Z][A-Z0-9_]{2,63}$/.test(String(next.key_name)))throw new Error('key_name is the name of an environment variable, in capitals.');
 }
@@ -55,6 +59,9 @@ export async function usage(db:Db,a:{days?:number}={}):Promise<{rows:Row[]}>{
 type Tried={model:string;problem:string};
 // One request to one model, in the form most providers share (chat completions, embeddings).
 async function post(m:ModelResource,path:string,body:Row):Promise<Row>{
+ if(m.settings?.extra)body={...body,...m.settings.extra};
+ // a model on a machine of one's own: its workers pull the request from here (pool.ts)
+ if(m.where==='pool')return (await import('./pool')).ask(m.db as Db,String(m.settings?.model),path,body,m.settings?.timeout_ms||120_000);
  const key=m.key_name?process.env[m.key_name]:undefined;if(m.key_name&&!key)throw new Error('its key ('+m.key_name+') is not set where the platform was started');
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),m.settings?.timeout_ms||120_000);
  try{
@@ -73,7 +80,7 @@ async function ask<T>(db:Db,purpose:Purpose,by:string,one:(m:ModelResource)=>Pro
   const used=await usedToday(db,m.id);
   if(m.limit?.calls_per_day!==undefined&&used.calls>=m.limit.calls_per_day){tried.push({model:m.id,problem:'at its ceiling of '+m.limit.calls_per_day+' calls for today'});continue;}
   if(m.limit?.tokens_per_day!==undefined&&used.tokens>=m.limit.tokens_per_day){tried.push({model:m.id,problem:'at its ceiling of '+m.limit.tokens_per_day+' tokens for today'});continue;}
-  try{const r=await one(m);await count(db,m.id,purpose,by,r.tin,r.tout);return {value:r.value,model:m.id};}
+  try{const r=await one({...m,db});await count(db,m.id,purpose,by,r.tin,r.tout);return {value:r.value,model:m.id};}
   catch(e){tried.push({model:m.id,problem:(e as Error).message});}
  }
  throw new Error('No model answered for "'+purpose+'": '+tried.map(t=>t.model+' — '+t.problem).join('; ')+'.');

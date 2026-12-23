@@ -168,6 +168,13 @@ end $f$`,
  {version:11,name:'a class may take entries from the people who use the platform',statements:[
   'alter table object_kinds add column if not exists entries text',
  ]},
+ // Models on machines of one's own are asked through a queue their workers pull from (pool.ts).
+ {version:12,name:'requests to models that are pulled by workers of one\'s own',statements:[
+  `create table if not exists model_jobs(id uuid primary key default gen_random_uuid(), model text not null, path text not null default '/chat/completions', body jsonb not null, status text not null default 'queued',
+    claimed_by text, result jsonb, error text, created_at timestamptz not null default now(), claimed_at timestamptz, finished_at timestamptz)`,
+  `create index if not exists model_jobs_waiting on model_jobs(model, created_at) where status='queued'`,
+  `create table if not exists model_workers(id text primary key, models text[] not null default '{}', paths text[] not null default '{}', info jsonb not null default '{}', last_seen timestamptz not null default now())`,
+ ]},
 ];
 export async function migratePlatform(db:Db):Promise<{applied:number[];version:number}>{
  await db.query('create table if not exists platform_schema(version integer primary key, name text not null, applied_at timestamptz not null default now())');
