@@ -718,9 +718,10 @@ DRAW.network=function(b,w){var rows=(b.rows||[]).filter(function(r){return has(r
  list.forEach(function(n){n.x=45+(n.x-x0)*sx;n.y=25+(n.y-y0)*sy});var topD=Math.max.apply(null,list.map(function(n){return n.d})),topV=Math.max.apply(null,ties.map(function(t){return t.v}))||1;
  var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':b.title||'network',class:'net'}),tipEl=el('div',{class:'muted',style:'min-height:18px;font-size:12.5px',text:fmt(N)+' things, '+fmt(ties.length)+' ties'});
  ties.forEach(function(t){t.el=sv('line',{x1:t.a.x,y1:t.a.y,x2:t.c.x,y2:t.c.y,stroke:'var(--line)','stroke-width':(0.8+2.6*Math.sqrt(t.v/topV)).toFixed(2)});svg.appendChild(t.el)});
+ ties.forEach(function(t){[[t.a,t.c],[t.c,t.a]].forEach(function(z){var n=z[0],m=z[1];if(n.d===1&&m!==n){var dx=n.x-m.x,dy=n.y-m.y,d=Math.sqrt(dx*dx+dy*dy)||1;n.out=[dx/d,dy/d]}})});
  var labelled=list.slice().sort(function(p,q){return q.d-p.d}).slice(0,N<=30?N:14).reduce(function(a,n){a[n.k]=1;return a},{});
  list.forEach(function(n){var r=4+7*Math.sqrt(n.d/topD),go=leadOn((b.links||{})[w.from],n.raw)||leadOn((b.links||{})[w.to],n.raw);
-  var g=sv('g',{class:'nd'+(go?' leads':''),tabindex:'0'},[sv('circle',{cx:n.x,cy:n.y,r:r.toFixed(1),fill:'var(--s1)',stroke:'var(--bg)','stroke-width':2}),labelled[n.k]?sv('text',{x:n.x,y:n.y-r-4,'text-anchor':'middle','font-size':11,fill:'var(--fg)'}):null]);
+  var g=sv('g',{class:'nd'+(go?' leads':''),tabindex:'0'},[sv('circle',{cx:n.x,cy:n.y,r:r.toFixed(1),fill:'var(--s1)',stroke:'var(--bg)','stroke-width':2}),labelled[n.k]?sv('text',n.out?{x:(n.x+n.out[0]*(r+5)).toFixed(1),y:(n.y+n.out[1]*(r+5)+4).toFixed(1),'text-anchor':n.out[0]>0.35?'start':n.out[0]<-0.35?'end':'middle','font-size':11,fill:'var(--fg)'}:{x:n.x,y:n.y-r-4,'text-anchor':'middle','font-size':11,fill:'var(--fg)'}):null]);
   if(labelled[n.k])g.lastChild.textContent=n.k.length>22?n.k.slice(0,21)+'…':n.k;
   var on=function(){tipEl.textContent=n.k+' — '+n.d+(n.d===1?' tie':' ties');ties.forEach(function(t){var mine=t.a===n||t.c===n;t.el.setAttribute('stroke',mine?'var(--s1)':'var(--line)');t.el.setAttribute('opacity',mine?1:0.35)})};
   var off=function(){tipEl.textContent=fmt(N)+' things, '+fmt(ties.length)+' ties';ties.forEach(function(t){t.el.setAttribute('stroke','var(--line)');t.el.setAttribute('opacity',1)})};
