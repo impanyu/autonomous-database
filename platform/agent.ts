@@ -191,6 +191,12 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
   learning   calc.learn (a rule learned from rows whose answer is known, used where it is empty — it says how often it is
              right on rows held out: believe no rule that does not beat guessing), calc.reduce (many numbers down to two to
              plot), calc.rules (what goes together), calc.seasons (trend, season and the rest), text.language
+  in order   calc.lag (the row before), dedupe (one row of each thing), top (the first few of each group), resample (every
+             period present, the empty ones too), sessions (visits told apart), intervals (spans joined, gaps, overlaps),
+             check (rows against rules, before they are trusted), recode, encode, match (two lists that name the same things
+             differently), paths (from step to step), survival (how long things last, some not ended yet), concentration,
+             weighted, allocate (a total shared out exactly), split; text.mask (who someone is, taken out), text.summary;
+             date.fiscal, date.workday; geo.hull, geo.inside (which area each place lies in)
   a business biz.customers (each customer: how lately, how often, how much — and what kind that makes, who is overdue),
              biz.cohorts (do those won in a month still buy), biz.funnel (where people drop out), biz.abc (which few carry
              the trade), biz.reorder (when to order again), biz.ads (what adverts bring back: ctr, cpa, roas, cac),
