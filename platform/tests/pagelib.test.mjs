@@ -118,9 +118,9 @@ test('by country, alone and after the list: its bars lead to the list only when 
 });
 
 test('every page of the library is made on its own, on a class with nothing else made for it, and shows',async()=>{
- const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'}};
+ const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'},targets:{target:'rating'}};
  for(const id of Object.keys(lib.PATTERNS)){const cls='solo_'+id;
-  await call('class.define',{reason:'alone',source:'class '+cls+' {\n  @layer data\n  @entries members\n  done: flag\n  url: text\n  receipt: text\n  name: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
+  await call('class.define',{reason:'alone',source:'class '+cls+' {\n  @layer data\n  @entries members\n  done: flag\n  url: text\n  receipt: text\n  name: text\n  role: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
   await call(cls+'.create',{reason:'three',items:[0,1,2].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'Head '+(i%2),...(i?{above:'o0'}:{}),photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:i%2?'a':'b',country:i?'France':'Kenya',spot:{lat:10+i,lon:20+i},body:'Words '+i,says:'Thing '+i+' is fine.'}}))});
   const r=await call('page.install',{id,params:{class:cls,...(told[id]||{})},audience:'members'},out);assert.ok(r.made.length>=1,id);
   for(const m of r.made){const p=await call('page.show',{id:m.id,...(m.params?{params:{[m.params[0]]:'o1'}}:{})},member);assert.ok(p.blocks.length>=1&&p.blocks.every(b=>b.text!==undefined||Array.isArray(b.rows)||Array.isArray(b.inputs)),id+': '+m.id);}}
@@ -129,10 +129,10 @@ test('every page of the library is made on its own, on a class with nothing else
 // Every page made for one class has a title of its own: two tabs of the same words cannot be told apart.
 test('the pages of the library, all made for one class, each have their own title',async()=>{
  const lib=await at('pagelib');const cls='every_one';
- await call('class.define',{reason:'all at once',source:'class '+cls+' {\n  @layer data\n  @entries members\n  done: flag\n  url: text\n  receipt: text\n  name: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
+ await call('class.define',{reason:'all at once',source:'class '+cls+' {\n  @layer data\n  @entries members\n  done: flag\n  url: text\n  receipt: text\n  name: text\n  role: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
  await call(cls+'.create',{reason:'two',items:[0,1].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'H',photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:'a',country:'France',spot:{lat:10,lon:20},body:'Words',says:'Fine.'}}))});
  const titles={};
- for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:id==='schedule'?{start:'day',end:'ended'}:id==='workload'?{opened:'day',closed:'ended'}:id==='stock'?{stock:'amount'}:id==='results'?{top:'amount',bottom:'rating'}:{})},audience:'members'},out);
+ for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:id==='schedule'?{start:'day',end:'ended'}:id==='workload'?{opened:'day',closed:'ended'}:id==='stock'?{stock:'amount'}:id==='results'?{top:'amount',bottom:'rating'}:id==='targets'?{target:'rating'}:{})},audience:'members'},out);
   for(const m of r.made){const pg=await call('page.get',{id:m.id},out);(titles[pg.title]||=[]).push(m.id);}}
  assert.deepEqual(Object.entries(titles).filter(([t,ids])=>ids.length>1&&!/\{/.test(t)),[]);
 });
@@ -208,4 +208,25 @@ test('the page library is found by the words people of the trade use',async()=>{
  const Z={'现金流':'money','积压':'workload','待办':'workload','满意度':'ratings','评分':'ratings','收支':'money','月报':'monthly','销售管道':'stages','阶段':'stages','看板':'board','仪表盘':'overview','透视表':'cross','排行榜':'top','分布':'spread','地图':'map','组织架构':'tree','时间线':'timeline','详情页':'detail','列表':'browse','图库':'gallery','关系图':'network','控制图':'steady','趋势':'trend','知识库':'reader'};
  for(const [q,want] of Object.entries(Z)){const ids=(await call('page.library',{q},out)).rows.map(x=>x.id);if(!ids.includes(want))miss.push(q+' → '+want);}
  assert.deepEqual(miss,[]);const lib=await at('pagelib');assert.deepEqual(Object.keys(lib.PATTERNS).filter(id=>!lib.ALSO[id]),[]);
+});
+
+test('pages of the components worked in place: a sheet, a tally, questions, a directory, what is coming, targets, answers, voices',async()=>{
+ await call('class.define',{reason:'to try',source:'class seat {\n  @layer data\n  @entries members\n  name: text, required, searchable\n  role: text, indexed\n  email: text\n  body: text\n  renews: date\n  units: number\n  quota: number\n}'},boss);
+ const soon=new Date(Date.now()+5*864e5).toISOString().slice(0,10),past=new Date(Date.now()-9*864e5).toISOString().slice(0,10);
+ await call('seat.create',{items:[{id:'s1',data:{name:'Ada Byron',role:'lead',email:'ada@example.org',body:'Counts everything twice.',renews:soon,units:7,quota:5}},{id:'s2',data:{name:'Max Born',role:'member',body:'Rarely wrong.',renews:past,units:2,quota:5}}],reason:'two'},boss);
+ const fit=Object.fromEntries((await call('page.library',{class:'seat'},out)).rows.map(r=>[r.id,r.fits]));
+ assert.deepEqual(['sheet','tally','questionnaire','directory','upcoming','targets','answers','voices'].map(k=>fit[k]),Array(8).fill(true));
+ const tie=Object.fromEntries((await call('page.library',{class:'tie'},out)).rows.map(r=>[r.id,r]));assert.equal(tie.targets.fits,false);assert.match(tie.targets.note,/no number that is a target/);assert.equal(tie.directory.fits,false);
+ for(const id of ['sheet','tally','questionnaire','directory','upcoming','targets','answers','voices'])await call('page.install',{id,params:{class:'seat'},audience:'members',reason:'to try'},out);
+ const show=async id=>(await call('page.show',{id},boss)).blocks;
+ const sheet=await show('seat_sheet');assert.deepEqual([sheet[0].show,sheet[0].edit.map(e=>e.key),sheet[0].rows.length,sheet[1].show],['grid',['name','role','email','renews','units','quota'],2,'quick']);
+ const tally=await show('seat_tally');assert.deepEqual([tally[0].rows[0].total,tally[1].show,tally[1].with.count],[9,'counter','units']);
+ await call('page.enter',{id:'seat_tally',block:1,object:tally[1].keys[0],data:{units:8}},boss);assert.equal((await call('seat.get',{id:'s1'},boss)).units,8);
+ await assert.rejects(call('page.enter',{id:'seat_tally',block:1,object:tally[1].keys[0],data:{quota:1}},boss),/quota/);
+ const q=await show('seat_questions');assert.deepEqual([q[0].show,q[0].can,q[0].inputs[0].key],['survey',true,'name']);
+ const dir=await show('seat_directory');assert.deepEqual([dir[0].show,dir[0].with,dir[0].rows.map(r=>r.name),dir[1].with],['people',{title:'name',note:'role',fields:['email','renews','units']},['Ada Byron','Max Born'],{x:'role',y:'n'}]);
+ // "$today" in a block's where is the day the page is opened
+ const up=await show('seat_upcoming');assert.deepEqual([up[0].show,up[0].rows.map(r=>r.name),up[1].rows.map(r=>r.name)],['countdown',['Ada Byron'],['Max Born']]);
+ const tg=await show('seat_targets');assert.deepEqual([tg[0].rows[0],tg[1].show,tg[1].with,tg[2].with],[{reached:10,aimed_at:10},'bullet',{x:'name',y:'units',target:'quota'},{x:'role',y:'reached',target:'aimed_at'}]);
+ assert.deepEqual([(await show('seat_answers'))[0].show,(await show('seat_voices'))[0].with],['faq',{text:'body',by:'name',note:'renews'}]);
 });
