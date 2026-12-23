@@ -721,6 +721,8 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   const cols=r.group?[...new Set([...(r.group as string[]).map(colOf),...(r.group as string[])]),...Object.keys((r.agg||{}) as Row)]:Array.isArray(r.fields)?r.fields as string[]:null;
   try{comps.checkWith(show,comp,r.with,cols);}catch(e){throw new Error(at+': '+(e as Error).message);}
   if(['map','density','clusters','track','gridmap','globe'].includes(show)){const w=(r.with||{}) as Row;if(!(w.place||(w.lat&&w.lon)))throw new Error(at+': "'+show+'" is told where each row is: "with": {"place": "<a field of type place>"}, or {"lat": "<field>", "lon": "<field>"}.');}
+  if(show==='write'&&!(Array.isArray(r.edit)&&(r.edit as string[]).includes(String(((r.with||{}) as Row).body))))throw new Error(at+': a writing desk changes its text: name it in edit — "edit": ["'+String(((r.with||{}) as Row).body)+'"].');
+  if(show==='upload'){const f0=(await kindOf(db,String(r.class)))?.fields.find(f=>f.key===(Array.isArray(r.fields)?r.fields[0]:''));if(f0&&f0.type!=='text')throw new Error(at+': the first field of an upload names the file: a text field ("'+f0.key+'" is '+f0.type+').');}
   if(show==='check'&&!(Array.isArray(r.edit)&&(r.edit as string[]).includes(String(((r.with||{}) as Row).done))))throw new Error(at+': a checklist changes its yes/no field: name it in edit — "edit": ["'+String(((r.with||{}) as Row).done)+'"].');
   if(show!=='table'&&r.search)throw new Error(at+': only a table is searched by words (another component may be narrowed: filters).');
   if(show==='text'&&(r.group||!Array.isArray(r.fields)||!r.fields.length))throw new Error(at+': show: "text" shows the first of fields as words (a report kept as an object): name it in fields, without group.');
@@ -910,6 +912,9 @@ export async function enterPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unkno
  const data=(a.data===undefined||a.data===null?{}:a.data) as Row;if(typeof data!=='object'||Array.isArray(data))throw new Error('data is {<field>: <value>}.');
  const reason='entered on page "'+String(p.id)+'"';
  const only=(allowed:string[])=>{const no=Object.keys(data).filter(f=>!allowed.includes(f));if(no.length)throw new Error('"'+String(b.title)+'" takes '+(allowed.join(', ')||'nothing')+' — not '+no.join(', ')+'.');};
+ // A file named in what is entered is one of this person's own (or they work here): nobody shows themselves another's file.
+ for(const v of Object.values(data))if(typeof v==='string'&&v.length<=200&&!staff){const f=/^[A-Za-z0-9][\w.\- ()]*$/.test(v)?await get(db,sys,{class:'file',id:v}).catch(()=>null) as Row|null:null;
+  if(f&&!(Array.isArray(f.readers)&&(f.readers as unknown[]).map(String).includes(who)))throw new Error('"'+v+'" is not a file of yours.');}
  if(comps.COMPONENTS[String(b.show||'table')]?.input){
   if(a.object!==undefined||a.remove!==undefined)throw new Error('"'+String(b.title)+'" adds a new '+k.name+': it changes none.');
   only((b.fields||[]) as string[]);
@@ -926,6 +931,20 @@ export async function enterPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unkno
   await remove(db,c,{class:k.name,id,reason:'deleted on page "'+String(p.id)+'"'});return {removed:true,object:id};}
  if(!b.edit)throw new Error('"'+String(b.title)+'" changes nothing.');only(b.edit as string[]);if(!Object.keys(data).length)throw new Error('Say what changes: data: {field: value}.');
  await update(db,c,{class:k.name,id,data,reason:'changed on page "'+String(p.id)+'"'});return {changed:true,object:id};
+}
+// A file a reader sends through a page: taken where a block of the page takes files (the component "upload"), kept as
+// that person's own. What it becomes — which object names it — is said by page.enter, like anything else entered.
+export async function enterFile(db:EntityDb,c:Caller,a:{page?:unknown;block?:unknown;params?:unknown;name?:unknown;bytes:Uint8Array}):Promise<Row>{
+ const who=personOf(c);if(!who)throw new Error('A file is sent through a page by a person who signed in.');if(c.readonly)noWrite(c);
+ const admin=c.writes.includes('work'),staff=c.writes.length>0,sys:Caller={writes:[],sees:[...LAYERS],by:'page'};
+ const p=await get(db,sys,{class:'page',id:String(a.page||'')}) as Row|null;const au=String(p?.audience||'administrators');
+ if(!p||!(admin||(au==='staff'&&staff)||au==='members'))throw new Error('There is no page "'+String(a.page||'')+'" for you.');
+ const given=await pageParams(p,a.params),comps=await import('./components');const b=((given?comps.fill(p.blocks,given):p.blocks) as Row[])[Number(a.block)];
+ if(!b||String(b.show)!=='upload')throw new Error('That part of the page takes no file.');
+ const k=await kindOf(db,String(b.class));if(!k||k.entries!=='members')throw new Error('That part of the page takes no file.');
+ const told=(b.with||{}) as Row,most=Math.min(64,Math.max(1,Number(told.most_mb)||25));if(a.bytes.byteLength>most*1024*1024)throw new Error('The file is larger than the '+most+' MB this page takes.');
+ const f=await (await import('./import')).keep(db,{writes:['io_in'],sees:['io_in','data'],by:c.by},{name:String(a.name||'file'),bytes:a.bytes,owner:who,note:'sent through page "'+String(p.id)+'"'});
+ return {id:f.id,name:f.name,size:f.size};
 }
 async function checkAgent(db:EntityDb,id:string,a:Row,isNew:boolean):Promise<void>{
  void isNew;if(!NAME.test(id))throw new Error('An agent\'s id is a lowercase word, for example translator.');

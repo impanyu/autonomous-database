@@ -63,6 +63,9 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
    if(req.method==='POST'&&url.pathname==='/files'){const chunks:Buffer[]=[];let size=0;const {maxFileBytes}=await import('./files');
     if(caller.readonly){req.resume();return send(403,{ok:false,error:'This key only reads: it takes in no file.'});}
+    // sent through a page, by the person looking at it: taken where the page takes files, and theirs
+    if(url.searchParams.get('page')){for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}
+     try{return send(200,{ok:true,file:await o.enterFile(db,caller,{page:url.searchParams.get('page'),block:Number(url.searchParams.get('block')),name:url.searchParams.get('name')||'file',bytes:new Uint8Array(Buffer.concat(chunks)),params:[...url.searchParams].some(([k])=>k.startsWith('p.'))?Object.fromEntries([...url.searchParams].filter(([k])=>k.startsWith('p.')).map(([k,v])=>[k.slice(2),/^-?\d+(\.\d+)?$/.test(v)?Number(v):v])):undefined})});}catch(e){return send(400,{ok:false,error:(e as Error).message});}}
     if(!caller.writes.includes('io_in')&&!caller.writes.includes('work')){req.resume();return send(403,{ok:false,error:'Files are taken in by the way in (the io_in layer).'});}
     if(/^multipart\//i.test(String(req.headers['content-type']||''))){req.resume();return send(400,{ok:false,error:'Send the file itself as the body, with its name in the address: POST /files?name=sales.csv (curl --data-binary @sales.csv), not as a form.'});}
     for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}

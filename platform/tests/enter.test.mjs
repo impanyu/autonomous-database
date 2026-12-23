@@ -119,3 +119,24 @@ test('an address kept is read by the platform: its title, what it says in short,
   const b=await call(data,'reading.get',{id:bad.object});assert.equal(b.state,'not read');assert.match(b.problem,/404|answered/);
  }finally{delete process.env.PLATFORM_LOCAL_SOURCES;srv.close();}
 });
+
+test('a file is handed in through a page: kept as the sender\'s own, shown to them from the page, and nobody names another\'s file',async()=>{
+ await call(boss,'class.install',{ids:['handed_file','note'],pages:'members',reason:'files'});
+ const bytes=new TextEncoder().encode('The lease runs to 2028.');
+ const f=await o.enterFile(db,amy,{page:'handed_file_files',block:0,name:'lease.txt',bytes});assert.match(f.id,/^lease-/);
+ const kept=await call(data,'file.get',{id:f.id});assert.deepEqual([kept.readers,kept.name],[['amy'],'lease.txt']);
+ const e=await call(amy,'page.enter',{id:'handed_file_files',block:0,data:{file:f.id,title:'The lease',kind:'contract'}});assert.equal(e.done,'Received.');
+ const mine=(await call(amy,'page.show',{id:'handed_file_files'})).blocks[1];assert.deepEqual(mine.rows.map(r=>r.title),['The lease']);
+ assert.equal(new TextDecoder().decode((await o.openFile(db,amy,{id:f.id,page:'handed_file_files',block:1})).bytes),'The lease runs to 2028.');
+ // another person neither opens it nor shows it to themselves by naming it; the same bytes sent by them are their own file
+ await assert.rejects(o.openFile(db,bob,{id:f.id,page:'handed_file_files',block:1}),/no file/);
+ await assert.rejects(call(bob,'page.enter',{id:'handed_file_files',block:0,data:{file:f.id,title:'Mine'}}),/is not a file of yours/);
+ const g=await o.enterFile(db,bob,{page:'handed_file_files',block:0,name:'lease.txt',bytes});assert.notEqual(g.id,f.id);
+ // only where the page takes files, and not by a key that only reads
+ await assert.rejects(o.enterFile(db,amy,{page:'handed_file_files',block:1,name:'x.txt',bytes}),/takes no file/);await assert.rejects(o.enterFile(db,amy,{page:'jots',block:0,name:'x.txt',bytes}),/takes no file/);
+ await assert.rejects(o.enterFile(db,{...amy,readonly:access.KEY_READS},{page:'handed_file_files',block:0,name:'x.txt',bytes}),/only reads/);
+ // a text worked on at the writing desk: started with a line, written, saved
+ const n=await call(amy,'page.enter',{id:'note_write',block:0,data:{title:'Plan for spring'}});
+ const desk=(await call(amy,'page.show',{id:'note_write'})).blocks[1];assert.equal(desk.show,'write');assert.deepEqual(desk.with,{title:'title',body:'body'});
+ await call(amy,'page.enter',{id:'note_write',block:1,object:n.object,data:{body:'# Spring\n\nSow in March.'}});assert.equal((await call(data,'note.get',{id:n.object})).body,'# Spring\n\nSow in March.');
+});

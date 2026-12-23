@@ -1038,7 +1038,7 @@ export const PACKS:ClassPack[]=[
  // ── what people keep themselves: each takes entries from the people who use the platform (@entries members), and what
  //    one adds is theirs to read and change. Brought in with pages ({pages: "members"}) they come with the page to add
  //    to them and work with what was added. ──
- {id:'note',title:'Notes',also:'notes notebook memo jot write down knowledge wiki 笔记 记事 备忘 随手记 知识库',means:'Notes people write for themselves: a title, the note, tags, and whether it is pinned.',pages:[{id:'capture',params:{fields:['title','body','tags','pinned']}},{id:'desk',params:{fields:['title','body','tags','pinned']}}],
+ {id:'note',title:'Notes',also:'notes notebook memo jot write down knowledge wiki 笔记 记事 备忘 随手记 知识库',means:'Notes people write for themselves: a title, the note, tags, and whether it is pinned.',pages:[{id:'capture',params:{fields:['title','body','tags','pinned']}},{id:'write'},{id:'desk',params:{fields:['title','body','tags','pinned']}}],
   definition:`class note {
   @layer data
   @entries members
@@ -1104,7 +1104,7 @@ export const PACKS:ClassPack[]=[
   day: date "The day it is about"
   mood: number "How it felt, 1 (bad) to 5 (very good)"
 }`},
- {id:'expense_claim',title:'Expense claims',also:'expenses claims reimbursement receipts travel costs 报销 费用 发票 差旅',means:'Money people spent for work and ask back: the day, what on, how much, and where it stands.',pages:[{id:'entry',params:{fields:['merchant','spent_on','amount','currency','category','note']}}],
+ {id:'expense_claim',title:'Expense claims',also:'expenses claims reimbursement receipts travel costs 报销 费用 发票 差旅',means:'Money people spent for work and ask back: the day, what on, how much, and where it stands.',pages:[{id:'entry',params:{fields:['merchant','spent_on','amount','currency','category','note']}},{id:'attach',params:{fields:['receipt','merchant','spent_on','amount','category']}}],
   definition:`class expense_claim {
   @layer data
   @entries members
@@ -1115,6 +1115,7 @@ export const PACKS:ClassPack[]=[
   currency: text "The currency, as a three-letter code"
   category: text, indexed "travel, meals, lodging, supplies, software or other"
   note: text "What it was for"
+  receipt: text "The receipt: a file kept here"
   status: text, indexed "submitted, approved, paid or refused"
 }`},
  {id:'service_request',title:'Requests',also:'requests tickets help desk it support facilities ask 申请 请求 工单 报修 求助',means:'What people ask a team for: what they need, how pressing it is, and where it stands.',pages:[{id:'entry',params:{fields:['subject','details','kind','urgency']}}],
@@ -1149,7 +1150,7 @@ export const PACKS:ClassPack[]=[
   answer: text, searchable "The answer it got"
   answered: flag, indexed "Whether it was answered"
 }`},
- {id:'meeting_note',title:'Meeting notes',also:'meeting minutes notes decisions action items 会议纪要 会议记录 决议 行动项',means:'What was said and decided at a meeting: who was there, the decisions, and what is to be done next.',pages:[{id:'entry',params:{fields:['title','held_on','attendees','notes','decisions','next_steps']}}],
+ {id:'meeting_note',title:'Meeting notes',also:'meeting minutes notes decisions action items 会议纪要 会议记录 决议 行动项',means:'What was said and decided at a meeting: who was there, the decisions, and what is to be done next.',pages:[{id:'entry',params:{fields:['title','held_on','attendees','notes','decisions','next_steps']}},{id:'write',params:{body:'notes'}}],
   definition:`class meeting_note {
   @layer data
   @entries members
@@ -1172,6 +1173,17 @@ export const PACKS:ClassPack[]=[
   company: text, indexed "Where they work"
   message: text, searchable "What they want"
   status: text, indexed "new, answered or closed"
+}`},
+ {id:'handed_file',title:'Files handed in',also:'files uploads documents attachments submissions paperwork scans 文件 上传 附件 材料 提交 资料 扫描件',means:'Files people hand in — a contract, a form, a scan, a photo: what it is, what it is for, and the file itself.',pages:[{id:'attach',params:{fields:['file','title','kind','note']}}],
+  definition:`class handed_file {
+  @layer data
+  @entries members
+  @means "A file someone handed in, and what it is."
+  title: text, searchable "What it is, in a line"
+  file: text, required "The file: one kept here"
+  kind: text, indexed "contract, form, report, photo, receipt or other"
+  note: text, searchable "What it is for"
+  handed_on: date "The day it was handed in"
 }`},
  {id:'decision',title:'Decisions',also:'decision log record adr rationale 决策 决定 决议 记录',means:'Decisions a team took: what was decided, why, who decided, and when.',pages:[{id:'entry',params:{fields:['title','decided_on','decided_by','why','instead_of']}}],
   definition:`class decision {

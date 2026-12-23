@@ -23,12 +23,14 @@ function distinct(text:string):string{
  for(const m of text.matchAll(/[\p{L}\p{N}]{2,40}/gu)){const w=m[0].toLowerCase();if(seen.has(w))continue;seen.add(w);size+=w.length+1;if(seen.size>=20000||size>200_000)break;}
  return [...seen].join(' ');
 }
-export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:string}):Promise<Row>{
+// owner: a person who sent it through a page — the file is theirs to read, and is kept under a name of their own, so
+// that the same file sent by two people is two files.
+export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:string;owner?:string}):Promise<Row>{
  const {create,get}=await import('./objects');
  const name=String(a.name||'').replace(/[\\/]/g,'_').replace(/[^\w.\- ()]/g,'_').slice(0,120)||'file';
  if(!a.bytes.byteLength)throw new Error('The file is empty.');
  if(!c.writes.includes('io_in')&&!c.writes.includes('work'))throw new Error('Files are taken in by the way in (the io_in layer).');
- const stored=await (await fileStore()).put(a.bytes);const id=(idOf(name.replace(/\.[A-Za-z0-9]+$/,'')).replace(/^[^A-Za-z0-9]+/,'')||'file')+'-'+stored.key.slice(0,8);
+ const stored=await (await fileStore()).put(a.bytes);const id=(idOf(name.replace(/\.[A-Za-z0-9]+$/,'')).replace(/^[^A-Za-z0-9]+/,'')||'file')+'-'+stored.key.slice(0,8)+(a.owner?'-'+(await import('node:crypto')).createHash('sha256').update(a.owner).digest('hex').slice(0,6):'');
  const had=await get(db,c,{class:'file',id}).catch(()=>null) as Row|null;if(had)return {...had,already:true};
  // (a PDF and a Word file say something too: their words are read out of them)
  const readers=await import('./readers'),kind=readers.kindOf(a.bytes,name);
@@ -38,7 +40,7 @@ export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:
   else if(kind==='zip'){const t=await readers.read(a.bytes,name);if(['csv','json','jsonl','xlsx','xml'].includes(t.format)&&t.columns.length>0){format=t.format;rows=t.rows.length;}}}catch{format='';}
  // found by what it says, and by the words of its name
  const words=[...new Set([...name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean),...said.split(' ').filter(Boolean)])].join(' ');
- await create(db,c,{class:'file',id,data:{name,key:stored.key,size:stored.size,...(format?{format,rows}:{}),...(words?{words}:{}),...(a.note?{note:String(a.note).slice(0,500)}:{})},reason:'file received'});
+ await create(db,c,{class:'file',id,data:{name,key:stored.key,size:stored.size,...(format?{format,rows}:{}),...(words?{words}:{}),...(a.note?{note:String(a.note).slice(0,500)}:{})},reason:'file received',...(a.owner?{readers:[a.owner],writers:[a.owner]}:{})});
  return await get(db,c,{class:'file',id}) as Row;
 }
 // {how} says which part of a file is meant when it holds more than one, in the words a source's operation uses:
