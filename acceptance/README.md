@@ -7,7 +7,7 @@ whether what they say matches what is in the data.
 | Trial | File | Request | What is planted |
 |---|---|---|---|
 | `timesheets/` | 948 blocks of time of a consulting firm of six | `goal45.json` | a billable share of 67.9%; one person's share falling from 2 November; billable work not yet invoiced, most of it on one project |
-| `adverts/` | 555 days of advertising on three platforms | `goal46.json` | two campaigns that lose money; one platform's conversion rate halving from 15 November |
+| `adverts/` | 555 days of advertising on three platforms | `goal46.json` | three campaigns that bring back less than they cost; one platform's conversion rate halving from 15 November |
 | `ledger/` | 116 lines of a studio's books | `goal47.json` | a month that spends more than it earns; a cost that doubled; one payment made twice |
 
 `expected.txt` holds the figures the answers are checked against.
