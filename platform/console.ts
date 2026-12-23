@@ -713,7 +713,7 @@ DRAW.network=function(b,w){var rows=(b.rows||[]).filter(function(r){return has(r
  var rounds=N>200?120:260,k=Math.sqrt(W*H/Math.max(N,1))*0.55;
  for(var it=0;it<rounds;it++){var cool=1-it/rounds;for(var i=0;i<N;i++){var p=list[i];for(var j=i+1;j<N;j++){var q=list[j],dx=p.x-q.x,dy=p.y-q.y,d2=dx*dx+dy*dy||0.01,f=k*k/d2;p.vx+=dx*f;p.vy+=dy*f;q.vx-=dx*f;q.vy-=dy*f}}
   ties.forEach(function(t){var dx=t.a.x-t.c.x,dy=t.a.y-t.c.y,d=Math.sqrt(dx*dx+dy*dy)||0.01,f=d/k;t.a.vx-=dx*f;t.a.vy-=dy*f;t.c.vx+=dx*f;t.c.vy+=dy*f});
-  list.forEach(function(n){n.vx-=n.x*0.04;n.vy-=n.y*0.04;var v=Math.sqrt(n.vx*n.vx+n.vy*n.vy)||1,m=Math.min(v,30*cool+1);n.x+=n.vx/v*m;n.y+=n.vy/v*m;n.vx=0;n.vy=0})}
+  list.forEach(function(n){n.vx-=n.x*0.4;n.vy-=n.y*0.4;var v=Math.sqrt(n.vx*n.vx+n.vy*n.vy)||1,m=Math.min(v,30*cool+1);n.x+=n.vx/v*m;n.y+=n.vy/v*m;n.vx=0;n.vy=0})}
  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;list.forEach(function(n){x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y)});var sx=(W-90)/((x1-x0)||1),sy=(H-50)/((y1-y0)||1);
  list.forEach(function(n){n.x=45+(n.x-x0)*sx;n.y=25+(n.y-y0)*sy});var topD=Math.max.apply(null,list.map(function(n){return n.d})),topV=Math.max.apply(null,ties.map(function(t){return t.v}))||1;
  var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':b.title||'network',class:'net'}),tipEl=el('div',{class:'muted',style:'min-height:18px;font-size:12.5px',text:fmt(N)+' things, '+fmt(ties.length)+' ties'});
