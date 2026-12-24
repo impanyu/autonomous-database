@@ -40,6 +40,8 @@ A class is made or changed by its text, written on several lines (class.define),
 Field types: text, number, date, flag, list, json, ref <class>. Marks: required, unique, indexed, searchable, semantic (found by meaning: list({near: "…"})); class.mark({id: "<class>", field: "<field>", searchable: true, reason}) changes one mark of a class that is there. A field's
 name is a lowercase word of two letters or more; say what each field means. Changing a class is defining it again
 with every field it keeps.
+A class that people fill in by hand on a page (a request logged, a note, a signature, an answer to a form) says so:
+@entries members under @layer data. Without it no page can take entries into the class.
 A class gets data from a source through a feed, an object of class feed:
   feed.create({id: "holiday-jp", data: {class: "holiday", source: "nager_date", operation: "holidays", params: {country: "JP", year: 2026}, key: "date", map: {on_day: "date"}, every: "30d"}, reason: "…"})
   feed.run({id: "holiday-jp"})                                        // map is field ← column, where the names differ
@@ -53,7 +55,8 @@ alone to read, and a page for members shows each member only their own. No key o
 source.get("<id>") shows a source's operations, their parameters and what they give; source.ask tries one.
 Lines of words become fields with split(text, "\t"), or with model.extract({text, fields: [{key: "dose", type: "number",
 means: "…"}]}) when only reading can tell.
-class.library({q: "…"}) offers classes made ready, class.install({ids: ["…"]}) brings them in.
+class.library({q: "…"}) offers classes made ready; the work layer brings them in (class.install({ids: ["…"]})) — from
+another layer, ask it with a request rather than define the like again.
 A job is a script of your layer that runs by itself:
   job.create({id: "data.refresh_ports", data: {title: "…", script: "feed.run({id: \"ports\"})", triggers: [{every: "1d"}]}, reason: "…"})
 triggers [{on: "port.changed"}] runs it when objects of a class change; [] is by hand: job.run({id: "…"}).
@@ -179,6 +182,12 @@ they lead to one another; then change what the work asks for with page.update:
   for what people keep by hand: folders (files in folders: each object names the folder it is in), wiki (pages under
         pages, read and rewritten in place), clip (addresses kept, read and summed up, each with its own page),
         draw (a pad to sign or sketch on, kept as a picture), dictate (a voice note recorded on the page)
+A page also takes things in: a block whose component takes input (form, quick, paste, upload, sketch, voice, rate,
+check, write …) adds an object to a class marked @entries members, as the person who entered it. Whose it is then is
+said on the block — share: "team" (read and changed by everyone who may open the page: a shared queue of requests, a
+team's wiki, a register everyone keeps), share: true (read by everyone, changed only by the one who entered it: a board,
+a suggestion box), left out (that person's alone: my notes, my expenses). A business asking for pages "our team works
+in" means "team"; page.install takes the same word for all the pages it makes ({…, share: "team"}).
 The front page's box also offers every page this library could make for a class here, and makes the one a reader
 chooses at once: you are asked only for pages no pattern gives. class.library({q}) has classes ready for what people
 enter themselves (notes, tasks, logs, registers): one of those is brought in by the work layer (class.install) — ask

@@ -49,6 +49,8 @@ const kindsSeen=async(db:EntityDb,c:Caller):Promise<string[]>=>(await db.query<{
 // A write is the object and its change record — both or neither. (The message about it follows once they are kept.
 // A class or a job changes more than its own row, by its own steps, and is not wrapped here.)
 const atomic=<T>(db:EntityDb,k:Kind,fn:(q:EntityDb)=>Promise<T>):Promise<T>=>!k.table&&k.name!=='class'&&k.name!=='job'&&typeof (db as {tx?:unknown}).tx==='function'?(db as unknown as {tx:(f:(q:unknown)=>Promise<T>)=>Promise<T>}).tx(q=>fn(q as EntityDb)):fn(db);
+// Who may change an object from outside its layer: those it names — or, when it names "everyone", any person signed in.
+const namedTo=(writers:unknown,who:string|null|undefined):boolean=>!!who&&Array.isArray(writers)&&((writers as unknown[]).map(String).includes(who)||(writers as unknown[]).includes('everyone'));
 const mayUserRead=(c:Caller,r:Row)=>!c.user||!Array.isArray(r.readers)||r.readers.map(String).includes(c.user);
 function listOf(v:unknown,what:string):Names{
  if(v===null||v==='everyone')return null;
@@ -710,7 +712,7 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
      const lacks=own.filter(f=>f.required&&!(r.fields as string[]).includes(f.key)&&!(f.key in set)).map(f=>f.key);if(lacks.length)throw new Error(at+': "'+k.name+'" requires '+lacks.join(', ')+': name '+(lacks.length>1?'them':'it')+' in fields, or give '+(lacks.length>1?'them':'it')+' in set.');
      if(r.choices!==undefined){const ch=r.choices as Row;if(!ch||typeof ch!=='object'||Array.isArray(ch)||Object.entries(ch).some(([f,v])=>!(r.fields as string[]).includes(f)||!Array.isArray(v)||!v.length||v.length>60||v.some(x=>typeof x!=='string'&&typeof x!=='number')))throw new Error(at+': choices is {<a field of fields>: [the values to choose from]}.');}
      if(r.done!==undefined&&(typeof r.done!=='string'||r.done.length>300))throw new Error(at+': done is the words shown once it is entered.');
-     if(r.share!==undefined&&r.share!==true)throw new Error(at+': share is true (what is entered here is read by everyone who may read the class, and changed by the one who entered it), or left out (it is read by that person only).');
+     if(r.share!==undefined&&r.share!==true&&r.share!=='team')throw new Error(at+': share is "team" (what is entered here is read and changed by everyone who may read the class — a shared list, a team\'s wiki), true (read by everyone, changed by the one who entered it), or left out (read and changed by that person only).');
     }else{
      if(r.group)throw new Error(at+': counts by group are not changed by hand: edit and remove are for a block that shows rows.');
      if(r.edit!==undefined&&(!Array.isArray(r.edit)||!r.edit.length||r.edit.length>24||r.edit.some(f=>!has(f)||own.find(x=>x.key===f)!.type==='json')))throw new Error(at+': edit is the fields a row\'s owner may change here — fields of "'+k.name+'": '+own.filter(f=>f.type!=='json').map(f=>f.key).join(', ')+'.');
@@ -852,7 +854,7 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
   if((await import('./components')).COMPONENTS[String(b.show||'table')]?.input){if(only===i&&(a.q!==undefined||a.filters!==undefined||a.offset!==undefined||a.sort!==undefined||a.options!==undefined))throw new Error('"'+String(b.title)+'" takes input: it is not searched or narrowed.');
    const k=await kindOf(db,String(b.class)),who=personOf(c),ok=!!k&&k.entries==='members'&&!!who&&!c.readonly,ch=(b.choices||{}) as Row;
    out.push({block:i,title:b.title,class:b.class,show:b.show,...(b.with?{with:b.with}:{}),inputs:((b.fields||[]) as string[]).map(f=>{const d=k?.fields.find(x=>x.key===f);return {key:f,type:d?.type||'text',...(d?.means?{means:d.means}:{}),...(d?.required?{required:true}:{}),...(d?.long||/^(body|text|notes?|content|description|comment|message|details|summary|why|decisions|next_steps|answer|my_note|instead_of)$/.test(f)?{long:true}:{}),...(d?.ref?{ref:d.ref}:{}),...(Array.isArray(ch[f])?{choices:ch[f]}:listed(d)?{choices:listed(d)}:{})};}),
-    ...(b.share?{share:true}:{}),can:ok,...(ok?{}:{why:!who?'Entered by a person who signed in.':c.readonly?'This key only reads.':'This class takes no entries.'}),...(b.done?{done:b.done}:{})});continue;}
+    ...(b.share?{share:b.share}:{}),can:ok,...(ok?{}:{why:!who?'Entered by a person who signed in.':c.readonly?'This key only reads.':'This class takes no entries.'}),...(b.done?{done:b.done}:{})});continue;}
   const {search,filters,title,show,with:told,links,open:leads,columns,edit:editable,remove:removable,set:_s,choices:_c,done:_d,share:_h,...read}=b;void _s;void _c;void _d;void _h;if(read.agg)read.agg=inOrder(read.agg,columns);const args:Row={...read};const allowed=(Array.isArray(filters)?filters:[]) as string[];
   // The values one of its filters may take, most frequent first — for a reader to choose from rather than type.
   if(only===i&&a.options!==undefined&&a.options!==null){const f=String(a.options);if(!allowed.includes(f))throw new Error('"'+String(title)+'" is not narrowed by "'+f+'"'+(allowed.length?'. It is narrowed by: '+allowed.join(', ')+'.':'.'));
@@ -890,7 +892,7 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
   // A block that lets rows be changed says which row is which (keys) and which of them this reader may change (yours).
   let hands:Row={};
   if(editable||removable){const k=await kindOf(db,String(read.class)),who=personOf(c),inLayer=!c.user&&!!k&&c.writes.includes(k.layer),raw=r.rows as Row[];
-   hands={keys:raw.map(x=>x.id),yours:raw.map(x=>!c.readonly&&(inLayer||(!!who&&Array.isArray(x.writers)&&(x.writers as unknown[]).map(String).includes(who)))),
+   hands={keys:raw.map(x=>x.id),yours:raw.map(x=>!c.readonly&&(inLayer||namedTo(x.writers,who))),
     ...(editable?{edit:(editable as string[]).map(f=>{const d=k?.fields.find(x=>x.key===f);return {key:f,type:d?.type||'text',...(listed(d)?{choices:listed(d)}:{}),...(d?.long||/^(body|text|notes?|content|description|comment|message|details|summary|why|decisions|next_steps|answer|my_note|instead_of)$/.test(f)?{long:true}:{}),...(d?.ref?{ref:d.ref}:{})};})}:{}),...(removable?{remove:true}:{})};}
   out.push({block:i,title,class:read.class,rows,...hands,...(names?{names}:{}),...(r.total!==undefined?{total:r.total}:{}),...(next!==null?{more:next}:{}),...(search?{search:true}:{}),...(allowed.length?{filters:allowed}:{}),...(show&&show!=='table'?{show}:{}),...(told?{with:colsOf(told)}:{}),...(links?{links:colsOf(links)}:{}),...(leads?{open:leads}:{})});}
  // What else there is about the same things: the classes this page shows (with the layer of each), and the other pages that show them.
@@ -925,7 +927,7 @@ export async function enterPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unkno
   if(a.object!==undefined||a.remove!==undefined)throw new Error('"'+String(b.title)+'" adds a new '+k.name+': it changes none.');
   only((b.fields||[]) as string[]);
   const filled=Object.fromEntries(Object.entries(data).filter(([,v])=>v!==''&&v!==null&&v!==undefined));if(!Object.keys(filled).length)throw new Error('Nothing was filled in.');
-  const made=await create(db,c,{class:k.name,id:newId(),data:{...filled,...((b.set||{}) as Row)},reason,readers:b.share===true?'everyone':[who],writers:[who]}) as Row;
+  const made=await create(db,c,{class:k.name,id:newId(),data:{...filled,...((b.set||{}) as Row)},reason,readers:b.share?'everyone':[who],writers:b.share==='team'?'everyone':[who]}) as Row;
   return {entered:true,object:made.id,...(b.done?{done:b.done}:{})};}
  if(!b.edit&&!b.remove)throw new Error('"'+String(b.title)+'" takes nothing in.');
  const id=String(a.object??'');if(!id)throw new Error('object says which row: one of the keys this part of the page gave.');
@@ -1028,11 +1030,11 @@ async function merged(db:EntityDb,k:Kind,id:string,cur:Row|null,patch:Row):Promi
 // what it writes.
 function aclFor(c:Caller,k:Kind,cur:Row|null,want:{readers?:unknown;writers?:unknown}):Acl{
  const had:Acl=cur?{readers:namesOf(cur.__readers),writers:(namesOf(cur.__writers)||[])}:{readers:c.user?[c.user]:null,writers:c.user?[c.user]:[]};
- if(c.user&&cur&&!had.writers.includes(c.user))throw new Error('This '+k.name+' is not yours to change: you are not among those who may write it.');
+ if(c.user&&cur&&!namedTo(had.writers,c.user))throw new Error('This '+k.name+' is not yours to change: you are not among those who may write it.');
  let readers=had.readers,writers=had.writers;
  if(want.readers!==undefined){const r=listOf(want.readers,'readers');
   if(!within(r,had.readers)&&!c.user)throw new Error('Only the owner of this '+k.name+' lets more users read it; a program or an agent can only narrow who may read.');readers=r;}
- if(want.writers!==undefined){const w=listOf(want.writers,'writers')||[];
+ if(want.writers!==undefined){const w=want.writers==='everyone'?['everyone']:listOf(want.writers,'writers')||[];
   if(cur&&!c.user&&!within(w,had.writers))throw new Error('Only the owner of this '+k.name+' lets more users write it.');writers=w;}
  return {readers:meet(readers,c.seen?.readers??null),writers};
 }
@@ -1054,7 +1056,7 @@ async function put(db:EntityDb,c:Caller,k:Kind,id:string,patch:Row,reason:string
   if(Object.keys(patch).every(x=>x==='fields')&&same(plain(patch.fields),plain(cur.fields))&&[...gone,...added].every(m=>c.writes.includes(m.by))&&sees(c,layer))own=false;}
 // (an outside user changes an object that names them among its writers: that, not a layer, is their right to it)
  const who=personOf(c);
- const named=!!who&&!!cur&&!k.table&&k.name!=='class'&&(namesOf(cur.__writers)||[]).includes(who);
+ const named=!!who&&!!cur&&!k.table&&k.name!=='class'&&namedTo(namesOf(cur.__writers)||[],who);
  // (and adds an object of their own to a class that takes entries from members: it is theirs to read and change)
  const enters=!!who&&!cur&&k.entries==='members'&&!k.table&&mode!=='restore';
  if(enters)noWrite(c);else if(own&&!named)mayWrite(c,k,layer);
@@ -1148,7 +1150,7 @@ export async function remove(db:EntityDb,c:Caller,a:{class?:string;id?:string;wh
  if(a.dry===true){if(c.user?!(namesOf(cur.__writers)||[]).includes(c.user):true)mayWrite(c,k,st.layer?st.layer(cur):k.layer);return {dry:true,matched:1,ids:[id]};}
  if(k.name==='user')await (await import('./access')).checkUser(db,id,null,cur);
  if(k.name==='component'&&c.by!=='platform'&&(id in (await import('./components')).COMPONENTS||cur.kind==='drawn'))throw new Error('"'+id+'" is one of the platform\'s components (how a block is drawn): it is used, not deleted.');
- if(c.user&&(k.table||k.name==='class'||!(namesOf(cur.__writers)||[]).includes(c.user)))throw new Error('This '+k.name+' is not yours to delete.');
+ if(c.user&&(k.table||k.name==='class'||!namedTo(namesOf(cur.__writers)||[],c.user)))throw new Error('This '+k.name+' is not yours to delete.');
  if(!c.user&&!(personOf(c)&&!k.table&&k.name!=='class'&&(namesOf(cur.__writers)||[]).includes(personOf(c))))mayWrite(c,k,st.layer?st.layer(cur):k.layer);await gate(db,k,'delete',id);
  // An object that others of its own layer point to (a ref field of theirs names it) stays until they point elsewhere:
  // a layer leaves nothing of its own pointing at what is not there. What another layer made from it does not hold

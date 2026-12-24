@@ -155,3 +155,28 @@ test('a drawing or a voice note is a file handed in like any other; a block that
  // the first field of a block that takes a file is the text field that names it
  await assert.rejects(call(out,'page.create',{id:'by_hand_wrong',reason:'wrong',data:{title:'Wrong',audience:'members',blocks:[{title:'Sign',class:'handed_file',show:'sketch',fields:['handed_on','file']}]}}),/names the file: a text field/);
 });
+
+test('what is entered on a page is one person\'s, everyone\'s to read, or the team\'s to read and change — as the block says',async()=>{
+ await call(data,'class.define',{reason:'a shared queue',source:'class fault {\n  @layer data\n  @entries members\n  what: text, required\n  state: text\n}'});
+ const page=(id,share)=>call(out,'page.create',{id,reason:'to enter',data:{title:id,audience:'members',blocks:[{title:'New',class:'fault',show:'quick',fields:['what'],...(share===undefined?{}:{share})},{title:'All',class:'fault',fields:['what','state'],edit:['state'],remove:true}]}});
+ await page('faults_mine');await page('faults_board',true);await page('faults_team','team');
+ await assert.rejects(page('faults_wrong','all'),/share is "team"/);
+ const mine=await call(amy,'page.enter',{id:'faults_mine',block:0,data:{what:'Lift stuck'}}),board=await call(amy,'page.enter',{id:'faults_board',block:0,data:{what:'Light out'}}),team=await call(amy,'page.enter',{id:'faults_team',block:0,data:{what:'Door jammed'}});
+ // bob is shown the board's and the team's, not amy's own; he may change only the team's
+ const seen=(await call(bob,'page.show',{id:'faults_team'})).blocks[1];assert.deepEqual(seen.rows.map(r=>r.what).sort(),['Door jammed','Light out']);
+ const hand=Object.fromEntries(seen.rows.map((r,i)=>[r.what,seen.yours[i]]));assert.deepEqual(hand,{'Door jammed':true,'Light out':false});
+ await call(bob,'page.enter',{id:'faults_team',block:1,object:team.object,data:{state:'fixed'}});assert.equal((await call(data,'fault.get',{id:team.object})).state,'fixed');
+ await assert.rejects(call(bob,'page.enter',{id:'faults_team',block:1,object:board.object,data:{state:'fixed'}}),/name you among their writers/);
+ await assert.rejects(call(bob,'page.enter',{id:'faults_team',block:1,object:mine.object,data:{state:'fixed'}}),/no such row/);
+ // amy still changes what bob changed, and either may take it away where the page lets them
+ await call(amy,'page.enter',{id:'faults_team',block:1,object:team.object,data:{state:'checked'}});
+ await call(bob,'page.enter',{id:'faults_team',block:1,object:team.object,remove:true});assert.equal(await call(data,'fault.get',{id:team.object}),null);
+ // a pattern of the library is made the same way: the team's wiki
+ await call(boss,'class.install',{ids:['wiki_page'],reason:'a wiki'});
+ const made=await call(out,'page.install',{id:'wiki',params:{class:'wiki_page'},name:'handbook',audience:'members',share:'team',reason:'the team\'s wiki'});assert.ok(made.made.length>=2);
+ const top=(await call(amy,'page.show',{id:'handbook_wiki'})).blocks.findIndex(b=>b.inputs);const w=await call(amy,'page.enter',{id:'handbook_wiki',block:top,data:{title:'Elm Row'}});
+ const one=(await call(bob,'page.show',{id:'handbook_wiki_one',params:{id:w.object}})).blocks,desk=one.findIndex(b=>b.show==='write');assert.ok(desk>=0);
+ await call(bob,'page.enter',{id:'handbook_wiki_one',params:{id:w.object},block:desk,object:w.object,data:{body:'Boiler room key is with the caretaker.'}});
+ assert.match((await call(data,'wiki_page.get',{id:w.object})).body,/caretaker/);
+ await assert.rejects(call(boss,'user.create',{id:'everyone',data:{name:'All',role:'member'},reason:'not a person'}),/not a user/);
+});

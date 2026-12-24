@@ -396,7 +396,7 @@ export async function library(db:Db,c:Caller,a:{q?:unknown;id?:unknown;class?:un
    return {id:p.id,title:p.title,means:p.means,params:p.params.map(x=>x.key+(x.required?'':'?')),...(shape?{fits:!lacks||lacks.startsWith('It is told'),...(lacks?{note:lacks}:{})}:{})};});
  return {total:rows.length,rows,next:'page.library({id: "…"}) shows one; page.library({class: "…"}) says which fit a class; page.install({id: "site", params: {class: "…"}, audience: "members", reason}) makes the pages.'};
 }
-export async function install(db:Db,c:Caller,a:{id?:unknown;params?:unknown;name?:unknown;audience?:unknown;renew?:unknown;reason?:unknown}):Promise<Row>{
+export async function install(db:Db,c:Caller,a:{id?:unknown;params?:unknown;name?:unknown;audience?:unknown;share?:unknown;renew?:unknown;reason?:unknown}):Promise<Row>{
  const o=await import('./objects');const p=PATTERNS[String(a.id||'')];if(!p)throw new Error('The library has no page "'+String(a.id||'')+'". page.library({}) lists them.');
  if(!c.writes.includes('io_out')&&!c.writes.includes('work'))throw new Error('Pages are kept by the way out; you write '+(c.writes.join(' and ')||'no layer')+'. Ask it with a request (emit request({to: "io_out", …})).');
  const given=(a.params&&typeof a.params==='object'&&!Array.isArray(a.params)?a.params:{}) as Row;
@@ -411,6 +411,9 @@ export async function install(db:Db,c:Caller,a:{id?:unknown;params?:unknown;name
   const f=s.fields.find(y=>y.key===v);if(x.of&&x.of!=='any'&&f&&f.type!==x.of)throw new Error(x.key+': "'+v+'" is a field of type '+f.type+'; this is a field of type '+x.of+'.');}
  const lacks=p.needs?.(s,given);if(lacks)throw new Error('The page "'+p.id+'" does not fit: '+lacks+' page.library({class: "'+cls+'"}) says which pages fit it.');
  const audience=a.audience===undefined?'administrators':String(a.audience);
+ // What people enter on these pages: theirs alone (left out), read by all (true), or read and changed by all ("team").
+ if(a.share!==undefined&&a.share!==true&&a.share!=='team')throw new Error('share is "team" (what is entered on these pages is read and changed by everyone who may open them — a shared list, a team\'s wiki), true (read by everyone, changed by the one who entered it), or left out (each person\'s own).');
+ const comps=await import('./components');
  const base=a.name===undefined?cls:String(a.name);if(!NAME.test(base)||base.length>30)throw new Error('name is a lowercase word (letters, digits, _), up to 30 letters: the pages are named after it.');
  const ids:Record<string,string>=Object.fromEntries(Object.entries(SUFFIX).map(([k,suf])=>[k,base+suf]));
  // One object to try the page of one object with: any the class holds.
@@ -423,6 +426,7 @@ export async function install(db:Db,c:Caller,a:{id?:unknown;params?:unknown;name
  const made=p.makes({s,p:{...given,example},detail:detail&&p.id!=='site'?detail.id:null,ids:pages.some(pg=>pg.id===ids.browse)?{...ids,browse_made:'yes'}:ids});
  const reason=String(a.reason||'').trim()||'from the page library: '+p.id;const out:Row[]=[];const exists=new Set(pages.map(pg=>pg.id));
  const clash=made.filter(m=>exists.has(m.id)).map(m=>m.id);if(clash.length&&a.renew!==true)throw new Error('There '+(clash.length>1?'are pages':'is a page')+' "'+clash.join('", "')+'" already. Name these otherwise ({name: "…"}), or lay '+(clash.length>1?'them':'it')+' out again as the library has '+(clash.length>1?'them':'it')+' ({renew: true}).');
+ if(a.share!==undefined)for(const m of made)for(const b of (m.blocks||[]) as Row[])if(b&&comps.COMPONENTS[String(b.show||'table')]?.input)b.share=a.share;
  for(const m of made){const {id,...rest}=m;const data:Row={...rest,audience};
   if(exists.has(id)){await o.callTool(db as never,c,'page.update',{id,data,reason});out.push({id,title:rest.title,renewed:true});}
   else{await o.callTool(db as never,c,'page.create',{id,data,reason});out.push({id,title:rest.title,...(rest.params?{params:rest.params}:{})});}}

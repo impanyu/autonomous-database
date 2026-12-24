@@ -26,6 +26,7 @@ async function adminsLeft(db:Db,withoutUser:string,withoutKey=''):Promise<number
 }
 const LAST='would leave no administrator with a key: give another administrator a key first (or make a new key for this one, then take the old one back).';
 export async function checkUser(db:Db,id:string,next:Row|null,cur:Row|null):Promise<void>{
+ if(next&&!cur&&id==='everyone')throw new Error('"everyone" is not a user: it is the word for all of them.');
  if(next){if(!roleOk(next.role))throw new Error(ROLE_SAYS);
   if(next.status!==undefined&&next.status!==null&&next.status!=='active'&&next.status!=='suspended')throw new Error('status is active or suspended.');}
  const was=!!cur&&cur.role==='admin'&&cur.status!=='suspended',is=!!next&&next.role==='admin'&&next.status!=='suspended';
