@@ -60,6 +60,8 @@ const FIELDS:Param={key:'fields',type:'fields',means:'The fields the reader fill
 const AHEAD=/^(due|deadline|expir|renew|needed|appointment|arrives?(_|$)|returns?(_|$)|review(_|$)|ends?(_|$)|until|valid_until|starts?(_|$)|launch|scheduled|planned|next_|follow_up|birthday|anniversary|event_date|when$)/;
 // The fields a new object cannot do without, beyond those a block already asks for: asked for too, so that what is entered is taken.
 const alsoNeeded=(s:Shape,asked:string[]):string[]=>s.fields.filter(f=>f.required&&!asked.includes(f.key)&&f.type!=='json').map(f=>f.key);
+// The long texts that are a text in their own right — not the line of notes beside something else.
+const texts=(s:Shape):string[]=>s.long.filter(k=>!/^(note|notes|comment|comments|remark|remarks|my_note)$/.test(k));
 const takes=(s:Shape):string|null=>s.entries?null:'"'+s.cls+'" takes no entries from the people who use the platform: its class says so with @entries members.';
 const fieldOf=(s:Shape,k:string)=>s.fields.find(f=>f.key===k);
 const an=(t:string)=>(/^[aeiou]/i.test(t)?'an ':'a ')+t.toLowerCase();
@@ -295,8 +297,8 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
      {title:'New folder at the top',class:s.cls,show:'quick',fields:[s.name,...more],with:{placeholder:'The name of a new folder, then Enter…'},done:'Made.'},
      {title:'Files changed last',class:s.cls,where:{[file]:{empty:false}},fields:withId([...new Set([s.name,file,par,...(note?[note]:[])])]),sort:'-updated_at',limit:30,show:'files',with:{src:file,title:s.name,...(note?{note}:{})}}]}];}},
  {id:'wiki',title:'Pages under pages, to read and write',means:'A wiki: texts that sit under one another — every page as a tree to open and close, a search over all of them, and one page that serves each: the way down to it, its text to read, the pages under it, a desk to rewrite it and a line to start a page under it. For a class with a long text and a field that points to its own class.',params:[CLASS,{key:'body',type:'field',of:'text',means:'The text that is read and written (the first long text of the class when left out).'},{key:'parent',type:'field',of:'any',means:'The field that holds the id of the page above (empty at the top); found by itself when one field of the class points to the class.'}],
-  needs:(s,p)=>takes(s)||(s.name==='id'?no('no field that names its objects.')(s):!(p.body||s.long.length)?no('no long text to read and write (a field named body, text, content, notes …): say which ({body: "…"}).')(s):(p&&p.parent)||above(s)?null:no('no field that points to its own class: say which holds the id of the page above with "parent".')(s)),
-  makes:c=>{const s=c.s,body=String(c.p.body||s.long[0]),par=String(c.p.parent||above(s)),one=c.ids.wiki+'_one',into={page:one,param:'id'},more=alsoNeeded(s,[s.name,par,body]),part=s.kinds.find(k=>k!==par)||null;
+  needs:(s,p)=>takes(s)||(s.name==='id'?no('no field that names its objects.')(s):!(p.body||texts(s).length)?no('no text to read and write (a field named body, text, content, description …; a short note does not count): say which ({body: "…"}).')(s):(p&&p.parent)||above(s)?null:no('no field that points to its own class: say which holds the id of the page above with "parent".')(s)),
+  makes:c=>{const s=c.s,body=String(c.p.body||texts(s)[0]),par=String(c.p.parent||above(s)),one=c.ids.wiki+'_one',into={page:one,param:'id'},more=alsoNeeded(s,[s.name,par,body]),part=s.kinds.find(k=>k!==par)||null;
    return [{id:one,title:'{'+s.name+'}',means:'One page: its text, what is above it and what is under it.',params:['id'],example:{id:String(c.p.example||'')},blocks:[
      {title:'Where this is',class:s.cls,fields:withId([s.name,par]),limit:5000,show:'path',with:{title:s.name,parent:par,at:'$id'},open:into},
      {title:'Text',class:s.cls,where:{id:'$id'},fields:[body,s.name],show:'text'},

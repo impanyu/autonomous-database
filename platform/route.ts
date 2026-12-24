@@ -68,7 +68,7 @@ export async function route(db:Db,who:Caller,a:{q?:unknown;make?:unknown}):Promi
    const lack=pages.filter(p=>!VECS.has(p.id)).map(p=>p.id);
    if(lack.length)for(const r of (await db.query<{id:string;vec:number[];of:string}>(`select id, vec, of from object_vectors where kind='page' and id = any($1)`,[lack])).rows)VECS.set(r.id,{id:r.id,vec:r.vec.map(Number),of:r.of});
    const kept=VECS;
-   const stale=pages.filter(p=>kept.get(p.id)?.of!==of(p.summary)).slice(0,512);
+   const stale=pages.filter(p=>kept.get(p.id)?.of!==of(p.summary));   // all of them: a page without its vector is never found (the first call after many pages were added is the slow one)
    for(let i=0;i<stale.length;i+=64){const part=stale.slice(i,i+64),r=await models.embed(db,{...c,by},{texts:part.map(p=>p.summary)});
     for(const [n,p] of part.entries()){await db.query(`insert into object_vectors(kind,id,vec,model,of,at) values ('page',$1,$2::real[],$3,$4,now()) on conflict (kind,id) do update set vec=excluded.vec, model=excluded.model, of=excluded.of, at=now()`,[p.id,r.vectors[n],r.model,of(p.summary)]);
      kept.set(p.id,{id:p.id,vec:r.vectors[n],of:of(p.summary)});}}
