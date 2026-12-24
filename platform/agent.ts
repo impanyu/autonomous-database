@@ -175,7 +175,13 @@ they lead to one another; then change what the work asks for with page.update:
         monthly (a number added up month by month), money (money in and out month by month, what was left), ratings (the scores people gave: how many each, the average, where it is lowest), workload (work coming in and getting done: open now, came and done month by month, open longest)
   page.install({id: "findings", params: {class: "brief"}, audience: "members", reason: "…"})
       → what was found, in plain sentences: a class of sentences (sentence, section, position) as a page to read, each
-        section counted — the page people ask for as "your findings in plain words"`;
+        section counted — the page people ask for as "your findings in plain words"
+  for what people keep by hand: folders (files in folders: each object names the folder it is in), wiki (pages under
+        pages, read and rewritten in place), clip (addresses kept, read and summed up, each with its own page)
+The front page's box also offers every page this library could make for a class here, and makes the one a reader
+chooses at once: you are asked only for pages no pattern gives. class.library({q}) has classes ready for what people
+enter themselves (notes, tasks, logs, registers): one of those is brought in by the work layer (class.install) — ask
+for it with a request rather than have its like defined again.`;
 // What is worked out by program, for every agent.
 export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take rows you already hold and give plain values:
   rows       calc.filter, sort, select, union, flatten, sample, join, group, pivot, unpivot, crosstab, compare (two versions),

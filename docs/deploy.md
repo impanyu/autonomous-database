@@ -28,6 +28,7 @@ the database in that folder (one process only; for more than light use, run Post
 | `PLATFORM_DB_URL` | The Postgres it keeps everything in. The schema is made and brought up to date at start |
 | `PLATFORM_DB_DIR` | Instead of the above: a folder the database is kept in (one machine, one process) |
 | `PLATFORM_DB_POOL` | How many database connections it may hold |
+| `PLATFORM_READY_PAGES` | `off`: the front page's box offers only the pages that are here. Otherwise it also offers the pages the page library could make at once — for each class here, and for each class of the class library people enter into — and makes the one chosen on the spot, bringing its class in when it is not here |
 | `PLATFORM_HOST`, `PLATFORM_PORT` | Where it listens (default `127.0.0.1:8080`) |
 | `PLATFORM_URL` | The address people reach it at; needed for signing in at sources (OAuth returns to `/connect/back`) |
 | `PLATFORM_SIGNIN_ISSUER`, `PLATFORM_SIGNIN_CLIENT_ID` | To let people come in through your organization's own sign-in (OpenID Connect: a university's, a company's, Google's…): the provider's address and what you registered the platform as there (redirect address `<PLATFORM_URL>/signin/back`; `PLATFORM_SIGNIN_CLIENT_SECRET` if it gave one). The console then shows that sign-in instead of the key box; programs keep their keys |

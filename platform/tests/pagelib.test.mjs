@@ -248,3 +248,14 @@ test('files in folders: a folder is an object with no file, each names the folde
  const i=p.blocks[1].rows.findIndex(r=>r.name==='Leave policy');await call('page.enter',{id:'shelf_folders_one',params:{id:'hr'},block:1,object:p.blocks[1].keys[i],data:{parent:made.id}},boss);
  assert.deepEqual([(await show('hr')).blocks[1].rows.map(r=>r.name),(await show(made.id)).blocks[1].rows.map(r=>r.name),(await show(made.id)).blocks[0].rows.length],[['Contracts','Handbook.pdf'],['Leave policy'],3]);
 });
+test('a wiki: pages under pages — the tree, a search, and one page for each with the way down, its text, what is under it, a desk to rewrite it and a line to start one under it',async()=>{
+ await call('class.define',{reason:'a wiki',source:'class leaf {\n  @layer data\n  @entries members\n  title: text, required, searchable\n  body: text, searchable\n  section: text, indexed\n  parent: ref leaf\n}'});
+ assert.equal((await call('page.library',{class:'leaf'},out)).rows.find(r=>r.id==='wiki').fits,true);assert.equal((await call('page.library',{class:'flatfile'},out)).rows.find(r=>r.id==='wiki').fits,false);
+ await call('leaf.create',{reason:'pages',items:[{id:'home',data:{title:'Handbook',body:'# Welcome\nStart here.'}},{id:'pay',data:{title:'Pay',body:'Paid on the 25th.',parent:'home',section:'people'}}]});
+ await call('page.install',{id:'wiki',params:{class:'leaf'},audience:'members',reason:'to try'},out);
+ const top=(await call('page.show',{id:'leaf_wiki'},boss)).blocks;assert.deepEqual([top[0].show,top[0].rows.length,top[1].search,top[2].show],['tree',2,true,'quick']);
+ const show=async id=>(await call('page.show',{id:'leaf_wiki_one',params:{id}},boss));let p=await show('home');
+ assert.deepEqual([p.title,p.blocks.map(b=>b.show||'table'),p.blocks[1].rows[0].body,p.blocks[2].rows.map(r=>r.title)],['Handbook',['path','text','list','write','table','quick'],'# Welcome\nStart here.',['Pay']]);
+ await call('page.enter',{id:'leaf_wiki_one',params:{id:'pay'},block:5,data:{title:'Bonuses'}},boss);await call('page.enter',{id:'leaf_wiki_one',params:{id:'pay'},block:3,object:(await show('pay')).blocks[3].keys[0],data:{body:'Paid on the 26th.'}},boss);
+ p=await show('pay');assert.deepEqual([p.title,p.blocks[0].rows.length,p.blocks[1].rows[0].body,p.blocks[2].rows.map(r=>r.title)],['Pay',3,'Paid on the 26th.',['Bonuses']]);
+});

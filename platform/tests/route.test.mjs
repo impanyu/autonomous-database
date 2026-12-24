@@ -46,7 +46,7 @@ test('with no model for meaning, the router is shown more pages, each more brief
  await call(boss,'resource.update',{id:'light',data:{serves:['extract']},reason:'no vectors for a while'});
  for(let i=0;i<14;i++)await call(boss,'page.create',{id:'filler'+i,data:{title:'Filler '+i,means:'Something else.',audience:'members',blocks:[{title:'Drugs',class:'drug',fields:['name'],limit:5}]},reason:'more pages than ten'});
  says=['{"page":"cities"}'];const r=await route(db,amy,{q:'城市人口'});assert.equal(r.page.id,'cities');
- const shown=seen.at(-1).body.messages[1].content;assert.match(shown,/- cities: Cities — Every city and its people\. \(searchable\)/);assert.equal((shown.match(/^- /gm)||[]).length,16);
+ const shown=seen.at(-1).body.messages[1].content;assert.match(shown,/- cities: Cities — Every city and its people\. \(searchable\)/);assert.equal((shown.match(/^- /gm)||[]).length-(shown.match(/\(ready-made\)$/gm)||[]).length,16);assert.match(shown,/^- city_top: .*\(ready-made\)$/m);
  for(let i=0;i<14;i++)await call(boss,'page.delete',{id:'filler'+i,reason:'done'});
  await call(boss,'resource.update',{id:'light',data:{serves:['extract','embed']},reason:'vectors again'});
 });
@@ -57,4 +57,24 @@ test('when the router names none, the way out is asked for the page — once —
  assert.equal((await db.query(`select count(*)::int n from work_tasks where target like '%rainfall-by-month'`)).rows[0].n,1);
  says=['{"page":null}'];const again=await route(db,amy,{q:'rainfall by month'});assert.deepEqual([again.preparing,/already/.test(again.why)],[false,true]);
  delete process.env.PLATFORM_AGENTS;
+});
+
+test('a page the library could make at once stands beside those that are here: named by the router it is made on the spot and opened; a tile of one makes it too',async()=>{
+ says=['{"page":"city_top"}'];const before=(await call(amy,'page.show',{})).pages.map(p=>p.id);assert.ok(!before.includes('city_top'));
+ const r=await route(db,amy,{q:'which cities are the largest'});assert.deepEqual([r.page.id,r.made,r.page.ready],['city_top',true,undefined]);
+ const page=await call(amy,'page.show',{id:'city_top'});assert.ok(page.blocks.length>0);
+ const made=await call(boss,'page.get',{id:'city_top'});assert.equal(made.audience,'members');
+ // made once: it is now a page like any other, named by the router as one that is here
+ says=['{"page":"city_top"}'];const again=await route(db,amy,{q:'which cities are the largest'});assert.deepEqual([again.page.id,again.made],['city_top',undefined]);
+ const t=await route(db,amy,{make:'city_spread'});assert.deepEqual([t.page.id,t.made],['city_spread',true]);assert.ok((await call(amy,'page.show',{id:'city_spread'})).blocks.length>0);
+ await assert.rejects(route(db,amy,{make:'inside'}),/could not be made/);await assert.rejects(route(db,amy,{make:'nothing_such'}),/could not be made/);
+});
+
+test('an address typed into the box is kept on the page that keeps addresses — made on the spot when it is not here — and the page of that one address is opened',async()=>{
+ await call(boss,'class.define',{reason:'to read',source:'class reading {\n  @layer data\n  @entries members\n  url: text, required, indexed\n  title: text, searchable\n  summary: text, searchable\n  my_note: text\n}'});
+ const r=await route(db,amy,{q:'https://example.org/a-long-read'});assert.deepEqual([r.page.id,r.kept,Object.keys(r.params)],['reading_clip_one',true,['id']]);
+ const kept=await call(boss,'reading.get',{id:r.params.id});assert.equal(kept.url,'https://example.org/a-long-read');
+ const one=await call(amy,'page.show',{id:'reading_clip_one',params:r.params});assert.ok(one.blocks.some(b=>(b.rows||[]).some(x=>x.url==='https://example.org/a-long-read')));
+ // the list it is in leads to it
+ const list=await call(amy,'page.show',{id:'reading_clip'});assert.deepEqual([list.blocks[1].open,list.blocks[1].rows.length],[{page:'reading_clip_one',param:'id'},1]);
 });

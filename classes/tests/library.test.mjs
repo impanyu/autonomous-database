@@ -9,8 +9,9 @@ const boss=layers.callerFor('work','user:admin'),dana=layers.callerFor('data','u
 const norm=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
 
 test('the class library reaches nothing but the platform\'s types',()=>{
- const src=readFileSync(new URL('../index.ts',import.meta.url),'utf8');const imports=[...src.matchAll(/(?:^|[;\n])\s*import\s[^'"\n;]*?from\s*['"]([^'"]+)['"]/g)].map(m=>m[1]);
- assert.deepEqual(imports,['../platform/application']);
+ const of=f=>[...readFileSync(new URL('../'+f,import.meta.url),'utf8').matchAll(/(?:^|[;\n])\s*import\s[^'"\n;]*?from\s*['"]([^'"]+)['"]/g)].map(m=>m[1]);
+ assert.deepEqual(of('index.ts'),['../platform/application','./entries-work','./entries-life','./entries-ops']);
+ for(const f of ['entries-work.ts','entries-life.ts','entries-ops.ts'])assert.deepEqual(of(f),['../platform/application']);
 });
 test('every class names what it needs, and every feed is one its source can answer',()=>{
  const bad=[];
@@ -69,8 +70,22 @@ test('the class library is found by the words people look for a class by',async(
 test('the field a page names each object by says which thing it is',async()=>{
  const pl=await at('platform/pagelib');const poor=[];
  for(const id of Object.keys(packs)){const d=await o.describe(db,boss,{name:id}).catch(()=>null);if(!d)continue;const s=pl.shapeOf(id,d);
-  if(/^(currency|status|state|site|property|account|account_id|country|region|city|kind_id|.*_id)$/.test(s.name)&&!['subscription'].includes(id))poor.push(id+' is named by '+s.name);}
+  if(/^(currency|status|state|site|property|account|account_id|country|region|city|kind_id|.*_id)$/.test(s.name)&&!['subscription','inspection','site_report'].includes(id))poor.push(id+' is named by '+s.name);}
  assert.deepEqual(poor,[]);
  const names=Object.fromEntries(await Promise.all(['payment','money_movement','ad_result','web_traffic','search_query','order','support_ticket'].map(async id=>[id,pl.shapeOf(id,await o.describe(db,boss,{name:id})).name])));
  assert.deepEqual(names,{payment:'customer_name',money_movement:'kind',ad_result:'campaign',web_traffic:'channel',search_query:'query',order:'number',support_ticket:'subject'});
+});
+
+test('the front page offers, before they exist, the pages the page library could make for each class people enter into: one chosen brings its class in and is made on the spot',async()=>{
+ const {route}=await at('platform/route'),pl=await at('platform/pagelib'),{parseDefs}=await at('platform/language/define');const amy={writes:[],sees:['io_out'],by:'user:amy',user:'amy'};
+ // every class people enter into has pages to offer, each named once
+ const all=Object.values(packs).flatMap(p=>{const c=parseDefs(p.definition).classes.find(x=>x.name===p.id);return c&&c.entries==='members'?pl.readyFor(p.id,{means:c.means,fields:c.fields,entries:'members'},p.title+' '+(p.also||'')):[];});
+ const entered=Object.values(packs).filter(p=>/@entries members/.test(p.definition));assert.ok(entered.every(p=>all.filter(r=>r.cls===p.id).length>=4),'each has at least four');
+ assert.equal(new Set(all.map(r=>r.id)).size,all.length);assert.ok(all.every(r=>r.title&&r.summary.length>20));
+ const one=all.find(r=>r.cls==='drive_item'&&r.pattern==='folders');assert.equal(one.id,'drive_item_folders');
+ const cls0=(await db.query(`select 1 from object_kinds where name='drive_item'`)).rows.length;
+ const r=await route(db,amy,{make:'drive_item_folders'});assert.deepEqual([r.page.id,r.made],['drive_item_folders',true]);
+ assert.equal((await db.query(`select 1 from object_kinds where name='drive_item'`)).rows.length,1);assert.ok(cls0===0||cls0===1);
+ // the person who asked can use it at once: a folder made by them at the top
+ await call(amy,'page.enter',{id:'drive_item_folders',block:1,data:{name:'Mine'}});const top=await call(amy,'page.show',{id:'drive_item_folders'});assert.deepEqual(top.blocks[0].rows.map(x=>x.name),['Mine']);
 });

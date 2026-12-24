@@ -222,7 +222,7 @@ Layer: io_out. What people are shown: a title and blocks, each block one read of
 
 | Action | Does | On |
 |---|---|---|
-| `page.library` | The pages the library offers ready-made — browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree, and site (a whole set for a class). Each is told a class and lays itself out from the class's own fields ({q} finds by words; {id} shows one; {class} says which fit that class) | one object ({id}) or the whole class |
+| `page.library` | The pages the library offers ready-made — browse, detail, map, overview, cards, gallery, timeline, board, trend, reader, network, tree, folders (files in folders), wiki (pages under pages), clip (addresses kept and read), forms, sheets, checklists and more, and site (a whole set for a class). Each is told a class and lays itself out from the class's own fields ({q} finds by words; {id} shows one; {class} says which fit that class) | one object ({id}) or the whole class |
 | `page.install` | Make pages of a pattern of the library ({id: "site", params: {class: "volcano"}, audience: "members"}): ordinary pages, named after the class (or {name}), that lead to one another; {renew: true} lays out again the ones already here | one object ({id}) |
 | `page.enter` | Put something in through a page, as yourself ({id, block, data: {<field>: <value>}}): a block that takes input (form, quick, rate) adds an object of yours; {object: <a key the block gave>, data} changes a row the block lets you edit, {object, remove: true} deletes one. The page says which fields; you give only the values | one object ({id}) |
 | `page.show` | Open a page ({id}): its blocks, read for you. A page that takes params is opened with them ({id: "drug", params: {id: "d1"}}). {block: 0, q: "words", filters: {field: value}, offset} searches and narrows one block where it allows it; {block, sort: "-<column>"} puts its rows in another order; {block, options: "<a filter>"} gives the values that filter may take. With nothing, the pages you may open | one object ({id}) or the whole class |
@@ -486,7 +486,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `text.similar` | `{left, right, least?, top?}` | For each text of one list, the texts of another most like it (score 0 to 1, by the letters that differ and the words they share) |
 | `text.split` | `{text?, values?, rows?, field?, into, size?, overlap?}` | A text cut into pieces |
 
-### Components (87)
+### Components (93)
 
 | Component | Shows | Fits |
 |---|---|---|
@@ -577,8 +577,14 @@ What is at hand before anything is written. Each is asked about in full where it
 | `countdown` | Each row with the days left until its date, large — or how long ago it was — soonest first as read. | What is coming up: deadlines, renewals, launches, birthdays, expiry dates. |
 | `path` | The way down to one row from the top: the row above it, the one above that, each a step to click, the row itself last. | Showing where one thing sits in a tree: the folders above a folder, the departments above a team, the categories above a product (at says which row; the block reads the rows that can be above it). |
 | `folder` | What one folder holds: the folders in it first, each a step into it, then its files, each to view or download. | Files kept in folders like on a disk: a row with no file is a folder, a row with one is a file (where says which folder is open; open leads into the ones under it). |
+| `paste` | A large box to paste rows copied from a spreadsheet (tabs or commas between the cells; the first line may name the fields, else the cells are the block's fields in order). What was understood is shown as a table with what is wrong marked, and one button adds the good rows, one object each (up to 500 at a time). | Bringing in a list that already exists somewhere: contacts, items, prices, attendees — many rows at once without a form each. |
+| `sorter` | The rows as lines the reader drags into an order, or moves a step with the up and down buttons; the place of each (1, 2, 3 …) is kept in a number field, saved for the rows whose place changed, for those who may change them. | A short list put in order by judgement: priorities, an agenda, a running order, a ranking of options (edit names the number field; sort the block by it). |
+| `tagger` | Each row with its tags as small labels: a click on one takes it off, a small input puts one on, for those who may change the row. | Labelling things by hand: topics on notes, skills on people, kinds on tickets (edit names the list field). |
+| `timer` | Start, Stop and Reset; when stopped, the time it ran is put in a number field as minutes (one decimal), the other fields are filled in beside it, and a button adds the object. | Time measured as it is spent: work on a task, a call, a lap, a treatment. |
+| `pin` | A map to click: the point clicked — or the reader's own position, when they ask for it, or a latitude and longitude typed — is put in a place field; the other fields are filled in beside it, and a button adds the object. | Saying where something is: a sighting, a fault to repair, a delivery, a visit, a site. |
+| `snooze` | Each row with its date and buttons that move it on by a day, a week or a month, and a date to set it outright, for those who may change the row. | Putting things off or bringing them forward: follow-ups, due dates, reminders, renewals (edit names the date field). |
 
-### Pages made ready (45)
+### Pages made ready (46)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -616,6 +622,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `wall` | class, fields? | A line to write on and what everyone wrote, newest first: questions for a meeting, ideas, a guest book, notices. What is written here is read by everyone who may open the page; each line is changed or deleted by the one who wrote it. |
 | `attach` | class, file?, fields? | A place to drop a file — a receipt, a contract, a photo, a report — with a line or two about it, and the files the reader has handed in so far, each opened or downloaded from the page. For a class with a text field that names a file. |
 | `folders` | class, file?, parent? | Files kept in folders, as on a disk: every folder as a tree to open and close, and one page that serves each folder — the way down to it, the folders and files in it, a place to drop a file into it and a line to make a folder under it. A folder is an object with no file; each object names the folder it is in. For a class with a field that names a file and one that points to its own class. |
+| `wiki` | class, body?, parent? | A wiki: texts that sit under one another — every page as a tree to open and close, a search over all of them, and one page that serves each: the way down to it, its text to read, the pages under it, a desk to rewrite it and a line to start a page under it. For a class with a long text and a field that points to its own class. |
 | `write` | class, body? | The reader's own texts as a list of titles; one opened is a large page to write on with how it reads beside it, saved with a click — and a line to start a new one. For a class with a long text: notes, drafts, minutes. |
 | `desk` | class, fields? | One page with tabs for a class people keep themselves: a tab to add one (the form), a tab of theirs to change, and — where the class has them — a tab to tick things off and a tab of counts by kind. |
 | `sheet` | class, fields? | The rows as a grid whose cells are typed into where they stand — a price, a quantity, a date put right without opening anything — with a line to add a row. Each reader changes the rows that are theirs. |

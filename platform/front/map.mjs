@@ -163,3 +163,11 @@ export function gridmap(holder,b,w,h){const rows=b.rows||[],pts=[];const vals=[]
  const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';const s=document.createElement('span');const bar=document.createElement('i');bar.style.cssText='width:90px;border-radius:3px;background:linear-gradient(90deg,'+col+'22,'+col+')';
  s.append('0 ',bar,' '+h.fmt(top)+' · '+what+' in a square of about '+h.fmt(Math.round(size*111))+' km');k.appendChild(s);holder.appendChild(k);
  if(pts.length<rows.length)say(holder,(rows.length-pts.length)+' of '+rows.length+' have no place and are not on the map.');}
+// One point the reader chooses: a click on the map sets it and a drag of the pin moves it (each said back through h.pick);
+// set() puts it there from outside (a position typed, or the reader's own), clear() takes it away.
+export function pin(holder,h){const map=open(holder,h.opts||{}),mark=new ml.Marker({color:tone('--accent','#2457d6'),draggable:true});let on=false;
+ const six=v=>Math.round(v*1e6)/1e6,set=(lat,lon,go)=>{mark.setLngLat([lon,lat]);if(!on){mark.addTo(map);on=true;}if(go)map.easeTo({center:[lon,lat],zoom:Math.max(map.getZoom(),(h.opts||{}).tiles?12:4)});};
+ map.getCanvas().style.cursor='crosshair';
+ map.on('click',ev=>{const p=ev.lngLat.wrap();set(six(p.lat),six(p.lng));h.pick(six(p.lat),six(p.lng));});
+ mark.on('dragend',()=>{const p=mark.getLngLat().wrap();h.pick(six(p.lat),six(p.lng));});
+ return {set,clear:()=>{if(on){mark.remove();on=false;}}};}
