@@ -1,6 +1,6 @@
 # Acceptance trials
 
-Three small businesses' data with known facts planted in it, each with the request a person would send. A trial asks
+Four small businesses' data with known facts planted in it, each with the request a person would send. A trial asks
 whether the platform's own agents — with a model, and no outside help — build a working database from the file, and
 whether what they say matches what is in the data.
 
@@ -9,6 +9,7 @@ whether what they say matches what is in the data.
 | `timesheets/` | 948 blocks of time of a consulting firm of six | `goal45.json` | a billable share of 67.9%; one person's share falling from 2 November; billable work not yet invoiced, most of it on one project |
 | `adverts/` | 555 days of advertising on three platforms | `goal46.json` | three campaigns that bring back less than they cost; one platform's conversion rate halving from 15 November |
 | `ledger/` | 116 lines of a studio's books | `goal47.json` | a month that spends more than it earns; a cost that doubled; one payment made twice |
+| `workorders/` | 431 repair requests of a manager of five apartment buildings (`make.mjs` writes the file) | `goal48.json` | one building with 41% of the requests; a contractor who went from 3 to 7 days from 16 November; nine requests open over 30 days, six of them heating; two jobs billed twice. The request also asks for pages to put things in: a request logged by hand, notes as pages under pages, a signature on the screen |
 
 `expected.txt` holds the figures the answers are checked against.
 

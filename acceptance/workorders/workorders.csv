@@ -1,0 +1,432 @@
+id,opened,closed,building,unit,category,contractor,cost,status
+W0001,2026-07-01,2026-07-05,Harbor Court,1,Plumbing,Northside Plumbing,200.49,closed
+W0002,2026-07-01,2026-07-04,Elm Row,23,Plumbing,Northside Plumbing,488.89,closed
+W0003,2026-07-01,2026-07-03,Elm Row,2,Plumbing,Northside Plumbing,248.59,closed
+W0004,2026-07-02,2026-07-07,Mill House,7,Appliances,FixRight Appliances,150.01,closed
+W0005,2026-07-03,2026-07-07,Harbor Court,21,Electrical,Brightwire Electric,214.63,closed
+W0006,2026-07-03,2026-07-05,Station Lofts,22,Electrical,Brightwire Electric,154.1,closed
+W0007,2026-07-03,2026-07-05,Elm Row,19,Electrical,Brightwire Electric,106.82,closed
+W0008,2026-07-04,2026-07-08,Mill House,21,Electrical,Brightwire Electric,240.8,closed
+W0009,2026-07-04,2026-07-08,Harbor Court,2,Appliances,FixRight Appliances,106.59,closed
+W0010,2026-07-05,2026-07-09,Harbor Court,23,Plumbing,Northside Plumbing,341.59,closed
+W0011,2026-07-05,2026-07-07,Garden Terrace,23,Plumbing,Northside Plumbing,228.76,closed
+W0012,2026-07-05,2026-07-07,Harbor Court,17,Appliances,FixRight Appliances,76.99,closed
+W0013,2026-07-05,2026-07-10,Elm Row,6,Electrical,Brightwire Electric,282.37,closed
+W0014,2026-07-06,2026-07-08,Station Lofts,14,Electrical,Brightwire Electric,217.8,closed
+W0015,2026-07-06,2026-07-10,Elm Row,11,General,Handy & Sons,96.99,closed
+W0016,2026-07-06,2026-07-07,Station Lofts,21,General,Handy & Sons,132.48,closed
+W0017,2026-07-07,2026-07-11,Station Lofts,2,Plumbing,Northside Plumbing,443.93,closed
+W0018,2026-07-09,2026-07-12,Harbor Court,2,Plumbing,Northside Plumbing,331.6,closed
+W0019,2026-07-10,2026-07-11,Harbor Court,6,Electrical,Brightwire Electric,102.2,closed
+W0020,2026-07-10,2026-07-14,Station Lofts,16,Plumbing,Northside Plumbing,340.6,closed
+W0021,2026-07-10,2026-07-15,Harbor Court,21,General,Handy & Sons,107.01,closed
+W0022,2026-07-11,2026-07-16,Harbor Court,3,Appliances,FixRight Appliances,149.92,closed
+W0023,2026-07-11,2026-07-14,Station Lofts,9,General,Handy & Sons,56.79,closed
+W0024,2026-07-11,2026-07-16,Mill House,2,Appliances,FixRight Appliances,239.04,closed
+W0025,2026-07-11,2026-07-16,Harbor Court,14,Heating,Warmline Heating,400.02,closed
+W0026,2026-07-12,2026-07-16,Harbor Court,5,General,Handy & Sons,63.58,closed
+W0027,2026-07-12,2026-07-14,Mill House,3,Plumbing,Northside Plumbing,230.37,closed
+W0028,2026-07-12,2026-07-14,Harbor Court,3,Plumbing,Northside Plumbing,254.83,closed
+W0029,2026-07-12,2026-07-13,Mill House,17,Appliances,FixRight Appliances,141.28,closed
+W0030,2026-07-13,2026-07-16,Harbor Court,13,Plumbing,Northside Plumbing,305.69,closed
+W0031,2026-07-13,2026-07-15,Harbor Court,3,Appliances,FixRight Appliances,231.68,closed
+W0032,2026-07-13,2026-07-17,Elm Row,11,Heating,Warmline Heating,213.39,closed
+W0033,2026-07-13,2026-07-14,Elm Row,22,Electrical,Brightwire Electric,198.42,closed
+W0034,2026-07-13,2026-07-16,Harbor Court,3,General,Handy & Sons,100.66,closed
+W0035,2026-07-14,2026-07-17,Elm Row,16,Electrical,Brightwire Electric,213.61,closed
+W0036,2026-07-14,2026-07-15,Garden Terrace,5,Heating,Warmline Heating,416.03,closed
+W0037,2026-07-14,2026-07-16,Garden Terrace,4,Plumbing,Northside Plumbing,506.21,closed
+W0038,2026-07-15,2026-07-18,Garden Terrace,17,General,Handy & Sons,55.54,closed
+W0039,2026-07-15,2026-07-19,Station Lofts,19,Appliances,FixRight Appliances,209.22,closed
+W0040,2026-07-15,2026-07-17,Elm Row,5,Heating,Warmline Heating,415.29,closed
+W0041,2026-07-16,2026-07-18,Mill House,11,Plumbing,Northside Plumbing,234.05,closed
+W0042,2026-07-16,2026-07-21,Harbor Court,12,Electrical,Brightwire Electric,282.65,closed
+W0043,2026-07-16,2026-07-19,Garden Terrace,6,Heating,Warmline Heating,243.11,closed
+W0044,2026-07-16,2026-07-19,Elm Row,12,Electrical,Brightwire Electric,138.77,closed
+W0045,2026-07-17,2026-07-21,Elm Row,23,Appliances,FixRight Appliances,208.78,closed
+W0046,2026-07-18,2026-07-19,Harbor Court,22,Electrical,Brightwire Electric,175.5,closed
+W0047,2026-07-18,2026-07-21,Garden Terrace,10,Heating,Warmline Heating,224.68,closed
+W0048,2026-07-19,2026-07-21,Harbor Court,21,Appliances,FixRight Appliances,230.41,closed
+W0049,2026-07-19,2026-07-23,Harbor Court,7,Plumbing,Northside Plumbing,443.98,closed
+W0050,2026-07-19,2026-07-20,Elm Row,12,General,Handy & Sons,60.72,closed
+W0051,2026-07-21,2026-07-24,Harbor Court,21,Plumbing,Northside Plumbing,366.97,closed
+W0052,2026-07-21,2026-07-22,Harbor Court,7,Heating,Warmline Heating,410.88,closed
+W0053,2026-07-21,2026-07-25,Station Lofts,20,Heating,Warmline Heating,234.08,closed
+W0054,2026-07-21,2026-07-23,Station Lofts,2,General,Handy & Sons,97.28,closed
+W0055,2026-07-21,2026-07-23,Harbor Court,18,General,Handy & Sons,83.66,closed
+W0056,2026-07-22,2026-07-26,Harbor Court,13,Plumbing,Northside Plumbing,222.69,closed
+W0057,2026-07-22,2026-07-24,Harbor Court,9,Electrical,Brightwire Electric,254.05,closed
+W0058,2026-07-22,2026-07-24,Garden Terrace,14,Plumbing,Northside Plumbing,475.91,closed
+W0059,2026-07-22,2026-07-23,Mill House,12,General,Handy & Sons,108.3,closed
+W0060,2026-07-23,2026-07-26,Elm Row,5,Heating,Warmline Heating,276.79,closed
+W0061,2026-07-23,2026-07-28,Harbor Court,7,Appliances,FixRight Appliances,108.33,closed
+W0062,2026-07-24,2026-07-27,Harbor Court,17,General,Handy & Sons,41.86,closed
+W0063,2026-07-24,2026-07-28,Mill House,5,Appliances,FixRight Appliances,173.3,closed
+W0064,2026-07-24,2026-07-27,Harbor Court,1,Plumbing,Northside Plumbing,513.42,closed
+W0065,2026-07-24,2026-07-26,Elm Row,5,Plumbing,Northside Plumbing,441.73,closed
+W0066,2026-07-25,2026-07-26,Mill House,16,Electrical,Brightwire Electric,256.82,closed
+W0067,2026-07-25,2026-07-26,Elm Row,14,Appliances,FixRight Appliances,207.56,closed
+W0068,2026-07-25,2026-07-29,Harbor Court,20,Plumbing,Northside Plumbing,480.26,closed
+W0069,2026-07-25,2026-07-29,Mill House,11,Appliances,FixRight Appliances,90.02,closed
+W0070,2026-07-26,2026-07-31,Station Lofts,3,Heating,Warmline Heating,360.89,closed
+W0071,2026-07-26,2026-07-30,Station Lofts,16,Electrical,Brightwire Electric,288.43,closed
+W0072,2026-07-26,2026-07-27,Mill House,7,Appliances,FixRight Appliances,162.03,closed
+W0073,2026-07-27,2026-07-29,Harbor Court,2,Electrical,Brightwire Electric,281.83,closed
+W0074,2026-07-28,2026-08-01,Harbor Court,14,Appliances,FixRight Appliances,222.3,closed
+W0075,2026-07-28,2026-07-31,Station Lofts,6,General,Handy & Sons,155.3,closed
+W0076,2026-07-28,2026-07-31,Garden Terrace,10,Plumbing,Northside Plumbing,244.94,closed
+W0077,2026-07-29,2026-07-31,Harbor Court,5,Electrical,Brightwire Electric,109.81,closed
+W0078,2026-07-29,2026-08-01,Station Lofts,7,General,Handy & Sons,92.83,closed
+W0079,2026-07-29,2026-08-02,Elm Row,5,Appliances,FixRight Appliances,148.25,closed
+W0080,2026-07-29,2026-08-03,Garden Terrace,8,General,Handy & Sons,140.19,closed
+W0081,2026-07-30,2026-08-01,Harbor Court,11,Electrical,Brightwire Electric,122.51,closed
+W0082,2026-07-31,2026-08-03,Mill House,7,Appliances,FixRight Appliances,230.38,closed
+W0083,2026-07-31,2026-08-02,Mill House,18,General,Handy & Sons,117.81,closed
+W0084,2026-07-31,2026-08-02,Mill House,21,Plumbing,Northside Plumbing,233.87,closed
+W0085,2026-08-01,2026-08-04,Mill House,18,General,Handy & Sons,43.16,closed
+W0086,2026-08-02,2026-08-03,Mill House,7,Appliances,FixRight Appliances,117.73,closed
+W0087,2026-08-02,2026-08-06,Harbor Court,8,Plumbing,Northside Plumbing,213.86,closed
+W0088,2026-08-03,2026-08-06,Harbor Court,10,Plumbing,Northside Plumbing,466.54,closed
+W0089,2026-08-03,2026-08-07,Harbor Court,13,Plumbing,Northside Plumbing,448.61,closed
+W0090,2026-08-05,2026-08-07,Harbor Court,16,Plumbing,Northside Plumbing,216.66,closed
+W0091,2026-08-05,2026-08-07,Mill House,15,Plumbing,Northside Plumbing,440.4,closed
+W0092,2026-08-08,2026-08-10,Garden Terrace,24,General,Handy & Sons,70.28,closed
+W0093,2026-08-08,2026-08-13,Station Lofts,18,Electrical,Brightwire Electric,210.8,closed
+W0094,2026-08-08,2026-08-10,Harbor Court,3,Electrical,Brightwire Electric,297.26,closed
+W0095,2026-08-08,2026-08-12,Garden Terrace,22,Plumbing,Northside Plumbing,333.16,closed
+W0096,2026-08-09,2026-08-14,Harbor Court,19,Heating,Warmline Heating,301.05,closed
+W0097,2026-08-10,2026-08-14,Harbor Court,7,Plumbing,Northside Plumbing,241.14,closed
+W0098,2026-08-11,2026-08-12,Elm Row,8,Appliances,FixRight Appliances,85.58,closed
+W0099,2026-08-11,2026-08-15,Mill House,21,Plumbing,Northside Plumbing,258.99,closed
+W0100,2026-08-11,2026-08-12,Station Lofts,21,Appliances,FixRight Appliances,205.42,closed
+W0101,2026-08-11,2026-08-12,Elm Row,21,Electrical,Brightwire Electric,174.02,closed
+W0102,2026-08-12,2026-08-16,Mill House,9,Plumbing,Northside Plumbing,386.81,closed
+W0103,2026-08-12,2026-08-17,Elm Row,21,Heating,Warmline Heating,172.36,closed
+W0104,2026-08-12,2026-08-15,Elm Row,24,Plumbing,Northside Plumbing,502.52,closed
+W0105,2026-08-12,2026-08-16,Elm Row,3,Electrical,Brightwire Electric,94.52,closed
+W0106,2026-08-12,2026-08-14,Station Lofts,1,Plumbing,Northside Plumbing,335.06,closed
+W0107,2026-08-13,2026-08-15,Harbor Court,11,Appliances,FixRight Appliances,124.95,closed
+W0108,2026-08-14,2026-08-17,Mill House,9,Electrical,Brightwire Electric,197.51,closed
+W0109,2026-08-14,2026-08-18,Harbor Court,7,General,Handy & Sons,148.42,closed
+W0110,2026-08-14,2026-08-16,Harbor Court,14,General,Handy & Sons,130.5,closed
+W0111,2026-08-14,2026-08-16,Harbor Court,4,Plumbing,Northside Plumbing,430.25,closed
+W0112,2026-08-14,2026-08-19,Harbor Court,17,General,Handy & Sons,150.02,closed
+W0113,2026-08-14,2026-08-15,Elm Row,10,Heating,Warmline Heating,351.32,closed
+W0114,2026-08-15,2026-08-19,Harbor Court,11,Heating,Warmline Heating,290.69,closed
+W0115,2026-08-16,2026-08-20,Elm Row,4,Heating,Warmline Heating,404.99,closed
+W0116,2026-08-16,2026-08-20,Harbor Court,18,Appliances,FixRight Appliances,98.08,closed
+W0117,2026-08-16,2026-08-19,Harbor Court,19,Plumbing,Northside Plumbing,499.57,closed
+W0118,2026-08-17,2026-08-20,Harbor Court,16,General,Handy & Sons,124.37,closed
+W0119,2026-08-18,2026-08-22,Harbor Court,11,Heating,Warmline Heating,228.55,closed
+W0120,2026-08-18,2026-08-21,Elm Row,14,Plumbing,Northside Plumbing,344.59,closed
+W0121,2026-08-18,2026-08-20,Harbor Court,16,Electrical,Brightwire Electric,277.39,closed
+W0122,2026-08-19,2026-08-23,Elm Row,18,Plumbing,Northside Plumbing,416,closed
+W0123,2026-08-20,2026-08-24,Garden Terrace,20,Plumbing,Northside Plumbing,316.91,closed
+W0124,2026-08-20,2026-08-22,Garden Terrace,2,Plumbing,Northside Plumbing,488.17,closed
+W0125,2026-08-21,2026-08-24,Harbor Court,5,Plumbing,Northside Plumbing,233.48,closed
+W0126,2026-08-22,2026-08-24,Harbor Court,14,Appliances,FixRight Appliances,203.74,closed
+W0127,2026-08-22,2026-08-25,Station Lofts,2,Appliances,FixRight Appliances,220.24,closed
+W0128,2026-08-22,2026-08-27,Harbor Court,24,Electrical,Brightwire Electric,152.63,closed
+W0129,2026-08-23,2026-08-24,Elm Row,9,General,Handy & Sons,153.22,closed
+W0130,2026-08-25,2026-08-27,Harbor Court,13,Electrical,Brightwire Electric,151.32,closed
+W0131,2026-08-26,2026-08-28,Elm Row,2,Electrical,Brightwire Electric,232.14,closed
+W0132,2026-08-26,2026-08-31,Mill House,16,Heating,Warmline Heating,207.13,closed
+W0133,2026-08-28,2026-08-31,Harbor Court,5,Electrical,Brightwire Electric,148.54,closed
+W0134,2026-08-28,2026-08-31,Elm Row,23,Plumbing,Northside Plumbing,483.76,closed
+W0135,2026-08-28,2026-09-02,Harbor Court,22,General,Handy & Sons,55.85,closed
+W0136,2026-08-28,2026-09-02,Harbor Court,5,Heating,Warmline Heating,375.8,closed
+W0137,2026-08-28,2026-09-01,Garden Terrace,8,Plumbing,Northside Plumbing,518.63,closed
+W0138,2026-08-29,2026-09-01,Harbor Court,15,Plumbing,Northside Plumbing,382.68,closed
+W0139,2026-08-29,2026-08-30,Harbor Court,4,General,Handy & Sons,98.41,closed
+W0140,2026-08-30,2026-09-04,Harbor Court,19,Heating,Warmline Heating,331.19,closed
+W0141,2026-08-31,2026-09-04,Harbor Court,14,General,Handy & Sons,112.96,closed
+W0142,2026-08-31,2026-09-02,Garden Terrace,3,Electrical,Brightwire Electric,252.43,closed
+W0143,2026-08-31,2026-09-04,Harbor Court,24,Electrical,Brightwire Electric,152.85,closed
+W0144,2026-08-31,2026-09-04,Mill House,5,Plumbing,Northside Plumbing,374.01,closed
+W0145,2026-08-31,2026-09-03,Harbor Court,4,Plumbing,Northside Plumbing,347.58,closed
+W0146,2026-09-01,2026-09-04,Elm Row,20,Plumbing,Northside Plumbing,310.77,closed
+W0147,2026-09-02,2026-09-06,Elm Row,17,Electrical,Brightwire Electric,265.87,closed
+W0148,2026-09-03,2026-09-05,Harbor Court,13,General,Handy & Sons,62.81,closed
+W0149,2026-09-03,2026-09-06,Mill House,3,Heating,Warmline Heating,157.43,closed
+W0150,2026-09-03,2026-09-07,Harbor Court,21,Electrical,Brightwire Electric,170.85,closed
+W0151,2026-09-03,2026-09-07,Elm Row,22,Electrical,Brightwire Electric,251.73,closed
+W0152,2026-09-03,2026-09-05,Harbor Court,14,Plumbing,Northside Plumbing,236.35,closed
+W0153,2026-09-04,2026-09-06,Harbor Court,13,Electrical,Brightwire Electric,299.67,closed
+W0154,2026-09-05,2026-09-06,Harbor Court,12,Appliances,FixRight Appliances,110.33,closed
+W0155,2026-09-05,2026-09-10,Elm Row,13,Electrical,Brightwire Electric,152.25,closed
+W0156,2026-09-05,2026-09-08,Harbor Court,8,Heating,Warmline Heating,245.13,closed
+W0157,2026-09-06,2026-09-09,Harbor Court,17,Plumbing,Northside Plumbing,232.88,closed
+W0158,2026-09-06,2026-09-10,Harbor Court,7,Electrical,Brightwire Electric,267.08,closed
+W0159,2026-09-06,2026-09-08,Harbor Court,12,Heating,Warmline Heating,241.42,closed
+W0160,2026-09-07,2026-09-09,Elm Row,1,Heating,Warmline Heating,168.92,closed
+W0161,2026-09-08,2026-09-12,Harbor Court,2,Heating,Warmline Heating,377.77,closed
+W0162,2026-09-08,2026-09-12,Mill House,11,Plumbing,Northside Plumbing,305.08,closed
+W0163,2026-09-08,2026-09-09,Station Lofts,7,Appliances,FixRight Appliances,149.55,closed
+W0164,2026-09-09,2026-09-12,Harbor Court,21,Appliances,FixRight Appliances,78.3,closed
+W0165,2026-09-10,2026-09-11,Harbor Court,17,Appliances,FixRight Appliances,79.45,closed
+W0166,2026-09-10,2026-09-14,Garden Terrace,18,Heating,Warmline Heating,364.69,closed
+W0167,2026-09-10,2026-09-15,Harbor Court,4,Heating,Warmline Heating,284.1,closed
+W0168,2026-09-11,2026-09-15,Harbor Court,10,Heating,Warmline Heating,291.11,closed
+W0169,2026-09-11,2026-09-14,Mill House,7,Appliances,FixRight Appliances,153.64,closed
+W0170,2026-09-12,2026-09-14,Harbor Court,7,Heating,Warmline Heating,374.5,closed
+W0171,2026-09-13,2026-09-14,Station Lofts,9,Heating,Warmline Heating,351.66,closed
+W0172,2026-09-13,2026-09-17,Harbor Court,11,Appliances,FixRight Appliances,144.87,closed
+W0173,2026-09-13,2026-09-18,Elm Row,18,Electrical,Brightwire Electric,108.82,closed
+W0174,2026-09-14,2026-09-17,Station Lofts,11,Plumbing,Northside Plumbing,511.25,closed
+W0175,2026-09-14,2026-09-19,Harbor Court,22,Electrical,Brightwire Electric,281.22,closed
+W0176,2026-09-14,2026-09-19,Mill House,11,Heating,Warmline Heating,373.44,closed
+W0177,2026-09-15,2026-09-19,Harbor Court,12,Plumbing,Northside Plumbing,241.39,closed
+W0178,2026-09-15,2026-09-18,Elm Row,17,Electrical,Brightwire Electric,128.21,closed
+W0179,2026-09-15,2026-09-19,Harbor Court,1,Plumbing,Northside Plumbing,267.67,closed
+W0180,2026-09-15,2026-09-18,Elm Row,1,Heating,Warmline Heating,228.05,closed
+W0181,2026-09-15,2026-09-19,Garden Terrace,7,Electrical,Brightwire Electric,214.83,closed
+W0182,2026-09-16,2026-09-21,Garden Terrace,9,Heating,Warmline Heating,292.96,closed
+W0183,2026-09-17,2026-09-22,Garden Terrace,17,Electrical,Brightwire Electric,291.56,closed
+W0184,2026-09-19,2026-09-20,Elm Row,23,Electrical,Brightwire Electric,242.27,closed
+W0185,2026-09-19,2026-09-24,Elm Row,8,Appliances,FixRight Appliances,95.98,closed
+W0186,2026-09-19,2026-09-24,Station Lofts,19,Appliances,FixRight Appliances,98.35,closed
+W0187,2026-09-19,2026-09-21,Elm Row,9,Plumbing,Northside Plumbing,360.16,closed
+W0188,2026-09-20,2026-09-22,Elm Row,19,Appliances,FixRight Appliances,163.17,closed
+W0189,2026-09-20,2026-09-25,Harbor Court,16,Appliances,FixRight Appliances,128.14,closed
+W0190,2026-09-20,2026-09-24,Station Lofts,24,Heating,Warmline Heating,318.32,closed
+W0191,2026-09-20,2026-09-25,Harbor Court,7,General,Handy & Sons,144.09,closed
+W0192,2026-09-20,2026-09-22,Mill House,1,General,Handy & Sons,141.48,closed
+W0193,2026-09-20,2026-09-25,Harbor Court,11,General,Handy & Sons,151.79,closed
+W0194,2026-09-21,2026-09-26,Garden Terrace,17,Heating,Warmline Heating,249.52,closed
+W0195,2026-09-21,2026-09-23,Elm Row,17,Electrical,Brightwire Electric,120.98,closed
+W0196,2026-09-22,2026-09-24,Harbor Court,1,Plumbing,Northside Plumbing,356.12,closed
+W0197,2026-09-22,2026-09-27,Harbor Court,5,Heating,Warmline Heating,184.96,closed
+W0198,2026-09-22,2026-09-24,Mill House,11,General,Handy & Sons,135.73,closed
+W0199,2026-09-22,2026-09-27,Mill House,3,Electrical,Brightwire Electric,246.42,closed
+W0200,2026-09-23,2026-09-25,Harbor Court,20,Plumbing,Northside Plumbing,219.07,closed
+W0201,2026-09-24,2026-09-25,Mill House,14,Appliances,FixRight Appliances,189.15,closed
+W0202,2026-09-24,2026-09-25,Harbor Court,1,Heating,Warmline Heating,249.2,closed
+W0203,2026-09-24,2026-09-28,Garden Terrace,21,Heating,Warmline Heating,326.58,closed
+W0204,2026-09-24,2026-09-26,Harbor Court,15,General,Handy & Sons,104.06,closed
+W0205,2026-09-25,2026-09-28,Elm Row,10,Plumbing,Northside Plumbing,487.89,closed
+W0206,2026-09-25,2026-09-28,Garden Terrace,8,Heating,Warmline Heating,227.2,closed
+W0207,2026-09-25,2026-09-26,Station Lofts,7,Heating,Warmline Heating,324.08,closed
+W0208,2026-09-25,2026-09-29,Garden Terrace,9,Appliances,FixRight Appliances,115.88,closed
+W0209,2026-09-26,2026-10-01,Station Lofts,2,Electrical,Brightwire Electric,98.67,closed
+W0210,2026-09-26,2026-09-28,Harbor Court,6,Appliances,FixRight Appliances,162.32,closed
+W0211,2026-09-26,2026-10-01,Harbor Court,2,Appliances,FixRight Appliances,152.14,closed
+W0212,2026-09-27,2026-10-02,Harbor Court,19,Heating,Warmline Heating,162.73,closed
+W0213,2026-09-27,2026-09-29,Garden Terrace,5,Heating,Warmline Heating,299.8,closed
+W0214,2026-09-27,2026-10-02,Elm Row,14,General,Handy & Sons,82.23,closed
+W0215,2026-09-28,2026-10-01,Elm Row,5,Appliances,FixRight Appliances,237.11,closed
+W0216,2026-09-28,2026-09-30,Mill House,15,Heating,Warmline Heating,254.64,closed
+W0217,2026-09-28,2026-09-30,Harbor Court,7,Electrical,Brightwire Electric,157.13,closed
+W0218,2026-09-28,2026-10-02,Garden Terrace,18,General,Handy & Sons,105.87,closed
+W0219,2026-09-28,2026-09-30,Elm Row,12,Plumbing,Northside Plumbing,417.99,closed
+W0220,2026-09-29,2026-10-01,Harbor Court,18,Plumbing,Northside Plumbing,302.89,closed
+W0221,2026-09-29,2026-10-04,Mill House,12,Electrical,Brightwire Electric,163.46,closed
+W0222,2026-09-29,2026-10-01,Harbor Court,18,Heating,Warmline Heating,251.62,closed
+W0223,2026-09-29,2026-10-02,Station Lofts,12,Heating,Warmline Heating,334.42,closed
+W0224,2026-09-29,2026-10-01,Harbor Court,18,Heating,Warmline Heating,251.62,closed
+W0225,2026-10-01,2026-10-04,Garden Terrace,13,Plumbing,Northside Plumbing,292.13,closed
+W0226,2026-10-01,2026-10-05,Mill House,18,Heating,Warmline Heating,179.09,closed
+W0227,2026-10-02,2026-10-04,Station Lofts,17,Heating,Warmline Heating,157.76,closed
+W0228,2026-10-02,2026-10-07,Elm Row,3,Appliances,FixRight Appliances,206.61,closed
+W0229,2026-10-02,2026-10-07,Elm Row,6,Appliances,FixRight Appliances,191.56,closed
+W0230,2026-10-02,2026-10-06,Harbor Court,12,General,Handy & Sons,150.94,closed
+W0231,2026-10-02,2026-10-07,Station Lofts,18,Appliances,FixRight Appliances,166.35,closed
+W0232,2026-10-03,2026-10-06,Garden Terrace,15,Heating,Warmline Heating,374.95,closed
+W0233,2026-10-03,2026-10-06,Garden Terrace,6,General,Handy & Sons,72.44,closed
+W0234,2026-10-04,2026-10-06,Harbor Court,4,General,Handy & Sons,75.21,closed
+W0235,2026-10-04,2026-10-07,Harbor Court,8,Heating,Warmline Heating,391.4,closed
+W0236,2026-10-04,2026-10-06,Harbor Court,7,Appliances,FixRight Appliances,227.43,closed
+W0237,2026-10-05,2026-10-07,Elm Row,7,Plumbing,Northside Plumbing,272.4,closed
+W0238,2026-10-05,,Garden Terrace,2,Electrical,Brightwire Electric,,open
+W0239,2026-10-06,2026-10-11,Harbor Court,11,Appliances,FixRight Appliances,232.47,closed
+W0240,2026-10-06,2026-10-10,Elm Row,8,Plumbing,Northside Plumbing,490.49,closed
+W0241,2026-10-06,2026-10-11,Garden Terrace,23,General,Handy & Sons,132.25,closed
+W0242,2026-10-06,2026-10-09,Harbor Court,18,General,Handy & Sons,97.81,closed
+W0243,2026-10-07,2026-10-09,Harbor Court,13,General,Handy & Sons,117.85,closed
+W0244,2026-10-07,2026-10-12,Garden Terrace,10,Electrical,Brightwire Electric,184.95,closed
+W0245,2026-10-07,2026-10-10,Mill House,19,Plumbing,Northside Plumbing,255.81,closed
+W0246,2026-10-07,2026-10-12,Garden Terrace,8,Heating,Warmline Heating,331.28,closed
+W0247,2026-10-08,2026-10-10,Garden Terrace,14,General,Handy & Sons,97.21,closed
+W0248,2026-10-09,2026-10-11,Elm Row,16,Appliances,FixRight Appliances,91.54,closed
+W0249,2026-10-09,2026-10-12,Mill House,5,Appliances,FixRight Appliances,191.96,closed
+W0250,2026-10-09,2026-10-11,Elm Row,13,General,Handy & Sons,73.94,closed
+W0251,2026-10-09,2026-10-10,Harbor Court,19,Heating,Warmline Heating,314.16,closed
+W0252,2026-10-09,2026-10-11,Station Lofts,9,Heating,Warmline Heating,237.12,closed
+W0253,2026-10-09,2026-10-14,Harbor Court,2,Electrical,Brightwire Electric,282.29,closed
+W0254,2026-10-11,2026-10-13,Harbor Court,1,Heating,Warmline Heating,276.07,closed
+W0255,2026-10-11,2026-10-15,Garden Terrace,21,Plumbing,Northside Plumbing,338.57,closed
+W0256,2026-10-11,2026-10-13,Harbor Court,3,General,Handy & Sons,85.27,closed
+W0257,2026-10-12,2026-10-14,Station Lofts,4,Plumbing,Northside Plumbing,311.91,closed
+W0258,2026-10-12,2026-10-16,Harbor Court,14,Appliances,FixRight Appliances,135.6,closed
+W0259,2026-10-12,,Garden Terrace,22,Heating,Warmline Heating,,open
+W0260,2026-10-13,2026-10-15,Mill House,12,Plumbing,Northside Plumbing,450.96,closed
+W0261,2026-10-13,2026-10-17,Harbor Court,23,Heating,Warmline Heating,185.71,closed
+W0262,2026-10-13,2026-10-17,Station Lofts,10,Plumbing,Northside Plumbing,346.28,closed
+W0263,2026-10-14,2026-10-15,Harbor Court,5,Appliances,FixRight Appliances,156.14,closed
+W0264,2026-10-14,2026-10-18,Elm Row,1,Plumbing,Northside Plumbing,390.81,closed
+W0265,2026-10-15,2026-10-19,Station Lofts,12,Plumbing,Northside Plumbing,337.53,closed
+W0266,2026-10-15,2026-10-18,Harbor Court,12,General,Handy & Sons,121.45,closed
+W0267,2026-10-15,,Harbor Court,11,Electrical,Brightwire Electric,,open
+W0268,2026-10-16,2026-10-18,Harbor Court,1,Plumbing,Northside Plumbing,217.38,closed
+W0269,2026-10-16,2026-10-19,Elm Row,24,Electrical,Brightwire Electric,257.53,closed
+W0270,2026-10-16,2026-10-21,Harbor Court,1,Appliances,FixRight Appliances,217.08,closed
+W0271,2026-10-16,2026-10-20,Harbor Court,24,General,Handy & Sons,42.26,closed
+W0272,2026-10-16,,Garden Terrace,24,General,Handy & Sons,,open
+W0273,2026-10-17,2026-10-21,Mill House,11,Plumbing,Northside Plumbing,360.54,closed
+W0274,2026-10-17,2026-10-21,Harbor Court,15,Plumbing,Northside Plumbing,476.37,closed
+W0275,2026-10-17,2026-10-19,Harbor Court,20,Plumbing,Northside Plumbing,444.4,closed
+W0276,2026-10-18,2026-10-22,Elm Row,1,Plumbing,Northside Plumbing,277.67,closed
+W0277,2026-10-19,2026-10-23,Harbor Court,8,Appliances,FixRight Appliances,102.44,closed
+W0278,2026-10-20,2026-10-24,Harbor Court,14,Plumbing,Northside Plumbing,213.28,closed
+W0279,2026-10-20,2026-10-22,Harbor Court,22,Plumbing,Northside Plumbing,196.73,closed
+W0280,2026-10-20,2026-10-24,Elm Row,3,Plumbing,Northside Plumbing,493.58,closed
+W0281,2026-10-21,2026-10-25,Elm Row,24,Electrical,Brightwire Electric,294.83,closed
+W0282,2026-10-21,2026-10-24,Harbor Court,7,Plumbing,Northside Plumbing,361.64,closed
+W0283,2026-10-22,2026-10-27,Harbor Court,23,Heating,Warmline Heating,246.69,closed
+W0284,2026-10-22,,Elm Row,24,Heating,Warmline Heating,,open
+W0285,2026-10-23,2026-10-28,Harbor Court,6,Heating,Warmline Heating,277.62,closed
+W0286,2026-10-23,2026-10-26,Harbor Court,1,General,Handy & Sons,124.66,closed
+W0287,2026-10-23,2026-10-25,Harbor Court,3,Plumbing,Northside Plumbing,329.92,closed
+W0288,2026-10-23,2026-10-24,Garden Terrace,1,Electrical,Brightwire Electric,298.56,closed
+W0289,2026-10-24,2026-10-26,Elm Row,10,General,Handy & Sons,91.59,closed
+W0290,2026-10-24,2026-10-25,Harbor Court,14,Electrical,Brightwire Electric,111.32,closed
+W0291,2026-10-25,2026-10-29,Garden Terrace,18,Electrical,Brightwire Electric,117.3,closed
+W0292,2026-10-25,2026-10-28,Harbor Court,9,Plumbing,Northside Plumbing,194.62,closed
+W0293,2026-10-25,2026-10-26,Elm Row,1,Electrical,Brightwire Electric,99.56,closed
+W0294,2026-10-25,2026-10-28,Elm Row,14,Plumbing,Northside Plumbing,458.82,closed
+W0295,2026-10-26,2026-10-29,Harbor Court,23,Plumbing,Northside Plumbing,343.77,closed
+W0296,2026-10-26,2026-10-31,Station Lofts,17,Appliances,FixRight Appliances,195.66,closed
+W0297,2026-10-26,,Harbor Court,23,Heating,Warmline Heating,,open
+W0298,2026-10-27,2026-10-29,Elm Row,6,Plumbing,Northside Plumbing,296.94,closed
+W0299,2026-10-27,2026-10-29,Mill House,18,Electrical,Brightwire Electric,191.32,closed
+W0300,2026-10-28,2026-10-29,Harbor Court,3,Appliances,FixRight Appliances,176.73,closed
+W0301,2026-10-28,2026-11-01,Station Lofts,17,Plumbing,Northside Plumbing,484.21,closed
+W0302,2026-10-28,,Harbor Court,5,Heating,Warmline Heating,,open
+W0303,2026-10-29,2026-11-03,Harbor Court,19,Electrical,Brightwire Electric,246.81,closed
+W0304,2026-10-30,2026-10-31,Station Lofts,5,Heating,Warmline Heating,184.89,closed
+W0305,2026-10-30,2026-11-01,Elm Row,5,Plumbing,Northside Plumbing,365.63,closed
+W0306,2026-10-30,2026-11-01,Garden Terrace,18,Heating,Warmline Heating,298.55,closed
+W0307,2026-10-31,2026-11-01,Mill House,22,Electrical,Brightwire Electric,248.17,closed
+W0308,2026-10-31,2026-11-03,Harbor Court,16,Plumbing,Northside Plumbing,507.11,closed
+W0309,2026-10-31,2026-11-04,Elm Row,3,Appliances,FixRight Appliances,81.96,closed
+W0310,2026-10-31,2026-11-02,Garden Terrace,17,Electrical,Brightwire Electric,271.76,closed
+W0311,2026-11-01,2026-11-04,Mill House,17,Plumbing,Northside Plumbing,400.15,closed
+W0312,2026-11-01,2026-11-03,Harbor Court,4,Plumbing,Northside Plumbing,305.5,closed
+W0313,2026-11-01,2026-11-04,Elm Row,14,Appliances,FixRight Appliances,70.46,closed
+W0314,2026-11-02,2026-11-06,Station Lofts,3,Plumbing,Northside Plumbing,186.74,closed
+W0315,2026-11-02,2026-11-04,Harbor Court,17,Electrical,Brightwire Electric,174.31,closed
+W0316,2026-11-03,2026-11-08,Station Lofts,5,Electrical,Brightwire Electric,187.25,closed
+W0317,2026-11-03,2026-11-05,Harbor Court,11,Plumbing,Northside Plumbing,334.02,closed
+W0318,2026-11-04,2026-11-06,Station Lofts,6,Electrical,Brightwire Electric,105.32,closed
+W0319,2026-11-04,2026-11-05,Elm Row,8,Heating,Warmline Heating,233.71,closed
+W0320,2026-11-05,2026-11-10,Harbor Court,14,Appliances,FixRight Appliances,148.07,closed
+W0321,2026-11-05,2026-11-09,Garden Terrace,4,Heating,Warmline Heating,405.92,closed
+W0322,2026-11-05,2026-11-07,Harbor Court,9,General,Handy & Sons,70.21,closed
+W0323,2026-11-05,2026-11-09,Station Lofts,11,Plumbing,Northside Plumbing,484.9,closed
+W0324,2026-11-05,2026-11-08,Harbor Court,24,Heating,Warmline Heating,411.88,closed
+W0325,2026-11-06,2026-11-10,Station Lofts,20,Heating,Warmline Heating,197.58,closed
+W0326,2026-11-06,2026-11-08,Station Lofts,11,Plumbing,Northside Plumbing,360.75,closed
+W0327,2026-11-06,2026-11-07,Harbor Court,16,Heating,Warmline Heating,398.86,closed
+W0328,2026-11-07,2026-11-09,Station Lofts,1,Appliances,FixRight Appliances,196.88,closed
+W0329,2026-11-07,2026-11-12,Harbor Court,18,Appliances,FixRight Appliances,210.2,closed
+W0330,2026-11-08,2026-11-10,Elm Row,12,General,Handy & Sons,132.5,closed
+W0331,2026-11-08,2026-11-11,Station Lofts,9,Plumbing,Northside Plumbing,336.5,closed
+W0332,2026-11-08,,Mill House,16,Heating,Warmline Heating,,open
+W0333,2026-11-09,2026-11-11,Mill House,7,Appliances,FixRight Appliances,112.55,closed
+W0334,2026-11-09,2026-11-14,Mill House,11,Electrical,Brightwire Electric,188.76,closed
+W0335,2026-11-10,2026-11-12,Harbor Court,9,Appliances,FixRight Appliances,171.18,closed
+W0336,2026-11-11,2026-11-12,Harbor Court,13,Appliances,FixRight Appliances,218.87,closed
+W0337,2026-11-11,2026-11-15,Harbor Court,19,General,Handy & Sons,149.2,closed
+W0338,2026-11-11,2026-11-15,Harbor Court,14,Plumbing,Northside Plumbing,204.98,closed
+W0339,2026-11-12,2026-11-15,Harbor Court,11,Heating,Warmline Heating,279.25,closed
+W0340,2026-11-12,2026-11-16,Station Lofts,18,Plumbing,Northside Plumbing,344.44,closed
+W0341,2026-11-12,2026-11-15,Harbor Court,4,Plumbing,Northside Plumbing,280.75,closed
+W0342,2026-11-12,,Elm Row,9,Heating,Warmline Heating,,open
+W0343,2026-11-13,2026-11-15,Garden Terrace,10,Electrical,Brightwire Electric,267.07,closed
+W0344,2026-11-13,2026-11-17,Harbor Court,2,Plumbing,Northside Plumbing,511.45,closed
+W0345,2026-11-13,2026-11-14,Harbor Court,1,Electrical,Brightwire Electric,252.68,closed
+W0346,2026-11-14,2026-11-18,Harbor Court,16,Plumbing,Northside Plumbing,378.04,closed
+W0347,2026-11-14,2026-11-18,Harbor Court,9,Heating,Warmline Heating,188.81,closed
+W0348,2026-11-16,2026-11-18,Harbor Court,4,Electrical,Brightwire Electric,292.41,closed
+W0349,2026-11-16,2026-11-23,Mill House,12,Plumbing,Northside Plumbing,284.05,closed
+W0350,2026-11-16,2026-11-20,Elm Row,5,Electrical,Brightwire Electric,182.59,closed
+W0351,2026-11-17,2026-11-22,Station Lofts,12,Plumbing,Northside Plumbing,209.62,closed
+W0352,2026-11-17,2026-11-18,Mill House,22,General,Handy & Sons,149.23,closed
+W0353,2026-11-17,2026-11-22,Harbor Court,4,Plumbing,Northside Plumbing,423.8,closed
+W0354,2026-11-17,2026-11-19,Mill House,9,Heating,Warmline Heating,334.31,closed
+W0355,2026-11-18,2026-11-23,Harbor Court,5,Electrical,Brightwire Electric,214.95,closed
+W0356,2026-11-18,2026-11-19,Elm Row,16,Heating,Warmline Heating,324.72,closed
+W0357,2026-11-18,2026-11-20,Garden Terrace,14,Appliances,FixRight Appliances,151.77,closed
+W0358,2026-11-18,2026-11-22,Harbor Court,14,Electrical,Brightwire Electric,225.3,closed
+W0359,2026-11-19,2026-11-22,Elm Row,14,Electrical,Brightwire Electric,120.08,closed
+W0360,2026-11-20,2026-11-22,Mill House,2,Appliances,FixRight Appliances,156.43,closed
+W0361,2026-11-21,2026-11-24,Harbor Court,16,Electrical,Brightwire Electric,172.96,closed
+W0362,2026-11-22,2026-11-25,Elm Row,11,Heating,Warmline Heating,295.21,closed
+W0363,2026-11-22,2026-11-24,Elm Row,11,Electrical,Brightwire Electric,292.25,closed
+W0364,2026-11-22,2026-11-27,Elm Row,6,Appliances,FixRight Appliances,200.15,closed
+W0365,2026-11-23,2026-11-28,Harbor Court,3,Appliances,FixRight Appliances,215.65,closed
+W0366,2026-11-23,2026-11-26,Harbor Court,9,General,Handy & Sons,86.12,closed
+W0367,2026-11-23,2026-11-27,Harbor Court,22,Electrical,Brightwire Electric,149.14,closed
+W0368,2026-11-23,2026-11-27,Elm Row,1,Heating,Warmline Heating,163,closed
+W0369,2026-11-24,2026-12-03,Garden Terrace,9,Plumbing,Northside Plumbing,345.56,closed
+W0370,2026-11-25,2026-11-30,Harbor Court,20,Plumbing,Northside Plumbing,360.71,closed
+W0371,2026-11-25,2026-11-26,Mill House,10,Appliances,FixRight Appliances,183.73,closed
+W0372,2026-11-25,2026-11-30,Harbor Court,2,Heating,Warmline Heating,388.15,closed
+W0373,2026-11-26,2026-12-02,Station Lofts,17,Plumbing,Northside Plumbing,204.34,closed
+W0374,2026-11-26,2026-11-28,Harbor Court,2,Heating,Warmline Heating,154,closed
+W0375,2026-11-27,2026-11-30,Elm Row,2,Electrical,Brightwire Electric,181.7,closed
+W0376,2026-11-27,2026-12-01,Elm Row,19,Heating,Warmline Heating,358,closed
+W0377,2026-11-27,2026-11-28,Garden Terrace,16,Heating,Warmline Heating,197.6,closed
+W0378,2026-11-28,2026-11-30,Harbor Court,19,Appliances,FixRight Appliances,87.26,closed
+W0379,2026-11-28,2026-11-29,Garden Terrace,24,General,Handy & Sons,107.86,closed
+W0380,2026-11-28,2026-11-29,Mill House,20,Heating,Warmline Heating,358.34,closed
+W0381,2026-11-28,2026-12-03,Garden Terrace,20,General,Handy & Sons,136.65,closed
+W0382,2026-11-28,2026-11-29,Elm Row,7,Electrical,Brightwire Electric,287.74,closed
+W0383,2026-11-29,2026-12-01,Station Lofts,8,Heating,Warmline Heating,242.06,closed
+W0384,2026-11-29,2026-12-01,Harbor Court,22,Electrical,Brightwire Electric,238.66,closed
+W0385,2026-11-29,2026-11-30,Garden Terrace,17,Electrical,Brightwire Electric,143.78,closed
+W0386,2026-11-29,2026-12-01,Station Lofts,8,Heating,Warmline Heating,242.06,closed
+W0387,2026-11-30,2026-12-03,Elm Row,24,Electrical,Brightwire Electric,247.73,closed
+W0388,2026-11-30,2026-12-02,Harbor Court,9,Heating,Warmline Heating,387.9,closed
+W0389,2026-11-30,2026-12-09,Mill House,5,Plumbing,Northside Plumbing,452.99,closed
+W0390,2026-12-01,2026-12-03,Garden Terrace,11,Electrical,Brightwire Electric,194.17,closed
+W0391,2026-12-01,2026-12-06,Mill House,3,Electrical,Brightwire Electric,128.49,closed
+W0392,2026-12-01,2026-12-02,Mill House,17,Appliances,FixRight Appliances,155.72,closed
+W0393,2026-12-01,2026-12-10,Elm Row,7,Plumbing,Northside Plumbing,204.07,closed
+W0394,2026-12-02,2026-12-04,Mill House,11,Heating,Warmline Heating,242.48,closed
+W0395,2026-12-03,2026-12-08,Harbor Court,5,Plumbing,Northside Plumbing,184.49,closed
+W0396,2026-12-04,2026-12-08,Harbor Court,10,General,Handy & Sons,80.44,closed
+W0397,2026-12-05,2026-12-14,Station Lofts,9,Plumbing,Northside Plumbing,292.7,closed
+W0398,2026-12-05,2026-12-10,Station Lofts,16,Appliances,FixRight Appliances,166.18,closed
+W0399,2026-12-05,2026-12-07,Garden Terrace,21,Heating,Warmline Heating,316.08,closed
+W0400,2026-12-05,2026-12-10,Garden Terrace,11,General,Handy & Sons,155.79,closed
+W0401,2026-12-06,2026-12-07,Elm Row,13,Heating,Warmline Heating,158.91,closed
+W0402,2026-12-06,2026-12-08,Harbor Court,10,Appliances,FixRight Appliances,174.03,closed
+W0403,2026-12-06,2026-12-11,Mill House,21,Appliances,FixRight Appliances,147.94,closed
+W0404,2026-12-07,2026-12-11,Mill House,18,Appliances,FixRight Appliances,109.56,closed
+W0405,2026-12-07,2026-12-15,Mill House,14,Plumbing,Northside Plumbing,324.95,closed
+W0406,2026-12-07,2026-12-11,Harbor Court,11,General,Handy & Sons,147.16,closed
+W0407,2026-12-08,2026-12-10,Garden Terrace,16,Electrical,Brightwire Electric,159.78,closed
+W0408,2026-12-08,2026-12-11,Harbor Court,8,Heating,Warmline Heating,209.37,closed
+W0409,2026-12-09,2026-12-14,Garden Terrace,19,Plumbing,Northside Plumbing,453.83,closed
+W0410,2026-12-09,2026-12-11,Garden Terrace,23,Heating,Warmline Heating,396.18,closed
+W0411,2026-12-10,2026-12-15,Station Lofts,12,Heating,Warmline Heating,281.29,closed
+W0412,2026-12-10,2026-12-12,Harbor Court,12,General,Handy & Sons,122.02,closed
+W0413,2026-12-11,2026-12-14,Garden Terrace,16,Appliances,FixRight Appliances,70.85,closed
+W0414,2026-12-11,2026-12-16,Harbor Court,16,Electrical,Brightwire Electric,237.71,closed
+W0415,2026-12-12,2026-12-20,Mill House,7,Plumbing,Northside Plumbing,241.11,closed
+W0416,2026-12-12,2026-12-14,Harbor Court,10,Appliances,FixRight Appliances,80.02,closed
+W0417,2026-12-13,2026-12-15,Station Lofts,23,Electrical,Brightwire Electric,239.38,closed
+W0418,2026-12-13,,Harbor Court,20,Plumbing,Northside Plumbing,,open
+W0419,2026-12-14,2026-12-17,Harbor Court,13,General,Handy & Sons,155.18,closed
+W0420,2026-12-15,2026-12-16,Elm Row,20,Heating,Warmline Heating,300.26,closed
+W0421,2026-12-15,,Garden Terrace,1,Plumbing,Northside Plumbing,,open
+W0422,2026-12-16,2026-12-18,Harbor Court,8,Appliances,FixRight Appliances,84.73,closed
+W0423,2026-12-16,,Garden Terrace,5,Plumbing,Northside Plumbing,,open
+W0424,2026-12-17,2026-12-19,Station Lofts,8,General,Handy & Sons,130.44,closed
+W0425,2026-12-17,,Harbor Court,5,Electrical,Brightwire Electric,,open
+W0426,2026-12-18,2026-12-19,Garden Terrace,24,Heating,Warmline Heating,299,closed
+W0427,2026-12-18,,Elm Row,23,Electrical,Brightwire Electric,,open
+W0428,2026-12-18,,Elm Row,15,Plumbing,Northside Plumbing,,open
+W0429,2026-12-18,,Garden Terrace,17,Plumbing,Northside Plumbing,,open
+W0430,2026-12-19,,Garden Terrace,2,General,Handy & Sons,,open
+W0431,2026-12-20,,Elm Row,16,Plumbing,Northside Plumbing,,open
