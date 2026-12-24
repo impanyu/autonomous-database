@@ -2,6 +2,9 @@ import type {ClassPack} from '../platform/application';
 import {WORK_ENTRIES} from './entries-work';
 import {LIFE_ENTRIES} from './entries-life';
 import {OPS_ENTRIES} from './entries-ops';
+import {TRADE_ENTRIES} from './entries-trade';
+import {CARE_ENTRIES} from './entries-care';
+import {FIELD_ENTRIES} from './entries-field';
 // The class library: classes of the data layer that come ready with the platform, by what exists in the world — a
 // country, an airport, a volcano — not by where the data happens to come from. Each is a class written in the
 // platform's language and the feeds that fill it from the source library: one class may be fed by several sources,
@@ -1213,5 +1216,5 @@ export const PACKS:ClassPack[]=[
 }`},
 ];
 // Beside those above: the classes people keep by hand — at work, for themselves, in the field (entries-*.ts).
-PACKS.push(...WORK_ENTRIES,...LIFE_ENTRIES,...OPS_ENTRIES);
+PACKS.push(...WORK_ENTRIES,...LIFE_ENTRIES,...OPS_ENTRIES,...TRADE_ENTRIES,...CARE_ENTRIES,...FIELD_ENTRIES);
 export function classLibrary():Record<string,ClassPack>{return Object.fromEntries(PACKS.map(p=>[p.id,p]));}

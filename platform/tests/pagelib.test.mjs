@@ -118,7 +118,7 @@ test('by country, alone and after the list: its bars lead to the list only when 
 });
 
 test('every page of the library is made on its own, on a class with nothing else made for it, and shows',async()=>{
- const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'},targets:{target:'rating'},upcoming:{date:'day'}};
+ const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'},targets:{target:'rating'},upcoming:{date:'day'},tally:{count:'amount'}};
  for(const id of Object.keys(lib.PATTERNS)){const cls='solo_'+id;
   await call('class.define',{reason:'alone',source:'class '+cls+' {\n  @layer data\n  @entries members\n  done: flag\n  url: text\n  receipt: text\n  name: text\n  role: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
   await call(cls+'.create',{reason:'three',items:[0,1,2].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'Head '+(i%2),...(i?{above:'o0'}:{}),photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:i%2?'a':'b',country:i?'France':'Kenya',spot:{lat:10+i,lon:20+i},body:'Words '+i,says:'Thing '+i+' is fine.'}}))});
@@ -132,7 +132,7 @@ test('the pages of the library, all made for one class, each have their own titl
  await call('class.define',{reason:'all at once',source:'class '+cls+' {\n  @layer data\n  @entries members\n  done: flag\n  url: text\n  receipt: text\n  name: text\n  role: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
  await call(cls+'.create',{reason:'two',items:[0,1].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'H',photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:'a',country:'France',spot:{lat:10,lon:20},body:'Words',says:'Fine.'}}))});
  const titles={};
- for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:id==='schedule'?{start:'day',end:'ended'}:id==='workload'?{opened:'day',closed:'ended'}:id==='stock'?{stock:'amount'}:id==='results'?{top:'amount',bottom:'rating'}:id==='targets'?{target:'rating'}:id==='upcoming'?{date:'day'}:{})},audience:'members'},out);
+ for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:id==='schedule'?{start:'day',end:'ended'}:id==='workload'?{opened:'day',closed:'ended'}:id==='stock'?{stock:'amount'}:id==='results'?{top:'amount',bottom:'rating'}:id==='targets'?{target:'rating'}:id==='upcoming'?{date:'day'}:id==='tally'?{count:'amount'}:{})},audience:'members'},out);
   for(const m of r.made){const pg=await call('page.get',{id:m.id},out);(titles[pg.title]||=[]).push(m.id);}}
  assert.deepEqual(Object.entries(titles).filter(([t,ids])=>ids.length>1&&!/\{/.test(t)),[]);
 });

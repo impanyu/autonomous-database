@@ -50,12 +50,12 @@ The standard library, listed in full in [docs/reference.md](docs/reference.md#th
 - **Sources** — about 1,000 studied sources (open data portals, statistics offices, science, markets), 69 of them a
   user's own business accounts connected with their own key — shops, payments, accounting, CRM, help desks, trackers,
   forms, scheduling, HR, time tracking, mailing, adverts, analytics: `source.library({q})`.
-- **Classes made ready** — 136 classes (`class.library`), 20 of them a business's own with their feeds — orders,
+- **Classes made ready** — 196 classes (`class.library`), 20 of them a business's own with their feeds — orders,
   customers, products, payments, invoices, deals, companies, subscriptions, tickets, work items, form responses,
   bookings, employees, time off, tracked time, campaigns, adverts, traffic — each filled from whichever accounts its user connected;
   and 13 that people keep themselves through pages (`@entries members`: what one adds is theirs) — notes, a reading record that reads each
   address kept, things to do, feedback, journal, expense claims, requests, ideas, questions, meeting notes, enquiries, files handed in, decisions.
-- **Refinery tools** — 157 tools the language calls: statistics, forecasts, tests, text, dates, places, matching,
+- **Refinery tools** — 177 tools the language calls: statistics, forecasts, tests, text, dates, places, matching,
   business measures (customers, aging, cohorts, variance, margin, break-even, worth), learning from rows, and models as tools.
 - **Jobs made ready** — 56 pipelines (`job.library`): one call makes an ordinary job of a class — summaries, trends,
   anomalies, seasons, duplicates, customer kinds, funnels, what goes together, orders matched to payments, reorder points, checks of completeness, ranges and references.

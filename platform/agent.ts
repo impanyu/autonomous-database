@@ -229,6 +229,18 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              week — today is given), calc.spaced (when to review next, SM-2), calc.agenda (each day's entries, free
              stretches, clashes), date.repeat (every 2 weeks on Mon, the last Fri of a month), graph.order (what must
              wait for what: steps, the longest chain, what is ready)
+  service    calc.sla (due by each priority's hours: met, breached, late), calc.queue (M/M/c: utilisation, average wait,
+             servers for a target wait), calc.checklist (share done by list and person, items most often left),
+             calc.capacity (booked against room per slot: over, full), calc.loads (stops, weight, volume per vehicle)
+  people     calc.timesheet (hours and overtime per person per week, overlapping shifts), calc.attendance (present, late,
+             absent, excused per person and period), calc.staffing (staff needed by ratio: short, spare), date.rota (a
+             rotating shift pattern over dates, by team), calc.grades (weighted final mark, letter bands, rank,
+             percentile), calc.dose (doses due every n hours: taken, missed, to come, extra)
+  assets     calc.upkeep (next due by days or by use, overdue), calc.mtbf (failures, time to repair, time between
+             failures, availability), calc.consumption (usage between meter readings, backwards and jumps), calc.fuel
+             (distance per fuel, cost per distance, tank to tank), calc.stocktake (counted against expected: variance, shrink)
+  quality    calc.control (control chart: centre, 3-sigma limits, points out, runs), calc.capability (Cp, Cpk against
+             limits), calc.yield (out ÷ in, loss by reason, rolled over stages), calc.oee (availability × performance × quality)
   a business biz.customers (each customer: how lately, how often, how much — and what kind that makes, who is overdue),
              biz.cohorts (do those won in a month still buy), biz.funnel (where people drop out), biz.abc (which few carry
              the trade), biz.reorder (when to order again), biz.ads (what adverts bring back: ctr, cpa, roas, cac),
