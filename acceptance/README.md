@@ -26,3 +26,10 @@ Each run costs model calls (about 80 to 120 with a strong model), billed to whoe
 4. Send the request: `POST /call` with the trial's `goal*.json` as the body.
 5. Wait until no task is queued or running (`task.list`), then read what each agent reported, the pages (`page.show`),
    the jobs (`job.list`) and the calls used (`model.usage`), and compare the figures with `expected.txt`.
+
+## Runs of `workorders/`
+
+| Run | Model calls | Planted facts found | Pages to put things in | What it showed |
+|---|---|---|---|---|
+| 48 | 103 | all four, to the figure | built, but each person's own | the platform had no way to make what is entered the team's; one round was lost because the class did not say it takes entries |
+| 49 | 91 | all four, to the figure | built as the team's (share: "team"): a call log, a wiki of pages under pages, a signature pad | after the fix; the agents still said rows that leave the file are not deleted (import's {gone: "remove"} came after this run) |
