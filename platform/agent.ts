@@ -188,6 +188,14 @@ they lead to one another; then change what the work asks for with page.update:
         timetable (a week by the hour), keyed (a number pad for a reading, a count, an amount), survey_scale (several marks on one scale),
         status_board (a light for how each stands), price_list (a menu, a tariff), tickets (each with its code as bars), labels (bar codes and QR codes),
         seating (taken and free), standings (who moved up and down), matrix (ticks and crosses over the yes/no fields), notice_board (notices, edged by how serious)
+        (approvals fits by itself where the yes and the no are an approver's — approved, agreed, refused — not where a quote was sent out and accepted by the other side;
+        status_board where a field says the condition of a thing — running, in repair, passed — not a stage of work: that is board and stages)
+  for what is worked by hand or read as a picture (again by the names of the fields; told the fields, any of the right type):
+        spot (a pin set on a map, and all of them on one), tagging (tags put on and taken off a list field), postpone (a due or follow-up date moved on by a day, a week, a month),
+        timed (a stopwatch into a number of minutes, and the minutes week by week), ordering (rows dragged into an order kept in a number), bulk (many rows pasted from a spreadsheet at once),
+        bill (lines with an amount, document by document, each opened as a bill with its total), conversation (messages as speech bubbles, with who and when),
+        shares (a hundred squares divided by an outcome, a reason, a source — or money by category), starred (ratings as stars, and the average by kind),
+        before_after (two pictures to slide between), reporting (who reports to whom, as boxes; any other class that points to itself is tree)
 A page also takes things in: a block whose component takes input (form, quick, paste, upload, sketch, voice, rate,
 check, write …) adds an object to a class marked @entries members, as the person who entered it. Whose it is then is
 said on the block — share: "team" (read and changed by everyone who may open the page: a shared queue of requests, a
@@ -234,6 +242,17 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              week — today is given), calc.spaced (when to review next, SM-2), calc.agenda (each day's entries, free
              stretches, clashes), date.repeat (every 2 weeks on Mon, the last Fri of a month), graph.order (what must
              wait for what: steps, the longest chain, what is ready)
+  search     text.search (rows ranked against a query, BM25), text.snippet (the passage that shows why, words marked),
+             text.query (a search box's signs: "phrase", -not, field:value, OR), text.suggest (did you mean),
+             text.autocomplete (completions by prefix), text.synonyms (widen a query by your own map), text.ngrams,
+             text.phonetic (names by sound)
+  match      match.records (two lists on several weighted fields: matched, ambiguous, none), match.merge (copies of
+             one thing made one row, a rule per field)
+  clean      clean.blanks ("N/A", "-" → empty), clean.chars (invisible characters, curly quotes, full-width),
+             clean.names, clean.address (abbreviations, postcode), clean.codes (check digits: EAN, ISBN, Luhn, IBAN),
+             clean.units ("12 kg" → amount, unit, converted), clean.flags (yes/no → true/false), clean.urls
+  browse     rows.facets (a filter panel's counts, given what is chosen), rows.rank (rows scored on several weighted
+             measures, with why)
   service    calc.sla (due by each priority's hours: met, breached, late), calc.queue (M/M/c: utilisation, average wait,
              servers for a target wait), calc.checklist (share done by list and person, items most often left),
              calc.capacity (booked against room per slot: over, full), calc.loads (stops, weight, volume per vehicle)
