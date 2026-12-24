@@ -79,7 +79,7 @@ const canon=(v:unknown):string=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&
 // there is made, one that is there is changed where it differs, one that is the same is left. Only columns the class has
 // as fields are taken (or as {map} says, field ← column); values are read as the field's type. The same rows again
 // change nothing. origin goes into every change record, so each object says where it came from.
-export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:unknown;map?:unknown;reason?:unknown;dry?:unknown;origin:string;numbered:string;create?:unknown;match?:unknown;refs?:unknown;readers?:string[];prefix?:string}):Promise<Row>{
+export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:unknown;map?:unknown;reason?:unknown;dry?:unknown;origin:string;numbered:string;create?:unknown;match?:unknown;refs?:unknown;readers?:string[];prefix?:string;gone?:unknown}):Promise<Row>{
  const o=await import('./objects');const table=a.table,columns=columnsOf(table);
  const k=await o.describe(db,c,{name:String(a.class)}) as {class:string;fields:{key:string;type:string;ref?:string}[]};
  const reason=String(a.reason||'').trim();if(reason.length<3)throw new Error('Say why (reason): every change names its reason.');
@@ -135,19 +135,31 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
     if(Object.keys(diff).length){if(!dry){await o.update(db,c,{class:k.class,id,data:diff,reason:why,...(a.readers?{readers:a.readers}:{})});have.set(id,{...cur,...diff});}updated++;}else same++;}
   }catch(e){if(failed.length<50)failed.push({row:i+1,error:String((e as Error).message)});else if(failed.length===50)failed.push({row:i+1,error:'… and more'});}
  }
- return {class:k.class,rows:table.rows.length,created,updated,same,failed,...(matched?{unmatched}:{}),...(a.create===false?{absent}:{}),...(refMaps.size?{unresolved}:{}),...(duplicates?{duplicates,duplicates_note:duplicates+' rows have the same '+(key?'"'+key+'"':'key')+' as a later row and were passed over: that column does not tell the rows apart. Name a column that does (key), or leave them as one object each key.'}:{}),...(dry?{dry:true}:{}),fields_taken:taken.map(f=>f.key),...(left.length?{columns_left:left,columns_note:'These columns are not fields of '+k.class+': add the fields to the class, or name them with {map}.'}:{}),key:key||'(numbered by row)'};
+ // What left the file leaves the class ({gone: "remove"}): only when every row was taken, only objects the layer keeps
+ // (what a person entered by hand is theirs and stays), and never more than half of them at once — a file cut short
+ // must not empty the class.
+ const went:Row={};
+ if(a.gone!==undefined&&a.gone!==null&&a.gone!==''){
+  if(a.gone!=='remove')throw new Error('gone is "remove" (objects whose key is no longer in the file are deleted), or left out (they stay).');
+  if(!key||matched||pre)throw new Error('gone: "remove" needs a key column that names each object itself (no match).');
+  if(failed.length)went.gone_note='Nothing was removed: '+failed.length+' rows were not taken, so what is missing cannot be told from what failed.';
+  else{const here=new Set(table.rows.map((r,i)=>idFor(r,i)).filter(Boolean));
+   const kept=(await db.query<{id:string}>(`select id from objects where kind=$1 and (writers is null or writers='[]'::jsonb)`,[k.class])).rows.map(r=>r.id),gone=kept.filter(id=>!here.has(id));
+   if(gone.length&&gone.length*2>kept.length)went.gone_note='Nothing was removed: '+gone.length+' of '+kept.length+' objects are not in the file — more than half, which looks like a file cut short. Delete them by hand if that is meant.';
+   else{if(!dry)for(const id of gone)await o.remove(db,c,{class:k.class,id,reason:'no longer '+a.origin.replace(/^from /,'in ')});went.removed=gone.length;}}}
+ return {class:k.class,rows:table.rows.length,created,updated,same,failed,...went,...(matched?{unmatched}:{}),...(a.create===false?{absent}:{}),...(refMaps.size?{unresolved}:{}),...(duplicates?{duplicates,duplicates_note:duplicates+' rows have the same '+(key?'"'+key+'"':'key')+' as a later row and were passed over: that column does not tell the rows apart. Name a column that does (key), or leave them as one object each key.'}:{}),...(dry?{dry:true}:{}),fields_taken:taken.map(f=>f.key),...(left.length?{columns_left:left,columns_note:'These columns are not fields of '+k.class+': add the fields to the class, or name them with {map}.'}:{}),key:key||'(numbered by row)'};
 }
 
 // Take the rows of a file into a class.
-export async function importRows(db:Db,c:Caller,a:{class?:string;file?:unknown;rows?:unknown;key?:unknown;map?:unknown;reason?:unknown;dry?:unknown;how?:unknown}):Promise<unknown>{
+export async function importRows(db:Db,c:Caller,a:{class?:string;file?:unknown;rows?:unknown;key?:unknown;map?:unknown;reason?:unknown;dry?:unknown;how?:unknown;gone?:unknown}):Promise<unknown>{
  // Rows the caller holds (worked out by a script, given by a tool) are taken the same way as a file's.
  if(a.rows!==undefined&&a.rows!==null){
   if(a.file!==undefined&&a.file!==null)throw new Error('import takes a file or rows, not both.');
   if(!Array.isArray(a.rows)||a.rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw new Error('rows is a list of objects: [{id: "…", <field>: …}, …].');
   const rows=a.rows as Record<string,unknown>[];const columns=[...new Set(rows.flatMap(r=>Object.keys(r)))];
   if(!rows.length)return {created:0,updated:0,same:0,rows:0};
-  return takeRows(db,c,{class:a.class,table:{format:'json',columns,rows:rows.map(r=>Object.fromEntries(columns.map(k=>[k,r[k]??null])))},key:a.key??(columns.includes('id')?'id':undefined),map:a.map,reason:a.reason,dry:a.dry,origin:'rows given by '+c.by,numbered:'rows'});
+  return takeRows(db,c,{class:a.class,table:{format:'json',columns,rows:rows.map(r=>Object.fromEntries(columns.map(k=>[k,r[k]??null])))},key:a.key??(columns.includes('id')?'id':undefined),map:a.map,reason:a.reason,dry:a.dry,gone:a.gone,origin:'rows given by '+c.by,numbered:'rows'});
  }
  const {file,table}=await tableOf(db,c,a.file,a.how);
- return {file:file.id,...await takeRows(db,c,{class:a.class,table,key:a.key,map:a.map,reason:a.reason,dry:a.dry,origin:'from the file '+file.id,numbered:String(file.id)})};
+ return {file:file.id,...await takeRows(db,c,{class:a.class,table,key:a.key,map:a.map,reason:a.reason,dry:a.dry,gone:a.gone,origin:'from the file '+file.id,numbered:String(file.id)})};
 }

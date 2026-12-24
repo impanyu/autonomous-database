@@ -107,7 +107,8 @@ administrator set up (a resource of kind browser), under the same rules: no key,
 The same rows by more than one way: an operation names the others in otherwise: ["<operation>", …] — tried in order
 when it fails (the official interface first, a published file next, the page last); the answer says which way gave it.
 A file someone sent is read the same way: file.list({q: "…"}), file.inspect({id}) shows its rows and a class written
-from them, <class>.import({file: "<id>", reason: "…"}) takes them in ({how: {sheet: "2024"}} names a part).
+from them, <class>.import({file: "<id>", reason: "…"}) takes them in ({how: {sheet: "2024"}} names a part);
+{gone: "remove"} also deletes what is no longer in the file (a file that is the whole truth each time it is sent).
 A file sent again under the same name is a new file with a new id. {file: "orders.csv"} — the name instead of the id —
 means the newest sent under it: a job that keeps a class in step with a file names the file that way
 (job.install({id: "data.from_file", params: {class: "order", file: "orders.csv", key: "order_no"}}) is that job;

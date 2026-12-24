@@ -162,6 +162,18 @@ test('data.from_file: a class follows a file as it is sent again under its name'
  await call('class.define',{reason:'bins',source:'class bin_item {\n  @layer data\n  name: text\n}'});await imp.keep(db,way,{name:'bins.txt',bytes:enc('code;name\nB1;Nails\nB2;Screws\n')});
  await call('job.install',{id:'data.from_file',params:{class:'bin_item',file:'bins.txt',key:'code',how:{separator:';'}}},data);
  const bins=await run('data.from_file_bin_item',data);assert.equal(bins.error,undefined,JSON.stringify(bins).slice(0,400));assert.equal(bins.returned.created,2);
+ // what left the file leaves the class when the job is told so — but not what a person entered, and never more than half at once
+ await call('class.define',{reason:'a register that is the whole truth',source:'class tenant {\n  @layer data\n  @entries members\n  name: text\n}'});
+ await imp.keep(db,way,{name:'tenants.csv',bytes:enc('code,name\nT1,Ada\nT2,Ben\nT3,Cai\nT4,Dee\n')});
+ await call('job.install',{id:'data.from_file',params:{class:'tenant',file:'tenants.csv',key:'code',gone:'remove'}},data);
+ const t1=await run('data.from_file_tenant',data);assert.equal(t1.error,undefined,JSON.stringify(t1).slice(0,500));assert.deepEqual(t1.returned,{objects:4,created:4,updated:0,same:0,removed:0});
+ const access=await at('access'),o=await at('objects');await o.create(db,access.callerOfUser({id:'amy',role:'member'}),{class:'tenant',id:'by-hand',data:{name:'Eve'},reason:'entered by hand'});
+ await new Promise(r=>setTimeout(r,15));await imp.keep(db,way,{name:'tenants.csv',bytes:enc('code,name\nT1,Ada\nT2,Ben\nT4,Dee\n')});
+ assert.deepEqual((await run('data.from_file_tenant',data)).returned,{objects:4,created:0,updated:0,same:3,removed:1});
+ assert.equal(await call('tenant.get',{id:'T3'},data),null);assert.equal((await call('tenant.get',{id:'by-hand'},data)).name,'Eve');
+ await new Promise(r=>setTimeout(r,15));await imp.keep(db,way,{name:'tenants.csv',bytes:enc('code,name\nT1,Ada\n')});
+ const cut=(await run('data.from_file_tenant',data)).returned;assert.equal(cut.removed,undefined);assert.match(cut.note,/more than half/);assert.equal((await call('tenant.get',{id:'T4'},data)).name,'Dee');
+ await assert.rejects(call('tenant.import',{rows:[{id:'T1',name:'Ada'}],gone:'yes',reason:'wrong word'},data),/gone is "remove"/);
 });
 
 test('data.from_file on a workbook: one job a sheet, and both follow the workbook as it is sent again',async()=>{

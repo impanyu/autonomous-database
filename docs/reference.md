@@ -662,7 +662,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `data.insights` | data |  | What the refinery found, kept in the data layer |
 | `data.read_links` | data | class, url, most? | Each address kept is read and summed up |
 | `data.refresh` | data | class | A class brought up to date from all its feeds |
-| `data.from_file` | data | class, file, key?, how? | A class kept in step with a file that is sent again |
+| `data.from_file` | data | class, file, key?, how?, gone? | A class kept in step with a file that is sent again |
 | `io_out.send_rows` | io_out | class, fields, outlet, title?, sort?, where?, rows?, date?, days?, on? | A class's rows sent out, by chat or mail |
 | `io_out.page_check` | io_out | page | Whether a page still shows something in every block |
 | `audit.completeness` | audit | class, fields, least?, most? | How much of a class is filled in |
