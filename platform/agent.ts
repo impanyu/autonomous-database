@@ -207,6 +207,17 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              sent twice lands on one object), currency (the caller gives the rates), rhythm (when in the week things
              happen); text.sentiment (pleased or not, by rule), text.contact (emails and phones written one way);
              geo.round (the order to visit stops in); biz.depreciation, biz.tiers (commission, bands), biz.pace (will the budget last)
+  notes      text.distinctive (the words that mark each text out against the others — text.keywords is the whole set),
+             text.related (the notes nearest a note, by words), text.links (the links written in texts, and which lead to
+             nothing) → text.backlinks (who points to each page, orphans, dead ends), text.unlinked (a title named but
+             not linked), text.highlights (what a reader marked), text.quotes, text.terms (names and acronyms, for a glossary)
+  a page     text.outline (its contents, numbered, with anchors), text.sections (cut at its headings — text.split cuts by
+             length), text.frontmatter (the head between --- lines, as fields), text.tasks (checklist lines as rows:
+             done, due, who), text.table (a table written or pasted in a text, as rows)
+  lists      calc.tags (tags counted, and which go together), calc.streak (days in a row), calc.due (overdue, today, this
+             week — today is given), calc.spaced (when to review next, SM-2), calc.agenda (each day's entries, free
+             stretches, clashes), date.repeat (every 2 weeks on Mon, the last Fri of a month), graph.order (what must
+             wait for what: steps, the longest chain, what is ready)
   a business biz.customers (each customer: how lately, how often, how much — and what kind that makes, who is overdue),
              biz.cohorts (do those won in a month still buy), biz.funnel (where people drop out), biz.abc (which few carry
              the trade), biz.reorder (when to order again), biz.ads (what adverts bring back: ctr, cpa, roas, cac),
