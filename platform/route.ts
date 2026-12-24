@@ -25,8 +25,8 @@ async function readyPages(db:Db):Promise<Page[]>{
  const lib=await import('./pagelib'),{parseDefs}=await import('./language/define'),packs=(await (await import('./application')).installed()).packs,out:Page[]=[];
  const add=(cls:string,d:Row,words:string,pack:boolean)=>{for(const r of lib.readyFor(cls,d as never,words))out.push({id:r.id,title:r.title,means:r.means,summary:r.summary,block:r.search?0:-1,ready:{cls,pattern:r.pattern,pack}});};
  const kinds=(await db.query<{name:string;title:string;means:string;fields:Row[];storage:Row|null}>(`select name, title, means, fields, storage from object_kinds where layer='data' and origin='agent'`)).rows,here=new Set(kinds.map(k=>k.name));
- for(const k of kinds){const d=await (await import('./objects')).describe(db as never,{writes:[],sees:[...LAYERS],by:'route'},{name:k.name}).catch(()=>null) as Row|null;if(d)add(k.name,d,'',false);}
- for(const p of Object.values(packs)){if(here.has(p.id))continue;try{const c=(parseDefs(p.definition).classes as Row[]).find(x=>x.name===p.id);if(c&&c.entries==='members')add(p.id,{means:c.means||p.means,fields:c.fields,entries:'members'},p.title+' '+(p.also||''),true);}catch{/* not offered */}}
+ for(const k of kinds){const d=await (await import('./objects')).describe(db as never,{writes:[],sees:[...LAYERS],by:'route'},{name:k.name}).catch(()=>null) as Row|null;if(d)add(k.name,{...d,...(packs[k.name]?{many:packs[k.name].title}:{})},'',false);}
+ for(const p of Object.values(packs)){if(here.has(p.id))continue;try{const c=(parseDefs(p.definition).classes as Row[]).find(x=>x.name===p.id);if(c&&c.entries==='members')add(p.id,{many:p.title,means:c.means||p.means,fields:c.fields,entries:'members'},p.title+' '+(p.also||''),true);}catch{/* not offered */}}
  readyKept=out;readyAt=Date.now();readySig=sig;return out;
 }
 // The field the first part of a page asks for first (the address, on a page that keeps addresses).

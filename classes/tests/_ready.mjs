@@ -7,7 +7,7 @@ app.install({sources:lib.sourceLibrary(),packs:cls.classLibrary()});
 const db=await openDb({memory:true});const boss=layers.callerFor('work','user:admin'),amy={writes:[],sees:['io_out'],by:'user:amy',user:'amy'},sys={writes:[...layers.LAYERS],sees:[...layers.LAYERS],by:'route:audit'};
 let made=0,shown=0;const bad=[],seen=new Set();
 for(const p of cls.PACKS){const c=parseDefs(p.definition).classes.find(x=>x.name===p.id);if(!c||c.entries!=='members')continue;
- const ready=pl.readyFor(p.id,{means:c.means,fields:c.fields,entries:'members'},p.title+' '+(p.also||''));
+ const ready=pl.readyFor(p.id,{many:p.title,means:c.means,fields:c.fields,entries:'members'},p.title+' '+(p.also||''));
  try{await packs.install(db,sys,{ids:[p.id],reason:'audit'});}catch(e){bad.push(p.id+' class: '+String(e.message).slice(0,160));continue;}
  for(const pattern of [...new Set(ready.map(r=>r.pattern))]){
   try{const m=await pl.install(db,sys,{id:pattern,params:{class:p.id},audience:'members',renew:true,reason:'audit'});made+=m.made.length;

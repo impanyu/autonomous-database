@@ -6,7 +6,7 @@
 // with page.update like any other.
 import type {Db,Row} from './db';import type {Caller} from './layers';import {foundBy} from './joblib';
 type F={key:string;type:string;means?:string;required?:boolean;unique?:boolean;indexed?:boolean;searchable?:boolean;by?:string};
-type Shape={cls:string;title:string;means:string;fields:F[];name:string;listed:string[];narrow:string[];search:boolean;dates:string[];numbers:string[];kinds:string[];where:Row|null;long:string[];links:string[];pictures:string[];entries:boolean;flags:string[]};
+type Shape={cls:string;many?:string;title:string;means:string;fields:F[];name:string;listed:string[];narrow:string[];search:boolean;dates:string[];numbers:string[];kinds:string[];where:Row|null;long:string[];links:string[];pictures:string[];entries:boolean;flags:string[]};
 // The field of a class that points to the class itself, when there is exactly one: what sits above an object.
 const above=(s:Shape):string|null=>{const own=s.fields.filter(f=>f.type==='ref'&&String((f as F&{ref?:string}).ref||'')===s.cls);return own.length===1?own[0].key:null;};
 type Param={key:string;type:'class'|'field'|'fields'|'number';means:string;required?:boolean;of?:'date'|'number'|'text'|'any'};
@@ -18,11 +18,14 @@ const NAMES=['name','title','label','headline','subject','full_name','display_na
 const PICS=/^(image|photo|picture|thumbnail|logo|poster|cover|avatar|icon|image_url|photo_url)$/;
 const LINKS=/^(url|link|website|homepage|wikipedia|source_url|doi)$/;
 // The names by which a class is known to hold money, a score people gave, or a day its work was done: a page fits on its own only then.
+// A sum that moved (what a page of money in and out adds up) — not a price, a value hoped for or a balance held.
+const MOVED=/^(amount|sum|net|total|paid|spent|cost|revenue|gross|fee|refunded)(?!.*_(hours|minutes|days|count|rate|share)$)(_[a-z]+)?$/;
 const MONEY=/^(amount|sum|net|total|value|balance|paid|spent|cost|price|revenue|gross|fee|refunded)(?!.*_(hours|minutes|days|count|rate|share)$)(_[a-z]+)?$/,BEGIN=/^(start|starts|started|begin|begins|began|from|first_day|check_in|valid_from|lent|taken|given|out)(_at|_on|_date|_day)?$/,END=/^(end|ends|ended|until|to|due|last_day|finish|finishes|finished|check_out|expires|valid_until)(_at|_on|_date|_day)?$/,STOCK=/^(stock|inventory|on_hand|in_stock|quantity_on_hand|units_in_stock)(_[a-z]+)?$/,SCORE=/^(score|rating|satisfaction|nps|stars|csat)$/,DONE=/^(resolved|closed|completed|done|solved|finished|shipped|delivered|fulfilled|returned|sent|collected|received|settled|claimed)(_at|_on|_date)?$/;
-const cap=(s:string)=>s.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+// A field's name as words: a unit at its end goes in brackets (area_ha: "Area (ha)", temperature_c: "Temperature (°C)").
+const cap=(s:string)=>s.replace(/^(temp|temperature)_([cf])$/,(_,a,u)=>a+' (°'+u.toUpperCase()+')').replace(/_(ha|kg|mm|cm|km|kwh|ml|mb|gb|pct|usd|eur)$/,(_,u)=>' ('+(u==='pct'?'%':u==='kwh'?'kWh':u==='usd'||u==='eur'||u==='mb'||u==='gb'?u.toUpperCase():u)+')').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const plural=(s:string)=>/(s|x|ch|sh)$/.test(s)?s+'es':/[^aeiou]y$/.test(s)?s.slice(0,-1)+'ies':s+'s';
 // What a class is like, for laying pages out.
-export function shapeOf(cls:string,d:{is?:string;means?:string;fields?:F[];entries?:string}):Shape{
+export function shapeOf(cls:string,d:{is?:string;many?:string;means?:string;fields?:F[];entries?:string}):Shape{
  const fields=(d.fields||[]).filter(f=>f.key!=='id'&&!f.by);const plain=fields.filter(f=>['text','number','date','flag','ref'].includes(f.type));
  const name=NAMES.find(n=>fields.some(f=>f.key===n&&f.type==='text'))||fields.find(f=>f.type==='text'&&f.required&&!LONG.test(f.key))?.key||fields.find(f=>f.type==='text'&&!LONG.test(f.key)&&!LINKS.test(f.key)&&!PICS.test(f.key))?.key||'id';
  const long=fields.filter(f=>f.type==='text'&&LONG.test(f.key)).map(f=>f.key),links=fields.filter(f=>f.type==='text'&&LINKS.test(f.key)).map(f=>f.key),pictures=fields.filter(f=>f.type==='text'&&PICS.test(f.key)).map(f=>f.key);
@@ -30,12 +33,14 @@ export function shapeOf(cls:string,d:{is?:string;means?:string;fields?:F[];entri
  const where=place?{place}:lat&&lon?{lat,lon}:null;const coords=where?Object.values(where) as string[]:[];
  const listed=[name,...plain.filter(f=>f.key!==name&&!long.includes(f.key)&&!pictures.includes(f.key)&&!coords.includes(f.key)&&!links.includes(f.key)).map(f=>f.key)].filter(k=>k!=='id').slice(0,7);
  const narrow=fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag'||f.type==='ref')&&f.key!==name).map(f=>f.key).slice(0,3);
- return {cls,title:d.is&&String(d.is)!==cls?String(d.is):cap(cls),means:String(d.means||''),fields,name,listed:listed.length?listed:['id'],narrow,search:fields.some(f=>f.searchable),dates:fields.filter(f=>f.type==='date').map(f=>f.key),
+ return {cls,...(d.many?{many:String(d.many).toLowerCase()}:{}),title:d.is&&String(d.is)!==cls?String(d.is):cap(cls),means:String(d.means||''),fields,name,listed:listed.length?listed:['id'],narrow,search:fields.some(f=>f.searchable),dates:fields.filter(f=>f.type==='date').map(f=>f.key),
   numbers:fields.filter(f=>f.type==='number'&&!coords.includes(f.key)).map(f=>f.key),kinds:fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag')&&f.key!==name).map(f=>f.key),where,long,links,pictures,entries:d.entries==='members',flags:fields.filter(f=>f.type==='flag').map(f=>f.key)};}
 const withId=(fs:string[])=>fs.includes('id')?fs:['id',...fs];
 // A block whose rows lead on to the page of one object, when there is one.
 const leading=(c:Ctx,b:Row):Row=>c.detail&&Array.isArray(b.fields)?{...b,fields:withId(b.fields as string[]),open:{page:c.detail,param:'id'}}:b;
-const things=(s:Shape)=>plural(s.title.toLowerCase());
+// What the objects of a class are called, many of them: the library's own words for a class it made ready
+// ("tools signed out"), else the class's name made plural.
+const things=(s:Shape)=>s.many||plural(s.title.toLowerCase());
 // The field of a class that holds a sentence to read.
 const SAID=['sentence','says','finding','statement','conclusion','text','summary','message','note'];
 const said=(s:Shape):string|null=>SAID.find(n=>s.fields.some(f=>f.key===n&&f.type==='text'))||null;
@@ -227,8 +232,8 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
     ...(k?[{title:'By '+say(k),class:s.cls,group:[k],agg:{...sums,...rs},sort:'-'+used[0],limit:50},{title:cap(say(rates[0].as))+' by '+say(k),class:s.cls,group:[k],agg:{...rs,[used[0]]:'sum:'+used[0]},sort:'-'+used[0],limit:20,show:'bar',with:{x:k,y:rates[0].as}}]:[]),
     ...(d?rates.slice(0,3).map(r=>({title:cap(say(r.as))+', month by month',class:s.cls,group:[d+':month'],agg:{[r.as]:aggOf(r)},sort:d+'_month',limit:240,show:'line',with:{x:d+'_month',y:r.as}})):[])]}];}},
  {id:'money',title:'Money in and out',means:'For a class whose objects are movements of money, in above zero and out below — bank lines, a ledger, payment account movements: what was left of each month, what came in and what went out month by month, the totals, what the money went on by kind, and the largest sums out.',params:[CLASS,{key:'date',type:'field',of:'date',means:'The day of the movement (the first date field when left out).'},{key:'amount',type:'field',of:'number',means:'The amount, in above zero and out below (the first number when left out).'},{key:'kind',type:'field',of:'text',means:'What sort of movement (a field called kind, type or category, else the first indexed field, when left out).'}],
-  needs:(s,p)=>!((p.date||s.dates.length)&&(p.amount||s.numbers.length))?no('no '+(!(p.date||s.dates.length)?'field of type date':'number')+': a movement of money has a day and an amount.')(s):p.amount||s.numbers.some(f=>MONEY.test(f))?null:no('no number called amount, sum, net, total, value, balance, paid, cost or revenue: say which number is the money — amount: "'+s.numbers[0]+'".')(s),
-  makes:c=>{const s=c.s,d=pick(s,c.p,'date',s.dates),v=pick(s,c.p,'amount',[...s.numbers.filter(f=>MONEY.test(f)),...s.numbers]),k=typeof c.p.kind==='string'&&c.p.kind?c.p.kind:s.fields.find(f=>f.type==='text'&&/^(kind|type|category)$/.test(f.key))?.key||s.kinds[0]||null,m=d+':month',mc=d+'_month',note=s.listed.find(x=>x!==s.name&&x!==d&&x!==v&&x!==k);
+  needs:(s,p)=>!((p.date||s.dates.length)&&(p.amount||s.numbers.length))?no('no '+(!(p.date||s.dates.length)?'field of type date':'number')+': a movement of money has a day and an amount.')(s):p.amount||s.numbers.some(f=>MOVED.test(f))?null:no('no number called amount, sum, net, total, paid, spent, cost, revenue or fee (a price, a value or a balance is not a movement): say which number is the money — amount: "'+s.numbers[0]+'".')(s),
+  makes:c=>{const s=c.s,d=pick(s,c.p,'date',s.dates),v=pick(s,c.p,'amount',[...s.numbers.filter(f=>MOVED.test(f)),...s.numbers.filter(f=>MONEY.test(f)),...s.numbers]),k=typeof c.p.kind==='string'&&c.p.kind?c.p.kind:s.fields.find(f=>f.type==='text'&&/^(kind|type|category)$/.test(f.key))?.key||s.kinds[0]||null,m=d+':month',mc=d+'_month',note=s.listed.find(x=>x!==s.name&&x!==d&&x!==v&&x!==k);
    return [{id:c.ids.money,title:cap(things(s))+': money in and out',means:'What came in and went out of the '+things(s)+' month by month, and what was left.',blocks:[
     {title:'What was left of each month',class:s.cls,group:[m],agg:{net:'sum:'+v},sort:mc,limit:240,show:'column',with:{x:mc,y:'net'}},
     {title:'In all',class:s.cls,group:[],agg:{net:'sum:'+v,movements:'count'},show:'numbers'},
@@ -375,7 +380,7 @@ const SUFFIX:Record<string,string>={browse:'_list',detail:'_page',map:'_map',wor
 // pattern that fits would make, with its title and what it shows — what the front page's box may offer before the
 // page exists. Pages opened with a param (the page of one object) are made along with their pattern, not offered.
 export type Ready={id:string;cls:string;pattern:string;title:string;means:string;summary:string;search:boolean};
-export function readyFor(cls:string,d:{is?:string;means?:string;fields?:F[];entries?:string},words=''):Ready[]{
+export function readyFor(cls:string,d:{is?:string;many?:string;means?:string;fields?:F[];entries?:string},words=''):Ready[]{
  if(!NAME.test(cls)||cls.length>30)return [];const s=shapeOf(cls,d),ids:Record<string,string>=Object.fromEntries(Object.entries(SUFFIX).map(([k,suf])=>[k,cls+suf])),out:Ready[]=[];
  for(const p of Object.values(PATTERNS)){if(p.id==='site'||p.id==='detail'||p.params.some(x=>x.required&&x.key!=='class'))continue;
   try{if(p.needs?.(s,{}))continue;
@@ -403,7 +408,7 @@ export async function install(db:Db,c:Caller,a:{id?:unknown;params?:unknown;name
  const unknown=Object.keys(given).filter(k=>k!=='example'&&!p.params.some(x=>x.key===k));if(unknown.length)throw new Error('"'+p.id+'" is not told '+unknown.join(', ')+'. It is told: '+p.params.map(x=>x.key+(x.required?'':'?')+' ('+x.means+')').join(' ')+'.');
  const cls=String(given.class||'');if(!NAME.test(cls))throw new Error('"'+p.id+'" needs class: '+CLASS.means);
  const d=await o.describe(db as never,{writes:[],sees:['io_in','data','refine','io_out','audit','work'],by:c.by},{name:cls}).catch(()=>null) as Row|null;if(!d)throw new Error('There is no class "'+cls+'". class.list({}) lists the classes.');
- const s=shapeOf(cls,d as never);const have=['id',...s.fields.map(f=>f.key)];
+ const many=(await (await import('./application')).installed()).packs[cls]?.title;const s=shapeOf(cls,{...(d as Row),...(many?{many}:{})} as never);const have=['id',...s.fields.map(f=>f.key)];
  for(const x of p.params){if(x.key==='class')continue;const v=given[x.key];if(v===undefined||v===null||v===''){if(x.required)throw new Error('"'+p.id+'" needs '+x.key+': '+x.means);continue;}
   if(x.type==='number'){if(typeof v!=='number'||!(v>0))throw new Error(x.key+' is a number above zero (got '+JSON.stringify(v).slice(0,40)+'): '+x.means);continue;}
   if(x.type==='fields'){const list=typeof v==='string'?v.split(',').map(y=>y.trim()).filter(Boolean):v;if(!Array.isArray(list)||!list.length||list.length>24||list.some(y=>typeof y!=='string'||!have.includes(y)||y==='id'))throw new Error(x.key+' is a list of fields of "'+cls+'" ('+have.filter(y=>y!=='id').join(', ')+'): '+x.means);given[x.key]=list;continue;}
