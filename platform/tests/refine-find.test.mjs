@@ -228,3 +228,12 @@ test('no tool here breaks on nothing, on junk, or on the wrong kind of argument'
   'rows.facets':{rows:junk2,fields:['a','b'],where:{a:'q'}},'rows.rank':{rows:junk2,by:['a','b']}};
  assert.deepEqual(Object.keys(ok).sort(),Object.keys(FIND).sort());for(const [name,args] of Object.entries(ok)){const r=FIND[name].run(args);assert.ok(r&&typeof r==='object'&&!/NaN|Infinity|\[object/.test(JSON.stringify(r)),name);}
 });
+
+// "leak" finds "leaking": the row about the leak comes before the one that only shares "kitchen".
+test('text.search compares English words without their endings unless told exact',async()=>{
+ const {FIND}=await at('refine-find');const rows=[{t:'Leaking tap in kitchen',b:'water under the sink'},{t:'Broken window',b:'glass cracked'},{t:'Kitchen light out',b:'bulb gone'}];
+ const r=FIND['text.search'].run({rows,query:'kitchen leak'});assert.equal(r.rows[0].t,'Leaking tap in kitchen');assert.deepEqual(r.rows[0].matched,['kitchen','leak']);assert.equal(r.n,2);
+ const e=FIND['text.search'].run({rows,query:'kitchen leak',exact:true});assert.deepEqual(e.rows.map(x=>x.matched),[['kitchen'],['kitchen']]);
+ const p=FIND['text.search'].run({rows:[{t:'three invoices'},{t:'one invoice'},{t:'ran running'}],query:'invoice runs'});assert.equal(p.n,3);
+ assert.throws(()=>FIND['text.search'].run({rows,query:'x',exact:'yes'}),/exact is true/);
+});
