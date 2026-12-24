@@ -118,15 +118,15 @@ test('a day\'s agenda, a date that comes round, the order work can be done in',(
  assert.deepEqual(e.days.map(x=>[x.entries.length,x.busy_minutes,x.free]),[[1,30,[{from:'08:30',to:'10:00',minutes:90}]],[0,0,[{from:'08:00',to:'10:00',minutes:120}]]]);assert.deepEqual(e.days[0].entries[0],{row:1,from:'00:00',to:'08:30'});
  assert.throws(()=>t('calc.agenda',{rows:[],start:'s',hours:['17:00','09:00']}),/working day begins and ends/);
  const r=(x)=>t('date.repeat',x).dates;
- assert.deepEqual(r({from:'2026-12-23',every:'week',count:3}),['2026-12-23','2026-12-30','2027-01-06']);
- assert.deepEqual(r({from:'2026-12-21',every:'2 weeks',on:['Thu','Mon'],count:4}),['2026-12-21','2026-12-24','2027-01-04','2027-01-07']);
- assert.deepEqual(r({from:'2026-01-31',every:'month',count:3}),['2026-01-31','2026-02-28','2026-03-31']);
+ assert.deepEqual(r({from:'2026-12-23',every:'week',times:3}),['2026-12-23','2026-12-30','2027-01-06']);
+ assert.deepEqual(r({from:'2026-12-21',every:'2 weeks',on:['Thu','Mon'],times:4}),['2026-12-21','2026-12-24','2027-01-04','2027-01-07']);
+ assert.deepEqual(r({from:'2026-01-31',every:'month',times:3}),['2026-01-31','2026-02-28','2026-03-31']);
  // December 2026 ends on a Thursday, so its last Friday is the 25th; 1 January 2027 is a Friday, so that month's last is the 29th
- assert.deepEqual(r({from:'2026-01-01',every:'month',on:'last Fri',count:2,after:'2026-12-23'}),['2026-12-25','2027-01-29']);
- assert.deepEqual(r({from:'2026-12-01',every:'month',on:'2nd Tue',count:2}),['2026-12-08','2027-01-12']);
- assert.deepEqual(r({from:'2026-12-10',every:'month',on:[1,'last'],count:3}),['2026-12-31','2027-01-01','2027-01-31']);
+ assert.deepEqual(r({from:'2026-01-01',every:'month',on:'last Fri',times:2,after:'2026-12-23'}),['2026-12-25','2027-01-29']);
+ assert.deepEqual(r({from:'2026-12-01',every:'month',on:'2nd Tue',times:2}),['2026-12-08','2027-01-12']);
+ assert.deepEqual(r({from:'2026-12-10',every:'month',on:[1,'last'],times:3}),['2026-12-31','2027-01-01','2027-01-31']);
  assert.deepEqual(t('date.repeat',{from:'2026-12-23',every:'day',until:'2026-12-25'}),{dates:['2026-12-23','2026-12-24','2026-12-25'],n:3,every:'day'});
- assert.deepEqual(r({from:'2024-02-29',every:'year',count:3}),['2024-02-29','2025-02-28','2026-02-28']);assert.equal(t('date.repeat',{from:'2026-01-01',every:'3 days',count:2}).more,true);
+ assert.deepEqual(r({from:'2024-02-29',every:'year',times:3}),['2024-02-29','2025-02-28','2026-02-28']);assert.equal(t('date.repeat',{from:'2026-01-01',every:'3 days',times:2}).more,true);
  assert.throws(()=>t('date.repeat',{from:'2026-01-01',every:'fortnight'}),/how often/);assert.throws(()=>t('date.repeat',{from:'2026-01-01',every:'week',on:['Someday']}),/weekdays/);
  // design 0–2, build 2–7, docs 2–3, ship 7–8: the whole takes 8; docs could slip 4 (it must end by 7), the rest none
  const g=t('graph.order',{rows:[{id:'design',after:null,d:2},{id:'build',after:'design',d:5},{id:'docs',after:'design',d:1},{id:'ship',after:['build','docs'],d:1},{id:'x',after:'y'},{id:'y',after:'x'},{id:'z',after:'ghost'}],id:'id',after:'after',length:'d'});
@@ -135,4 +135,10 @@ test('a day\'s agenda, a date that comes round, the order work can be done in',(
  const w=t('graph.order',{rows:[{id:'c',after:'b'},{id:'b',after:'a'},{id:'a',ok:true}],id:'id',after:'after',done:'ok'});
  assert.deepEqual([w.rows.map(x=>[x.id,x.step,x.state]),w.ready,w.rows[2].waits_for],[[['a',1,'done'],['b',2,'ready'],['c',3,'waiting']],['b'],['b']]);
  assert.throws(()=>t('graph.order',{rows:[{id:1}],after:'after'}),/id is the name of a field/);
+});
+
+// Every call may carry the platform's own true-or-false arguments (dry, read_only, count, renew): a tool that
+// used one of those names for something else would be refused before it ran.
+test('no tool here takes one of the platform\'s own arguments for its own use',()=>{
+ for(const [id,tool] of Object.entries(KNOW))assert.ok(!/[{ ,](dry|read_only|count|renew)\??[,}]/.test(tool.args),id+' takes '+tool.args);
 });
