@@ -897,7 +897,9 @@ export async function showPage(db:EntityDb,c:Caller,a:{id?:unknown;block?:unknow
  const shows=[...new Set(blocks.map(b=>b&&b.class).filter(x=>typeof x==='string') as string[])];const about:Row[]=[];
  if(only===null){for(const n of shows){const k=await kindOf(db,n).catch(()=>null);if(k&&sees(c,k.layer))about.push({class:n,layer:k.layer});}}
  const related=only===null?(await pagesOf(db,c,shows,String(p.id))).filter(x=>!x.params).slice(0,12):[];
- const lead=(out.find(b=>b['class']!==undefined&&Array.isArray(b.rows))?.rows as Row[]|undefined)?.[0];
+ // {field} in a title is filled from the row the page was opened with (the one whose id a param gives), else from the first row shown
+ const shownRows=out.filter(b=>b['class']!==undefined&&Array.isArray(b.rows)).map(b=>b.rows as Row[]),asked=given?Object.values(given).map(String):[];
+ const lead=shownRows.flat().find(r=>r&&r.id!==undefined&&asked.includes(String(r.id)))||shownRows[0]?.[0];
  const named=only===null&&/\{[a-z][a-z0-9_]*\}/.test(String(p.title))?String(p.title).replace(/\{([a-z][a-z0-9_]*)\}/g,(_m,f:string)=>lead&&lead[f]!==undefined&&lead[f]!==null?String(lead[f]):'').replace(/\s+/g,' ').trim()||'—':p.title;
  return {id:p.id,title:named,means:p.means||'',audience,...(given?{params:given}:{}),...(about.length?{classes:about}:{}),...(related.length?{related}:{}),...(p.layout&&p.layout!=='scroll'?{layout:p.layout}:{}),blocks:out};
 }

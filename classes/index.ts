@@ -1187,6 +1187,16 @@ export const PACKS:ClassPack[]=[
   note: text, searchable "What it is for"
   handed_on: date "The day it was handed in"
 }`},
+ {id:'drive_item',title:'Folders and files',also:'folders files drive directory file system documents library shared drive explorer root folder 文件夹 文件 网盘 目录 文件系统 资料库 文档库 共享盘',means:'Files kept in folders, as on a disk: a folder holds folders and files; each one names the folder it is in.',pages:[{id:'folders'}],
+  definition:`class drive_item {
+  @layer data
+  @entries members
+  @means "A folder, or a file in one: with no file it is a folder."
+  name: text, required, searchable "What it is called"
+  parent: ref drive_item "The folder it is in (empty at the top)"
+  file: text "The file: one kept here (empty for a folder)"
+  note: text, searchable "What it is, or what it is for"
+}`},
  {id:'decision',title:'Decisions',also:'decision log record adr rationale 决策 决定 决议 记录',means:'Decisions a team took: what was decided, why, who decided, and when.',pages:[{id:'entry',params:{fields:['title','decided_on','decided_by','why','instead_of']}}],
   definition:`class decision {
   @layer data

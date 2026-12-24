@@ -230,3 +230,21 @@ test('pages of the components worked in place: a sheet, a tally, questions, a di
  const tg=await show('seat_targets');assert.deepEqual([tg[0].rows[0],tg[1].show,tg[1].with,tg[2].with],[{reached:10,aimed_at:10},'bullet',{x:'name',y:'units',target:'quota'},{x:'role',y:'reached',target:'aimed_at'}]);
  assert.deepEqual([(await show('seat_answers'))[0].show,(await show('seat_voices'))[0].with],['faq',{text:'body',by:'name',note:'renews'}]);
 });
+test('files in folders: a folder is an object with no file, each names the folder it is in; one page serves every folder — the way down, what is in it, a file dropped or a folder made lands in it', async()=>{
+ await call('class.define',{reason:'a drive',source:'class shelf {\n  @layer data\n  @entries members\n  name: text, required, searchable\n  parent: ref shelf\n  file: text\n  note: text\n}'});
+ assert.equal((await call('page.library',{class:'shelf'},out)).rows.find(r=>r.id==='folders').fits,true);
+ await call('class.define',{reason:'flat',source:'class flatfile {\n  @layer data\n  @entries members\n  name: text, required\n  file: text\n}'});await assert.rejects(call('page.install',{id:'folders',params:{class:'flatfile'}},out),/no field that points to its own class/);
+ await call('shelf.create',{reason:'top',items:[{id:'root',data:{name:'Company'}},{id:'hr',data:{name:'HR',parent:'root'}},{id:'f1',data:{name:'Handbook.pdf',parent:'hr',file:'https://files.example/handbook.pdf',note:'2026'}}]});
+ await call('page.install',{id:'folders',params:{class:'shelf'},audience:'members',reason:'to try'},out);
+ const top=(await call('page.show',{id:'shelf_folders'},boss)).blocks;assert.deepEqual([top[0].show,top[0].rows.map(r=>r.name).sort(),top[0].open,top[2].rows.map(r=>r.name)],['tree',['Company','HR'],{page:'shelf_folders_one',param:'id'},['Handbook.pdf']]);
+ const show=async id=>(await call('page.show',{id:'shelf_folders_one',params:{id}},boss));
+ let p=await show('hr');assert.equal(p.title,'HR');assert.deepEqual([p.blocks[0].show,p.blocks[0].with.at,p.blocks[0].rows.length,p.blocks[1].show,p.blocks[1].rows.map(r=>r.name),p.blocks[2].show,p.blocks[3].show],['path','hr',2,'folder',['Handbook.pdf'],'upload','quick']);
+ // a folder made on the page of a folder is under it; so is a file handed in there
+ await call('page.enter',{id:'shelf_folders_one',params:{id:'hr'},block:3,data:{name:'Contracts'}},boss);
+ await call('page.enter',{id:'shelf_folders_one',params:{id:'hr'},block:2,data:{name:'Leave policy',file:'https://files.example/leave.pdf'}},boss);
+ p=await show('hr');assert.equal((await show('root')).title,'Company');assert.deepEqual(p.blocks[1].rows.map(r=>[r.name,!!r.file]),[['Contracts',false],['Handbook.pdf',true],['Leave policy',true]]);
+ const made=(await call('shelf.list',{where:{name:'Contracts'}},boss)).rows[0];assert.equal(made.parent,'hr');
+ // moved by changing the folder it names: nothing else moves
+ const i=p.blocks[1].rows.findIndex(r=>r.name==='Leave policy');await call('page.enter',{id:'shelf_folders_one',params:{id:'hr'},block:1,object:p.blocks[1].keys[i],data:{parent:made.id}},boss);
+ assert.deepEqual([(await show('hr')).blocks[1].rows.map(r=>r.name),(await show(made.id)).blocks[1].rows.map(r=>r.name),(await show(made.id)).blocks[0].rows.length],[['Contracts','Handbook.pdf'],['Leave policy'],3]);
+});

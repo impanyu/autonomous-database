@@ -486,7 +486,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `text.similar` | `{left, right, least?, top?}` | For each text of one list, the texts of another most like it (score 0 to 1, by the letters that differ and the words they share) |
 | `text.split` | `{text?, values?, rows?, field?, into, size?, overlap?}` | A text cut into pieces |
 
-### Components (85)
+### Components (87)
 
 | Component | Shows | Fits |
 |---|---|---|
@@ -575,8 +575,10 @@ What is at hand before anything is written. Each is asked about in full where it
 | `diff` | Two texts of each row set one above the other, with the words taken out struck through and the words put in marked. | What changed in a wording: a clause, a description, a translation, an edit. |
 | `people` | Each row a person: a round picture, or their initials when there is none, the name, a line under it and a few details. | A directory: staff, members, contacts, authors, customers. |
 | `countdown` | Each row with the days left until its date, large — or how long ago it was — soonest first as read. | What is coming up: deadlines, renewals, launches, birthdays, expiry dates. |
+| `path` | The way down to one row from the top: the row above it, the one above that, each a step to click, the row itself last. | Showing where one thing sits in a tree: the folders above a folder, the departments above a team, the categories above a product (at says which row; the block reads the rows that can be above it). |
+| `folder` | What one folder holds: the folders in it first, each a step into it, then its files, each to view or download. | Files kept in folders like on a disk: a row with no file is a folder, a row with one is a file (where says which folder is open; open leads into the ones under it). |
 
-### Pages made ready (44)
+### Pages made ready (45)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -613,6 +615,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `clip` | class, url? | A line to paste the address of a page into — an article, a paper, a post — and what the reader has kept so far as cards: its title, where it is from and what it says in short, with the address to go back to; searched by words where the class is searchable. With the job "data.read_links" on the class, each address kept is read, summed up and given its further reading by the platform. |
 | `wall` | class, fields? | A line to write on and what everyone wrote, newest first: questions for a meeting, ideas, a guest book, notices. What is written here is read by everyone who may open the page; each line is changed or deleted by the one who wrote it. |
 | `attach` | class, file?, fields? | A place to drop a file — a receipt, a contract, a photo, a report — with a line or two about it, and the files the reader has handed in so far, each opened or downloaded from the page. For a class with a text field that names a file. |
+| `folders` | class, file?, parent? | Files kept in folders, as on a disk: every folder as a tree to open and close, and one page that serves each folder — the way down to it, the folders and files in it, a place to drop a file into it and a line to make a folder under it. A folder is an object with no file; each object names the folder it is in. For a class with a field that names a file and one that points to its own class. |
 | `write` | class, body? | The reader's own texts as a list of titles; one opened is a large page to write on with how it reads beside it, saved with a click — and a line to start a new one. For a class with a long text: notes, drafts, minutes. |
 | `desk` | class, fields? | One page with tabs for a class people keep themselves: a tab to add one (the form), a tab of theirs to change, and — where the class has them — a tab to tick things off and a tab of counts by kind. |
 | `sheet` | class, fields? | The rows as a grid whose cells are typed into where they stand — a price, a quantity, a date put right without opening anything — with a line to add a row. Each reader changes the rows that are theirs. |
