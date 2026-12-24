@@ -117,8 +117,11 @@ test('by country, alone and after the list: its bars lead to the list only when 
  assert.deepEqual((await call('page.get',{id:'parcel_world'},out)).blocks[0].links,{country:{page:'parcel_list',block:0,filter:'country'}});assert.equal((await call('page.show',{id:'parcel_world'},member)).blocks.length,3);
 });
 
+// What the catch-all class of the two tests below is told for the patterns that fit by a field's name only: its fields are named for none of them.
+const TOLD={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'},targets:{target:'rating'},upcoming:{date:'day'},tally:{count:'amount'},
+ approvals:{decision:'role'},periods:{start:'day',end:'ended'},timetable:{start:'day'},keyed:{amount:'amount'},survey_scale:{scores:['amount','rating']},status_board:{state:'kind'},price_list:{price:'amount'},tickets:{code:'head'},labels:{code:'head'},seating:{seat:'role',taken:'done'},standings:{was:'rating',value:'amount'},matrix:{flags:['done']},notice_board:{body:'body'}};
 test('every page of the library is made on its own, on a class with nothing else made for it, and shows',async()=>{
- const lib=await at('pagelib');const told={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'},targets:{target:'rating'},upcoming:{date:'day'},tally:{count:'amount'}};
+ const lib=await at('pagelib');const told=TOLD;
  for(const id of Object.keys(lib.PATTERNS)){const cls='solo_'+id;
   await call('class.define',{reason:'alone',source:'class '+cls+' {\n  @layer data\n  @entries members\n  done: flag\n  url: text\n  receipt: text\n  name: text\n  role: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
   await call(cls+'.create',{reason:'three',items:[0,1,2].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'Head '+(i%2),...(i?{above:'o0'}:{}),photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:i%2?'a':'b',country:i?'France':'Kenya',spot:{lat:10+i,lon:20+i},body:'Words '+i,says:'Thing '+i+' is fine.'}}))});
@@ -132,7 +135,7 @@ test('the pages of the library, all made for one class, each have their own titl
  await call('class.define',{reason:'all at once',source:'class '+cls+' {\n  @layer data\n  @entries members\n  done: flag\n  url: text\n  receipt: text\n  name: text\n  role: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n}'});
  await call(cls+'.create',{reason:'two',items:[0,1].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'H',photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:'a',country:'France',spot:{lat:10,lon:20},body:'Words',says:'Fine.'}}))});
  const titles={};
- for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='network'?{from:'name',to:'head'}:id==='schedule'?{start:'day',end:'ended'}:id==='workload'?{opened:'day',closed:'ended'}:id==='stock'?{stock:'amount'}:id==='results'?{top:'amount',bottom:'rating'}:id==='targets'?{target:'rating'}:id==='upcoming'?{date:'day'}:id==='tally'?{count:'amount'}:{})},audience:'members'},out);
+ for(const id of Object.keys(lib.PATTERNS)){if(id==='site')continue;const r=await call('page.install',{id,params:{class:cls,...(id==='tree'?{}:TOLD[id]||{})},audience:'members'},out);
   for(const m of r.made){const pg=await call('page.get',{id:m.id},out);(titles[pg.title]||=[]).push(m.id);}}
  assert.deepEqual(Object.entries(titles).filter(([t,ids])=>ids.length>1&&!/\{/.test(t)),[]);
 });
@@ -258,4 +261,82 @@ test('a wiki: pages under pages — the tree, a search, and one page for each wi
  assert.deepEqual([p.title,p.blocks.map(b=>b.show||'table'),p.blocks[1].rows[0].body,p.blocks[2].rows.map(r=>r.title)],['Handbook',['path','text','list','write','table','quick'],'# Welcome\nStart here.',['Pay']]);
  await call('page.enter',{id:'leaf_wiki_one',params:{id:'pay'},block:5,data:{title:'Bonuses'}},boss);await call('page.enter',{id:'leaf_wiki_one',params:{id:'pay'},block:3,object:(await show('pay')).blocks[3].keys[0],data:{body:'Paid on the 26th.'}},boss);
  p=await show('pay');assert.deepEqual([p.title,p.blocks[0].rows.length,p.blocks[1].rows[0].body,p.blocks[2].rows.map(r=>r.title)],['Pay',3,'Paid on the 26th.',['Bonuses']]);
+});
+
+// The pages of the components that decide, hand over or hang up: each fits by itself only by the names of the fields.
+const fitsOf=async cls=>Object.fromEntries((await call('page.library',{class:cls},out)).rows.map(r=>[r.id,r]));
+const made=async(id,params)=>{const r=await call('page.install',{id,params,audience:'members',reason:'to try'},out);return (await call('page.show',{id:r.made[0].id},boss)).blocks;};
+test('approvals and periods: a yes or a no in the class\'s own words, kept with its reason; two dates set together',async()=>{
+ await call('class.define',{reason:'requests',source:'class ask_off {\n  @layer data\n  @entries members\n  person: text, required\n  status: text, indexed "asked, agreed, refused or withdrawn"\n  starts_on: date\n  ends_on: date\n  why_not: text\n}\nclass plain_log {\n  @layer data\n  @entries members\n  name: text, required\n  status: text "open or closed"\n  seen: date\n  noted: date\n  size: number\n  wide: number\n}'});
+ await call('ask_off.create',{reason:'four',items:[['Ana','asked','2026-12-01','2026-12-03'],['Ben',null,'2026-12-10','2026-12-12'],['Cy','agreed','2026-11-02','2026-11-04'],['Di','withdrawn','2026-11-20','2026-11-21']].map(([person,status,starts_on,ends_on],i)=>({id:'a'+i,data:{person,starts_on,ends_on,...(status?{status}:{})}}))});
+ const f=await fitsOf('ask_off');assert.deepEqual([f.approvals.fits,f.periods.fits],[true,true]);
+ const g=await fitsOf('plain_log');assert.equal(g.approvals.fits,false);assert.match(g.approvals.note,/no text field that takes a yes or a no.*decision: "…"/);assert.equal(g.periods.fits,false);assert.match(g.periods.note,/start: "seen", end: "noted"/);
+ assert.match((await fitsOf('tie')).approvals.note,/takes no entries/);
+ let a=await made('approvals',{class:'ask_off'});assert.deepEqual(a.map(b=>b.show),['approve','bar','approve']);assert.deepEqual(a[0].with,{title:'person',field:'status',reason:'why_not',yes:'agreed',no:'refused',note:'starts_on'});
+ assert.deepEqual([a[0].rows.map(r=>r.person),a[2].rows.map(r=>r.person)],[['Ana','Ben'],['Cy']]);      // waiting: asked, or nothing said yet — not what was withdrawn
+ await call('page.enter',{id:'ask_off_approvals',block:0,object:a[0].keys[0],data:{status:'refused',why_not:'Short of hands that week.'}},boss);
+ await assert.rejects(call('page.enter',{id:'ask_off_approvals',block:0,object:a[0].keys[1],data:{person:'X'}},boss),/person/);
+ a=(await call('page.show',{id:'ask_off_approvals'},boss)).blocks;assert.deepEqual([a[0].rows.map(r=>r.person),a[2].rows.map(r=>[r.person,r.status,r.why_not||'']).sort()],[['Ben'],[['Ana','refused','Short of hands that week.'],['Cy','agreed','']]]);
+ // told the field, a status of any words takes the decision, as approved and rejected
+ const own=await made('approvals',{class:'plain_log',decision:'status'});assert.deepEqual(own[0].with,{title:'name',field:'status',note:'seen'});
+ const p=await made('periods',{class:'ask_off'});assert.deepEqual(p.map(b=>b.show),['period','month','quick']);assert.deepEqual([p[0].with,p[0].edit.map(e=>e.key),p[1].with,p[2].inputs.map(i=>i.key)],[{title:'person',start:'starts_on',end:'ends_on',note:'status'},['starts_on','ends_on'],{date:'starts_on',title:'person',note:'status'},['person','starts_on','ends_on']]);
+ await call('page.enter',{id:'ask_off_dates',block:0,object:p[0].keys[0],data:{starts_on:'2026-12-14',ends_on:'2026-12-18'}},boss);await call('page.enter',{id:'ask_off_dates',block:2,data:{person:'Eve',starts_on:'2027-01-04',ends_on:'2027-01-05'}},boss);
+ assert.equal((await call('page.show',{id:'ask_off_dates'},boss)).blocks[0].rows.length,5);assert.equal((await made('periods',{class:'plain_log',start:'seen',end:'noted'})).length,3);
+});
+test('a week by the hour, a figure keyed in, several marks on one scale',async()=>{
+ await call('class.define',{reason:'three',source:'class lesson_slot {\n  @layer data\n  name: text, required\n  room: text, indexed\n  starts_at: date\n  ends_at: date\n}\nclass gauge_read {\n  @layer data\n  @entries members\n  meter: text, required\n  read_on: date\n  reading: number, required\n  in_range: flag\n  note: text\n}\nclass supplier_review {\n  @layer data\n  @entries members\n  supplier: text, required\n  quality: number "The goods were as ordered"\n  speed: number "They came when promised"\n  comment: text\n}'});
+ await call('lesson_slot.create',{reason:'two',items:[{id:'l1',data:{name:'Maths',room:'A',starts_at:'2026-12-21T09:00:00Z',ends_at:'2026-12-21T10:00:00Z'}},{id:'l2',data:{name:'Art',room:'B',starts_at:'2026-12-22T13:00:00Z',ends_at:'2026-12-22T14:30:00Z'}}]});
+ assert.equal((await fitsOf('lesson_slot')).timetable.fits,true);const st=await fitsOf('stay');assert.equal(st.timetable.fits,false);assert.match(st.timetable.note,/no date called for a time of day.*start: "starts"/);
+ const w=await made('timetable',{class:'lesson_slot'});assert.deepEqual([w.map(b=>b.show),w[0].with,w[0].rows.map(r=>r.name),w[1].with],[['week','month'],{start:'starts_at',title:'name',end:'ends_at',note:'room'},['Maths','Art'],{date:'starts_at',title:'name',note:'room'}]);
+ assert.equal((await made('timetable',{class:'stay',start:'starts',end:'ends'}))[0].with.end,'ends');
+ // keyed: the class's own reading; a class whose numbers are named for nothing read off is told what to say
+ assert.equal((await fitsOf('gauge_read')).keyed.fits,true);const pl=await fitsOf('plain_log');assert.equal(pl.keyed.fits,false);assert.match(pl.keyed.note,/say which \(\{amount: "size"\}\)/);
+ const k=await made('keyed',{class:'gauge_read'});assert.deepEqual([k.map(b=>b.show||'table'),k[0].with,k[0].inputs.map(i=>i.key)],[['keypad','table'],{amount:'reading'},['reading','meter','read_on','in_range','note']]);
+ await call('page.enter',{id:'gauge_read_keypad',block:0,data:{reading:1042,meter:'Hall'}},boss);assert.deepEqual((await call('page.show',{id:'gauge_read_keypad'},boss)).blocks[1].rows.map(r=>[r.meter,r.reading]),[['Hall',1042]]);
+ assert.equal((await made('keyed',{class:'plain_log',amount:'size'}))[0].with.amount,'size');
+ // several marks: two numbers named for marks; one alone, or numbers named for something else, is not a sheet of statements
+ assert.equal((await fitsOf('supplier_review')).survey_scale.fits,true);assert.match(pl.survey_scale.note,/not two numbers that are marks.*scores/);assert.equal((await fitsOf('review')).survey_scale.fits,false);
+ const sc=await made('survey_scale',{class:'supplier_review'});assert.deepEqual([sc.map(b=>b.show||'table'),sc[0].with,sc[0].inputs.map(i=>i.key)],[['likert','numbers','table'],{most:5,low:'Low',high:'High'},['quality','speed','supplier','comment']]);
+ await call('page.enter',{id:'supplier_review_scales',block:0,data:{supplier:'Acme',quality:4,speed:2}},boss);assert.deepEqual((await call('page.show',{id:'supplier_review_scales'},boss)).blocks[1].rows,[{quality:4,speed:2,answers:1}]);
+ await assert.rejects(call('page.install',{id:'survey_scale',params:{class:'plain_log',scores:['size','name']},audience:'members'},out),/not numbers \(name\)/);assert.equal((await made('survey_scale',{class:'plain_log',scores:['size','wide'],most:7}))[0].with.most,7);
+});
+test('lights by a status that says what is fine, a price list, tickets and labels by a code',async()=>{
+ await call('class.define',{reason:'four',source:'class machine {\n  @layer data\n  name: text, required\n  status: text, indexed "running, in repair or stopped"\n  line: text, indexed\n}\nclass menu_dish {\n  @layer data\n  name: text, required\n  course: text, indexed\n  price: number\n  description: text\n}\nclass haircut {\n  @layer data\n  name: text, required\n  price: number\n  day: date\n}\nclass pass_card {\n  @layer data\n  holder: text, required, searchable\n  code: text, required, indexed\n  valid_until: date\n  kind: text, indexed\n}'});
+ await call('machine.create',{reason:'three',items:[['Press','running','1'],['Lathe','in repair','1'],['Saw','stopped','2']].map(([name,status,line],i)=>({id:'m'+i,data:{name,status,line}}))});
+ await call('menu_dish.create',{reason:'three',items:[['Soup','starters',6],['Stew','mains',14.5],['Bread','starters',null]].map(([name,course,price],i)=>({id:'d'+i,data:{name,course,description:'Made today.',...(price===null?{}:{price})}}))});
+ await call('pass_card.create',{reason:'two',items:[{id:'c1',data:{holder:'Ana Lee',code:'PX-1001',valid_until:'2027-06-30',kind:'gold'}},{id:'c2',data:{holder:'Ben Roy',code:'PX-1002',kind:'day'}}]});
+ // a status whose meaning lists what is fine and what is not; a yes/no named for being in order; not any status
+ assert.equal((await fitsOf('machine')).status_board.fits,true);assert.equal((await fitsOf('gauge_read')).status_board.fits,true);const pl=await fitsOf('plain_log');assert.equal(pl.status_board.fits,false);assert.match(pl.status_board.note,/no field that says how each stands.*state: "…"/);
+ const li=await made('status_board',{class:'machine'});assert.deepEqual([li.map(b=>b.show),li[0].with,li[0].rows.map(r=>r.status),li[1].rows.length],[['lights','bar'],{title:'name',state:'status',note:'line',good:'running',warn:'in repair',bad:'stopped'},['in repair','running','stopped'],3]);
+ assert.deepEqual((await made('status_board',{class:'plain_log',state:'status'}))[0].with,{title:'name',state:'status',note:'seen'});
+ // a price in a class of things on offer; the price one thing came to is not a price list unless said
+ assert.equal((await fitsOf('menu_dish')).price_list.fits,true);const hc=await fitsOf('haircut');assert.equal(hc.price_list.fits,false);assert.match(hc.price_list.note,/no price of things on offer.*price: "price"/);assert.match((await fitsOf('part')).price_list.note,/price: "stock"/);
+ const pr=await made('price_list',{class:'menu_dish'});assert.deepEqual([pr.map(b=>b.show),pr[0].rows,pr[1].with,pr[1].rows.map(r=>[r.course,r.name,r.price])],[['numbers','prices'],[{offered:2,cheapest:6,dearest:14.5}],{title:'name',price:'price',by:'course',note:'description'},[['mains','Stew',14.5],['starters','Soup',6]]]);
+ assert.equal((await made('price_list',{class:'haircut',price:'price'}))[1].with.price,'price');
+ // tickets: a code a person shows and a date; labels: a code a thing carries
+ const pc=await fitsOf('pass_card');assert.deepEqual([pc.tickets.fits,pc.labels.fits],[true,true]);const pk=await fitsOf('peak');assert.match(pk.tickets.note,/a code a person shows/);assert.match(pk.labels.note,/a code a thing carries/);
+ const tk=await made('tickets',{class:'pass_card'});assert.deepEqual([tk.map(b=>b.show||'table'),tk[0].with,tk[0].rows.map(r=>r.code)],[['ticket','table'],{title:'holder',code:'code',date:'valid_until',note:'kind'},['PX-1001','PX-1002']]);
+ const lb=await made('labels',{class:'pass_card'});assert.deepEqual([lb.map(b=>b.show),lb[0].with,lb[1].rows.length],[['barcode','qr'],{text:'code',title:'holder'},2]);
+ assert.equal((await made('labels',{class:'machine',code:'line'}))[0].with.text,'line');
+});
+test('seats taken and free, places moved, ticks and crosses, notices',async()=>{
+ await call('class.define',{reason:'four',source:'class hall_seat {\n  @layer data\n  row: text, indexed\n  seat: number\n  booked: flag\n  guest: text\n}\nclass team_rank {\n  @layer data\n  name: text, required\n  rank: number\n  last_rank: number\n  points: number\n}\nclass van_check {\n  @layer data\n  van: text, required, searchable\n  tyres_ok: flag\n  lights_ok: flag\n  brakes_ok: flag\n}\nclass site_notice {\n  @layer data\n  title: text, required\n  body: text\n  severity: text, indexed "low, medium or high"\n  day: date\n}'});
+ await call('hall_seat.create',{reason:'four',items:[['A',1,true,'Ana'],['A',2,false,''],['B',1,false,''],['B',2,true,'Ben']].map(([row,seat,booked,guest],i)=>({id:'h'+i,data:{row,seat,booked,...(guest?{guest}:{})}}))});
+ await call('team_rank.create',{reason:'three',items:[['Reds',2,1,30],['Blues',1,3,34],['Greens',3,2,21]].map(([name,rank,last_rank,points],i)=>({id:'t'+i,data:{name,rank,last_rank,points}}))});
+ await call('van_check.create',{reason:'two',items:[{id:'v1',data:{van:'Van 1',tyres_ok:true,lights_ok:false,brakes_ok:true}},{id:'v2',data:{van:'Van 2',tyres_ok:true}}]});
+ await call('site_notice.create',{reason:'two',items:[{id:'n1',data:{title:'Lift out of order',body:'Use the stairs.',severity:'high',day:'2026-12-20'}},{id:'n2',data:{title:'New canteen hours',body:'From 8 to 3.',severity:'low',day:'2026-12-22'}}]});
+ const pk=await fitsOf('peak');
+ assert.equal((await fitsOf('hall_seat')).seating.fits,true);assert.match(pk.seating.note,/no place with what says it is taken.*seat, taken/);
+ const se=await made('seating',{class:'hall_seat'});assert.deepEqual([se.map(b=>b.show||'table'),se[0].with,se[0].rows.length,se[1].rows],[['seats','bar','table'],{seat:'seat',row:'row',taken:'booked',title:'guest'},4,[{row:'A',places:2},{row:'B',places:2}]]);
+ assert.equal((await fitsOf('team_rank')).standings.fits,true);assert.match(pk.standings.note,/no place held before.*was, and rank or value/);
+ const sd=await made('standings',{class:'team_rank'});assert.deepEqual([sd.map(b=>b.show),sd[0].with,sd[0].rows.map(r=>[r.name,r.last_rank])],[['ladder','numbers'],{x:'name',was:'last_rank',y:'points'},[['Blues',3],['Reds',1],['Greens',2]]]);
+ assert.equal((await fitsOf('van_check')).matrix.fits,true);const gr=await fitsOf('gauge_read');assert.equal(gr.matrix.fits,false);assert.match(gr.matrix.note,/fewer than three yes\/no fields \(in_range\)/);
+ const mx=await made('matrix',{class:'van_check'});assert.deepEqual([mx.map(b=>b.show),mx[0].with,mx[0].rows.map(r=>[r.van,r.lights_ok])],[['ticks','numbers'],{title:'van',fields:['tyres_ok','lights_ok','brakes_ok']},[['Van 1',false],['Van 2',null]]]);
+ assert.deepEqual((await made('matrix',{class:'gauge_read',flags:['in_range']}))[0].with,{title:'meter',fields:['in_range']});
+ // a severity makes a notice only in a class named for notices; a memo is told what to say
+ assert.equal((await fitsOf('site_notice')).notice_board.fits,true);const me=await fitsOf('memo');assert.equal(me.notice_board.fits,false);assert.match(me.notice_board.note,/no day it was put up.*level: "…"/);
+ const nb=await made('notice_board',{class:'site_notice'});assert.deepEqual([nb.map(b=>b.show),nb[0].with,nb[0].rows.map(r=>r.title)],[['notices','bar'],{title:'title',body:'body',level:'severity',date:'day',warn:'medium',bad:'high'},['New canteen hours','Lift out of order']]);
+ assert.equal((await made('notice_board',{class:'memo',level:'author'}))[0].with.level,'author');
+ const Q={approve:'approvals','审批':'approvals','date range':'periods','课程表':'timetable',keypad:'keyed','抄表':'keyed',likert:'survey_scale','红绿灯':'status_board','traffic lights':'status_board',menu:'price_list','价目表':'price_list',voucher:'tickets','门票':'tickets',barcode:'labels','二维码':'labels','seat map':'seating','座位图':'seating',standings:'standings','排名变化':'standings','training matrix':'matrix','公告':'notice_board',announcements:'notice_board'};
+ const miss=[];for(const [q,want] of Object.entries(Q)){const ids=(await call('page.library',{q},out)).rows.map(x=>x.id);if(!ids.includes(want))miss.push(q+' → '+want+' (got '+ids.slice(0,3).join(', ')+')');}assert.deepEqual(miss,[]);
 });

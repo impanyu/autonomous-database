@@ -183,6 +183,11 @@ they lead to one another; then change what the work asks for with page.update:
   for what people keep by hand: folders (files in folders: each object names the folder it is in), wiki (pages under
         pages, read and rewritten in place), clip (addresses kept, read and summed up, each with its own page),
         draw (a pad to sign or sketch on, kept as a picture), dictate (a voice note recorded on the page)
+  for what is decided, handed over or hung up (each fits by itself only by the names of the fields; told the fields, any of the right type):
+        approvals (Approve / Reject on each request, in the class's own words, the reason for a no kept), periods (two dates set together, and the month),
+        timetable (a week by the hour), keyed (a number pad for a reading, a count, an amount), survey_scale (several marks on one scale),
+        status_board (a light for how each stands), price_list (a menu, a tariff), tickets (each with its code as bars), labels (bar codes and QR codes),
+        seating (taken and free), standings (who moved up and down), matrix (ticks and crosses over the yes/no fields), notice_board (notices, edged by how serious)
 A page also takes things in: a block whose component takes input (form, quick, paste, upload, sketch, voice, rate,
 check, write …) adds an object to a class marked @entries members, as the person who entered it. Whose it is then is
 said on the block — share: "team" (read and changed by everyone who may open the page: a shared queue of requests, a
