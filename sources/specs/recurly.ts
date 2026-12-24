@@ -1,0 +1,38 @@
+import type {SourceSpec,FieldSpec,ParamSpec} from '../spec';
+// Recurly, studied 2026-12-23 from its API v3 documentation (recurly.com/developers/api/v2021-02-25/ and the
+// specification it is drawn from). There was no site to ask, so the live check has never run. A per-user source: a
+// business connects its own Recurly site with a private API key.
+const time=(name:string,means:string):FieldSpec=>({name,means,unit:'ISO 8601',type:'date'});
+const s=(name:string,means:string):FieldSpec=>({name,means,type:'string'});
+const n=(name:string,means:string,unit?:string):FieldSpec=>({name,means,type:'number',...(unit?{unit}:{})});
+const id=(name:string,means:string):FieldSpec=>({name,means,type:'id'});
+const WHEN:Record<string,ParamSpec>={sort:{type:'string',means:'The date since and until go by, and the order: created_at (default), the newest first; updated_at, the earliest changed first.',values:['created_at','updated_at']},
+ since:{type:'string',means:'Only those dated on or after this day or moment (UTC).',example:'2026-11-01'},until:{type:'string',means:'Only those dated on or before this day or moment (UTC).',example:'2026-12-31'}};
+const WHO=[id('account_id','Who pays, by Recurly\'s id of the account'),s('account_code','The account\'s code — the business\'s own id for the customer'),s('customer','Their name, else their company'),s('customer_email','Their email')];
+export const recurlySpec:SourceSpec={
+ id:'recurly',name:'Recurly',publisher:'Recurly, Inc.',firstHand:true,
+ homepage:'https://recurly.com',docs:'https://recurly.com/developers/api/v2021-02-25/',base:'https://v3.recurly.com',
+ terms:{licence:'The business\'s own records, under the Recurly terms of service',use:'One\'s own subscriptions and invoices: seen by the user who connected the site alone. They name the customers who pay: the business answers for how they are used. Read-only: only GET requests are made; nothing is charged, changed or cancelled.',attribution:'Not required for one\'s own data.'},
+ access:{auth:'key',keyEnv:'RECURLY_API_KEY',perUser:true,settings:['region?'],paceMs:100,
+  rateLimit:'1,000 GET requests a minute for a production site and 400 requests a minute for a sandbox, worked out over a sliding five minutes. Over the limit is HTTP 429; X-RateLimit-Limit, -Remaining and -Reset tell the count.',
+  notes:'The secret of a connection is a private API key of the site (Integrations > API Credentials), sent as the name of HTTP Basic with an empty password. Each request names the version in its Accept header (application/vnd.recurly.v2021-02-25+json): without one Recurly answers 406. The setting region is "eu" for a site kept in Europe (v3.eu.recurly.com); left out, v3.recurly.com. Amounts are in whole units of their currency.'},
+ updates:'Live: each request reads the site as it is at that moment.',
+ coverage:'The subscriptions and invoices of one Recurly site. Line items, transactions and accounts in full are not read.',
+ operations:{
+  subscriptions:{means:'Subscriptions: who pays, the plan, the unit amount, quantity and total of a period, the state, and when it was activated, renews, was cancelled, expires or ends its trial.',
+   params:{state:{type:'string',means:'Only subscriptions in this state (live: active, canceled, future or in trial).',values:['active','canceled','expired','future','in_trial','live']},...WHEN,count:{type:'integer',means:'How many (default 1,000, up to 200,000). Each 200 are one request.'}},
+   returns:{shape:'records',paging:'200 a request (limit); the next is the address in next, while has_more is true',fields:[id('id','The subscription\'s id'),s('uuid','Its UUID, the one in Recurly\'s exports'),...WHO,s('plan_code','The plan subscribed to, by its code'),s('plan_name','The plan\'s name'),s('state','active, canceled, expired, failed, future or paused'),s('currency','The currency of the amounts (ISO 4217)'),
+    n('unit_amount','The price of one unit for a period'),n('quantity','How many units'),n('subtotal','The period\'s amount before tax: plan and add-ons'),n('tax','The tax, where Recurly works it out'),n('total','What a period comes to'),s('collection_method','automatic (charged to the payment method on file) or manual (invoiced)'),{name:'auto_renew',means:'Whether it renews at the end of its term (true or false)'},n('remaining_billing_cycles','Billing periods left in the term'),
+    time('current_period_started_at','When the period now running began'),time('current_period_ends_at','When it ends — the next billing'),time('trial_started_at','When its trial began'),time('trial_ends_at','When its trial ends'),time('activated_at','When it became active'),time('canceled_at','When it was cancelled'),time('expires_at','When it expires or expired'),time('paused_at','When it was or will be paused'),time('created_at','When it was made'),time('updated_at','When it last changed')]},
+   examples:[{args:{state:'live'},finds:'What is running, in trial or about to start.'},{args:{sort:'updated_at',since:'2026-12-01'},finds:'Subscriptions changed since the first of December, the earliest change first.'}],
+   pitfalls:['A canceled subscription still runs until expires_at: it is not yet lost revenue. expired is the end.','total is of one billing period, whose length is the plan\'s and is not given here: a yearly plan is not twelve times a monthly one until divided.','Amounts are in each subscription\'s own currency: do not add across currencies.','in_trial and live are filters worked out by Recurly, not values of the state field.']},
+  invoices:{means:'Invoices: number, whether a charge or a credit, the state, who it is for, what it comes to with discount and tax, what was paid and the balance left, and when it was made, is due and was closed.',
+   params:{state:{type:'string',means:'Only invoices in this state.',values:['pending','processing','past_due','paid','failed','open','closed','voided']},...WHEN,count:{type:'integer',means:'How many (default 1,000, up to 200,000). Each 200 are one request.'}},
+   returns:{shape:'records',paging:'200 a request (limit); the next is the address in next, while has_more is true',fields:[id('id','The invoice\'s id'),s('number','Its number, as the customer sees it'),s('kind','charge, credit or legacy'),s('state','pending, processing, past_due, paid, failed, open, closed or voided'),s('origin','The event that made it: purchase, renewal, immediate_change, refund, line_item_refund, usage_correction, write_off …'),...WHO,
+    s('subscription_ids','The subscriptions it charges or refunds, comma-separated'),s('currency','The currency of the amounts (ISO 4217)'),n('subtotal','Charges and credits before discounts and tax'),n('discount','Discounts applied'),n('tax','The tax'),n('total','What it comes to'),n('paid','What was paid by successful payments'),n('balance','What is still owed'),n('refundable_amount','What could still be refunded, on a charge'),
+    s('collection_method','automatic or manual'),s('po_number','The purchase order number, on a manual invoice'),time('created_at','When it was made'),time('updated_at','When it last changed'),time('due_at','When it is due'),time('closed_at','When it was marked paid or failed')]},
+   examples:[{args:{state:'past_due'},finds:'What customers owe past the due date.'},{args:{since:'2026-12-01',until:'2026-12-31'},finds:'Invoices made in December.'}],
+   pitfalls:['Credit invoices (kind credit) are among the rows beside charges: sum by kind. How a credit\'s amounts are signed was not read.','voided invoices are among the rows: leave them out of sums.','Amounts are in each invoice\'s own currency.']},
+ },
+ check:{operation:'subscriptions',args:{count:1},expect:{minRows:0,fields:['id','state']}},
+};
