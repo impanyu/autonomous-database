@@ -722,7 +722,7 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
   try{comps.checkWith(show,comp,r.with,cols);}catch(e){throw new Error(at+': '+(e as Error).message);}
   if(['map','density','clusters','track','gridmap','globe'].includes(show)){const w=(r.with||{}) as Row;if(!(w.place||(w.lat&&w.lon)))throw new Error(at+': "'+show+'" is told where each row is: "with": {"place": "<a field of type place>"}, or {"lat": "<field>", "lon": "<field>"}.');}
   if(show==='write'&&!(Array.isArray(r.edit)&&(r.edit as string[]).includes(String(((r.with||{}) as Row).body))))throw new Error(at+': a writing desk changes its text: name it in edit — "edit": ["'+String(((r.with||{}) as Row).body)+'"].');
-  if(show==='upload'){const f0=(await kindOf(db,String(r.class)))?.fields.find(f=>f.key===(Array.isArray(r.fields)?r.fields[0]:''));if(f0&&f0.type!=='text')throw new Error(at+': the first field of an upload names the file: a text field ("'+f0.key+'" is '+f0.type+').');}
+  if(comp?.file){const f0=(await kindOf(db,String(r.class)))?.fields.find(f=>f.key===(Array.isArray(r.fields)?r.fields[0]:''));if(f0&&f0.type!=='text')throw new Error(at+': the first field of a block that takes a file names the file: a text field ("'+f0.key+'" is '+f0.type+').');}
   if(show==='check'&&!(Array.isArray(r.edit)&&(r.edit as string[]).includes(String(((r.with||{}) as Row).done))))throw new Error(at+': a checklist changes its yes/no field: name it in edit — "edit": ["'+String(((r.with||{}) as Row).done)+'"].');
   if(show!=='table'&&r.search)throw new Error(at+': only a table is searched by words (another component may be narrowed: filters).');
   if(show==='text'&&(r.group||!Array.isArray(r.fields)||!r.fields.length))throw new Error(at+': show: "text" shows the first of fields as words (a report kept as an object): name it in fields, without group.');
@@ -946,7 +946,7 @@ export async function enterFile(db:EntityDb,c:Caller,a:{page?:unknown;block?:unk
  const p=await get(db,sys,{class:'page',id:String(a.page||'')}) as Row|null;const au=String(p?.audience||'administrators');
  if(!p||!(admin||(au==='staff'&&staff)||au==='members'))throw new Error('There is no page "'+String(a.page||'')+'" for you.');
  const given=await pageParams(p,a.params),comps=await import('./components');const b=(comps.dated(given?comps.fill(p.blocks,given):p.blocks) as Row[])[Number(a.block)];
- if(!b||String(b.show)!=='upload')throw new Error('That part of the page takes no file.');
+ if(!b||!comps.COMPONENTS[String(b.show)]?.file)throw new Error('That part of the page takes no file.');
  const k=await kindOf(db,String(b.class));if(!k||k.entries!=='members')throw new Error('That part of the page takes no file.');
  const told=(b.with||{}) as Row,most=Math.min(64,Math.max(1,Number(told.most_mb)||25));if(a.bytes.byteLength>most*1024*1024)throw new Error('The file is larger than the '+most+' MB this page takes.');
  const f=await (await import('./import')).keep(db,{writes:['io_in'],sees:['io_in','data'],by:c.by},{name:String(a.name||'file'),bytes:a.bytes,owner:who,note:'sent through page "'+String(p.id)+'"'});

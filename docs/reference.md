@@ -486,7 +486,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `text.similar` | `{left, right, least?, top?}` | For each text of one list, the texts of another most like it (score 0 to 1, by the letters that differ and the words they share) |
 | `text.split` | `{text?, values?, rows?, field?, into, size?, overlap?}` | A text cut into pieces |
 
-### Components (93)
+### Components (95)
 
 | Component | Shows | Fits |
 |---|---|---|
@@ -560,6 +560,8 @@ What is at hand before anything is written. Each is asked about in full where it
 | `quick` | One line to type or paste into, and Enter: the first field takes it. The other fields, if any, open underneath. | Jotting something down fast: a note, a task, a link to read later, an idea. |
 | `rate` | A row of marks to click (1 to 5 unless told) for the first field, a number; the other fields, if any, as a short form beside it. | Asking how good something was: a score with a line of comment. |
 | `upload` | A place to drop a file or choose one; it is kept as the reader's own and an object is added that names it in the first field (a text field). The other fields, if any, are filled in beside it. | Handing something in: a receipt, a contract, a photo, a report, a scan. |
+| `sketch` | A surface to draw on with a finger, a pen or the mouse: a few colours, two widths, undo and clear. What was drawn is kept as a picture (PNG), the reader's own, and an object is added that names it in the first field (a text field); the other fields are filled in beside it. | A signature on delivery, a quick diagram, a mark on a plan, a sketch of what was seen on site. |
+| `voice` | Records from the microphone when the reader presses the button, plays it back before it is sent, and keeps it as a sound file, the reader's own; an object is added that names it in the first field (a text field), the other fields filled in beside it. The microphone is asked for only on that press. | A note said rather than typed: on a round, in a car, after a call, at a bedside. |
 | `write` | The rows as a list of titles; one opened is a large page to write on, with the text as it will read beside it, and Save. For those who may change the row (edit names the text field). | Text that is worked on: notes, drafts, minutes, descriptions, a wiki of one's own. |
 | `check` | Each row a line with a box to tick: ticking changes its yes/no field, for those who may change the row. | Things to do, to pack, to check: a list worked through item by item (edit names the yes/no field). |
 | `poll` | The choices of the first field as large buttons: one click is the reader's answer. | One question with a few answers: a vote, a preference, a quick check of opinion (choices says the answers; a block beside it counts them). |
@@ -584,7 +586,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `pin` | A map to click: the point clicked — or the reader's own position, when they ask for it, or a latitude and longitude typed — is put in a place field; the other fields are filled in beside it, and a button adds the object. | Saying where something is: a sighting, a fault to repair, a delivery, a visit, a site. |
 | `snooze` | Each row with its date and buttons that move it on by a day, a week or a month, and a date to set it outright, for those who may change the row. | Putting things off or bringing them forward: follow-ups, due dates, reminders, renewals (edit names the date field). |
 
-### Pages made ready (46)
+### Pages made ready (48)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -621,6 +623,8 @@ What is at hand before anything is written. Each is asked about in full where it
 | `clip` | class, url? | A line to paste the address of a page into — an article, a paper, a post — and what the reader has kept so far as cards: its title, where it is from and what it says in short, with the address to go back to; searched by words where the class is searchable. With the job "data.read_links" on the class, each address kept is read, summed up and given its further reading by the platform. |
 | `wall` | class, fields? | A line to write on and what everyone wrote, newest first: questions for a meeting, ideas, a guest book, notices. What is written here is read by everyone who may open the page; each line is changed or deleted by the one who wrote it. |
 | `attach` | class, file?, fields? | A place to drop a file — a receipt, a contract, a photo, a report — with a line or two about it, and the files the reader has handed in so far, each opened or downloaded from the page. For a class with a text field that names a file. |
+| `draw` | class, file?, fields? | A surface to draw on with a finger, a pen or the mouse — a signature, a diagram, a mark on a plan — with a line or two about it, and what the reader has drawn so far as pictures to open. For a class with a text field that names a file. |
+| `dictate` | class, file?, fields? | A voice note: press, speak, listen, send — with a line or two about it — and what the reader has recorded so far, each played from the page. For a class with a text field that names a file. |
 | `folders` | class, file?, parent? | Files kept in folders, as on a disk: every folder as a tree to open and close, and one page that serves each folder — the way down to it, the folders and files in it, a place to drop a file into it and a line to make a folder under it. A folder is an object with no file; each object names the folder it is in. For a class with a field that names a file and one that points to its own class. |
 | `wiki` | class, body?, parent? | A wiki: texts that sit under one another — every page as a tree to open and close, a search over all of them, and one page that serves each: the way down to it, its text to read, the pages under it, a desk to rewrite it and a line to start a page under it. For a class with a long text and a field that points to its own class. |
 | `write` | class, body? | The reader's own texts as a list of titles; one opened is a large page to write on with how it reads beside it, saved with a click — and a line to start a new one. For a class with a long text: notes, drafts, minutes. |

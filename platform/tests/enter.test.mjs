@@ -140,3 +140,18 @@ test('a file is handed in through a page: kept as the sender\'s own, shown to th
  const desk=(await call(amy,'page.show',{id:'note_write'})).blocks[1];assert.equal(desk.show,'write');assert.deepEqual(desk.with,{title:'title',body:'body'});
  await call(amy,'page.enter',{id:'note_write',block:1,object:n.object,data:{body:'# Spring\n\nSow in March.'}});assert.equal((await call(data,'note.get',{id:n.object})).body,'# Spring\n\nSow in March.');
 });
+
+test('a drawing or a voice note is a file handed in like any other; a block that only takes fields takes no file',async()=>{
+ await call(out,'page.create',{id:'by_hand',reason:'to draw and to say',data:{title:'By hand',audience:'members',blocks:[
+  {title:'Sign here',class:'handed_file',show:'sketch',fields:['file','title'],with:{height:180}},
+  {title:'Say it',class:'handed_file',show:'voice',fields:['file','title'],with:{most_s:60}},
+  {title:'Type it',class:'note',show:'quick',fields:['title']}]}});
+ const shown=(await call(amy,'page.show',{id:'by_hand'})).blocks;assert.deepEqual(shown.map(b=>[b.show,b.can]),[['sketch',true],['voice',true],['quick',true]]);
+ const png=new Uint8Array([137,80,78,71,13,10,26,10]),snd=new TextEncoder().encode('not really sound');
+ const d=await o.enterFile(db,amy,{page:'by_hand',block:0,name:'Drawing 2026-12-23 1010.png',bytes:png}),v=await o.enterFile(db,amy,{page:'by_hand',block:1,name:'Voice note.webm',bytes:snd});
+ const made=await call(amy,'page.enter',{id:'by_hand',block:0,data:{file:d.id,title:'Signed'}});assert.equal((await call(data,'handed_file.get',{id:made.object})).file,d.id);
+ await call(amy,'page.enter',{id:'by_hand',block:1,data:{file:v.id,title:'Said'}});
+ await assert.rejects(o.enterFile(db,amy,{page:'by_hand',block:2,name:'x.png',bytes:png}),/takes no file/);
+ // the first field of a block that takes a file is the text field that names it
+ await assert.rejects(call(out,'page.create',{id:'by_hand_wrong',reason:'wrong',data:{title:'Wrong',audience:'members',blocks:[{title:'Sign',class:'handed_file',show:'sketch',fields:['handed_on','file']}]}}),/names the file: a text field/);
+});

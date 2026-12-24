@@ -177,7 +177,8 @@ they lead to one another; then change what the work asks for with page.update:
       → what was found, in plain sentences: a class of sentences (sentence, section, position) as a page to read, each
         section counted — the page people ask for as "your findings in plain words"
   for what people keep by hand: folders (files in folders: each object names the folder it is in), wiki (pages under
-        pages, read and rewritten in place), clip (addresses kept, read and summed up, each with its own page)
+        pages, read and rewritten in place), clip (addresses kept, read and summed up, each with its own page),
+        draw (a pad to sign or sketch on, kept as a picture), dictate (a voice note recorded on the page)
 The front page's box also offers every page this library could make for a class here, and makes the one a reader
 chooses at once: you are asked only for pages no pattern gives. class.library({q}) has classes ready for what people
 enter themselves (notes, tasks, logs, registers): one of those is brought in by the work layer (class.install) — ask
