@@ -1,0 +1,35 @@
+import type {SourceSpec,FieldSpec} from '../spec';
+// Figma, studied 2026-12-23 from its developer documentation (developers.figma.com/docs/rest-api: introduction,
+// authentication, personal access tokens, scopes, rate limits, and the pages of the folders, comments and version
+// history endpoints), its published OpenAPI file (github.com/figma/rest-api-spec) and the first eight sections of
+// its developer terms. There was no account to ask, so the live check has never run. A per-user source: a user
+// connects their team's Figma with a personal access token.
+const time=(name:string,means:string):FieldSpec=>({name,means,unit:'ISO 8601, UTC',type:'date'});
+const s=(name:string,means:string):FieldSpec=>({name,means,type:'string'});
+const id=(name:string,means:string):FieldSpec=>({name,means,type:'id'});
+const FILE={type:'string' as const,means:'The file, by its key (files lists them; it is the second part of the file\'s address: figma.com/<type>/<key>/<name>).',example:'AbCdEfGhIjKlMnOpQrStUv',required:true};
+export const figmaSpec:SourceSpec={
+ id:'figma',name:'Figma',publisher:'Figma, Inc.',firstHand:true,
+ homepage:'https://www.figma.com',docs:'https://developers.figma.com/docs/rest-api/',base:'https://api.figma.com',
+ terms:{licence:'The team\'s own files, under the Figma terms and its developer terms',use:'The folders, files, comments and versions are those the token\'s user may see, and are seen here by the user who connected alone. Comments name colleagues and carry what they wrote: the team answers for how that is used. Figma\'s developer terms, as far as they were read (sections 1 to 8), hold no ban on keeping what its API returns and ask that credentials be kept secret. Read-only: only GET requests are made; nothing is drawn, commented or changed, and the designs themselves are not read. A token with the scopes folders:read, file_comments:read and file_versions:read is enough and is the one to give.',attribution:'Not required for one\'s own data.'},
+ access:{auth:'key',keyEnv:'FIGMA_ACCESS_TOKEN',perUser:true,paceMs:2500,
+  rateLimit:'By tier of endpoint, by the plan the file or team is in, and by the seat of the token\'s user. All four lists here are Tier 2: "up to 5 a minute" for a view or collab seat and on a Starter plan; for a dev or full seat 25 a minute on Professional, 50 on Organization, 100 on Enterprise. Over the limit is HTTP 429 with Retry-After. Requests are spaced 2.5 seconds apart — under 25 a minute; on a Starter plan or a view seat even that is too fast for long reads.',
+  notes:'The secret of a connection is a personal access token (Settings > Security > Personal access tokens), sent in the header X-Figma-Token. Tokens expire — 90 days at most — and a new one must then be connected. Scopes do not widen what the user may see. A team\'s id cannot be asked for: it is the number after /team/ in the address of the team\'s page. Folders and their files are read from the v2 folders endpoints (the v1 projects endpoints are deprecated; no end date is given); the specification lets a personal access token ask them, the page itself does not say. No list is given without an id: the check names the team of the documentation\'s own example, and a real check needs the id of a team the token\'s user is in. Not written in the pages read: the order of versions, how long a thumbnail\'s address lasts (they are not read), whether a large team\'s folders come whole, and the developer terms past section 8.'},
+ updates:'Live: each request reads the team as it is at that moment.',
+ coverage:'The top-level folders of a team, the files directly in a folder, and a file\'s comments and versions. Subfolders, the designs themselves (frames, layers, components, images), branches, variables and libraries are not read.',
+ operations:{
+  folders:{means:'The top-level folders of a team — what Figma\'s app calls projects — that the token\'s user may see: name, how it is shared and when it was made.',params:{team:{type:'string',means:'The team, by its id: the number after /team/ in the address of the team\'s page in Figma.',example:'1535685101263221741',required:true}},
+   returns:{shape:'records',fields:[id('team_id','The team asked for'),s('team','The team\'s name'),id('id','The folder\'s id'),s('name','Its name'),id('parent_folder_id','The folder it is in; none for these'),s('sharing','Who may open it: plan_view, plan_edit, invite_only, workspace_view or workspace_edit'),time('created_at','When it was made')]},
+   examples:[{args:{team:'1535685101263221741'},finds:'The projects of the team.'}],pitfalls:['Folders inside folders are not listed.','Only folders the token\'s user may see are among the rows.']},
+  files:{means:'The files directly in one folder: name, key and when it was last changed.',params:{folder:{type:'string',means:'The folder, by its id (folders lists them).',example:'55391681',required:true}},
+   returns:{shape:'records',fields:[id('folder_id','The folder asked for'),s('folder','The folder\'s name'),id('key','The file\'s key: what comments and versions are asked by'),s('name','Its name'),time('last_modified','When it was last changed')]},
+   examples:[{args:{folder:'55391681'},finds:'The files of the project, with when each last changed.'}]},
+  comments:{means:'The comments on one file: who wrote it, the text, when, whether an answer to another, and when it was resolved.',params:{file:FILE},
+   returns:{shape:'records',fields:[id('file_key','The file asked for'),id('id','The comment\'s id'),s('number','The number shown beside it in Figma — of a comment that begins a thread'),id('parent_id','The comment it answers'),s('author','Who wrote it, by handle'),id('author_id','Their user id'),s('message','What it says'),{name:'reactions',means:'How many reactions it has',type:'number'},time('created_at','When it was written'),time('resolved_at','When it was resolved')]},
+   examples:[{args:{file:'AbCdEfGhIjKlMnOpQrStUv'},finds:'Every comment on the file, answers included.'}],pitfalls:['An answer has parent_id and no number.','All comments of the file come in one answer.']},
+  versions:{means:'The version history of one file: each saved version with its label and description, who made it and when.',params:{file:FILE,count:{type:'integer',means:'How many (default 200, up to 5,000). Each 50 are one request, and these are allowed few a minute.'}},
+   returns:{shape:'records',paging:'50 a request (page_size); the next is the address in pagination.next_page, while one is given',fields:[id('file_key','The file asked for'),id('id','The version\'s id'),s('label','The name given to it, where one was'),s('description','What was written of it'),s('author','Who made it, by handle'),id('author_id','Their user id'),time('created_at','When it was made')]},
+   examples:[{args:{file:'AbCdEfGhIjKlMnOpQrStUv'},finds:'200 versions of the file, as Figma lists them.'}],pitfalls:['The order of the rows is Figma\'s own and is not documented: sort by created_at.']},
+ },
+ check:{operation:'folders',args:{team:'1535685101263221741'},expect:{minRows:0,fields:['id','name']}},
+};

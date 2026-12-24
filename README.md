@@ -47,7 +47,7 @@ The standard library, listed in full in [docs/reference.md](docs/reference.md#th
 - **Models on your own GPUs** — a model whose address is the word `pool` is served by workers that pull its requests
   from the platform over outbound HTTPS (`platform/bin/pool-worker.mjs`, beside vLLM, Ollama or llama.cpp on a lab
   machine or a cluster job): no port to open. Workers show `PLATFORM_POOL_TOKEN`; with none checking in the model is passed over.
-- **Sources** — about 1,000 studied sources (open data portals, statistics offices, science, markets), 69 of them a
+- **Sources** — about 1,000 studied sources (open data portals, statistics offices, science, markets), 81 of them a
   user's own business accounts connected with their own key — shops, payments, accounting, CRM, help desks, trackers,
   forms, scheduling, HR, time tracking, mailing, adverts, analytics: `source.library({q})`.
 - **Classes made ready** — 196 classes (`class.library`), 20 of them a business's own with their feeds — orders,
@@ -62,7 +62,7 @@ The standard library, listed in full in [docs/reference.md](docs/reference.md#th
 - **Pages made ready** — 48 patterns (`page.library({class})` says which fit a class): list, detail, overview, map,
   world, timeline, board, cards, gallery, trend, steady, spread, top, cross, reader, network, tree, findings, or `site` for a whole set;
   and pages that take input — a form, a line to jot into, a checklist, a mark out of five, addresses kept to read, a shared board, files handed in, a desk to write at, a desk with tabs.
-- **Components** — 105 ways to show a block — tables, charts, maps, 3D, media, files, records — and to take input: form, quick entry, rating, checklist, file upload, writing desk;
+- **Components** — 117 ways to show a block — tables, charts, maps, 3D, media, files, records — and to take input: form, quick entry, rating, checklist, file upload, writing desk;
   a block that shows rows may let their owner change or delete them (`edit`, `remove`). Everything entered goes through `page.enter`, as the person looking.
 
 From nothing to pages, without an agent:

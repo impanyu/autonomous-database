@@ -1,0 +1,39 @@
+import type {SourceSpec,FieldSpec} from '../spec';
+// Miro, studied 2026-12-23 from its developer documentation (developers.miro.com: the first-app guide for getting
+// an access token, scopes, rate limiting, and the reference pages Get boards, Get all board members and Get items
+// on board, with their OpenAPI definitions), its developer terms of use and its app development policy. There was
+// no account to ask, so the live check has never run. A per-user source: a team connects its own Miro with the
+// access token of an app it installed.
+const time=(name:string,means:string):FieldSpec=>({name,means,unit:'ISO 8601',type:'date'});
+const s=(name:string,means:string):FieldSpec=>({name,means,type:'string'});
+const n=(name:string,means:string,unit?:string):FieldSpec=>({name,means,type:'number',...(unit?{unit}:{})});
+const id=(name:string,means:string):FieldSpec=>({name,means,type:'id'});
+const BOARD={type:'string' as const,means:'The board, by its id (boards lists them; it is the part after /board/ in the board\'s address).',example:'uXjVOD6LSME=',required:true};
+export const miroSpec:SourceSpec={
+ id:'miro',name:'Miro',publisher:'Miro',firstHand:true,
+ homepage:'https://miro.com',docs:'https://developers.miro.com/reference/api-reference',base:'https://api.miro.com/v2',
+ terms:{licence:'The team\'s own boards, under the Miro terms and its developer terms of use (2022-10-25)',use:'The boards, members and items are those the token\'s user may see, and are seen here by the user who connected alone. Miro\'s developer terms forbid collecting, storing or using data without the user\'s consent, renting, selling or sharing it with third parties under any circumstances, and ask that it be deleted within fourteen business days of the app\'s removal and stored encrypted; its policy for apps in its marketplace goes further — no storing of users\' personal data, and current data fetched at the time of use. Members\' names are such data: rows are for the team\'s own use, read afresh rather than archived. Read-only: only GET requests are made; no board or item is created or changed. An app with the scope boards:read alone is enough.',attribution:'Not required for one\'s own data.'},
+ access:{auth:'key',keyEnv:'MIRO_ACCESS_TOKEN',perUser:true,paceMs:100,
+  rateLimit:'100,000 credits a minute for a user and an app: listing boards or members costs 50 a request (2,000 a minute), listing items 100 (1,000 a minute). Over the limit is HTTP 429; X-RateLimit-Limit, -Remaining and -Reset tell the count. Requests are spaced 0.1 seconds apart.',
+  notes:'The secret of a connection is the access token of an app the team made and installed (avatar > Settings > Your apps > Create new app, scope boards:read, "Install app and get OAuth token"), sent as a Bearer token. An app made without "Expire user authorization token" has a token that lasts until the app is uninstalled; one made with it has a token good for an hour, which is of no use here. The reference gives schemas and no whole example answer. Not written there: the characters of a board\'s id (letters, digits, "_", "-" and a closing "=" are taken), whether times end in Z as described or come as "2022-03-30 17:26:50+00:00" as one example shows (given as they come), and whether a personal, non-developer team may install such an app.'},
+ updates:'Live: each request reads the team as it is at that moment. A board just made may take a few seconds to be found by search.',
+ coverage:'The boards the token\'s user may see, and for a board its members and its items. Connectors (lines between items), tags, comments and the pictures themselves are not read.',
+ operations:{
+  boards:{means:'Boards the token\'s user may see: name, description, the team and project it is in, the owner, who made and last changed it and when, how it is shared, and its address.',
+   params:{team:{type:'string',means:'Only boards of this team, by its id.',example:'3088887345710753000'},search:{type:'string',means:'Only boards whose name or description holds this text (ignored when a team is named).',example:'roadmap'},sort:{type:'string',means:'The order — taken only together with a team.',values:['default','last_modified','last_opened','last_created','alphabetically']},count:{type:'integer',means:'How many (default 500, up to 10,000). Each 50 are one request.'}},
+   returns:{shape:'records',paging:'50 a request (limit), the next by offset, until total is reached or a page is not full',fields:[id('id','The board\'s id'),s('name','Its name'),s('description','What it says of itself'),id('team_id','The team it is in'),s('team','That team\'s name'),id('project_id','The project (space) it is in'),s('owner','Who owns it'),id('owner_id','The owner\'s id'),s('created_by','Who made it'),s('modified_by','Who last changed it'),
+    time('created_at','When it was made'),time('modified_at','When it last changed'),time('last_opened_at','When it was last opened'),s('sharing_access','The access its sharing policy gives: private, view, comment or edit'),s('team_access','The access its team has: private, view, comment or edit'),{name:'url',means:'Its address in Miro',type:'url'}]},
+   examples:[{args:{},finds:'The 500 boards Miro lists first for the token\'s user.'},{args:{search:'roadmap'},finds:'Boards with roadmap in the name or description.'}],
+   pitfalls:['Only what the token\'s user may see is listed, not every board of the organisation.','With a search, Miro reads no further than 10,000 boards.']},
+  members:{means:'The members of one board: name and role.',params:{board:BOARD},
+   returns:{shape:'records',paging:'50 a request (limit), the next by offset, until total is reached or a page is not full',fields:[id('board_id','The board asked for'),id('id','The member\'s user id'),s('name','Their name'),s('role','viewer, commenter, editor, coowner or owner')]},
+   examples:[{args:{board:'uXjVOD6LSME='},finds:'Who is on the board, and what each may do.'}]},
+  items:{means:'The items on one board: its kind, its text and title, where it is and how large, the item it sits in, and who made and last changed it and when.',
+   params:{board:BOARD,type:{type:'string',means:'Only items of this kind.',values:['text','shape','sticky_note','image','document','card','app_card','preview','frame','embed','doc_format','data_table_format']},count:{type:'integer',means:'How many (default 1,000, up to 50,000). Each 50 are one request.'}},
+   returns:{shape:'records',paging:'50 a request (limit); the next by the cursor of the answer, while it carries one',fields:[id('board_id','The board asked for'),id('id','The item\'s id'),s('type','text, shape, sticky_note, image, document, card, app_card, preview, frame, embed, doc_format or data_table_format'),s('content','Its text, as Miro keeps it — it may carry HTML tags: of a sticky note, a shape, a text'),s('title','Its title: of a card, a frame, an image, a document'),
+    s('description','Its description: of a card'),s('shape','Its shape: square, rectangle, circle …'),n('x','Where its centre is, across'),n('y','Where its centre is, down'),n('width','How wide it is'),n('height','How high it is'),id('parent_id','The item it sits in'),id('created_by','Who made it, by user id'),id('modified_by','Who last changed it, by user id'),time('created_at','When it was made'),time('modified_at','When it last changed')]},
+   examples:[{args:{board:'uXjVOD6LSME=',type:'sticky_note'},finds:'Every sticky note on the board, with its text.'},{args:{board:'uXjVOD6LSME=',type:'card'},finds:'The cards on the board.'}],
+   pitfalls:['content may hold HTML tags (<p>, <strong> …): strip them before counting words.','x and y are measured from the board\'s centre — or from the corner of the frame an item sits in.','Who made an item comes as a user id; members names those on the board.']},
+ },
+ check:{operation:'boards',args:{count:1},expect:{minRows:0,fields:['id','name']}},
+};
