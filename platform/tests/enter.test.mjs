@@ -180,3 +180,16 @@ test('what is entered on a page is one person\'s, everyone\'s to read, or the te
  assert.match((await call(data,'wiki_page.get',{id:w.object})).body,/caretaker/);
  await assert.rejects(call(boss,'user.create',{id:'everyone',data:{name:'All',role:'member'},reason:'not a person'}),/not a user/);
 });
+
+// A register a layer filled and the team keeps up by hand: the layer hands its own rows to everyone; what a person
+// owns stays theirs to hand on.
+test('rows a layer made are locked to members until the layer hands them to everyone',async()=>{
+ await define('class rig {\n  @layer data\n  @entries members\n  name: text, required\n  status: text, indexed\n}');
+ await call(data,'rig.create',{reason:'read out of a file',items:[{id:'r1',data:{name:'Digger'}},{id:'r2',data:{name:'Lift'}}]});
+ await assert.rejects(call(amy,'rig.update',{id:'r1',data:{status:'in repair'},reason:'saw it'}),/not yours|name you among/);
+ await call(data,'rig.update',{id:'r1',data:{},writers:'everyone',reason:'the team keeps the status'});
+ await call(amy,'rig.update',{id:'r1',data:{status:'in repair'},reason:'saw it'});await call(bob,'rig.update',{id:'r1',data:{status:'in service'},reason:'mended'});
+ assert.equal((await call(data,'rig.get',{id:'r1'})).status,'in service');
+ await assert.rejects(call(bob,'rig.update',{id:'r2',data:{status:'x'},reason:'not handed over'}),/not yours|name you among/);
+ await call(data,'rig.create',{reason:'made for all',writers:'everyone',items:[{id:'r3',data:{name:'Saw'}}]});await call(bob,'rig.update',{id:'r3',data:{status:'in service'},reason:'checked'});
+});

@@ -10,6 +10,7 @@ whether what they say matches what is in the data.
 | `adverts/` | 555 days of advertising on three platforms | `goal46.json` | three campaigns that bring back less than they cost; one platform's conversion rate halving from 15 November |
 | `ledger/` | 116 lines of a studio's books | `goal47.json` | a month that spends more than it earns; a cost that doubled; one payment made twice |
 | `workorders/` | 431 repair requests of a manager of five apartment buildings (`make.mjs` writes the file) | `goal48.json` | one building with 41% of the requests; a contractor who went from 3 to 7 days from 16 November; nine requests open over 30 days, six of them heating; two jobs billed twice. The request also asks for pages to put things in: a request logged by hand, notes as pages under pages, a signature on the screen |
+| `rentals/` | 393 hires of an equipment hire depot, and the same file a week on (`make.mjs` writes both) | `goal50.json` | one customer written three ways who is the biggest only when taken as one; a customer late on 57% of returns; a machine that comes back damaged 5 times in 14; lifts going out less from 1 November; four hires out more than 30 days past due; two hires billed twice; one machine out to two customers at once; in the second file the two repeats are gone, two hires are back and three are new |
 
 `expected.txt` holds the figures the answers are checked against.
 
@@ -33,3 +34,9 @@ Each run costs model calls (about 80 to 120 with a strong model), billed to whoe
 |---|---|---|---|---|
 | 48 | 103 | all four, to the figure | built, but each person's own | the platform had no way to make what is entered the team's; one round was lost because the class did not say it takes entries |
 | 49 | 91 | all four, to the figure | built as the team's (share: "team"): a call log, a wiki of pages under pages, a signature pad | after the fix; the agents still said rows that leave the file are not deleted (import's {gone: "remove"} came after this run) |
+
+## Runs of `rentals/`
+
+| Run | Model calls | Planted facts found | Pages to put things in | What it showed |
+|---|---|---|---|---|
+| 50 | 121 (the day's ceiling, reached on the last summary) | nine of ten to the figure; the lifts were seen to fall but no day was named for it | four, each from a page of the library: a discount to say yes or no to, machines' condition as lights, labels to scan, an hour meter keyed in | the second file was taken with no model at all: 394 rows, 253,570 billed, the two repeats gone from the class and from the findings. The 32 machines the data layer read out of the file were no one's, so no member could set their status: a layer may now hand rows it made to everyone (writers: "everyone") |

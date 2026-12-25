@@ -202,6 +202,10 @@ said on the block — share: "team" (read and changed by everyone who may open t
 team's wiki, a register everyone keeps), share: true (read by everyone, changed only by the one who entered it: a board,
 a suggestion box), left out (that person's alone: my notes, my expenses). A business asking for pages "our team works
 in" means "team"; page.install takes the same word for all the pages it makes ({…, share: "team"}).
+That covers what people enter. Rows a layer made itself (machines read out of a file, a list seeded for the team)
+belong to no one, so a page that changes rows (approve, pick, period, a status kept by hand) shows them locked to
+members: where the team is to keep them up, make or update them with writers: "everyone"
+(<class>.create({items, writers: "everyone", reason}) / <class>.update({id, data: {}, writers: "everyone", reason})).
 The front page's box also offers every page this library could make for a class here, and makes the one a reader
 chooses at once: you are asked only for pages no pattern gives. class.library({q}) has classes ready for what people
 enter themselves (notes, tasks, logs, registers): one of those is brought in by the work layer (class.install) — ask

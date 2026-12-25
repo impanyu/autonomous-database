@@ -1035,7 +1035,8 @@ function aclFor(c:Caller,k:Kind,cur:Row|null,want:{readers?:unknown;writers?:unk
  if(want.readers!==undefined){const r=listOf(want.readers,'readers');
   if(!within(r,had.readers)&&!c.user)throw new Error('Only the owner of this '+k.name+' lets more users read it; a program or an agent can only narrow who may read.');readers=r;}
  if(want.writers!==undefined){const w=want.writers==='everyone'?['everyone']:listOf(want.writers,'writers')||[];
-  if(cur&&!c.user&&!within(w,had.writers))throw new Error('Only the owner of this '+k.name+' lets more users write it.');writers=w;}
+  // what a layer made and no person owns, a layer may hand to the team (a register the team keeps up by hand)
+  if(cur&&!c.user&&had.writers.length&&!within(w,had.writers))throw new Error('Only the owner of this '+k.name+' lets more users write it.');writers=w;}
  return {readers:meet(readers,c.seen?.readers??null),writers};
 }
 async function put(db:EntityDb,c:Caller,k:Kind,id:string,patch:Row,reason:string,mode:'create'|'update'|'save'|'restore',want:{readers?:unknown;writers?:unknown}={}):Promise<Row>{

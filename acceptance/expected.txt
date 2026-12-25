@@ -35,3 +35,16 @@ Northside Plumbing: opened before 2026-11-16 mean 3.05 days (97); opened from 20
 open more than 30 days: 9 — Electrical 2, Heating 6, General 1 — W0238 W0259 W0267 W0272 W0284 W0297 W0302 W0332 W0342
 billed twice: W0222+W0224 (251.62, Harbor Court unit 18, closed 2026-10-01); W0383+W0386 (242.06, Station Lofts unit 8, closed 2026-12-01)
 cost by month closed: 2026-07 17704.6 (76); 2026-08 14230.96 (59); 2026-09 18644.06 (78); 2026-10 18864.16 (82); 2026-11 18498.55 (75); 2026-12 9500.26 (43)
+
+# rentals/ (node acceptance/rentals/make.mjs)
+rentals.csv: 393 rows, 387 returned, 6 still out; billed in all 250730.00
+customers, the three spellings of Harlow Builders as one (Harlow Builders 30, Harlow Builders Ltd 22, HARLOW BUILDERS LTD. 29): Harlow Builders 81 hires 48375.00; Quay Street Fitters 51 hires 27970.00; Northfield Paving 40 hires 25415.00; Dovecote Homes 38 hires 24600.00; Marsh Lane Construction 36 hires 23630.00; Elm Row Roofing 33 hires 22690.00; Bright & Wren 29 hires 21575.00; Pike & Sons 30 hires 21295.00; Tanner Groundworks 34 hires 20160.00; Castlegate Civils 21 hires 15020.00
+late back (returned after due), of those returned: Harlow Builders 5/81 = 6.2%; Quay Street Fitters 2/50 = 4.0%; Northfield Paving 3/39 = 7.7%; Dovecote Homes 3/37 = 8.1%; Marsh Lane Construction 4/35 = 11.4%; Elm Row Roofing 0/32 = 0.0%; Bright & Wren 1/29 = 3.4%; Pike & Sons 17/30 = 56.7%; Tanner Groundworks 6/33 = 18.2%; Castlegate Civils 0/21 = 0.0%
+billed by category: Excavators 101860.00 = 40.6%; Lifts 65450.00 = 26.1%; Compaction 30180.00 = 12.0%; Tools 29460.00 = 11.7%; Power 23780.00 = 9.5%
+billed by month of going out: 2026-07 47415.00 (78 hires); 2026-08 56320.00 (81 hires); 2026-09 50785.00 (75 hires); 2026-10 42335.00 (73 hires); 2026-11 37640.00 (55 hires); 2026-12 16235.00 (31 hires)
+Lifts hires by month: 2026-07 15; 2026-08 16; 2026-09 13; 2026-10 14; 2026-11 8; 2026-12 3 — the fall begins 1 November
+came back damaged: EQ-002 5 of 14; EQ-012 2 of 12; EQ-022 1 of 12; EQ-023 1 of 12 (14 in all)
+still out more than 30 days past due on 2026-12-22: R0401 (EQ-005, due 2026-11-04, 48 days); R0402 (EQ-013, due 2026-11-07, 45 days); R0403 (EQ-019, due 2026-11-14, 38 days); R0404 (EQ-024, due 2026-10-30, 53 days); still out but not that late: R0405, R0406
+billed twice (same machine, customer, dates, amount): R0044 = R0407; R0190 = R0408
+one machine out to two at once: R0004 (Northfield Paving, 2026-11-15 to 2026-11-19) and R0409 (Castlegate Civils, 2026-11-16 to 2026-11-18) on EQ-011
+rentals2.csv (a week on): 394 rows; gone from the file R0407, R0408; came back R0405, R0406; three new hires still out; billed in all 253570.00

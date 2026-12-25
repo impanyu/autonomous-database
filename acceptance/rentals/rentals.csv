@@ -1,0 +1,394 @@
+id,equipment,equipment_name,category,customer,out,due,returned,daily_rate,days_billed,amount,condition
+R0275,EQ-014,Plate compactor,Compaction,HARLOW BUILDERS LTD.,2026-07-01,2026-07-08,2026-07-08,60,7,420.00,ok
+R0331,EQ-020,Generator 6kVA,Power,Dovecote Homes,2026-07-01,2026-07-03,2026-07-03,45,2,90.00,ok
+R0358,EQ-028,Core drill,Tools,Northfield Paving,2026-07-01,2026-07-07,2026-07-07,45,6,270.00,ok
+R0379,EQ-013,Plate compactor,Compaction,Marsh Lane Construction,2026-07-01,2026-07-07,2026-07-08,60,7,420.00,ok
+R0388,EQ-024,Lighting tower,Power,Harlow Builders,2026-07-01,2026-07-06,2026-07-06,85,5,425.00,ok
+R0398,EQ-003,Mini excavator 3t,Excavators,Quay Street Fitters,2026-07-01,2026-07-09,2026-07-09,260,8,2080.00,ok
+R0051,EQ-032,Laser level,Tools,Harlow Builders Ltd,2026-07-02,2026-07-04,2026-07-04,85,2,170.00,ok
+R0085,EQ-016,Trench rammer,Compaction,HARLOW BUILDERS LTD.,2026-07-02,2026-07-10,2026-07-10,80,8,640.00,ok
+R0216,EQ-019,Generator 6kVA,Power,Tanner Groundworks,2026-07-02,2026-07-10,2026-07-10,45,8,360.00,ok
+R0297,EQ-027,Core drill,Tools,HARLOW BUILDERS LTD.,2026-07-02,2026-07-12,2026-07-13,45,11,495.00,ok
+R0050,EQ-022,Generator 20kVA,Power,Pike & Sons,2026-07-03,2026-07-07,2026-07-12,65,9,585.00,damaged
+R0247,EQ-025,Breaker 15kg,Tools,Harlow Builders Ltd,2026-07-03,2026-07-07,2026-07-07,25,4,100.00,ok
+R0012,EQ-001,Mini excavator 1.5t,Excavators,Northfield Paving,2026-07-04,2026-07-10,2026-07-10,240,6,1440.00,ok
+R0286,EQ-009,Boom lift 12m,Lifts,HARLOW BUILDERS LTD.,2026-07-04,2026-07-12,2026-07-12,170,8,1360.00,ok
+R0353,EQ-007,Scissor lift 8m,Lifts,Castlegate Civils,2026-07-04,2026-07-06,2026-07-06,150,2,300.00,ok
+R0326,EQ-004,Mini excavator 3t,Excavators,Marsh Lane Construction,2026-07-05,2026-07-08,2026-07-08,260,3,780.00,ok
+R0035,EQ-018,Roller 800kg,Compaction,Bright & Wren,2026-07-06,2026-07-16,2026-07-16,100,10,1000.00,ok
+R0135,EQ-012,Scissor lift 12m,Lifts,Dovecote Homes,2026-07-06,2026-07-07,2026-07-07,190,1,190.00,ok
+R0299,EQ-010,Boom lift 12m,Lifts,Tanner Groundworks,2026-07-06,2026-07-08,2026-07-08,170,2,340.00,ok
+R0218,EQ-030,Floor saw,Tools,Harlow Builders,2026-07-07,2026-07-14,2026-07-17,65,10,650.00,ok
+R0237,EQ-002,Mini excavator 1.5t,Excavators,Tanner Groundworks,2026-07-07,2026-07-09,2026-07-09,240,2,480.00,ok
+R0238,EQ-029,Floor saw,Tools,Tanner Groundworks,2026-07-07,2026-07-09,2026-07-09,65,2,130.00,ok
+R0041,EQ-007,Scissor lift 8m,Lifts,Elm Row Roofing,2026-07-08,2026-07-17,2026-07-17,150,9,1350.00,ok
+R0189,EQ-012,Scissor lift 12m,Lifts,Harlow Builders Ltd,2026-07-08,2026-07-15,2026-07-15,190,7,1330.00,ok
+R0367,EQ-031,Laser level,Tools,HARLOW BUILDERS LTD.,2026-07-09,2026-07-15,2026-07-15,85,6,510.00,ok
+R0008,EQ-013,Plate compactor,Compaction,Pike & Sons,2026-07-10,2026-07-17,2026-07-23,60,13,780.00,ok
+R0190,EQ-026,Breaker 15kg,Tools,Harlow Builders,2026-07-10,2026-07-14,2026-07-14,25,4,100.00,ok
+R0408,EQ-026,Breaker 15kg,Tools,Harlow Builders,2026-07-10,2026-07-14,2026-07-14,25,4,100.00,ok
+R0123,EQ-005,Midi excavator 8t,Excavators,Tanner Groundworks,2026-07-11,2026-07-12,2026-07-15,280,4,1120.00,ok
+R0094,EQ-019,Generator 6kVA,Power,Quay Street Fitters,2026-07-12,2026-07-13,2026-07-13,45,1,45.00,ok
+R0134,EQ-032,Laser level,Tools,Elm Row Roofing,2026-07-12,2026-07-17,2026-07-17,85,5,425.00,ok
+R0290,EQ-001,Mini excavator 1.5t,Excavators,Harlow Builders,2026-07-12,2026-07-15,2026-07-15,240,3,720.00,ok
+R0392,EQ-014,Plate compactor,Compaction,Tanner Groundworks,2026-07-12,2026-07-15,2026-07-15,60,3,180.00,ok
+R0150,EQ-023,Lighting tower,Power,Quay Street Fitters,2026-07-13,2026-07-22,2026-07-22,85,9,765.00,damaged
+R0092,EQ-002,Mini excavator 1.5t,Excavators,Quay Street Fitters,2026-07-14,2026-07-15,2026-07-15,240,1,240.00,damaged
+R0217,EQ-008,Scissor lift 8m,Lifts,Harlow Builders,2026-07-14,2026-07-24,2026-07-24,150,10,1500.00,ok
+R0155,EQ-021,Generator 20kVA,Power,Harlow Builders,2026-07-15,2026-07-25,2026-07-25,65,10,650.00,ok
+R0112,EQ-029,Floor saw,Tools,Pike & Sons,2026-07-16,2026-07-21,2026-07-21,65,5,325.00,ok
+R0156,EQ-010,Boom lift 12m,Lifts,Marsh Lane Construction,2026-07-16,2026-07-19,2026-07-20,170,4,680.00,ok
+R0332,EQ-012,Scissor lift 12m,Lifts,Pike & Sons,2026-07-16,2026-07-24,2026-07-25,190,9,1710.00,ok
+R0115,EQ-016,Trench rammer,Compaction,Harlow Builders,2026-07-17,2026-07-18,2026-07-18,80,1,80.00,ok
+R0125,EQ-005,Midi excavator 8t,Excavators,Castlegate Civils,2026-07-17,2026-07-25,2026-07-25,280,8,2240.00,ok
+R0146,EQ-017,Roller 800kg,Compaction,Castlegate Civils,2026-07-17,2026-07-19,2026-07-19,100,2,200.00,ok
+R0005,EQ-028,Core drill,Tools,HARLOW BUILDERS LTD.,2026-07-18,2026-07-21,2026-07-21,45,3,135.00,ok
+R0143,EQ-014,Plate compactor,Compaction,HARLOW BUILDERS LTD.,2026-07-18,2026-07-23,2026-07-23,60,5,300.00,ok
+R0178,EQ-015,Trench rammer,Compaction,Elm Row Roofing,2026-07-19,2026-07-24,2026-07-24,80,5,400.00,ok
+R0277,EQ-016,Trench rammer,Compaction,Quay Street Fitters,2026-07-20,2026-07-25,2026-07-26,80,6,480.00,ok
+R0368,EQ-027,Core drill,Tools,Bright & Wren,2026-07-20,2026-07-27,2026-07-27,45,7,315.00,ok
+R0031,EQ-004,Mini excavator 3t,Excavators,Castlegate Civils,2026-07-21,2026-07-29,2026-07-29,260,8,2080.00,ok
+R0144,EQ-031,Laser level,Tools,Tanner Groundworks,2026-07-21,2026-07-29,2026-07-29,85,8,680.00,ok
+R0234,EQ-024,Lighting tower,Power,Tanner Groundworks,2026-07-21,2026-07-31,2026-07-31,85,10,850.00,ok
+R0305,EQ-007,Scissor lift 8m,Lifts,Bright & Wren,2026-07-21,2026-07-27,2026-07-27,150,6,900.00,damaged
+R0397,EQ-001,Mini excavator 1.5t,Excavators,Marsh Lane Construction,2026-07-21,2026-07-22,2026-07-22,240,1,240.00,ok
+R0014,EQ-032,Laser level,Tools,Quay Street Fitters,2026-07-22,2026-07-23,2026-07-23,85,1,85.00,ok
+R0057,EQ-022,Generator 20kVA,Power,Northfield Paving,2026-07-22,2026-07-23,2026-07-23,65,1,65.00,ok
+R0167,EQ-009,Boom lift 12m,Lifts,Harlow Builders,2026-07-22,2026-07-30,2026-07-30,170,8,1360.00,ok
+R0223,EQ-026,Breaker 15kg,Tools,Quay Street Fitters,2026-07-22,2026-07-24,2026-07-24,25,2,50.00,ok
+R0345,EQ-020,Generator 6kVA,Power,Quay Street Fitters,2026-07-22,2026-07-23,2026-07-23,45,1,45.00,ok
+R0268,EQ-018,Roller 800kg,Compaction,Harlow Builders Ltd,2026-07-23,2026-07-26,2026-07-26,100,3,300.00,ok
+R0148,EQ-022,Generator 20kVA,Power,Pike & Sons,2026-07-24,2026-07-30,2026-08-01,65,8,520.00,ok
+R0302,EQ-032,Laser level,Tools,Quay Street Fitters,2026-07-24,2026-07-30,2026-07-30,85,6,510.00,ok
+R0396,EQ-020,Generator 6kVA,Power,Harlow Builders,2026-07-24,2026-07-31,2026-07-31,45,7,315.00,ok
+R0136,EQ-011,Scissor lift 12m,Lifts,HARLOW BUILDERS LTD.,2026-07-25,2026-07-31,2026-07-31,190,6,1140.00,ok
+R0187,EQ-001,Mini excavator 1.5t,Excavators,Bright & Wren,2026-07-25,2026-08-04,2026-08-04,240,10,2400.00,ok
+R0202,EQ-019,Generator 6kVA,Power,Quay Street Fitters,2026-07-25,2026-08-03,2026-08-03,45,9,405.00,ok
+R0229,EQ-013,Plate compactor,Compaction,Northfield Paving,2026-07-25,2026-07-28,2026-07-28,60,3,180.00,ok
+R0336,EQ-015,Trench rammer,Compaction,Castlegate Civils,2026-07-25,2026-08-01,2026-08-01,80,7,560.00,ok
+R0151,EQ-006,Midi excavator 8t,Excavators,Dovecote Homes,2026-07-26,2026-07-28,2026-07-28,280,2,560.00,ok
+R0386,EQ-028,Core drill,Tools,Tanner Groundworks,2026-07-26,2026-08-02,2026-08-02,45,7,315.00,ok
+R0029,EQ-008,Scissor lift 8m,Lifts,Quay Street Fitters,2026-07-27,2026-08-02,2026-08-02,150,6,900.00,damaged
+R0304,EQ-026,Breaker 15kg,Tools,Harlow Builders,2026-07-27,2026-08-04,2026-08-04,25,8,200.00,ok
+R0395,EQ-016,Trench rammer,Compaction,Tanner Groundworks,2026-07-27,2026-08-01,2026-08-01,80,5,400.00,ok
+R0214,EQ-002,Mini excavator 1.5t,Excavators,Quay Street Fitters,2026-07-28,2026-07-30,2026-07-30,240,2,480.00,ok
+R0380,EQ-007,Scissor lift 8m,Lifts,Harlow Builders Ltd,2026-07-28,2026-07-29,2026-07-29,150,1,150.00,ok
+R0171,EQ-003,Mini excavator 3t,Excavators,Harlow Builders,2026-07-29,2026-08-03,2026-08-03,260,5,1300.00,ok
+R0195,EQ-027,Core drill,Tools,Northfield Paving,2026-07-29,2026-07-30,2026-07-30,45,1,45.00,ok
+R0246,EQ-025,Breaker 15kg,Tools,Tanner Groundworks,2026-07-29,2026-07-30,2026-07-30,25,1,25.00,ok
+R0314,EQ-012,Scissor lift 12m,Lifts,Elm Row Roofing,2026-07-31,2026-08-05,2026-08-05,190,5,950.00,ok
+R0009,EQ-004,Mini excavator 3t,Excavators,Quay Street Fitters,2026-08-01,2026-08-02,2026-08-02,260,1,260.00,ok
+R0044,EQ-025,Breaker 15kg,Tools,Marsh Lane Construction,2026-08-01,2026-08-07,2026-08-07,25,6,150.00,ok
+R0200,EQ-029,Floor saw,Tools,Castlegate Civils,2026-08-01,2026-08-07,2026-08-07,65,6,390.00,ok
+R0284,EQ-027,Core drill,Tools,Harlow Builders,2026-08-01,2026-08-06,2026-08-06,45,5,225.00,ok
+R0407,EQ-025,Breaker 15kg,Tools,Marsh Lane Construction,2026-08-01,2026-08-07,2026-08-07,25,6,150.00,ok
+R0062,EQ-023,Lighting tower,Power,Harlow Builders Ltd,2026-08-02,2026-08-05,2026-08-05,85,3,255.00,ok
+R0249,EQ-005,Midi excavator 8t,Excavators,Northfield Paving,2026-08-02,2026-08-06,2026-08-06,280,4,1120.00,ok
+R0288,EQ-010,Boom lift 12m,Lifts,Tanner Groundworks,2026-08-02,2026-08-08,2026-08-08,170,6,1020.00,ok
+R0301,EQ-024,Lighting tower,Power,Quay Street Fitters,2026-08-02,2026-08-04,2026-08-04,85,2,170.00,ok
+R0176,EQ-031,Laser level,Tools,Elm Row Roofing,2026-08-03,2026-08-12,2026-08-12,85,9,765.00,ok
+R0258,EQ-030,Floor saw,Tools,Tanner Groundworks,2026-08-03,2026-08-07,2026-08-07,65,4,260.00,ok
+R0061,EQ-011,Scissor lift 12m,Lifts,Pike & Sons,2026-08-04,2026-08-11,2026-08-11,190,7,1330.00,ok
+R0219,EQ-028,Core drill,Tools,Quay Street Fitters,2026-08-04,2026-08-10,2026-08-10,45,6,270.00,damaged
+R0337,EQ-017,Roller 800kg,Compaction,HARLOW BUILDERS LTD.,2026-08-04,2026-08-07,2026-08-07,100,3,300.00,ok
+R0356,EQ-014,Plate compactor,Compaction,Pike & Sons,2026-08-04,2026-08-14,2026-08-16,60,12,720.00,ok
+R0116,EQ-002,Mini excavator 1.5t,Excavators,Pike & Sons,2026-08-05,2026-08-15,2026-08-16,240,11,2640.00,damaged
+R0236,EQ-009,Boom lift 12m,Lifts,Dovecote Homes,2026-08-05,2026-08-09,2026-08-09,170,4,680.00,ok
+R0260,EQ-004,Mini excavator 3t,Excavators,Tanner Groundworks,2026-08-05,2026-08-08,2026-08-08,260,3,780.00,ok
+R0278,EQ-032,Laser level,Tools,Castlegate Civils,2026-08-05,2026-08-12,2026-08-12,85,7,595.00,ok
+R0338,EQ-024,Lighting tower,Power,Pike & Sons,2026-08-05,2026-08-09,2026-08-12,85,7,595.00,ok
+R0119,EQ-023,Lighting tower,Power,Harlow Builders,2026-08-06,2026-08-10,2026-08-10,85,4,340.00,ok
+R0129,EQ-007,Scissor lift 8m,Lifts,Marsh Lane Construction,2026-08-07,2026-08-16,2026-08-16,150,9,1350.00,ok
+R0183,EQ-026,Breaker 15kg,Tools,Quay Street Fitters,2026-08-07,2026-08-08,2026-08-08,25,1,25.00,ok
+R0227,EQ-001,Mini excavator 1.5t,Excavators,Dovecote Homes,2026-08-07,2026-08-11,2026-08-11,240,4,960.00,ok
+R0259,EQ-012,Scissor lift 12m,Lifts,Harlow Builders Ltd,2026-08-07,2026-08-12,2026-08-12,190,5,950.00,ok
+R0270,EQ-006,Midi excavator 8t,Excavators,Northfield Paving,2026-08-07,2026-08-10,2026-08-10,280,3,840.00,ok
+R0333,EQ-021,Generator 20kVA,Power,Marsh Lane Construction,2026-08-08,2026-08-17,2026-08-17,65,9,585.00,ok
+R0393,EQ-025,Breaker 15kg,Tools,Bright & Wren,2026-08-08,2026-08-09,2026-08-09,25,1,25.00,ok
+R0193,EQ-008,Scissor lift 8m,Lifts,Dovecote Homes,2026-08-09,2026-08-14,2026-08-14,150,5,750.00,ok
+R0248,EQ-005,Midi excavator 8t,Excavators,Elm Row Roofing,2026-08-09,2026-08-10,2026-08-10,280,1,280.00,ok
+R0292,EQ-013,Plate compactor,Compaction,Castlegate Civils,2026-08-09,2026-08-15,2026-08-15,60,6,360.00,ok
+R0307,EQ-022,Generator 20kVA,Power,Quay Street Fitters,2026-08-10,2026-08-14,2026-08-14,65,4,260.00,ok
+R0103,EQ-017,Roller 800kg,Compaction,Marsh Lane Construction,2026-08-11,2026-08-17,2026-08-17,100,6,600.00,ok
+R0149,EQ-018,Roller 800kg,Compaction,Bright & Wren,2026-08-11,2026-08-16,2026-08-16,100,5,500.00,ok
+R0154,EQ-009,Boom lift 12m,Lifts,Pike & Sons,2026-08-11,2026-08-17,2026-08-23,170,12,2040.00,ok
+R0291,EQ-016,Trench rammer,Compaction,Quay Street Fitters,2026-08-11,2026-08-21,2026-08-21,80,10,800.00,ok
+R0001,EQ-004,Mini excavator 3t,Excavators,Quay Street Fitters,2026-08-12,2026-08-19,2026-08-19,260,7,1820.00,ok
+R0224,EQ-003,Mini excavator 3t,Excavators,Bright & Wren,2026-08-12,2026-08-22,2026-08-22,260,10,2600.00,ok
+R0283,EQ-030,Floor saw,Tools,Quay Street Fitters,2026-08-12,2026-08-13,2026-08-13,65,1,65.00,ok
+R0342,EQ-010,Boom lift 12m,Lifts,Northfield Paving,2026-08-12,2026-08-20,2026-08-20,170,8,1360.00,ok
+R0036,EQ-006,Midi excavator 8t,Excavators,Bright & Wren,2026-08-13,2026-08-14,2026-08-14,280,1,280.00,ok
+R0102,EQ-020,Generator 6kVA,Power,Pike & Sons,2026-08-13,2026-08-19,2026-08-21,45,8,360.00,ok
+R0320,EQ-026,Breaker 15kg,Tools,HARLOW BUILDERS LTD.,2026-08-13,2026-08-14,2026-08-14,25,1,25.00,ok
+R0280,EQ-026,Breaker 15kg,Tools,Marsh Lane Construction,2026-08-16,2026-08-19,2026-08-19,25,3,75.00,ok
+R0016,EQ-022,Generator 20kVA,Power,Northfield Paving,2026-08-17,2026-08-18,2026-08-18,65,1,65.00,ok
+R0079,EQ-015,Trench rammer,Compaction,HARLOW BUILDERS LTD.,2026-08-17,2026-08-21,2026-08-21,80,4,320.00,ok
+R0300,EQ-029,Floor saw,Tools,HARLOW BUILDERS LTD.,2026-08-17,2026-08-24,2026-08-24,65,7,455.00,damaged
+R0058,EQ-008,Scissor lift 8m,Lifts,Bright & Wren,2026-08-18,2026-08-21,2026-08-21,150,3,450.00,ok
+R0188,EQ-019,Generator 6kVA,Power,Marsh Lane Construction,2026-08-18,2026-08-23,2026-08-23,45,5,225.00,ok
+R0067,EQ-006,Midi excavator 8t,Excavators,Tanner Groundworks,2026-08-19,2026-08-20,2026-08-20,280,1,280.00,ok
+R0255,EQ-001,Mini excavator 1.5t,Excavators,Elm Row Roofing,2026-08-19,2026-08-24,2026-08-24,240,5,1200.00,ok
+R0098,EQ-005,Midi excavator 8t,Excavators,Harlow Builders,2026-08-20,2026-08-24,2026-08-24,280,4,1120.00,ok
+R0106,EQ-025,Breaker 15kg,Tools,Quay Street Fitters,2026-08-20,2026-08-29,2026-08-29,25,9,225.00,ok
+R0002,EQ-021,Generator 20kVA,Power,Harlow Builders,2026-08-21,2026-08-28,2026-08-28,65,7,455.00,ok
+R0159,EQ-007,Scissor lift 8m,Lifts,Quay Street Fitters,2026-08-21,2026-08-23,2026-08-23,150,2,300.00,ok
+R0311,EQ-023,Lighting tower,Power,Pike & Sons,2026-08-21,2026-08-30,2026-09-02,85,12,1020.00,ok
+R0114,EQ-004,Mini excavator 3t,Excavators,Harlow Builders Ltd,2026-08-22,2026-09-01,2026-09-01,260,10,2600.00,ok
+R0139,EQ-032,Laser level,Tools,Pike & Sons,2026-08-22,2026-08-23,2026-08-23,85,1,85.00,ok
+R0242,EQ-015,Trench rammer,Compaction,Pike & Sons,2026-08-22,2026-08-26,2026-08-30,80,8,640.00,ok
+R0317,EQ-027,Core drill,Tools,Dovecote Homes,2026-08-22,2026-08-31,2026-08-31,45,9,405.00,ok
+R0212,EQ-016,Trench rammer,Compaction,Elm Row Roofing,2026-08-23,2026-09-02,2026-09-02,80,10,800.00,ok
+R0053,EQ-006,Midi excavator 8t,Excavators,Castlegate Civils,2026-08-24,2026-09-02,2026-09-02,280,9,2520.00,ok
+R0389,EQ-020,Generator 6kVA,Power,Bright & Wren,2026-08-24,2026-09-02,2026-09-02,45,9,405.00,ok
+R0117,EQ-019,Generator 6kVA,Power,HARLOW BUILDERS LTD.,2026-08-25,2026-08-30,2026-08-30,45,5,225.00,ok
+R0046,EQ-012,Scissor lift 12m,Lifts,Northfield Paving,2026-08-26,2026-09-05,2026-09-08,190,13,2470.00,ok
+R0060,EQ-001,Mini excavator 1.5t,Excavators,Harlow Builders Ltd,2026-08-26,2026-09-01,2026-09-01,240,6,1440.00,ok
+R0215,EQ-010,Boom lift 12m,Lifts,Northfield Paving,2026-08-26,2026-09-03,2026-09-03,170,8,1360.00,ok
+R0165,EQ-014,Plate compactor,Compaction,HARLOW BUILDERS LTD.,2026-08-27,2026-08-29,2026-08-29,60,2,120.00,ok
+R0303,EQ-007,Scissor lift 8m,Lifts,Northfield Paving,2026-08-27,2026-08-30,2026-08-30,150,3,450.00,ok
+R0003,EQ-002,Mini excavator 1.5t,Excavators,Northfield Paving,2026-08-28,2026-08-29,2026-08-29,240,1,240.00,damaged
+R0049,EQ-008,Scissor lift 8m,Lifts,Quay Street Fitters,2026-08-28,2026-09-07,2026-09-07,150,10,1500.00,ok
+R0111,EQ-013,Plate compactor,Compaction,Bright & Wren,2026-08-28,2026-09-05,2026-09-05,60,8,480.00,ok
+R0293,EQ-031,Laser level,Tools,Northfield Paving,2026-08-28,2026-08-31,2026-08-31,85,3,255.00,ok
+R0329,EQ-018,Roller 800kg,Compaction,Northfield Paving,2026-08-29,2026-08-31,2026-08-31,100,2,200.00,ok
+R0357,EQ-003,Mini excavator 3t,Excavators,HARLOW BUILDERS LTD.,2026-08-29,2026-08-31,2026-08-31,260,2,520.00,ok
+R0069,EQ-009,Boom lift 12m,Lifts,Quay Street Fitters,2026-08-30,2026-09-06,2026-09-06,170,7,1190.00,ok
+R0100,EQ-024,Lighting tower,Power,Northfield Paving,2026-08-30,2026-09-04,2026-09-04,85,5,425.00,ok
+R0325,EQ-025,Breaker 15kg,Tools,Harlow Builders Ltd,2026-08-30,2026-09-01,2026-09-01,25,2,50.00,ok
+R0343,EQ-002,Mini excavator 1.5t,Excavators,Castlegate Civils,2026-08-30,2026-08-31,2026-08-31,240,1,240.00,damaged
+R0130,EQ-011,Scissor lift 12m,Lifts,HARLOW BUILDERS LTD.,2026-08-31,2026-09-06,2026-09-06,190,6,1140.00,ok
+R0243,EQ-030,Floor saw,Tools,Pike & Sons,2026-08-31,2026-09-08,2026-09-08,65,8,520.00,ok
+R0076,EQ-032,Laser level,Tools,Elm Row Roofing,2026-09-01,2026-09-08,2026-09-08,85,7,595.00,ok
+R0264,EQ-007,Scissor lift 8m,Lifts,Harlow Builders Ltd,2026-09-01,2026-09-11,2026-09-11,150,10,1500.00,ok
+R0070,EQ-019,Generator 6kVA,Power,Marsh Lane Construction,2026-09-02,2026-09-06,2026-09-07,45,5,225.00,ok
+R0091,EQ-001,Mini excavator 1.5t,Excavators,Marsh Lane Construction,2026-09-02,2026-09-09,2026-09-09,240,7,1680.00,ok
+R0363,EQ-004,Mini excavator 3t,Excavators,Elm Row Roofing,2026-09-02,2026-09-06,2026-09-06,260,4,1040.00,ok
+R0256,EQ-017,Roller 800kg,Compaction,Castlegate Civils,2026-09-03,2026-09-09,2026-09-09,100,6,600.00,ok
+R0365,EQ-027,Core drill,Tools,HARLOW BUILDERS LTD.,2026-09-03,2026-09-10,2026-09-10,45,7,315.00,ok
+R0037,EQ-028,Core drill,Tools,Marsh Lane Construction,2026-09-04,2026-09-06,2026-09-06,45,2,90.00,ok
+R0101,EQ-023,Lighting tower,Power,Harlow Builders Ltd,2026-09-04,2026-09-10,2026-09-10,85,6,510.00,ok
+R0109,EQ-015,Trench rammer,Compaction,Bright & Wren,2026-09-04,2026-09-13,2026-09-13,80,9,720.00,ok
+R0162,EQ-006,Midi excavator 8t,Excavators,HARLOW BUILDERS LTD.,2026-09-04,2026-09-07,2026-09-07,280,3,840.00,ok
+R0375,EQ-010,Boom lift 12m,Lifts,Northfield Paving,2026-09-04,2026-09-06,2026-09-06,170,2,340.00,ok
+R0281,EQ-022,Generator 20kVA,Power,Harlow Builders,2026-09-05,2026-09-06,2026-09-06,65,1,65.00,ok
+R0351,EQ-009,Boom lift 12m,Lifts,Quay Street Fitters,2026-09-07,2026-09-08,2026-09-08,170,1,170.00,ok
+R0378,EQ-014,Plate compactor,Compaction,Dovecote Homes,2026-09-07,2026-09-12,2026-09-14,60,7,420.00,ok
+R0399,EQ-011,Scissor lift 12m,Lifts,Dovecote Homes,2026-09-07,2026-09-12,2026-09-12,190,5,950.00,ok
+R0175,EQ-016,Trench rammer,Compaction,Tanner Groundworks,2026-09-08,2026-09-12,2026-09-12,80,4,320.00,ok
+R0087,EQ-004,Mini excavator 3t,Excavators,Northfield Paving,2026-09-09,2026-09-19,2026-09-19,260,10,2600.00,ok
+R0335,EQ-029,Floor saw,Tools,HARLOW BUILDERS LTD.,2026-09-09,2026-09-13,2026-09-13,65,4,260.00,ok
+R0347,EQ-002,Mini excavator 1.5t,Excavators,Harlow Builders,2026-09-09,2026-09-14,2026-09-14,240,5,1200.00,damaged
+R0166,EQ-030,Floor saw,Tools,Northfield Paving,2026-09-10,2026-09-16,2026-09-16,65,6,390.00,ok
+R0206,EQ-005,Midi excavator 8t,Excavators,Pike & Sons,2026-09-10,2026-09-11,2026-09-12,280,2,560.00,ok
+R0327,EQ-018,Roller 800kg,Compaction,Dovecote Homes,2026-09-10,2026-09-18,2026-09-18,100,8,800.00,ok
+R0339,EQ-032,Laser level,Tools,Harlow Builders,2026-09-10,2026-09-11,2026-09-11,85,1,85.00,ok
+R0359,EQ-026,Breaker 15kg,Tools,Pike & Sons,2026-09-10,2026-09-13,2026-09-13,25,3,75.00,ok
+R0153,EQ-017,Roller 800kg,Compaction,Dovecote Homes,2026-09-11,2026-09-15,2026-09-18,100,7,700.00,ok
+R0211,EQ-003,Mini excavator 3t,Excavators,Northfield Paving,2026-09-11,2026-09-21,2026-09-21,260,10,2600.00,ok
+R0319,EQ-008,Scissor lift 8m,Lifts,Quay Street Fitters,2026-09-11,2026-09-15,2026-09-15,150,4,600.00,ok
+R0362,EQ-012,Scissor lift 12m,Lifts,Castlegate Civils,2026-09-11,2026-09-18,2026-09-18,190,7,1330.00,ok
+R0066,EQ-022,Generator 20kVA,Power,Harlow Builders,2026-09-12,2026-09-21,2026-09-22,65,10,650.00,ok
+R0133,EQ-013,Plate compactor,Compaction,HARLOW BUILDERS LTD.,2026-09-12,2026-09-13,2026-09-13,60,1,60.00,ok
+R0141,EQ-027,Core drill,Tools,Harlow Builders,2026-09-12,2026-09-15,2026-09-15,45,3,135.00,ok
+R0083,EQ-021,Generator 20kVA,Power,Marsh Lane Construction,2026-09-13,2026-09-21,2026-09-21,65,8,520.00,ok
+R0330,EQ-016,Trench rammer,Compaction,Marsh Lane Construction,2026-09-13,2026-09-21,2026-09-21,80,8,640.00,ok
+R0075,EQ-031,Laser level,Tools,Quay Street Fitters,2026-09-14,2026-09-15,2026-09-15,85,1,85.00,ok
+R0172,EQ-005,Midi excavator 8t,Excavators,Quay Street Fitters,2026-09-14,2026-09-17,2026-09-17,280,3,840.00,ok
+R0318,EQ-013,Plate compactor,Compaction,Northfield Paving,2026-09-14,2026-09-21,2026-09-21,60,7,420.00,ok
+R0084,EQ-028,Core drill,Tools,Quay Street Fitters,2026-09-15,2026-09-19,2026-09-19,45,4,180.00,ok
+R0186,EQ-026,Breaker 15kg,Tools,Marsh Lane Construction,2026-09-15,2026-09-20,2026-09-20,25,5,125.00,ok
+R0010,EQ-024,Lighting tower,Power,Dovecote Homes,2026-09-16,2026-09-23,2026-09-23,85,7,595.00,ok
+R0055,EQ-015,Trench rammer,Compaction,Bright & Wren,2026-09-16,2026-09-18,2026-09-18,80,2,160.00,ok
+R0073,EQ-029,Floor saw,Tools,Marsh Lane Construction,2026-09-16,2026-09-22,2026-09-22,65,6,390.00,ok
+R0289,EQ-007,Scissor lift 8m,Lifts,Dovecote Homes,2026-09-16,2026-09-19,2026-09-19,150,3,450.00,ok
+R0372,EQ-031,Laser level,Tools,Marsh Lane Construction,2026-09-16,2026-09-24,2026-09-25,85,9,765.00,ok
+R0126,EQ-009,Boom lift 12m,Lifts,Marsh Lane Construction,2026-09-17,2026-09-21,2026-09-21,170,4,680.00,ok
+R0040,EQ-014,Plate compactor,Compaction,Tanner Groundworks,2026-09-18,2026-09-24,2026-09-24,60,6,360.00,ok
+R0048,EQ-019,Generator 6kVA,Power,Dovecote Homes,2026-09-18,2026-09-25,2026-09-25,45,7,315.00,ok
+R0321,EQ-027,Core drill,Tools,HARLOW BUILDERS LTD.,2026-09-18,2026-09-20,2026-09-20,45,2,90.00,ok
+R0341,EQ-005,Midi excavator 8t,Excavators,Dovecote Homes,2026-09-18,2026-09-23,2026-09-23,280,5,1400.00,ok
+R0105,EQ-023,Lighting tower,Power,Bright & Wren,2026-09-19,2026-09-28,2026-09-28,85,9,765.00,ok
+R0131,EQ-008,Scissor lift 8m,Lifts,Elm Row Roofing,2026-09-19,2026-09-27,2026-09-27,150,8,1200.00,ok
+R0194,EQ-001,Mini excavator 1.5t,Excavators,Bright & Wren,2026-09-19,2026-09-28,2026-09-28,240,9,2160.00,ok
+R0272,EQ-030,Floor saw,Tools,Elm Row Roofing,2026-09-19,2026-09-21,2026-09-21,65,2,130.00,ok
+R0039,EQ-010,Boom lift 12m,Lifts,Dovecote Homes,2026-09-20,2026-09-29,2026-09-29,170,9,1530.00,ok
+R0285,EQ-028,Core drill,Tools,Quay Street Fitters,2026-09-20,2026-09-26,2026-09-26,45,6,270.00,ok
+R0252,EQ-018,Roller 800kg,Compaction,Dovecote Homes,2026-09-21,2026-09-26,2026-09-26,100,5,500.00,ok
+R0032,EQ-020,Generator 6kVA,Power,Pike & Sons,2026-09-22,2026-09-30,2026-09-30,45,8,360.00,ok
+R0108,EQ-006,Midi excavator 8t,Excavators,Quay Street Fitters,2026-09-22,2026-09-23,2026-09-23,280,1,280.00,ok
+R0279,EQ-015,Trench rammer,Compaction,Quay Street Fitters,2026-09-22,2026-09-24,2026-09-24,80,2,160.00,ok
+R0033,EQ-032,Laser level,Tools,Pike & Sons,2026-09-23,2026-09-26,2026-09-26,85,3,255.00,ok
+R0027,EQ-009,Boom lift 12m,Lifts,Quay Street Fitters,2026-09-24,2026-09-28,2026-09-28,170,4,680.00,ok
+R0072,EQ-002,Mini excavator 1.5t,Excavators,Pike & Sons,2026-09-24,2026-10-03,2026-10-03,240,9,2160.00,ok
+R0222,EQ-012,Scissor lift 12m,Lifts,Harlow Builders Ltd,2026-09-24,2026-09-29,2026-09-29,190,5,950.00,ok
+R0322,EQ-024,Lighting tower,Power,Castlegate Civils,2026-09-24,2026-09-30,2026-09-30,85,6,510.00,ok
+R0220,EQ-025,Breaker 15kg,Tools,Bright & Wren,2026-09-25,2026-09-27,2026-09-27,25,2,50.00,ok
+R0364,EQ-014,Plate compactor,Compaction,Castlegate Civils,2026-09-25,2026-09-26,2026-09-26,60,1,60.00,ok
+R0184,EQ-015,Trench rammer,Compaction,Northfield Paving,2026-09-26,2026-10-04,2026-10-04,80,8,640.00,ok
+R0024,EQ-011,Scissor lift 12m,Lifts,Quay Street Fitters,2026-09-27,2026-10-05,2026-10-05,190,8,1520.00,ok
+R0088,EQ-003,Mini excavator 3t,Excavators,Dovecote Homes,2026-09-27,2026-10-04,2026-10-04,260,7,1820.00,ok
+R0177,EQ-030,Floor saw,Tools,HARLOW BUILDERS LTD.,2026-09-27,2026-10-02,2026-10-02,65,5,325.00,ok
+R0391,EQ-021,Generator 20kVA,Power,Northfield Paving,2026-09-27,2026-09-30,2026-09-30,65,3,195.00,ok
+R0090,EQ-005,Midi excavator 8t,Excavators,Marsh Lane Construction,2026-09-28,2026-10-08,2026-10-08,280,10,2800.00,ok
+R0369,EQ-032,Laser level,Tools,Northfield Paving,2026-09-28,2026-09-29,2026-09-29,85,1,85.00,ok
+R0192,EQ-031,Laser level,Tools,Elm Row Roofing,2026-09-29,2026-10-03,2026-10-03,85,4,340.00,ok
+R0265,EQ-018,Roller 800kg,Compaction,Quay Street Fitters,2026-09-29,2026-10-05,2026-10-05,100,6,600.00,ok
+R0394,EQ-028,Core drill,Tools,Northfield Paving,2026-10-01,2026-10-02,2026-10-02,45,1,45.00,ok
+R0261,EQ-004,Mini excavator 3t,Excavators,Pike & Sons,2026-10-02,2026-10-04,2026-10-04,260,2,520.00,ok
+R0013,EQ-006,Midi excavator 8t,Excavators,Castlegate Civils,2026-10-03,2026-10-04,2026-10-04,280,1,280.00,ok
+R0163,EQ-001,Mini excavator 1.5t,Excavators,Harlow Builders Ltd,2026-10-03,2026-10-07,2026-10-07,240,4,960.00,ok
+R0253,EQ-030,Floor saw,Tools,Marsh Lane Construction,2026-10-03,2026-10-06,2026-10-06,65,3,195.00,ok
+R0381,EQ-019,Generator 6kVA,Power,Tanner Groundworks,2026-10-03,2026-10-06,2026-10-08,45,5,225.00,ok
+R0054,EQ-013,Plate compactor,Compaction,Harlow Builders,2026-10-04,2026-10-08,2026-10-10,60,6,360.00,ok
+R0273,EQ-027,Core drill,Tools,Dovecote Homes,2026-10-04,2026-10-05,2026-10-05,45,1,45.00,ok
+R0296,EQ-031,Laser level,Tools,HARLOW BUILDERS LTD.,2026-10-04,2026-10-12,2026-10-12,85,8,680.00,ok
+R0110,EQ-016,Trench rammer,Compaction,Bright & Wren,2026-10-05,2026-10-14,2026-10-16,80,11,880.00,ok
+R0118,EQ-026,Breaker 15kg,Tools,Marsh Lane Construction,2026-10-05,2026-10-08,2026-10-08,25,3,75.00,ok
+R0209,EQ-025,Breaker 15kg,Tools,Dovecote Homes,2026-10-05,2026-10-14,2026-10-16,25,11,275.00,ok
+R0213,EQ-007,Scissor lift 8m,Lifts,Tanner Groundworks,2026-10-05,2026-10-10,2026-10-10,150,5,750.00,ok
+R0287,EQ-020,Generator 6kVA,Power,Pike & Sons,2026-10-05,2026-10-12,2026-10-12,45,7,315.00,ok
+R0173,EQ-008,Scissor lift 8m,Lifts,Elm Row Roofing,2026-10-06,2026-10-11,2026-10-11,150,5,750.00,ok
+R0196,EQ-028,Core drill,Tools,Tanner Groundworks,2026-10-06,2026-10-10,2026-10-10,45,4,180.00,ok
+R0340,EQ-003,Mini excavator 3t,Excavators,Northfield Paving,2026-10-06,2026-10-10,2026-10-10,260,4,1040.00,ok
+R0052,EQ-012,Scissor lift 12m,Lifts,Harlow Builders Ltd,2026-10-08,2026-10-17,2026-10-17,190,9,1710.00,damaged
+R0231,EQ-029,Floor saw,Tools,Dovecote Homes,2026-10-08,2026-10-10,2026-10-10,65,2,130.00,ok
+R0382,EQ-004,Mini excavator 3t,Excavators,Castlegate Civils,2026-10-08,2026-10-10,2026-10-10,260,2,520.00,ok
+R0262,EQ-010,Boom lift 12m,Lifts,Bright & Wren,2026-10-09,2026-10-14,2026-10-14,170,5,850.00,ok
+R0017,EQ-030,Floor saw,Tools,Tanner Groundworks,2026-10-10,2026-10-18,2026-10-18,65,8,520.00,ok
+R0089,EQ-023,Lighting tower,Power,Northfield Paving,2026-10-11,2026-10-18,2026-10-18,85,7,595.00,ok
+R0095,EQ-005,Midi excavator 8t,Excavators,Dovecote Homes,2026-10-11,2026-10-19,2026-10-19,280,8,2240.00,ok
+R0244,EQ-026,Breaker 15kg,Tools,Dovecote Homes,2026-10-11,2026-10-15,2026-10-15,25,4,100.00,ok
+R0294,EQ-022,Generator 20kVA,Power,Elm Row Roofing,2026-10-12,2026-10-14,2026-10-14,65,2,130.00,ok
+R0295,EQ-007,Scissor lift 8m,Lifts,Elm Row Roofing,2026-10-12,2026-10-17,2026-10-17,150,5,750.00,ok
+R0334,EQ-004,Mini excavator 3t,Excavators,Elm Row Roofing,2026-10-12,2026-10-19,2026-10-19,260,7,1820.00,ok
+R0266,EQ-018,Roller 800kg,Compaction,Dovecote Homes,2026-10-13,2026-10-18,2026-10-18,100,5,500.00,ok
+R0313,EQ-006,Midi excavator 8t,Excavators,Bright & Wren,2026-10-13,2026-10-14,2026-10-14,280,1,280.00,ok
+R0147,EQ-011,Scissor lift 12m,Lifts,Pike & Sons,2026-10-14,2026-10-16,2026-10-16,190,2,380.00,ok
+R0157,EQ-020,Generator 6kVA,Power,Bright & Wren,2026-10-14,2026-10-23,2026-10-23,45,9,405.00,ok
+R0254,EQ-032,Laser level,Tools,Pike & Sons,2026-10-14,2026-10-18,2026-10-18,85,4,340.00,ok
+R0384,EQ-015,Trench rammer,Compaction,Dovecote Homes,2026-10-14,2026-10-15,2026-10-15,80,1,80.00,ok
+R0191,EQ-002,Mini excavator 1.5t,Excavators,Castlegate Civils,2026-10-15,2026-10-21,2026-10-21,240,6,1440.00,ok
+R0064,EQ-029,Floor saw,Tools,HARLOW BUILDERS LTD.,2026-10-16,2026-10-19,2026-10-19,65,3,195.00,ok
+R0374,EQ-027,Core drill,Tools,Harlow Builders Ltd,2026-10-16,2026-10-26,2026-10-26,45,10,450.00,ok
+R0020,EQ-026,Breaker 15kg,Tools,Quay Street Fitters,2026-10-17,2026-10-18,2026-10-18,25,1,25.00,ok
+R0122,EQ-028,Core drill,Tools,Elm Row Roofing,2026-10-17,2026-10-18,2026-10-18,45,1,45.00,ok
+R0043,EQ-021,Generator 20kVA,Power,Tanner Groundworks,2026-10-18,2026-10-19,2026-10-19,65,1,65.00,ok
+R0390,EQ-006,Midi excavator 8t,Excavators,Northfield Paving,2026-10-18,2026-10-24,2026-10-24,280,6,1680.00,ok
+R0063,EQ-010,Boom lift 12m,Lifts,Northfield Paving,2026-10-19,2026-10-21,2026-10-21,170,2,340.00,ok
+R0080,EQ-031,Laser level,Tools,Dovecote Homes,2026-10-19,2026-10-21,2026-10-21,85,2,170.00,ok
+R0208,EQ-013,Plate compactor,Compaction,Dovecote Homes,2026-10-19,2026-10-24,2026-10-24,60,5,300.00,ok
+R0210,EQ-023,Lighting tower,Power,Quay Street Fitters,2026-10-19,2026-10-21,2026-10-21,85,2,170.00,ok
+R0082,EQ-022,Generator 20kVA,Power,Marsh Lane Construction,2026-10-20,2026-10-28,2026-10-28,65,8,520.00,ok
+R0093,EQ-019,Generator 6kVA,Power,Harlow Builders,2026-10-20,2026-10-30,2026-10-30,45,10,450.00,ok
+R0404,EQ-024,Lighting tower,Power,Elm Row Roofing,2026-10-20,2026-10-30,,85,,,
+R0160,EQ-032,Laser level,Tools,Northfield Paving,2026-10-21,2026-10-24,2026-10-24,85,3,255.00,ok
+R0164,EQ-004,Mini excavator 3t,Excavators,Quay Street Fitters,2026-10-21,2026-10-22,2026-10-22,260,1,260.00,ok
+R0081,EQ-001,Mini excavator 1.5t,Excavators,Dovecote Homes,2026-10-22,2026-10-31,2026-10-31,240,9,2160.00,ok
+R0239,EQ-008,Scissor lift 8m,Lifts,Quay Street Fitters,2026-10-22,2026-10-25,2026-10-25,150,3,450.00,ok
+R0182,EQ-002,Mini excavator 1.5t,Excavators,Elm Row Roofing,2026-10-23,2026-10-24,2026-10-24,240,1,240.00,ok
+R0282,EQ-030,Floor saw,Tools,Bright & Wren,2026-10-23,2026-10-25,2026-10-25,65,2,130.00,ok
+R0348,EQ-009,Boom lift 12m,Lifts,Northfield Paving,2026-10-24,2026-10-25,2026-10-25,170,1,170.00,ok
+R0068,EQ-029,Floor saw,Tools,Northfield Paving,2026-10-25,2026-11-03,2026-11-06,65,12,780.00,ok
+R0232,EQ-021,Generator 20kVA,Power,Dovecote Homes,2026-10-25,2026-10-28,2026-10-28,65,3,195.00,ok
+R0235,EQ-007,Scissor lift 8m,Lifts,Dovecote Homes,2026-10-25,2026-10-27,2026-10-27,150,2,300.00,ok
+R0360,EQ-020,Generator 6kVA,Power,Quay Street Fitters,2026-10-25,2026-10-28,2026-10-28,45,3,135.00,ok
+R0034,EQ-006,Midi excavator 8t,Excavators,Quay Street Fitters,2026-10-26,2026-10-27,2026-10-27,280,1,280.00,ok
+R0142,EQ-023,Lighting tower,Power,Marsh Lane Construction,2026-10-26,2026-10-31,2026-10-31,85,5,425.00,ok
+R0245,EQ-031,Laser level,Tools,Elm Row Roofing,2026-10-26,2026-10-31,2026-10-31,85,5,425.00,ok
+R0074,EQ-015,Trench rammer,Compaction,Marsh Lane Construction,2026-10-27,2026-11-06,2026-11-06,80,10,800.00,ok
+R0269,EQ-018,Roller 800kg,Compaction,HARLOW BUILDERS LTD.,2026-10-27,2026-11-02,2026-11-02,100,6,600.00,ok
+R0021,EQ-003,Mini excavator 3t,Excavators,Marsh Lane Construction,2026-10-28,2026-11-07,2026-11-07,260,10,2600.00,ok
+R0107,EQ-008,Scissor lift 8m,Lifts,Quay Street Fitters,2026-10-28,2026-11-06,2026-11-06,150,9,1350.00,ok
+R0401,EQ-005,Midi excavator 8t,Excavators,Tanner Groundworks,2026-10-28,2026-11-04,,280,,,
+R0018,EQ-006,Midi excavator 8t,Excavators,Quay Street Fitters,2026-10-30,2026-11-09,2026-11-09,280,10,2800.00,ok
+R0086,EQ-010,Boom lift 12m,Lifts,Bright & Wren,2026-10-30,2026-11-08,2026-11-08,170,9,1530.00,ok
+R0203,EQ-009,Boom lift 12m,Lifts,Dovecote Homes,2026-10-30,2026-11-06,2026-11-06,170,7,1190.00,ok
+R0096,EQ-016,Trench rammer,Compaction,Dovecote Homes,2026-10-31,2026-11-01,2026-11-01,80,1,80.00,ok
+R0207,EQ-011,Scissor lift 12m,Lifts,Bright & Wren,2026-10-31,2026-11-02,2026-11-02,190,2,380.00,ok
+R0226,EQ-025,Breaker 15kg,Tools,Northfield Paving,2026-10-31,2026-11-01,2026-11-01,25,1,25.00,ok
+R0137,EQ-028,Core drill,Tools,Dovecote Homes,2026-11-01,2026-11-11,2026-11-11,45,10,450.00,ok
+R0228,EQ-022,Generator 20kVA,Power,Castlegate Civils,2026-11-01,2026-11-03,2026-11-03,65,2,130.00,ok
+R0267,EQ-019,Generator 6kVA,Power,Harlow Builders,2026-11-01,2026-11-03,2026-11-03,45,2,90.00,ok
+R0315,EQ-012,Scissor lift 12m,Lifts,Harlow Builders Ltd,2026-11-01,2026-11-04,2026-11-04,190,3,570.00,damaged
+R0344,EQ-017,Roller 800kg,Compaction,Elm Row Roofing,2026-11-01,2026-11-02,2026-11-02,100,1,100.00,ok
+R0152,EQ-016,Trench rammer,Compaction,HARLOW BUILDERS LTD.,2026-11-02,2026-11-11,2026-11-11,80,9,720.00,ok
+R0402,EQ-013,Plate compactor,Compaction,Quay Street Fitters,2026-11-02,2026-11-07,,60,,,
+R0065,EQ-004,Mini excavator 3t,Excavators,Tanner Groundworks,2026-11-03,2026-11-08,2026-11-09,260,6,1560.00,ok
+R0145,EQ-026,Breaker 15kg,Tools,Tanner Groundworks,2026-11-03,2026-11-06,2026-11-09,25,6,150.00,ok
+R0201,EQ-002,Mini excavator 1.5t,Excavators,Tanner Groundworks,2026-11-03,2026-11-09,2026-11-10,240,7,1680.00,ok
+R0023,EQ-014,Plate compactor,Compaction,Elm Row Roofing,2026-11-04,2026-11-13,2026-11-13,60,9,540.00,ok
+R0355,EQ-031,Laser level,Tools,Pike & Sons,2026-11-04,2026-11-10,2026-11-11,85,7,595.00,ok
+R0168,EQ-001,Mini excavator 1.5t,Excavators,Marsh Lane Construction,2026-11-06,2026-11-14,2026-11-14,240,8,1920.00,ok
+R0298,EQ-032,Laser level,Tools,Harlow Builders,2026-11-06,2026-11-12,2026-11-12,85,6,510.00,ok
+R0377,EQ-023,Lighting tower,Power,Northfield Paving,2026-11-06,2026-11-09,2026-11-09,85,3,255.00,ok
+R0263,EQ-027,Core drill,Tools,Harlow Builders,2026-11-08,2026-11-18,2026-11-18,45,10,450.00,ok
+R0354,EQ-020,Generator 6kVA,Power,Tanner Groundworks,2026-11-08,2026-11-18,2026-11-18,45,10,450.00,ok
+R0233,EQ-025,Breaker 15kg,Tools,Elm Row Roofing,2026-11-09,2026-11-11,2026-11-11,25,2,50.00,ok
+R0007,EQ-003,Mini excavator 3t,Excavators,Elm Row Roofing,2026-11-10,2026-11-20,2026-11-20,260,10,2600.00,ok
+R0030,EQ-021,Generator 20kVA,Power,Bright & Wren,2026-11-10,2026-11-11,2026-11-11,65,1,65.00,ok
+R0403,EQ-019,Generator 6kVA,Power,Northfield Paving,2026-11-10,2026-11-14,,45,,,
+R0221,EQ-015,Trench rammer,Compaction,Harlow Builders,2026-11-12,2026-11-14,2026-11-14,80,2,160.00,ok
+R0022,EQ-018,Roller 800kg,Compaction,Pike & Sons,2026-11-13,2026-11-15,2026-11-17,100,4,400.00,ok
+R0225,EQ-012,Scissor lift 12m,Lifts,Northfield Paving,2026-11-13,2026-11-17,2026-11-17,190,4,760.00,ok
+R0361,EQ-022,Generator 20kVA,Power,Harlow Builders,2026-11-13,2026-11-21,2026-11-21,65,8,520.00,ok
+R0028,EQ-031,Laser level,Tools,HARLOW BUILDERS LTD.,2026-11-14,2026-11-21,2026-11-21,85,7,595.00,ok
+R0400,EQ-010,Boom lift 12m,Lifts,Tanner Groundworks,2026-11-14,2026-11-23,2026-11-25,170,11,1870.00,ok
+R0004,EQ-011,Scissor lift 12m,Lifts,Northfield Paving,2026-11-15,2026-11-19,2026-11-19,190,4,760.00,ok
+R0181,EQ-006,Midi excavator 8t,Excavators,Marsh Lane Construction,2026-11-16,2026-11-21,2026-11-21,280,5,1400.00,ok
+R0409,EQ-011,Scissor lift 12m,Lifts,Castlegate Civils,2026-11-16,2026-11-18,2026-11-18,190,2,380.00,ok
+R0104,EQ-029,Floor saw,Tools,Quay Street Fitters,2026-11-17,2026-11-19,2026-11-19,65,2,130.00,ok
+R0128,EQ-026,Breaker 15kg,Tools,Northfield Paving,2026-11-17,2026-11-24,2026-11-24,25,7,175.00,ok
+R0370,EQ-032,Laser level,Tools,Quay Street Fitters,2026-11-17,2026-11-21,2026-11-21,85,4,340.00,ok
+R0015,EQ-030,Floor saw,Tools,Quay Street Fitters,2026-11-18,2026-11-27,2026-11-29,65,11,715.00,ok
+R0132,EQ-016,Trench rammer,Compaction,Bright & Wren,2026-11-18,2026-11-28,2026-11-28,80,10,800.00,ok
+R0274,EQ-002,Mini excavator 1.5t,Excavators,Tanner Groundworks,2026-11-19,2026-11-26,2026-11-26,240,7,1680.00,ok
+R0352,EQ-015,Trench rammer,Compaction,Elm Row Roofing,2026-11-19,2026-11-28,2026-11-28,80,9,720.00,ok
+R0373,EQ-012,Scissor lift 12m,Lifts,Quay Street Fitters,2026-11-19,2026-11-28,2026-11-28,190,9,1710.00,ok
+R0045,EQ-018,Roller 800kg,Compaction,Dovecote Homes,2026-11-20,2026-11-29,2026-11-29,100,9,900.00,ok
+R0197,EQ-021,Generator 20kVA,Power,Elm Row Roofing,2026-11-21,2026-11-27,2026-11-27,65,6,390.00,ok
+R0323,EQ-029,Floor saw,Tools,Pike & Sons,2026-11-21,2026-11-26,2026-11-28,65,7,455.00,ok
+R0387,EQ-009,Boom lift 12m,Lifts,Quay Street Fitters,2026-11-21,2026-11-26,2026-11-26,170,5,850.00,ok
+R0324,EQ-025,Breaker 15kg,Tools,Castlegate Civils,2026-11-22,2026-11-23,2026-11-23,25,1,25.00,ok
+R0011,EQ-011,Scissor lift 12m,Lifts,Elm Row Roofing,2026-11-23,2026-11-27,2026-11-27,190,4,760.00,ok
+R0097,EQ-003,Mini excavator 3t,Excavators,Harlow Builders Ltd,2026-11-23,2026-11-30,2026-11-30,260,7,1820.00,ok
+R0140,EQ-017,Roller 800kg,Compaction,Northfield Paving,2026-11-23,2026-11-25,2026-11-27,100,4,400.00,ok
+R0059,EQ-023,Lighting tower,Power,Harlow Builders,2026-11-24,2026-12-02,2026-12-02,85,8,680.00,ok
+R0077,EQ-027,Core drill,Tools,Quay Street Fitters,2026-11-24,2026-12-01,2026-12-01,45,7,315.00,ok
+R0120,EQ-014,Plate compactor,Compaction,Dovecote Homes,2026-11-24,2026-12-03,2026-12-03,60,9,540.00,ok
+R0138,EQ-001,Mini excavator 1.5t,Excavators,Tanner Groundworks,2026-11-24,2026-12-01,2026-12-01,240,7,1680.00,damaged
+R0251,EQ-025,Breaker 15kg,Tools,Tanner Groundworks,2026-11-25,2026-11-29,2026-11-29,25,4,100.00,ok
+R0199,EQ-031,Laser level,Tools,Elm Row Roofing,2026-11-28,2026-12-01,2026-12-01,85,3,255.00,ok
+R0308,EQ-028,Core drill,Tools,HARLOW BUILDERS LTD.,2026-11-28,2026-12-05,2026-12-05,45,7,315.00,ok
+R0310,EQ-022,Generator 20kVA,Power,Harlow Builders Ltd,2026-11-28,2026-12-06,2026-12-09,65,11,715.00,ok
+R0006,EQ-002,Mini excavator 1.5t,Excavators,Dovecote Homes,2026-11-29,2026-12-05,2026-12-05,240,6,1440.00,ok
+R0170,EQ-021,Generator 20kVA,Power,Pike & Sons,2026-12-01,2026-12-11,2026-12-13,65,12,780.00,ok
+R0185,EQ-004,Mini excavator 3t,Excavators,Elm Row Roofing,2026-12-01,2026-12-08,2026-12-08,260,7,1820.00,ok
+R0019,EQ-015,Trench rammer,Compaction,Marsh Lane Construction,2026-12-02,2026-12-06,2026-12-06,80,4,320.00,ok
+R0198,EQ-026,Breaker 15kg,Tools,Tanner Groundworks,2026-12-02,2026-12-08,2026-12-08,25,6,150.00,ok
+R0071,EQ-029,Floor saw,Tools,Marsh Lane Construction,2026-12-03,2026-12-13,2026-12-13,65,10,650.00,ok
+R0179,EQ-030,Floor saw,Tools,Marsh Lane Construction,2026-12-03,2026-12-08,2026-12-08,65,5,325.00,ok
+R0306,EQ-001,Mini excavator 1.5t,Excavators,Elm Row Roofing,2026-12-03,2026-12-06,2026-12-06,240,3,720.00,ok
+R0180,EQ-020,Generator 6kVA,Power,Pike & Sons,2026-12-04,2026-12-07,2026-12-08,45,4,180.00,ok
+R0241,EQ-025,Breaker 15kg,Tools,Pike & Sons,2026-12-04,2026-12-06,2026-12-06,25,2,50.00,ok
+R0385,EQ-011,Scissor lift 12m,Lifts,Tanner Groundworks,2026-12-04,2026-12-10,2026-12-10,190,6,1140.00,ok
+R0316,EQ-032,Laser level,Tools,HARLOW BUILDERS LTD.,2026-12-05,2026-12-08,2026-12-08,85,3,255.00,ok
+R0346,EQ-007,Scissor lift 8m,Lifts,Bright & Wren,2026-12-06,2026-12-15,2026-12-15,150,9,1350.00,ok
+R0169,EQ-023,Lighting tower,Power,Marsh Lane Construction,2026-12-07,2026-12-15,2026-12-15,85,8,680.00,ok
+R0276,EQ-003,Mini excavator 3t,Excavators,Castlegate Civils,2026-12-07,2026-12-08,2026-12-08,260,1,260.00,ok
+R0056,EQ-018,Roller 800kg,Compaction,Elm Row Roofing,2026-12-08,2026-12-15,2026-12-15,100,7,700.00,ok
+R0121,EQ-006,Midi excavator 8t,Excavators,Harlow Builders Ltd,2026-12-08,2026-12-17,2026-12-17,280,9,2520.00,ok
+R0161,EQ-015,Trench rammer,Compaction,Northfield Paving,2026-12-08,2026-12-09,2026-12-09,80,1,80.00,ok
+R0312,EQ-028,Core drill,Tools,Bright & Wren,2026-12-08,2026-12-15,2026-12-15,45,7,315.00,ok
+R0349,EQ-031,Laser level,Tools,Quay Street Fitters,2026-12-08,2026-12-09,2026-12-09,85,1,85.00,ok
+R0038,EQ-016,Trench rammer,Compaction,Marsh Lane Construction,2026-12-09,2026-12-14,2026-12-14,80,5,400.00,ok
+R0250,EQ-014,Plate compactor,Compaction,Tanner Groundworks,2026-12-09,2026-12-10,2026-12-10,60,1,60.00,ok
+R0158,EQ-032,Laser level,Tools,Harlow Builders,2026-12-10,2026-12-13,2026-12-13,85,3,255.00,ok
+R0205,EQ-002,Mini excavator 1.5t,Excavators,Harlow Builders Ltd,2026-12-11,2026-12-14,2026-12-14,240,3,720.00,ok
+R0271,EQ-031,Laser level,Tools,Bright & Wren,2026-12-11,2026-12-15,2026-12-15,85,4,340.00,ok
+R0366,EQ-030,Floor saw,Tools,Dovecote Homes,2026-12-11,2026-12-17,2026-12-17,65,6,390.00,ok
+R0376,EQ-025,Breaker 15kg,Tools,Harlow Builders Ltd,2026-12-11,2026-12-15,2026-12-15,25,4,100.00,ok
+R0257,EQ-026,Breaker 15kg,Tools,Marsh Lane Construction,2026-12-12,2026-12-18,2026-12-18,25,6,150.00,ok
+R0405,EQ-009,Boom lift 12m,Lifts,Dovecote Homes,2026-12-12,2026-12-18,,170,,,
+R0124,EQ-004,Mini excavator 3t,Excavators,Bright & Wren,2026-12-13,2026-12-17,2026-12-17,260,4,1040.00,ok
+R0204,EQ-015,Trench rammer,Compaction,Elm Row Roofing,2026-12-13,2026-12-18,2026-12-18,80,5,400.00,ok
+R0406,EQ-027,Core drill,Tools,Marsh Lane Construction,2026-12-15,2026-12-20,,45,,,
