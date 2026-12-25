@@ -166,3 +166,13 @@ test('when a level shifted: the day a line went bad is found, a steady line give
  const l3=r.rows[0];assert.equal(l3.last_before,day(59));assert.deepEqual([l3.rows_before,l3.rows_after],[60,30]);near(l3.before,1.1,0.1);near(l3.after,5.3,0.1);assert.ok(l3.p<1e-6);
  assert.equal((await t('calc.shifts',{rows:rows.filter(x=>x.line==='L1'),date:'day',value:'rate'})).found,0);
 });
+
+// A fall too small against its noise to be sure of is not found — but the week it most likely began is still said,
+// with its chance, so an answer can say "likely from 2 November" and not only "no shift".
+test('calc.shifts says where a series most likely moved when nothing is sure enough',async()=>{
+ const n=[2,4,3,3,4,5,2,2,5,3,4,4,3,0,4,2,4,5,0,3,3,1,2,1],d=new Date('2026-06-29T00:00:00Z');
+ const rows=n.map((v,i)=>({week:new Date(d.getTime()+i*7*864e5).toISOString().slice(0,10),hires:v}));
+ const r=await t('calc.shifts',{rows,date:'week',value:'hires'});assert.equal(r.found,0);assert.deepEqual(r.rows,[]);
+ assert.equal(r.likeliest.length,1);assert.equal(r.likeliest[0].from,'2026-11-02');assert.equal(r.likeliest[0].direction,'down');assert.ok(r.likeliest[0].p>=0.01&&r.likeliest[0].p<0.5);assert.match(r.note,/likely, not as found/);
+ const flat=await t('calc.shifts',{rows:rows.map((x,i)=>({...x,hires:3+(i%2)})),date:'week',value:'hires'});assert.equal(flat.found,0);assert.equal(flat.likeliest,undefined);
+});
