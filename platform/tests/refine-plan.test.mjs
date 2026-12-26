@@ -243,3 +243,9 @@ test('each tool is a pure function: the same answer twice, the arguments untouch
  assert.deepEqual(Object.keys(calls).sort(),Object.keys(PLAN).sort());
  for(const [id,args] of Object.entries(calls)){const before=JSON.stringify(args),first=JSON.stringify(PLAN[id].run(args));assert.equal(JSON.stringify(PLAN[id].run(args)),first,id);assert.equal(JSON.stringify(args),before,id);}
 });
+
+// One who paid nothing still shares: Ann 90, Bob 30, Cy 0 → 40 each; Cy pays Ann 40, Bob pays Ann 10.
+test('calc.settle counts in a person whose row says they paid nothing',async()=>{
+ const {PLAN}=await at('refine-plan');const r=PLAN['calc.settle'].run({rows:[{p:'Ann',a:90},{p:'Bob',a:30},{p:'Cy',a:0}],paid_by:'p',amount:'a'});
+ assert.deepEqual(r.transfers,[{from:'Cy',to:'Ann',amount:40},{from:'Bob',to:'Ann',amount:10}]);assert.equal(r.left_out,undefined);assert.equal(r.people.length,3);
+});

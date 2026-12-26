@@ -149,7 +149,8 @@ const TOOLS:Record<string,Tool>={
    if(a.people!==undefined&&a.people!==null){if(!Array.isArray(a.people)||a.people.length>1000||a.people.some(p=>(typeof p!=='string'&&typeof p!=='number')||String(p).trim()===''))fail(PEOPLE);for(const p of a.people as unknown[])seen(String(p).trim());}
    const amongOf=(v:unknown):string[]|null=>{if(!has(v))return [];const list=Array.isArray(v)?v:typeof v==='string'?v.split(/[,;]/):[v];if(list.some(x=>typeof x!=='string'&&typeof x!=='number'))return null;return [...new Set(list.map(x=>String(x).trim()).filter(x=>x!==''))];};
    const bills:{payer:string;cents:number;among:string[]}[]=[];let left=0;
-   for(const r of rows){const x=numOf(r[af]),who=typeof r[pf]==='string'||typeof r[pf]==='number'?String(r[pf]).trim():'',among=sf?amongOf(r[sf]):[];if(x===null||x<=0||who===''||among===null||x>1e12){left++;continue;}seen(who);among.forEach(seen);bills.push({payer:who,cents:Math.round(x*100),among});}
+   for(const r of rows){const x=numOf(r[af]),who=typeof r[pf]==='string'||typeof r[pf]==='number'?String(r[pf]).trim():'',among=sf?amongOf(r[sf]):[];if(x===0&&who!==''&&among!==null){seen(who);continue;}   // one who paid nothing is still one of those who share
+    if(x===null||x<=0||who===''||among===null||x>1e12){left++;continue;}seen(who);among.forEach(seen);bills.push({payer:who,cents:Math.round(x*100),among});}
    const everyone=[...names.keys()].sort();let total=0;
    for(const b of bills){const among=(b.among.length?b.among:everyone).slice().sort(),each=Math.floor(b.cents/among.length),odd=b.cents-each*among.length;(names.get(b.payer) as {paid:number}).paid+=b.cents;total+=b.cents;among.forEach((n,i)=>{(names.get(n) as {owes:number}).owes+=each+(i<odd?1:0);});}
    const bal=everyone.map(n=>({n,b:(names.get(n) as {paid:number;owes:number}).paid-(names.get(n) as {paid:number;owes:number}).owes})),transfers:Row[]=[];
