@@ -10,8 +10,8 @@ const norm=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'_
 
 test('the class library reaches nothing but the platform\'s types',()=>{
  const of=f=>[...readFileSync(new URL('../'+f,import.meta.url),'utf8').matchAll(/(?:^|[;\n])\s*import\s[^'"\n;]*?from\s*['"]([^'"]+)['"]/g)].map(m=>m[1]);
- assert.deepEqual(of('index.ts'),['../platform/application','./entries-work','./entries-life','./entries-ops','./entries-trade','./entries-care','./entries-field','./entries-more']);
- for(const f of ['entries-work.ts','entries-life.ts','entries-ops.ts','entries-trade.ts','entries-care.ts','entries-field.ts','entries-more.ts'])assert.deepEqual(of(f),['../platform/application']);
+ assert.deepEqual(of('index.ts'),['../platform/application','./entries-work','./entries-life','./entries-ops','./entries-trade','./entries-care','./entries-field','./entries-more','./entries-docs']);
+ for(const f of ['entries-work.ts','entries-life.ts','entries-ops.ts','entries-trade.ts','entries-care.ts','entries-field.ts','entries-more.ts','entries-docs.ts'])assert.deepEqual(of(f),['../platform/application']);
 });
 test('every class names what it needs, and every feed is one its source can answer',()=>{
  const bad=[];

@@ -1,0 +1,32 @@
+import type {SourceSpec,FieldSpec} from '../spec';
+// Render, studied 2026-12-25 from its API reference (api-docs.render.com/reference: authentication, pagination,
+// rate limiting, List services and List deploys, read as the pages' own markdown) and its terms (render.com/terms).
+// There was no account to ask, so the live check has never run. A per-user source: a workspace connects its own
+// Render with an API key.
+const time=(name:string,means:string):FieldSpec=>({name,means,unit:'ISO 8601',type:'date'});
+const s=(name:string,means:string):FieldSpec=>({name,means,type:'string'});
+const id=(name:string,means:string):FieldSpec=>({name,means,type:'id'});
+const PAGING='100 a request (limit); the next after the cursor that comes paired with the last item, until a page is not full';
+export const renderSpec:SourceSpec={
+ id:'render',name:'Render',publisher:'Render',firstHand:true,
+ homepage:'https://render.com',docs:'https://api-docs.render.com/reference/introduction',base:'https://api.render.com/v1',
+ terms:{licence:'The workspace\'s own services and deploys, under the Render terms',use:'The services and deploys are the workspace\'s own, seen here by the user who connected alone. A deploy carries a commit\'s message, written by a colleague. Render\'s terms give a licence for one\'s "own use only" that is not passed on to others, and hold the account answerable for what a tool does with its key; they say nothing of keeping what the API returns. The acceptable use policy they point to was not read. Read-only: only GET requests are made; nothing is deployed, suspended or changed. Environment variables, registry credentials and logs are not read. A key given Read access alone is enough and is the one to give.',attribution:'Not required for one\'s own data.'},
+ access:{auth:'key',keyEnv:'RENDER_API_KEY',perUser:true,paceMs:200,
+  rateLimit:'GET requests — logs apart — share 400 a minute for a user; each answer tells Ratelimit-Limit, -Remaining and -Reset. Over the limit is HTTP 429. Render may lower a limit at times. Requests are spaced 0.2 seconds apart.',
+  notes:'The secret of a connection is an API key (Account Settings in the Render Dashboard), sent as "Authorization: Bearer <key>". A key is limited to one workspace and to the permissions it was given. Each item of a list comes paired with a cursor; the next page is asked with the cursor of the last item. Not written in the pages read: how a list ends (it is read until a page is not full), the order of the rows, and the statuses of refusals other than 429.'},
+ updates:'Live: each request reads the workspace as it is at that moment.',
+ coverage:'The services of one Render workspace and each service\'s deploys. Databases, key-value stores, logs, metrics, environment variables, custom domains and what a service costs are not read.',
+ operations:{
+  services:{means:'The services the key may see: name, kind, whether suspended, the repository and branch it is built from, when it deploys by itself, and when it was made and last changed.',
+   params:{type:{type:'string',means:'Only services of this kind.',values:['static_site','web_service','private_service','background_worker','cron_job']},suspended:{type:'string',means:'Only services that are, or are not, suspended.',values:['suspended','not_suspended']},count:{type:'integer',means:'How many (default 500, up to 10,000). Each 100 are one request.'}},
+   returns:{shape:'records',paging:PAGING,fields:[id('id','The service\'s id (srv-…): what deploys is asked by'),s('name','Its name'),s('type','static_site, web_service, private_service, background_worker or cron_job'),s('slug','Its short name'),s('suspended','suspended or not_suspended'),s('auto_deploy','When it deploys by itself: commit, checksPass or off'),{name:'repo',means:'The repository it is built from',type:'url'},s('branch','The branch'),s('root_dir','The folder of the repository it is built in'),
+    s('image_path','The image it runs, where it runs one'),id('owner_id','The workspace it belongs to'),id('environment_id','The environment it is in'),s('notify_on_fail','default, notify or ignore'),{name:'url',means:'Its page in the Render Dashboard',type:'url'},time('created_at','When it was made'),time('updated_at','When it last changed')]},
+   examples:[{args:{},finds:'Every service the key may see, up to 500.'},{args:{type:'web_service',suspended:'not_suspended'},finds:'Web services that are running.'}]},
+  deploys:{means:'The deploys of one service: status, what set it off (a new commit, a person, a rollback …), the commit and its message, and when it was made, began and ended.',
+   params:{service:{type:'string',means:'The service, by its id (services lists them).',example:'srv-d0abc12de3fg45hij6k0',required:true},status:{type:'string',means:'Only deploys in this status.',values:['created','queued','build_in_progress','update_in_progress','live','deactivated','build_failed','update_failed','canceled','pre_deploy_in_progress','pre_deploy_failed']},since:{type:'string',means:'Only deploys made after this day or moment (UTC).',example:'2026-12-01'},until:{type:'string',means:'Only deploys made before this day or moment (UTC).',example:'2026-12-31'},count:{type:'integer',means:'How many (default 200, up to 5,000). Each 100 are one request.'}},
+   returns:{shape:'records',paging:PAGING,fields:[id('service_id','The service asked for'),id('id','The deploy\'s id'),s('status','live, deactivated, build_failed, canceled …'),s('trigger','What set it off: new_commit, manual, rollback, api, deploy_hook …'),s('commit_id','The commit deployed'),s('commit_message','That commit\'s message'),time('commit_at','When the commit was made'),time('started_at','When the deploy began'),time('finished_at','When it ended'),time('created_at','When it was made'),time('updated_at','When it last changed')]},
+   examples:[{args:{service:'srv-d0abc12de3fg45hij6k0'},finds:'200 deploys of the service, as Render lists them.'},{args:{service:'srv-d0abc12de3fg45hij6k0',status:'build_failed',since:'2026-12-01'},finds:'Builds that failed since the first of December.'}],
+   pitfalls:['Only one deploy of a service is live: the others that once were are deactivated.','The order of the rows is Render\'s own and is not documented: sort by created_at.','A service that runs an image has no commit.']},
+ },
+ check:{operation:'services',args:{count:1},expect:{minRows:0,fields:['id','name']}},
+};

@@ -196,6 +196,12 @@ they lead to one another; then change what the work asks for with page.update:
         bill (lines with an amount, document by document, each opened as a bill with its total), conversation (messages as speech bubbles, with who and when),
         shares (a hundred squares divided by an outcome, a reason, a source — or money by category), starred (ratings as stars, and the average by kind),
         before_after (two pictures to slide between), reporting (who reports to whom, as boxes; any other class that points to itself is tree)
+  for what is read as shares, places and courses, or as a document (again by the names of the fields; told the fields, any of the right type):
+        mosaic (a market by segment and brand: two shares at once), retention (cohorts: what is left of each group, period by period), overtaking (the place of each, step after step),
+        pictogram (a headcount, a fleet counted out in small pictures), small_charts (one small chart for each meter, metric or sensor, on one scale),
+        letters (a text with whom it is to, as a letter on a sheet), certificates (a course, an award or a licence with its day, made out to a name),
+        methods (steps and what is needed, as cards: recipes, work instructions), contact_cards (a card with a QR code a phone saves as a contact),
+        changelog (what changed, release by release), glossary (terms from A to Z), plans (up to six plans side by side, the recommended one standing out)
 A page also takes things in: a block whose component takes input (form, quick, paste, upload, sketch, voice, rate,
 check, write …) adds an object to a class marked @entries members, as the person who entered it. Whose it is then is
 said on the block — share: "team" (read and changed by everyone who may open the page: a shared queue of requests, a
