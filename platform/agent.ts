@@ -263,6 +263,15 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              clean.units ("12 kg" → amount, unit, converted), clean.flags (yes/no → true/false), clean.urls
   browse     rows.facets (a filter panel's counts, given what is chosen), rows.rank (rows scored on several weighted
              measures, with why)
+  wording    text.readability (how hard an English text reads), text.case (title, sentence, snake, kebab, camel…),
+             text.shorten (cut at a whole word), text.spell (a number in words), text.copies (near copies in one list)
+  bearings   geo.bearing (which way one place lies from another), geo.project (the place reached going a bearing so far),
+             geo.matrix (every distance between places; nearest of each), geo.centre (the weighted centre of gravity),
+             geo.simplify (a path in fewer points), geo.speed (km/h along a track: stops, wrong fixes, totals)
+  series     series.smooth (exponential, centred or median), series.peaks, series.cycle (the beat a series repeats on),
+             series.runs (rises and falls running), series.yoy (against the same period a year before), series.drawdown
+             (the fall from a high), series.cross (when a level was passed), series.gaps (periods with no row),
+             series.thin (a long series in the few points that still draw it)
   stock      calc.eoq (how much to order at a time; pack sizes), calc.xyz (steady or irregular sellers — with biz.abc),
              calc.newsvendor (how many to stock for one season or day)
   money      calc.markup (margin vs markup, price for a margin, what a discount costs), calc.tax (net/gross, per line or
