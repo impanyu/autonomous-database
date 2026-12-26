@@ -55,7 +55,7 @@ The standard library, listed in full in [docs/reference.md](docs/reference.md#th
   bookings, employees, time off, tracked time, campaigns, adverts, traffic — each filled from whichever accounts its user connected;
   and 13 that people keep themselves through pages (`@entries members`: what one adds is theirs) — notes, a reading record that reads each
   address kept, things to do, feedback, journal, expense claims, requests, ideas, questions, meeting notes, enquiries, files handed in, decisions.
-- **Refinery tools** — 197 tools the language calls: statistics, forecasts, tests, text, dates, places, matching,
+- **Refinery tools** — 217 tools the language calls: statistics, forecasts, tests, text, dates, places, matching,
   business measures (customers, aging, cohorts, variance, margin, break-even, worth), learning from rows, and models as tools.
 - **Jobs made ready** — 56 pipelines (`job.library`): one call makes an ordinary job of a class — summaries, trends,
   anomalies, seasons, duplicates, customer kinds, funnels, what goes together, orders matched to payments, reorder points, checks of completeness, ranges and references.
@@ -64,7 +64,7 @@ The standard library, listed in full in [docs/reference.md](docs/reference.md#th
   and pages that take input — a form, a line to jot into, a checklist, a mark out of five, addresses kept to read, a shared board, files handed in, a desk to write at, a desk with tabs.
   and pages that decide, hand over or hang up — approvals, two dates set together, a week by the hour, a number pad, a scale of marks, status lights, a price list, tickets, labels to scan, seats, standings, ticks and crosses, a notice board.
   and pages worked by hand or read as a picture — a pin on a map, tags put on, dates put off, a stopwatch, an order made by hand, rows pasted at once, lines that add up to a bill, a conversation, shares of a hundred, stars, before and after, who reports to whom.
-- **Components** — 117 ways to show a block — tables, charts, maps, 3D, media, files, records — and to take input: form, quick entry, rating, checklist, file upload, writing desk;
+- **Components** — 129 ways to show a block — tables, charts, maps, 3D, media, files, records — and to take input: form, quick entry, rating, checklist, file upload, writing desk;
   a block that shows rows may let their owner change or delete them (`edit`, `remove`). Everything entered goes through `page.enter`, as the person looking.
 
 From nothing to pages, without an agent:

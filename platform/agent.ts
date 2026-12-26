@@ -257,6 +257,17 @@ export const TOOLS_NOTE=`Working-out is done by tools, not by you. They take row
              clean.units ("12 kg" → amount, unit, converted), clean.flags (yes/no → true/false), clean.urls
   browse     rows.facets (a filter panel's counts, given what is chosen), rows.rank (rows scored on several weighted
              measures, with why)
+  stock      calc.eoq (how much to order at a time; pack sizes), calc.xyz (steady or irregular sellers — with biz.abc),
+             calc.newsvendor (how many to stock for one season or day)
+  money      calc.markup (margin vs markup, price for a margin, what a discount costs), calc.tax (net/gross, per line or
+             per total), calc.prorate (an amount over the months it covers), calc.settle (who owes whom), calc.compound,
+             calc.cashflow (the cash ahead from expected entries; first day short), calc.ltv (a customer's worth)
+  what-if    calc.scenario (named inputs + formulas under best/worst cases), calc.sensitivity (which input moves the
+             result most), calc.goalseek (the input that reaches a target), calc.payoff (options against chances),
+             calc.estimate (three-point estimates added up: p50/p80/p90)
+  planning   calc.pick (the most worth within a budget), calc.assign (tasks fitted to people's hours), calc.headroom
+             (limits vs use: when each is reached), calc.phasing (a year's target over months by last year's shape),
+             calc.accuracy (how far forecasts were off: bias, MAPE, WAPE)
   service    calc.sla (due by each priority's hours: met, breached, late), calc.queue (M/M/c: utilisation, average wait,
              servers for a target wait), calc.checklist (share done by list and person, items most often left),
              calc.capacity (booked against room per slot: over, full), calc.loads (stops, weight, volume per vehicle)
