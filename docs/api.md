@@ -51,6 +51,8 @@ see what it took (`sources`), an administrator opens anyone's with `of`. A key t
 | `file.erase` | `{id}` or `{all: true, of?}` — only what is in the bin | `{erased, ids, contents_removed}` |
 | `file.share` | `{id, with: ["amy"]  \|  "members"  \|  []}` | the file |
 | `file.look` | `{id, how?, version?}` | what the file holds, read for looking at it: `{kind: workbook, parts, part, columns, rows, total}` (the sheets and one of them — `how: {sheet}`), `{kind: word, tables, rows: [{text}]}` (`how: {table: 1}` for a table in it), `{kind: slides, rows: [{slide, title, text}]}`, `{kind: zip, rows: [{name, size}]}` (`how: {entry}` reads one entry), `{kind: pdf\|text, rows: [{line, text}]}`, `{kind: table, columns, rows}`; the first 2,000 rows, `cut: true` when there are more |
+| `file.parts` | `{id, how?}` | the words of an Office file by their places: `{kind: word\|slides\|workbook, version, parts: [{at, text, slide?, formula?, within?}], total, sheets?, sheet?}` — `p1`, `p2`… the paragraphs of a Word file, `s1.p1` those of a slide, `B3` the cells of one sheet (`how: {sheet}`) |
+| `file.edit` | `{id, changes: [{at, text}], how?, version?}` | the words at those places changed, nothing else of the file: the file, one version on, with `changed` and `same`; a cell worked out by a formula is refused; with `version`, refused when the file has moved on since its words were read |
 | `file.versions` | `{id}` | `{id, name, versions: [{version, at, by, why, size, current}]}`, newest first |
 | `file.revert` | `{id, version}` | the file, one version on |
 

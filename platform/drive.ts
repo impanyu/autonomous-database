@@ -402,6 +402,28 @@ export async function look(db:Db,c:Caller,a:{id?:unknown;version?:unknown;how?:u
   return {...base,kind:'zip',columns:['name','size'],...cut(usable.map(x=>({name:x.name,size:x.size})))};}
  const t=await R.read(bytes,name,{});
  return {...base,kind:kind==='pdf'?'pdf':t.format==='text'?'text':'table',format:t.format,columns:t.columns,...cut(t.rows as Row[])};}
+// The words of an Office file by their places, and those words changed in place (office.ts): a new version of the
+// same file, everything else of it as it was.
+const howOf=(h:unknown):{sheet?:string|number}=>{if(h===undefined||h===null)return {};if(typeof h!=='object'||Array.isArray(h))throw new Error('how names the sheet of a workbook: {sheet: "2024"}.');
+ const s=(h as Row).sheet;if(s!==undefined&&typeof s!=='string'&&typeof s!=='number')throw new Error('sheet is the name of a sheet, or its number.');return s===undefined?{}:{sheet:s as string|number};};
+export async function parts(db:Db,c:Caller,a:{id?:unknown;how?:unknown}):Promise<Row>{
+ const {f}=await open(db,c,a.id);const name=String(f.data.name||f.id);if(isFolder(f))throw new Error('"'+name+'" is a folder: a file has words.');
+ const bytes=await (await fileStore()).get(String(f.data.key||''));if(!bytes)throw new Error('The content of "'+name+'" is not in the file store.');
+ const {officeParts}=await import('./office');return {id:f.id,name,version:f.version,...officeParts(bytes,howOf(a.how))};
+}
+export async function edit(db:Db,c:Caller,a:{id?:unknown;changes?:unknown;how?:unknown;version?:unknown}):Promise<Row>{
+ mayChange(c);const {f}=await open(db,c,a.id,true);const name=String(f.data.name||f.id);if(isFolder(f))throw new Error('"'+name+'" is a folder: a file has words.');
+ if(f.data.trashed)throw new Error('"'+name+'" is in the bin: put it back first (file.put_back).');
+ // (the places are those of the version they were read from: when the file has moved on since, they are read again)
+ if(a.version!==undefined&&a.version!==null&&versionOf(a.version)!==f.version)throw new Error('"'+name+'" has changed since its words were read (it is at version '+f.version+'): read them again (file.parts({id})) and make the changes on that.');
+ const bytes=await (await fileStore()).get(String(f.data.key||''));if(!bytes)throw new Error('The content of "'+name+'" is not in the file store.');
+ const {officeEdit}=await import('./office');const r=officeEdit(bytes,a.changes,howOf(a.how));
+ if(!r.changed)return {...await again(db,f.id),changed:0,same:r.same,unchanged:true};
+ if(r.bytes.byteLength>maxFileBytes())throw new Error('With these changes the file is larger than a single file may be.');
+ const {saidBy}=await import('./import');const stored=await (await fileStore()).put(r.bytes),said=await saidBy(r.bytes,name);
+ await change(db,c,f.id,{key:stored.key,size:stored.size,format:said.format??null,rows:said.rows??null,words:said.words??null},says(c,ownerOf(f),r.changed===1?'one place reworded':r.changed+' places reworded'));
+ return {...await again(db,f.id),changed:r.changed,same:r.same};
+}
 const versionOf=(v:unknown):number=>{const n=typeof v==='string'&&/^\d{1,9}$/.test(v)?Number(v):v;if(typeof n!=='number'||!Number.isInteger(n)||n<1)throw new Error('version is a whole number, 1 or more (file.versions({id}) lists them).');return n;};
 // The key of a file's bytes as they were at a version.
 export async function keyAt(db:Db,id:string,version:unknown):Promise<string>{
@@ -442,5 +464,7 @@ export const DRIVE_OPERATIONS:Record<string,Operation>={
  'file.share':op('Say who else reads a file or folder of yours ({id, with: ["amy", "bo"]}; {with: "members"}: everyone signed in; {with: []}: no one). A shared folder shares what is in it','{id, with}',(db,a,c)=>share(db,c,a),{id:'required'}),
  'file.versions':op('The versions of a file\'s content ({id}): when each was sent, by whom, its size. New content is sent with POST /files?replace=<id>; GET /files/<id>?version=<n> reads an earlier one','{id}',(db,a,c)=>versions(db,c,a),{id:'required',reads:true}),
  'file.look':op('What a file holds, read for looking at it ({id}): the sheets of a workbook and the rows of one ({how: {sheet: "2024"}}), the words of a Word file or a PDF line by line, the words of each slide of a presentation, the entries of a zip and one of them read ({how: {entry: "data.csv"}}), the rows of a table file. {version} reads an earlier content. The first 2,000 rows are given, and it is said when there are more','{id, how?, version?}',(db,a,c)=>look(db,c,a),{id:'required',reads:true}),
+ 'file.parts':op('The words of an Office file by their places ({id}): the paragraphs of a Word file ("p1", "p2", …), the paragraphs of each slide of a presentation ("s1.p1"), the cells of one sheet of a workbook ("B3"; {how: {sheet}} names the sheet). What file.edit changes','{id, how?}',(db,a,c)=>parts(db,c,a),{id:'required',reads:true}),
+ 'file.edit':op('Change the words of an Office file in place ({id, changes: [{at: "p3", text: "the new words"}]}; the places are those file.parts gives). Only the words change — the fonts, the pictures, the layout and the formulas stay — and the file is one version on. A cell worked out by a formula is not changed. {version} is the version the places were read from: the change is refused when the file has moved on','{id, changes, how?, version?}',(db,a,c)=>edit(db,c,a),{id:'required'}),
  'file.revert':op('Bring back the content a file had at an earlier version ({id, version}): the file goes one version on and holds what it held then','{id, version}',(db,a,c)=>revert(db,c,a),{id:'required'}),
 };

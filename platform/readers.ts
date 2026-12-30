@@ -92,7 +92,8 @@ function fromGrid(grid:unknown[][],format:string):Table{
 }
 
 // ── xlsx: a zip of XML — the sheets, the texts they share, and which cells are dates ──
-function xlsxTable(files:ReturnType<typeof unzip>,sheet?:string|number):Table{
+// One sheet of a workbook, opened: its name, where it lies in the file, and how a cell's value is read.
+function openSheet(files:ReturnType<typeof unzip>,sheet?:string|number){
  const part=(name:string):string|null=>{const f=files.find(x=>x.name===name||x.name==='/'+name);return f?dec(f.get()):null;};
  const book=part('xl/workbook.xml');if(!book)throw new Error('The workbook cannot be read: it has no list of sheets.');
  const sheets=[...book.matchAll(/<(?:\w+:)?sheet\b([^>]*)>/g)].map(m=>({name:unescapeXml(m[1].match(/\bname="([^"]*)"/)?.[1]||''),rid:m[1].match(/\br:id="([^"]*)"/)?.[1]||''}));
@@ -106,19 +107,32 @@ function xlsxTable(files:ReturnType<typeof unzip>,sheet?:string|number):Table{
  const dateStyle=[...(styles.match(/<cellXfs\b[\s\S]*?<\/cellXfs>/)?.[0]||'').matchAll(/<xf\b([^>]*)>/g)].map(m=>isDate(Number(m[1].match(/\bnumFmtId="(\d+)"/)?.[1]||0)));
  const from1904=/<workbookPr\b[^>]*date1904="(1|true)"/.test(book);
  const day=(n:number):string=>{const d=new Date(Math.round((n-(from1904?-1462:0)-25569)*86400_000));if(Number.isNaN(d.getTime()))return String(n);const iso=d.toISOString();return n%1===0?iso.slice(0,10):iso.slice(0,19)+'Z';};
- const grid:unknown[][]=[];let rowNo=0;
- for(const rm of xml.matchAll(/<(?:\w+:)?row\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?row>/g)){rowNo=Number(rm[1].match(/\br="(\d+)"/)?.[1])||rowNo+1;const cells:unknown[]=[];let col=-1;
-  for(const cm of rm[2].matchAll(/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)){const at=cm[1].match(/\br="([A-Z]+)\d+"/)?.[1];
-   col=at?[...at].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1:col+1;const t=cm[1].match(/\bt="(\w+)"/)?.[1]||'n',s=Number(cm[1].match(/\bs="(\d+)"/)?.[1]||0),inner=cm[2]||'';
-   const raw=inner.match(/<(?:\w+:)?v\b[^>]*>([\s\S]*?)<\/(?:\w+:)?v>/)?.[1];
-   let val:unknown=null;
-   if(t==='inlineStr')val=unescapeXml([...inner.matchAll(/<(?:\w+:)?t\b[^>]*>([\s\S]*?)<\/(?:\w+:)?t>/g)].map(x=>x[1]).join(''));
-   else if(raw===undefined)val=null;else if(t==='s')val=shared[Number(raw)]??'';else if(t==='b')val=raw==='1';else if(t==='str')val=unescapeXml(raw);else if(t==='e')val=null;
-   else{const n=Number(raw);val=Number.isFinite(n)?(dateStyle[s]?day(n):n):unescapeXml(raw);}
-   if(col<16_384)cells[col]=typeof val==='string'?val.trim():val;}
+ const valueOf=(attrs:string,inner:string):{val:unknown;date:boolean}=>{const t=attrs.match(/\bt="(\w+)"/)?.[1]||'n',s=Number(attrs.match(/\bs="(\d+)"/)?.[1]||0);
+  const raw=inner.match(/<(?:\w+:)?v\b[^>]*>([\s\S]*?)<\/(?:\w+:)?v>/)?.[1];let val:unknown=null,date=false;
+  if(t==='inlineStr')val=unescapeXml([...inner.matchAll(/<(?:\w+:)?t\b[^>]*>([\s\S]*?)<\/(?:\w+:)?t>/g)].map(x=>x[1]).join(''));
+  else if(raw===undefined)val=null;else if(t==='s')val=shared[Number(raw)]??'';else if(t==='b')val=raw==='1';else if(t==='str')val=unescapeXml(raw);else if(t==='e')val=null;
+  else{const n=Number(raw);date=Number.isFinite(n)&&!!dateStyle[s];val=Number.isFinite(n)?(date?day(n):n):unescapeXml(raw);}
+  return {val:typeof val==='string'?val.trim():val,date};};
+ return {name:pick.name,sheets:sheets.map(x=>x.name),path:target.startsWith('/')?target.slice(1):'xl/'+target,xml,valueOf,from1904};
+}
+const ROW_RE=/<(?:\w+:)?row\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?row>/g,CELL_RE=/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g;
+const colNo=(letters:string):number=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1;
+export const colName=(n:number):string=>{let s='';for(let i=n+1;i>0;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s;};
+function xlsxTable(files:ReturnType<typeof unzip>,sheet?:string|number):Table{
+ const o=openSheet(files,sheet);const grid:unknown[][]=[];let rowNo=0;
+ for(const rm of o.xml.matchAll(ROW_RE)){rowNo=Number(rm[1].match(/\br="(\d+)"/)?.[1])||rowNo+1;const cells:unknown[]=[];let col=-1;
+  for(const cm of rm[2].matchAll(CELL_RE)){const at=cm[1].match(/\br="([A-Z]+)\d+"/)?.[1];col=at?colNo(at):col+1;if(col<16_384)cells[col]=o.valueOf(cm[1],cm[2]||'').val;}
   for(let i=0;i<cells.length;i++)if(cells[i]===undefined)cells[i]=null;
   grid.push(cells);if(grid.length>1_048_576)break;}
  return fromGrid(grid,'xlsx');
+}
+// The cells of one sheet, each by its place ("B3"): what it holds, whether that is worked out by a formula, whether it is a date.
+export function xlsxCells(files:ReturnType<typeof unzip>,sheet?:string|number,most=20_000):{sheets:string[];sheet:string;path:string;from1904:boolean;cut:boolean;cells:{at:string;value:unknown;formula:boolean;date:boolean}[]}{
+ const o=openSheet(files,sheet);const cells:{at:string;value:unknown;formula:boolean;date:boolean}[]=[];let rowNo=0,cut=false;
+ out:for(const rm of o.xml.matchAll(ROW_RE)){rowNo=Number(rm[1].match(/\br="(\d+)"/)?.[1])||rowNo+1;let col=-1;
+  for(const cm of rm[2].matchAll(CELL_RE)){const at=cm[1].match(/\br="([A-Z]+)\d+"/)?.[1];col=at?colNo(at):col+1;const inner=cm[2]||'',v=o.valueOf(cm[1],inner),formula=/<(?:\w+:)?f\b/.test(inner);
+   if(v.val===null&&!formula)continue;if(cells.length>=most){cut=true;break out;}cells.push({at:colName(col)+rowNo,value:v.val,formula,date:v.date});}}
+ return {sheets:o.sheets,sheet:o.name,path:o.path,from1904:o.from1904,cut,cells};
 }
 
 // ── docx: paragraphs in their order; a table is rows of cells ──
