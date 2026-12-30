@@ -1,0 +1,54 @@
+// The Files page of the console (console-files.ts): what it works out for itself, without a browser — where one is as
+// the address says it, the ways each kind of file is looked at, what a table file holds and what its columns are, and
+// the words for a size and a time. Its script is run as it is served, with stand-ins for the page around it.
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {scratch} from './_emit.mjs';
+const {at}=scratch('files-draw-test');const {CONSOLE_HTML}=await at('console');
+const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1];
+const from=script.indexOf('// ── Files: a person\'s files'),to=script.lastIndexOf('\nstart();');assert.ok(from>0&&to>from);
+const node=()=>({addEventListener(){},appendChild(){},classList:{add(){},remove(){},toggle(){},contains(){return false}}});
+const ctx={WORDS:{},L:s=>s,two:n=>(n<10?'0':'')+n,sv:node,el:node,$:node,window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null},body:node()},location:{hash:''},localStorage:{getItem(){return null},setItem(){}},Date,JSON,Math,Number,String,Object,Array,Promise,URL,isFinite,setTimeout,decodeURIComponent,encodeURIComponent};
+vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf};',ctx);
+const T=ctx.T,plain=v=>JSON.parse(JSON.stringify(v));
+
+test('the address says where one is among the files, and is read back the same',()=>{
+ for(const s of [{at:'mine',folder:null,file:null,of:null,big:false},{at:'mine',folder:'Data-1a2b',file:'orders 2026-9f',of:null,big:true},{at:'attached',folder:'city/c 1',file:null,of:null,big:false},{at:'bin',folder:null,file:'x-1',of:'mona',big:false}])
+  assert.deepEqual(plain(T.fxFrom(T.fxHash(s))),s);
+ assert.equal(T.fxHash({at:'mine'}),'#/files/mine');assert.equal(T.fxHash({at:'attached',folder:'city/c 1'}),'#/files/attached/city%2Fc%201');
+ assert.equal(T.fxHash({at:'mine',big:true}),'#/files/mine','large is said only of a file');
+ assert.equal(T.fxFrom('#/page/sales'),null);assert.equal(T.fxFrom(''),null);assert.equal(T.fxFrom('#/files').at,'mine');assert.equal(T.fxFrom('#/files/elsewhere').at,'mine');
+});
+test('each kind of file has its ways of being looked at, the first shown first; only text is edited here',()=>{
+ const ids=(name,type)=>plain(T.viewsOf({name,type})).map(v=>v[0]);
+ assert.deepEqual(ids('a.csv','table'),['table','columns','text']);assert.deepEqual(ids('a.TSV','table'),['table','columns','text']);assert.deepEqual(ids('a.jsonl','table'),['table','columns','text']);
+ assert.deepEqual(ids('a.json','code'),['tree','table','text']);assert.deepEqual(ids('a.geojson','geo'),['map','table','tree','text']);
+ assert.deepEqual(ids('a.md','text'),['read','text']);assert.deepEqual(ids('a.log','text'),['text']);assert.deepEqual(ids('a.py','code'),['text']);
+ assert.deepEqual(ids('a.png','image'),['image']);assert.deepEqual(ids('a.pdf','pdf'),['pdf']);assert.deepEqual(ids('a.mp3','audio'),['play']);assert.deepEqual(ids('a.mp4','video'),['play']);
+ for(const [n,t] of [['a.docx','doc'],['a.xlsx','sheet'],['a.pptx','slides'],['a.zip','archive'],['a.glb','model'],['a.bin','other'],['a.parquet','table']])assert.deepEqual(ids(n,t),[],n);
+ assert.equal(T.editable({name:'a.md',type:'text',size:10}),true);assert.equal(T.editable({name:'a.csv',type:'table',size:10}),true);assert.equal(T.editable({name:'a.json',type:'code',size:10}),true);
+ assert.equal(T.editable({name:'a.png',type:'image',size:10}),false);assert.equal(T.editable({name:'a.docx',type:'doc',size:10}),false);assert.equal(T.editable({name:'a.md',type:'text',size:3e6}),false);
+});
+test('a table file is read as it is written: quoted commas, doubled quotes, line breaks inside a cell, either line ending',()=>{
+ const text='\uFEFFname,note,n\r\n"Ada, the first","said ""hi""",1\nBo,"two\nlines",2\r\n\r\nCy,,3';
+ assert.deepEqual(plain(T.csvRows(text,',')),[['name','note','n'],['Ada, the first','said "hi"','1'],['Bo','two\nlines','2'],['Cy','','3']]);
+ assert.deepEqual(plain(T.csvRows(T.csvText(T.csvRows(text,','),','),',')),plain(T.csvRows(text,',')),'written back, it reads the same');
+ assert.equal(T.sepOf('a.tsv','a,b\tc'),'\t');assert.equal(T.sepOf('a.csv','a;b;c\n1;2;3'),';');assert.equal(T.sepOf('a.csv','a,b\n'),',');
+ assert.deepEqual(plain(T.asRecords([['a','','a'],['1','2','3'],['4']])),{cols:['a','column 2','a 2'],rows:[{a:'1','column 2':'2','a 2':'3'},{a:'4','column 2':'','a 2':''}]});
+ const rec=T.recordsOf({name:'p.json'},JSON.stringify([{a:1},{b:'x'}]));assert.deepEqual(plain(rec.cols),['a','b']);assert.equal(rec.rows.length,2);
+ const geo=T.recordsOf({name:'p.geojson'},JSON.stringify({type:'FeatureCollection',features:[{type:'Feature',properties:{name:'N'},geometry:{type:'Point',coordinates:[1,2]}}]}));assert.deepEqual(plain(geo.rows),[{name:'N',geometry:'Point'}]);
+ assert.throws(()=>T.recordsOf({name:'p.json'},'{"a":1}'),/not a list of records/);
+ assert.equal(T.recordsOf({name:'l.jsonl'},'{"a":1}\n\n{"a":2}\n').rows.length,2);
+});
+test('the columns of a table are told by what they hold',()=>{
+ const rows=[{n:'1,200',d:'2026-01-05',f:'yes',t:'north',e:''},{n:'-3.5',d:'2026-03-01',f:'no',t:'south',e:''},{n:'7',d:'2025-12-31',f:'yes',t:'north',e:null},{n:'',d:'2026-02-02',f:'no',t:'east',e:undefined}];
+ const p=Object.fromEntries(plain(T.profile(rows,['n','d','f','t','e'])).map(c=>[c.name,c]));
+ assert.deepEqual([p.n.kind,p.n.blank,p.n.distinct,p.n.min,p.n.max],['number',1,3,-3.5,1200]);
+ assert.deepEqual([p.d.kind,p.d.min,p.d.max],['date','2025-12-31','2026-03-01']);
+ assert.deepEqual([p.f.kind,p.f.top],['yes/no',[['yes',2],['no',2]]]);assert.deepEqual([p.t.kind,p.t.distinct,p.t.top[0]],['text',3,['north',2]]);
+ assert.deepEqual([p.e.kind,p.e.blank,p.e.distinct,p.e.total],['text',4,0,4]);
+});
+test('a size and a time are said shortly',()=>{
+ assert.deepEqual([0,93,999,1000,5590,13200,21900,1.5e6,2.34e9].map(T.sizeWord),['0 B','93 B','999 B','1 KB','5.59 KB','13.2 KB','21.9 KB','1.5 MB','2.34 GB']);assert.equal(T.sizeWord(undefined),'');
+ const now=new Date(2026,11,30,15,0).getTime(),iso=(y,m,d,h,mi)=>new Date(y,m,d,h,mi).toISOString();
+ assert.equal(T.whenWord(iso(2026,11,30,9,5),now),'Today 09:05');assert.equal(T.whenWord(iso(2026,11,29,23,59),now),'Yesterday 23:59');assert.equal(T.whenWord(iso(2026,10,2,8,0),now),'2026-11-02');assert.equal(T.whenWord('not a time',now),'');
+ assert.equal(T.countWord(1),'1 item');assert.equal(T.countWord(0),'0 items');assert.equal(T.extOf('Orders 2026.CSV'),'csv');assert.equal(T.extOf('README'),'');
+});

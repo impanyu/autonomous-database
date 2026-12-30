@@ -4,7 +4,8 @@
 // here is exactly what that user may do. With no agent, this page (or the same calls from a program) is how the
 // platform is run: classes, objects, jobs, queues, change records, users.
 // The page's script is written without template texts, so it can be kept here as one text.
-export const CONSOLE_HTML=String.raw`<!doctype html>
+import {FILES_CSS,FILES_JS} from './console-files';
+const BASE=String.raw`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Autonomous Database</title>
 <style>
@@ -196,7 +197,7 @@ details.asdata{margin-top:var(--sp3);font-size:var(--fs-small)}details.asdata su
  <div id="signerr" class="bad"></div>
 </div></div>
 <div id="app" hidden>
- <header><b id="brand" class="brand" role="link" tabindex="0" title="Home: the pages, and the box that finds one"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>Autonomous Database</b><button class="act" id="chat" hidden data-l>Chat</button><button class="who" id="who" title="Your account: what you may see and do here"></button><button class="act" id="leave" data-l>Leave</button></header>
+ <header><b id="brand" class="brand" role="link" tabindex="0" title="Home: the pages, and the box that finds one"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>Autonomous Database</b><button class="act" id="files" data-l>Files</button><button class="act" id="chat" hidden data-l>Chat</button><button class="who" id="who" title="Your account: what you may see and do here"></button><button class="act" id="leave" data-l>Leave</button></header>
  <nav id="nav"></nav>
  <main id="main"></main>
 </div>
@@ -255,7 +256,7 @@ function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;
   if(location.pathname==='/connect/back'){var p=new URLSearchParams(location.search);history.replaceState(null,'','/');go('accounts');var box=el('div',{class:'card'});$('main').insertBefore(box,$('main').firstChild);
    if(!p.get('code')||!p.get('state')){box.appendChild(el('pre',{class:'err',text:'The source did not complete the sign-in'+(p.get('error')?': '+p.get('error'):'')+'.'}));return}
    box.appendChild(said('connection.finish({state, code})'));var given={};p.forEach(function(v,k){if(k!=='state'&&k!=='code'&&/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)&&v.length<=120)given[k]=v});call('connection.finish',{state:p.get('state'),code:p.get('code'),given:given}).then(function(r){box.appendChild(el('div',{text:'Connected: '+r.connected.id+'.'}));}).catch(function(e){fail(box,e)});return}
-  home()})
+  if(fxFrom(location.hash))filesPage();else home()})
  .catch(function(e){$('signerr').textContent=String(e.message||e)})}
 $('enter').addEventListener('click',function(){KEY=$('key').value.trim();sessionStorage.setItem('adp_key',KEY);$('key').value='';$('signerr').textContent='';start()});
 $('key').addEventListener('keydown',function(e){if(e.key==='Enter')$('enter').click()});
@@ -1956,6 +1957,9 @@ function usersTab(m){m.appendChild(el('h2',{text:L('Users')}));
    el('button',{class:'act danger',text:u.status==='suspended'?'Reinstate':'Suspend',on:{click:function(){clear(o2);var s=u.status==='suspended'?'active':'suspended';o2.appendChild(said('user.update({id, data: {status: "'+s+'"}, reason})'));call('user.update',{id:u.id,data:{status:s},reason:s==='active'?'reinstated':'suspended'}).then(function(){load();clear(out)}).catch(function(e){fail(o2,e)})}}})]));card.appendChild(o2);card.appendChild(el('p',{class:'note',text:L('Its keys, by name (the key itself is shown only when made). Choose one in use to take it back.')}));card.appendChild(kl);keys()}
  m.appendChild(el('div',{class:'row'},[id,name,role,el('button',{class:'act primary',text:L('Add user'),on:{click:function(){clear(out);var a={id:id.value.trim(),data:{name:name.value.trim(),role:role.value,status:'active'},reason:'user added'};out.appendChild(said('user.create('+JSON.stringify(a)+')'));
   call('user.create',a).then(function(){id.value='';name.value='';load()}).catch(function(e){fail(out,e)})}}})]));m.appendChild(lst);m.appendChild(out);load()}
+/*FILES_JS*/
 start();
 })();
 </script></body></html>`;
+// The Files page (console-files.ts) is joined in here: its styles after the page's own, its script before the start.
+export const CONSOLE_HTML=BASE.replace('</style>',()=>FILES_CSS+'</style>').replace('/*FILES_JS*/',()=>FILES_JS.trim());
