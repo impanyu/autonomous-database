@@ -148,7 +148,11 @@ page a class when one page with params serves them all — "$name" stands wherev
   a line of a list, a dot on a map. Words link with params too: [Ozempic](page:drug?id=d1). Give readers ways on: a list
   that opens the page of each thing, counts whose bars open the list narrowed, filters for the fields people narrow by
   (they are offered as choices), a first page of words that links to the others. A reader also sorts by clicking a column.
-layout: "tabs" or "slides" shows the blocks one at a time (slides: a presentation, in order). Blocks you put together
+layout: "tabs" or "slides" shows the blocks one at a time (slides: a presentation, in order); "grid" sets them side by
+side on 12 columns, each as wide as its span (1 to 12; left out, what suits the component). A block may be a container
+of blocks, up to four deep: {show: "grid" | "tabs" | "slides" | "card" | "side" | "fold", title, span, blocks: [ … ]} —
+card: a titled frame; side: the first block a side column, the rest beside it; fold: closed until opened. On a narrow
+screen every block is one column. Blocks you put together
 often are kept as a component of your own and used by name:
   component.create({id: "kind_overview", reason: "…", data: {title: "Counts of a kind", means: "…", params: ["class", "field"], example: {class: "drug", field: "form"},
     blocks: [{title: "By $field", class: "$class", group: ["$field"], agg: {n: "count"}, sort: "-n", show: "bar", with: {x: "$field", y: "n"}}]}})
