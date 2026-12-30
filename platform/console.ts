@@ -4,7 +4,7 @@
 // here is exactly what that user may do. With no agent, this page (or the same calls from a program) is how the
 // platform is run: classes, objects, jobs, queues, change records, users.
 // The page's script is written without template texts, so it can be kept here as one text.
-import {FILES_CSS,FILES_JS} from './console-files';import {DATA_CSS,DATA_JS} from './console-data';
+import {FILES_CSS,FILES_JS} from './console-files';import {DATA_CSS,DATA_JS} from './console-data';import {FIND_CSS,FIND_JS} from './console-find';
 const BASE=String.raw`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Autonomous Database</title>
@@ -256,7 +256,7 @@ function start(){if(!KEY){$('signin').hidden=false;$('app').hidden=true;
   if(location.pathname==='/connect/back'){var p=new URLSearchParams(location.search);history.replaceState(null,'','/');go('accounts');var box=el('div',{class:'card'});$('main').insertBefore(box,$('main').firstChild);
    if(!p.get('code')||!p.get('state')){box.appendChild(el('pre',{class:'err',text:'The source did not complete the sign-in'+(p.get('error')?': '+p.get('error'):'')+'.'}));return}
    box.appendChild(said('connection.finish({state, code})'));var given={};p.forEach(function(v,k){if(k!=='state'&&k!=='code'&&/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)&&v.length<=120)given[k]=v});call('connection.finish',{state:p.get('state'),code:p.get('code'),given:given}).then(function(r){box.appendChild(el('div',{text:'Connected: '+r.connected.id+'.'}));}).catch(function(e){fail(box,e)});return}
-  if(fxFrom(location.hash))filesPage();else if(dxFrom(location.hash))dataPage();else home()})
+  if(fxFrom(location.hash))filesPage();else if(dxFrom(location.hash))dataPage();else if(fdFrom(location.hash))findPage();else home()})
  .catch(function(e){$('signerr').textContent=String(e.message||e)})}
 $('enter').addEventListener('click',function(){KEY=$('key').value.trim();sessionStorage.setItem('adp_key',KEY);$('key').value='';$('signerr').textContent='';start()});
 $('key').addEventListener('keydown',function(e){if(e.key==='Enter')$('enter').click()});
@@ -1962,4 +1962,4 @@ start();
 })();
 </script></body></html>`;
 // The Files page (console-files.ts) is joined in here: its styles after the page's own, its script before the start.
-export const CONSOLE_HTML=BASE.replace('</style>',()=>FILES_CSS+DATA_CSS+'</style>').replace('/*FILES_JS*/',()=>FILES_JS.trim()+'\n'+DATA_JS.trim());
+export const CONSOLE_HTML=BASE.replace('</style>',()=>FILES_CSS+DATA_CSS+FIND_CSS+'</style>').replace('/*FILES_JS*/',()=>FILES_JS.trim()+'\n'+DATA_JS.trim()+'\n'+FIND_JS.trim());

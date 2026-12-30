@@ -7,7 +7,7 @@ const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1];
 const from=script.indexOf('// ── Files: a person\'s files'),to=script.lastIndexOf('\nstart();');assert.ok(from>0&&to>from);
 const node=()=>({addEventListener(){},appendChild(){},classList:{add(){},remove(){},toggle(){},contains(){return false}}});
 const ctx={show:v=>v===null||v===undefined?'':String(v),lab:k=>{k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)},WORDS:{},L:s=>s,two:n=>(n<10?'0':'')+n,sv:node,el:node,$:node,window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null},body:node()},location:{hash:''},localStorage:{getItem(){return null},setItem(){}},Date,JSON,Math,Number,String,Object,Array,Promise,URL,isFinite,setTimeout,decodeURIComponent,encodeURIComponent};
-vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf};',ctx);
+vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs};',ctx);
 const T=ctx.T,plain=v=>JSON.parse(JSON.stringify(v));
 
 test('the address says where one is among the files, and is read back the same',()=>{
@@ -66,4 +66,14 @@ test('the Data page: the address says the class, the object, the words, the orde
  assert.equal(T.titleOf({id:'x1',name:'Ada',a:1},fs),'Ada');assert.equal(T.titleOf({id:'x1',name:''},fs),'x1');assert.equal(T.titleOf({id:'x2',customer:'Bo'},[{key:'n',type:'number'},{key:'customer',type:'text'}]),'Bo');
  assert.deepEqual([null,true,['a','b'],{lat:1,lon:2},{a:1},7].map(T.cellWord),['','yes','a, b','1, 2','{"a":1}','7']);
  assert.equal(T.csvOf([{id:'1',n:'a,b',j:{k:1}}],['id','n','j']),'id,n,j\n1,"a,b","{""k"":1}"\n');
+});
+test('the Find page: the address says what is looked for and how it is narrowed, and the search is asked for as file.find takes it',()=>{
+ const f={kind:'files',q:'depot plan',types:['pdf','image'],at:'shared',since:'2026-01-01',size:1000000,layers:['data']};
+ assert.deepEqual(plain(T.fdFrom(T.fdHash(f))),f);assert.deepEqual(plain(T.fdArgs(f)),{limit:50,q:'depot plan',type:['pdf','image'],at:'shared',changed:{gte:'2026-01-01'},size:{gte:1000000}});
+ const d={kind:'data',q:'harbour',types:[],at:'',since:'',size:0,layers:['data','work']};assert.deepEqual(plain(T.fdFrom(T.fdHash(d))),d);
+ assert.equal(T.fdHash({kind:'data',q:'a',layers:['data']}),'#/find/data?q=a');assert.equal(T.fdHash({kind:'files'}),'#/find/files');
+ assert.deepEqual(plain(T.fdFrom('#/find')),{kind:'files',q:'',types:[],at:'',since:'',size:0,layers:['data']});
+ assert.deepEqual(plain(T.fdFrom('#/find/files?type=pdf,nonsense&at=elsewhere&since=soon')).types,['pdf']);assert.equal(T.fdFrom('#/find/files?at=elsewhere').at,'');
+ assert.equal(T.fdFrom('#/files/mine'),null);assert.equal(T.fxFrom('#/find/files'),null);assert.equal(T.dxFrom('#/find/data'),null);
+ assert.deepEqual(plain(T.fdArgs({kind:'files',q:'',types:[],at:'',since:'',size:0})),{limit:50});
 });

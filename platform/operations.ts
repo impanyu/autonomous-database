@@ -1,4 +1,4 @@
-import type {Operation,OwnJob} from './application';import {DRIVE_OPERATIONS} from './drive';import type {Value} from './language/interpreter';import {TOOLS as FIRST_TOOLS} from './refine';import {MORE} from './refine-more';import {LEARN} from './refine-learn';import {BUSINESS} from './refine-business';import {SHAPE} from './refine-shape';import {WORK} from './refine-work';import {KNOW} from './refine-know';import {OPS} from './refine-ops';import {FIND} from './refine-find';import {PLAN} from './refine-plan';import {SIGNAL} from './refine-signal';const TOOLS={...FIRST_TOOLS,...MORE,...LEARN,...BUSINESS,...SHAPE,...WORK,...KNOW,...OPS,...FIND,...PLAN,...SIGNAL};
+import type {Operation,OwnJob} from './application';import {DRIVE_OPERATIONS} from './drive';import {SEEK_OPERATIONS} from './seek';import type {Value} from './language/interpreter';import {TOOLS as FIRST_TOOLS} from './refine';import {MORE} from './refine-more';import {LEARN} from './refine-learn';import {BUSINESS} from './refine-business';import {SHAPE} from './refine-shape';import {WORK} from './refine-work';import {KNOW} from './refine-know';import {OPS} from './refine-ops';import {FIND} from './refine-find';import {PLAN} from './refine-plan';import {SIGNAL} from './refine-signal';const TOOLS={...FIRST_TOOLS,...MORE,...LEARN,...BUSINESS,...SHAPE,...WORK,...KNOW,...OPS,...FIND,...PLAN,...SIGNAL};
 // The platform's own native methods: what its language cannot do for itself and every application needs. An
 // application adds its own (platform/application.ts); everything else is written in the platform's language.
 const n=(v:Value|undefined,d:number,max=1e9)=>{const x=Number(v);return Number.isFinite(x)&&x>0?Math.min(max,x):d;};
@@ -89,6 +89,8 @@ export const PLATFORM_OPERATIONS:Record<string,Operation>={
   run:async(db,a,by)=>(await import('./import')).inspect(db,by||{writes:[],sees:[],by:'?'},a)},
  // A person's own files, in folders (drive.ts): browsed, found, made, moved, shared, put in the bin and brought back.
  ...DRIVE_OPERATIONS,
+ // One search across every class the caller may read (seek.ts).
+ ...SEEK_OPERATIONS,
  'class.embed':{layer:'data',args:'{class?, limit?}',title:'Bring up to date the vectors of the fields marked semantic (one class, or all): only what changed is read again; nothing is done when no model serves embed',
   run:async(db,a,by)=>(await import('./find')).embedPending(db,by||{writes:[],sees:[],by:'?'},a)},
  // Models as tools: one question, an answer in a fixed form; they decide nothing and change nothing (platform/models.ts).
