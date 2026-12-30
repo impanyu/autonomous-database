@@ -6,8 +6,8 @@ const {at}=scratch('files-draw-test');const {CONSOLE_HTML}=await at('console');
 const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1];
 const from=script.indexOf('// ── Files: a person\'s files'),to=script.lastIndexOf('\nstart();');assert.ok(from>0&&to>from);
 const node=()=>({addEventListener(){},appendChild(){},classList:{add(){},remove(){},toggle(){},contains(){return false}}});
-const ctx={WORDS:{},L:s=>s,two:n=>(n<10?'0':'')+n,sv:node,el:node,$:node,window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null},body:node()},location:{hash:''},localStorage:{getItem(){return null},setItem(){}},Date,JSON,Math,Number,String,Object,Array,Promise,URL,isFinite,setTimeout,decodeURIComponent,encodeURIComponent};
-vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf};',ctx);
+const ctx={show:v=>v===null||v===undefined?'':String(v),lab:k=>{k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)},WORDS:{},L:s=>s,two:n=>(n<10?'0':'')+n,sv:node,el:node,$:node,window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null},body:node()},location:{hash:''},localStorage:{getItem(){return null},setItem(){}},Date,JSON,Math,Number,String,Object,Array,Promise,URL,isFinite,setTimeout,decodeURIComponent,encodeURIComponent};
+vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf};',ctx);
 const T=ctx.T,plain=v=>JSON.parse(JSON.stringify(v));
 
 test('the address says where one is among the files, and is read back the same',()=>{
@@ -51,4 +51,19 @@ test('a size and a time are said shortly',()=>{
  const now=new Date(2026,11,30,15,0).getTime(),iso=(y,m,d,h,mi)=>new Date(y,m,d,h,mi).toISOString();
  assert.equal(T.whenWord(iso(2026,11,30,9,5),now),'Today 09:05');assert.equal(T.whenWord(iso(2026,11,29,23,59),now),'Yesterday 23:59');assert.equal(T.whenWord(iso(2026,10,2,8,0),now),'2026-11-02');assert.equal(T.whenWord('not a time',now),'');
  assert.equal(T.countWord(1),'1 item');assert.equal(T.countWord(0),'0 items');assert.equal(T.extOf('Orders 2026.CSV'),'csv');assert.equal(T.extOf('README'),'');
+});
+test('the Data page: the address says the class, the object, the words, the order and the conditions; the conditions are said as a list takes them',()=>{
+ const s={cls:'orders_demo',id:'o 1',q:'tea pot',sort:'-units',conds:[{field:'units',how:'gte',value:'7'},{field:'region',how:'is',value:'North & East'},{field:'product',how:'has',value:'tea'}]};
+ assert.deepEqual(plain(T.dxFrom(T.dxHash(s))),s);assert.equal(T.dxHash({cls:null}),'#/data');assert.deepEqual(plain(T.dxFrom('#/data')),{cls:null,id:null,q:'',sort:'',conds:[]});
+ assert.equal(T.dxFrom('#/files/mine'),null);assert.equal(T.dxFrom('#/page/x'),null);assert.equal(T.fxFrom('#/data/x'),null);
+ const fields=[{key:'units',type:'number'},{key:'region',type:'text'},{key:'product',type:'text'},{key:'paid',type:'flag'},{key:'day',type:'date'}];
+ assert.deepEqual(plain(T.whereOf(s.conds,fields)),{units:{gte:7},region:'North & East',product:{contains:'tea'}});
+ assert.deepEqual(plain(T.whereOf([{field:'units',how:'gte',value:'2'},{field:'units',how:'lte',value:'5'},{field:'paid',how:'is',value:'yes'},{field:'day',how:'gte',value:'2026-01-01'}],fields)),{units:{gte:2,lte:5},paid:true,day:{gte:'2026-01-01'}});
+ assert.equal(T.whereOf([],fields),undefined);assert.equal(T.whereOf([{field:'units',how:'is',value:'many'}],fields),undefined,'a number that is not one narrows nothing');
+ assert.equal(T.condWord({field:'order_no',how:'gte',value:'7'}),'Order no at least 7');
+ const fs=[{key:'id',type:'text'},{key:'blob',type:'json'},{key:'name',type:'text'},{key:'a',type:'number'},{key:'b',type:'text'},{key:'c',type:'text'},{key:'d',type:'text'},{key:'e',type:'text'},{key:'f',type:'text'}];
+ assert.deepEqual(plain(T.colsOf(fs)),['name','a','b','c','d','e']);assert.deepEqual(plain(T.colsOf([{key:'id',type:'text'}])),['id']);
+ assert.equal(T.titleOf({id:'x1',name:'Ada',a:1},fs),'Ada');assert.equal(T.titleOf({id:'x1',name:''},fs),'x1');assert.equal(T.titleOf({id:'x2',customer:'Bo'},[{key:'n',type:'number'},{key:'customer',type:'text'}]),'Bo');
+ assert.deepEqual([null,true,['a','b'],{lat:1,lon:2},{a:1},7].map(T.cellWord),['','yes','a, b','1, 2','{"a":1}','7']);
+ assert.equal(T.csvOf([{id:'1',n:'a,b',j:{k:1}}],['id','n','j']),'id,n,j\n1,"a,b","{""k"":1}"\n');
 });

@@ -5,7 +5,7 @@
 // browses the database (layers, classes, records) is made of the same pieces.
 // Written, as console.ts is, without template texts.
 export const FILES_CSS=String.raw`
-#files{margin-left:auto}#files+#chat{margin-left:0}#files+#chat[hidden]+.who{margin-left:0}
+#files+#chat{margin-left:0}#files+#chat[hidden]+.who{margin-left:0}
 main.fxm{max-width:1480px;padding-top:var(--sp4)}
 .fx{display:grid;grid-template-columns:232px minmax(0,1fr);gap:var(--sp5);align-items:start}
 .fx.one{grid-template-columns:232px minmax(0,1fr) minmax(300px,380px)}
@@ -193,7 +193,7 @@ function filesPage(){VIEW='files';$('nav').hidden=true;$('who').className='who';
  var ENT=[['mine','My files','folder'],['shared','Shared with me','folder'],['attached','Attached to data','table'],['sources','From sources','archive'],['bin','Bin','other']];
  var side=el('aside',{class:'fx-side','aria-label':L('Folders')}),mid=el('section',{}),right=el('div',{}),ban=el('div',{}),wrap=el('div',{class:'fx'},[side,mid,right]);m.appendChild(ban);m.appendChild(wrap);
  function sync(replace){var h=fxHash(S);HASHAT=h;if(location.hash!==h){if(replace)history.replaceState(null,'',h);else history.pushState(null,'',h)}}
- window.onhashchange=function(){if(location.hash===HASHAT)return;var t=fxFrom(location.hash);if(!t){if(fromHash())home();else goHome();return}var same=t.at===S.at&&t.folder===S.folder&&t.of===S.of;S.at=t.at;S.folder=t.folder;S.of=t.of;S.file=t.file;S.big=t.big;HASHAT=location.hash;if(same)drawRight();else{S.sel={};load()}};
+ window.onhashchange=function(){if(location.hash===HASHAT)return;var t=fxFrom(location.hash);if(!t){if(dxFrom(location.hash))return;if(fromHash())home();else goHome();return}var same=t.at===S.at&&t.folder===S.folder&&t.of===S.of;S.at=t.at;S.folder=t.folder;S.of=t.of;S.file=t.file;S.big=t.big;HASHAT=location.hash;if(same)drawRight();else{S.sel={};load()}};
  function withOf(a){if(S.of)a.of=S.of;return a}
  function goTo(at,folder){S.at=at;S.folder=folder||null;S.file=null;S.big=false;S.sel={};S.flt='';side.classList.remove('open');sync();load()}
  function done(text){toast(text);load();loadTrees()}
