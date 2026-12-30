@@ -23,24 +23,32 @@ function distinct(text:string):string{
  for(const m of text.matchAll(/[\p{L}\p{N}]{2,40}/gu)){const w=m[0].toLowerCase();if(seen.has(w))continue;seen.add(w);size+=w.length+1;if(seen.size>=20000||size>200_000)break;}
  return [...seen].join(' ');
 }
+// A file's name as it is kept by the way in: no folders in it, plain letters.
+export const fileName=(n:unknown):string=>String(n||'').replace(/[\\/]/g,'_').replace(/[^\w.\- ()]/g,'_').slice(0,120)||'file';
+// What a file's bytes say of themselves: the table they hold if any (format, rows) and the words they are found by —
+// those of the name and, for a text, a PDF or a Word file, those of the content.
+export async function saidBy(bytes:Uint8Array,name:string):Promise<{format?:string;rows?:number;words?:string}>{
+ // (a PDF and a Word file say something too: their words are read out of them)
+ const readers=await import('./readers'),kind=readers.kindOf(bytes,name);
+ const said=wordsOf(bytes,name)||(kind==='pdf'||kind==='zip'?distinct(await readers.wordsIn(bytes,name)):'');
+ // It holds a table when it is named as one (csv, tsv, json, jsonl) or is a text of rows with more than one column.
+ let format='',rows:number|undefined;try{if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||said){const t=readTable(bytes,name);if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||(t.columns.length>1&&t.rows.length>0&&!/\.(html?|xml|md|markdown)$/i.test(name))){format=t.format;rows=t.rows.length;}}
+  else if(kind==='zip'){const t=await readers.read(bytes,name);if(['csv','json','jsonl','xlsx','xml'].includes(t.format)&&t.columns.length>0){format=t.format;rows=t.rows.length;}}}catch{format='';}
+ // found by what it says, and by the words of its name
+ const words=[...new Set([...name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean),...said.split(' ').filter(Boolean)])].join(' ');
+ return {...(format?{format,rows}:{}),...(words?{words}:{})};
+}
 // owner: a person who sent it through a page — the file is theirs to read, and is kept under a name of their own, so
 // that the same file sent by two people is two files.
 export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:string;owner?:string}):Promise<Row>{
  const {create,get}=await import('./objects');
- const name=String(a.name||'').replace(/[\\/]/g,'_').replace(/[^\w.\- ()]/g,'_').slice(0,120)||'file';
+ const name=fileName(a.name);
  if(!a.bytes.byteLength)throw new Error('The file is empty.');
  if(!c.writes.includes('io_in')&&!c.writes.includes('work'))throw new Error('Files are taken in by the way in (the io_in layer).');
  const stored=await (await fileStore()).put(a.bytes);const id=(idOf(name.replace(/\.[A-Za-z0-9]+$/,'')).replace(/^[^A-Za-z0-9]+/,'')||'file')+'-'+stored.key.slice(0,8)+(a.owner?'-'+(await import('node:crypto')).createHash('sha256').update(a.owner).digest('hex').slice(0,6):'');
  const had=await get(db,c,{class:'file',id}).catch(()=>null) as Row|null;if(had)return {...had,already:true};
- // (a PDF and a Word file say something too: their words are read out of them)
- const readers=await import('./readers'),kind=readers.kindOf(a.bytes,name);
- const said=wordsOf(a.bytes,name)||(kind==='pdf'||kind==='zip'?distinct(await readers.wordsIn(a.bytes,name)):'');
- // It holds a table when it is named as one (csv, tsv, json, jsonl) or is a text of rows with more than one column.
- let format='',rows:number|undefined;try{if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||said){const t=readTable(a.bytes,name);if(/\.(csv|tsv|json|jsonl|ndjson)$/i.test(name)||(t.columns.length>1&&t.rows.length>0&&!/\.(html?|xml|md|markdown)$/i.test(name))){format=t.format;rows=t.rows.length;}}
-  else if(kind==='zip'){const t=await readers.read(a.bytes,name);if(['csv','json','jsonl','xlsx','xml'].includes(t.format)&&t.columns.length>0){format=t.format;rows=t.rows.length;}}}catch{format='';}
- // found by what it says, and by the words of its name
- const words=[...new Set([...name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean),...said.split(' ').filter(Boolean)])].join(' ');
- await create(db,c,{class:'file',id,data:{name,key:stored.key,size:stored.size,...(format?{format,rows}:{}),...(words?{words}:{}),...(a.note?{note:String(a.note).slice(0,500)}:{})},reason:'file received',...(a.owner?{readers:[a.owner],writers:[a.owner]}:{})});
+ // (what a person sent through a page is theirs: it sits at the root of their own files)
+ await create(db,c,{class:'file',id,data:{name,key:stored.key,size:stored.size,...await saidBy(a.bytes,name),...(a.note?{note:String(a.note).slice(0,500)}:{}),...(a.owner?{owner:a.owner,from:'page'}:{})},reason:'file received',...(a.owner?{readers:[a.owner],writers:[a.owner]}:{})});
  return await get(db,c,{class:'file',id}) as Row;
 }
 // {how} says which part of a file is meant when it holds more than one, in the words a source's operation uses:
@@ -52,6 +60,7 @@ async function tableOf(db:Db,c:Caller,fileId:unknown,how:unknown=undefined){
  let f=await get(db,c,{class:'file',id:String(fileId)}) as Row|null;
  if(!f)f=((await list(db,c,{class:'file',where:{name:String(fileId)},sort:'-updated_at',limit:1}) as {rows:Row[]}).rows[0])||null;
  if(!f)throw new Error('No file with the id or the name "'+String(fileId)+'". file.list({}) shows the files.');
+ if(f.folder===true)throw new Error('"'+f.id+'" is a folder: it holds files and has no rows of its own.');
  const bytes=await (await fileStore()).get(String(f.key));
  if(!bytes)throw new Error('The bytes of the file "'+f.id+'" are not in the file store.');
  if(how!==undefined&&how!==null&&(typeof how!=='object'||Array.isArray(how)))throw new Error('how is an object: {sheet: "2024"}, {table: 2}, {entry: "data.csv"}, {read: "text"}.');

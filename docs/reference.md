@@ -134,22 +134,40 @@ Layer: io_in. A user's own account at a source that is asked per user (their sho
 
 ### `file` — File
 
-Layer: io_in. A file that came in: its name, the key of its bytes in the file store, its size, and what kind of table it holds if any. The way in keeps it; the data layer decides what it becomes (file.inspect, then <class>.import).
+Layer: io_in. A file that came in: its name, the key of its bytes in the file store, its size, and what kind of table it holds if any. The way in keeps it; the data layer decides what it becomes (file.inspect, then <class>.import). A person's own files have an owner and sit in folders (file.browse, file.find): a folder is a file with no bytes, and where a file sits is said by its parent.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|
 | `id` | text |  | The object id (given at create, or assigned). |
 | `name` | text | required, searchable | The file's name as it was sent. |
-| `key` | text | required | The key of its bytes in the file store (the hash of its content). |
+| `key` | text |  | The key of its bytes in the file store (the hash of its content): every file has one, a folder none. |
 | `size` | number |  | Its size in bytes. |
 | `format` | text |  | csv, json or jsonl when it holds a table. |
 | `rows` | number |  | How many rows it holds, when it holds a table. |
 | `note` | text | searchable | What it is, in a few words. |
 | `words` | text | searchable | The different words of its content, when it is a text (txt, md, csv, json, html, xml…; the first 20,000): what file.list({q: "…"}) finds it by. Left out of list unless named in fields. |
+| `owner` | text |  | Whose it is (a user id), when it is a person's own; left out for what the way in took in. |
+| `parent` | text |  | The folder it sits in (the id of a file that is a folder); left out at the top. |
+| `folder` | flag |  | Yes: it is a folder — it holds files and has no bytes. |
+| `trashed` | date |  | When it was put in the bin; left out while it is in use. |
+| `shared` | list |  | Who else reads it: user ids, or ["members"] for everyone signed in. A shared folder shares what is in it. |
+| `from` | text |  | How it came: upload, page, source or made. |
 
 | Action | Does | On |
 |---|---|---|
 | `file.inspect` | What a file holds ({id}; {how: {sheet\|table\|entry\|rows\|read}} names a part of a workbook, a page, a Word file, a zip): its columns with their types, the column that names each row, and a class definition written from them to read and change; then <class>.import({file, reason}) takes the rows in. A file is named by its id (that one, as it was sent) or by its name (the newest sent under it — what a job that keeps a class in step with a file names) | one object ({id}) |
+| `file.browse` | What one folder of your files holds ({at: "mine" \| "shared" \| "attached" \| "sources" \| "bin", folder: <a folder's id>}; with nothing, the top of your own): the path that leads there, then folders first and files by name, each with its size, kind, when it changed, whose it is and with whom it is shared. sort: name, changed or size ("-changed": newest first); limit (200 at most) and offset page through. "shared" is what others share with you; "attached" the files that records you may read name, by class and record; "sources" what the way in took, for those who read the way in; an administrator opens another person's with {of: <user>} | the whole class |
+| `file.tree` | The folders alone ({at: "mine" \| "shared"}), each with the folder it is in, for a tree beside the list: 2,000 at most | the whole class |
+| `file.find` | Find files and folders among those you may see — your own, what is shared with you, and the sources for those who read the way in ({q: words of the name or of what a file says}); narrowed by {type: ["image", "pdf", …]} (table, text, image, pdf, doc, sheet, slides, audio, video, geo, model, archive, code, other, folder), {owner}, {at}, {changed: {gte, lte}} and {size: {gte, lte}} in bytes. Each says where it sits (at, path), so it can be gone to | the whole class |
+| `file.folder` | Make a folder ({name}; {parent: <a folder's id>} puts it in that folder, else it is at the top of your files). A name already taken there gets " (2)" | the whole class |
+| `file.rename` | Give a file or folder of yours another name ({id, name}). A name already taken in its folder gets " (2)" | one object ({id}) |
+| `file.move` | Move a file or folder of yours into another of your folders ({id, to: <a folder's id>}), or to the top ({id} alone). A folder is not moved into itself or into what is inside it | one object ({id}) |
+| `file.trash` | Put a file or folder of yours in the bin ({id}): a folder goes with all that is in it. file.put_back brings it back; file.erase deletes it for good | one object ({id}) |
+| `file.put_back` | Bring a file or folder back from the bin ({id}) to where it was, with what went into the bin with it | one object ({id}) |
+| `file.erase` | Delete for good what is in the bin ({id}, or {all: true} for the whole bin): it cannot be brought back. The content is removed too, unless another file holds the same | one object ({id}) or the whole class |
+| `file.share` | Say who else reads a file or folder of yours ({id, with: ["amy", "bo"]}; {with: "members"}: everyone signed in; {with: []}: no one). A shared folder shares what is in it | one object ({id}) |
+| `file.versions` | The versions of a file's content ({id}): when each was sent, by whom, its size. New content is sent with POST /files?replace=<id>; GET /files/<id>?version=<n> reads an earlier one | one object ({id}) |
+| `file.revert` | Bring back the content a file had at an earlier version ({id, version}): the file goes one version on and holds what it held then | one object ({id}) |
 
 ### `source` — Source
 

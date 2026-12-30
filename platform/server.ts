@@ -4,7 +4,9 @@ import type {Db} from './db';import {authored} from './db';import type {Caller} 
 //   POST /run   {source, args?}   a text in the platform's language (the shell): define classes, make objects, anything
 //   POST /call  {method, args?}   one method of one class: "city.list", "account.deposit"
 //   GET  /classes[?name=…]        what classes there are, or one class with its fields and methods
-//   POST /files?name=…            a file, sent as the body: kept by the way in (then file.inspect and <class>.import)
+//   POST /files?name=…            a file, sent as the body: kept by the way in (then file.inspect and <class>.import);
+//                                 with &at=mine or &folder=<id> it is the sender's own (drive.ts), with &replace=<id> new content of a file
+//   GET  /files/<id>              its bytes, for whoever may read it (?version=<n>: an earlier content; ?download=1: to save, not to show)
 //   GET  /me                      who the key stands for and which layers it works in
 //   POST /ask   {question}        a question in a person's own words, answered from what they may read (when a model is set up)
 //   POST /mcp                    the same as tools for an agent from outside (Model Context Protocol)
@@ -65,14 +67,22 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
    // The bytes of a file kept here, for whoever may read files or is shown this one on a page (objects.openFile).
    // Served so that nothing in it runs: its kind by its name, never sniffed, and shut in a sandbox.
    if(req.method==='GET'&&url.pathname.startsWith('/files/')){const id=decodeURIComponent(url.pathname.slice(7));const page=url.searchParams.get('page');
-    let f;try{f=await o.openFile(db,caller,{id,...(page?{page,block:Number(url.searchParams.get('block')),params:Object.fromEntries([...url.searchParams].filter(([k])=>k.startsWith('p.')).map(([k,v])=>[k.slice(2),/^-?\d+(\.\d+)?$/.test(v)?Number(v):v]))}:{})});}catch(e){return send(404,{ok:false,error:(e as Error).message});}
-    res.writeHead(200,{'content-type':f.type,'content-length':String(f.bytes.length),'content-disposition':(f.type==='application/octet-stream'?'attachment':'inline')+"; filename*=UTF-8''"+encodeURIComponent(f.name),'cache-control':'private, no-store','x-content-type-options':'nosniff','content-security-policy':"sandbox; default-src 'none'",'referrer-policy':'no-referrer'});return res.end(Buffer.from(f.bytes));}
+    const version=url.searchParams.get('version'),save=['1','true'].includes(url.searchParams.get('download')||'');
+    let f;try{f=await o.openFile(db,caller,{id,...(version?{version}:{}),...(page?{page,block:Number(url.searchParams.get('block')),params:Object.fromEntries([...url.searchParams].filter(([k])=>k.startsWith('p.')).map(([k,v])=>[k.slice(2),/^-?\d+(\.\d+)?$/.test(v)?Number(v):v]))}:{})});}catch(e){return send(404,{ok:false,error:(e as Error).message});}
+    res.writeHead(200,{'content-type':f.type,'content-length':String(f.bytes.length),'content-disposition':(save||f.type==='application/octet-stream'?'attachment':'inline')+"; filename*=UTF-8''"+encodeURIComponent(f.name),'cache-control':'private, no-store','x-content-type-options':'nosniff','content-security-policy':"sandbox; default-src 'none'",'referrer-policy':'no-referrer'});return res.end(Buffer.from(f.bytes));}
    // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
    if(req.method==='POST'&&url.pathname==='/files'){const chunks:Buffer[]=[];let size=0;const {maxFileBytes}=await import('./files');
     if(caller.readonly){req.resume();return send(403,{ok:false,error:'This key only reads: it takes in no file.'});}
     // sent through a page, by the person looking at it: taken where the page takes files, and theirs
     if(url.searchParams.get('page')){for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}
      try{return send(200,{ok:true,file:await o.enterFile(db,caller,{page:url.searchParams.get('page'),block:Number(url.searchParams.get('block')),name:url.searchParams.get('name')||'file',bytes:new Uint8Array(Buffer.concat(chunks)),params:[...url.searchParams].some(([k])=>k.startsWith('p.'))?Object.fromEntries([...url.searchParams].filter(([k])=>k.startsWith('p.')).map(([k,v])=>[k.slice(2),/^-?\d+(\.\d+)?$/.test(v)?Number(v):v])):undefined})});}catch(e){return send(400,{ok:false,error:(e as Error).message});}}
+    // sent by a person as their own (into a folder of theirs, or the top of their files), or as new content of a file of theirs
+    if(['at','folder','replace','of'].some(k=>url.searchParams.has(k))){const q=(k:string)=>url.searchParams.get(k)||undefined;
+     if(q('at')&&q('at')!=='mine'){req.resume();return send(400,{ok:false,error:'A file is sent into your own files: at=mine (with folder=<a folder\'s id> to say where).'});}
+     if(/^multipart\//i.test(String(req.headers['content-type']||''))){req.resume();return send(400,{ok:false,error:'Send the file itself as the body, with its name in the address: POST /files?name=report.pdf&at=mine, not as a form.'});}
+     for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}
+     const runId='run_'+randomBytes(9).toString('base64url');
+     return send(200,{ok:true,file:await authored({by:caller.by,task:runId},()=>import('./drive').then(d=>d.upload(db,{...caller,task:runId},{name:q('name'),folder:q('folder'),of:q('of'),replace:q('replace'),bytes:new Uint8Array(Buffer.concat(chunks))}))),run:runId});}
     if(!caller.writes.includes('io_in')&&!caller.writes.includes('work')){req.resume();return send(403,{ok:false,error:'Files are taken in by the way in (the io_in layer).'});}
     if(/^multipart\//i.test(String(req.headers['content-type']||''))){req.resume();return send(400,{ok:false,error:'Send the file itself as the body, with its name in the address: POST /files?name=sales.csv (curl --data-binary @sales.csv), not as a form.'});}
     for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}

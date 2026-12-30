@@ -89,9 +89,11 @@ const PLATFORM:Record<string,Kind>={
  link:{name:'link',layer:'data',title:'Link',means:'A relation between two objects, said in so many words: from "<class>:<id>" to "<class>:<id>", and how they are related (rel). Use a ref field for a relation every object of a class has; a link for one nobody foresaw. <class>.related({id}) finds both.',origin:'platform',history:'full',writable:true,
   fields:[fl('from','text','The object it starts from, "<class>:<id>".',{required:true}),fl('to','text','The object it points to, "<class>:<id>".',{required:true}),fl('rel','text','How they are related, a lowercase word: fits, supplied_by, same_as …'),fl('note','text','Why, or where it is said.')]},
  // A file someone sent (platform/import.ts): its bytes are in the file store, this object names them.
- file:{name:'file',layer:'io_in',title:'File',means:'A file that came in: its name, the key of its bytes in the file store, its size, and what kind of table it holds if any. The way in keeps it; the data layer decides what it becomes (file.inspect, then <class>.import).',origin:'platform',history:'full',writable:true,
-  fields:[fl('name','text','The file\'s name as it was sent.',{required:true,searchable:true}),fl('key','text','The key of its bytes in the file store (the hash of its content).',{required:true}),fl('size','number','Its size in bytes.'),fl('format','text','csv, json or jsonl when it holds a table.'),fl('rows','number','How many rows it holds, when it holds a table.'),fl('note','text','What it is, in a few words.',{searchable:true}),
-   fl('words','text','The different words of its content, when it is a text (txt, md, csv, json, html, xml…; the first 20,000): what file.list({q: "…"}) finds it by. Left out of list unless named in fields.',{searchable:true,long:true})]},
+ file:{name:'file',layer:'io_in',title:'File',means:'A file that came in: its name, the key of its bytes in the file store, its size, and what kind of table it holds if any. The way in keeps it; the data layer decides what it becomes (file.inspect, then <class>.import). A person\'s own files have an owner and sit in folders (file.browse, file.find): a folder is a file with no bytes, and where a file sits is said by its parent.',origin:'platform',history:'full',writable:true,
+  fields:[fl('name','text','The file\'s name as it was sent.',{required:true,searchable:true}),fl('key','text','The key of its bytes in the file store (the hash of its content): every file has one, a folder none.'),fl('size','number','Its size in bytes.'),fl('format','text','csv, json or jsonl when it holds a table.'),fl('rows','number','How many rows it holds, when it holds a table.'),fl('note','text','What it is, in a few words.',{searchable:true}),
+   fl('words','text','The different words of its content, when it is a text (txt, md, csv, json, html, xml…; the first 20,000): what file.list({q: "…"}) finds it by. Left out of list unless named in fields.',{searchable:true,long:true}),
+   fl('owner','text','Whose it is (a user id), when it is a person\'s own; left out for what the way in took in.'),fl('parent','text','The folder it sits in (the id of a file that is a folder); left out at the top.'),fl('folder','flag','Yes: it is a folder — it holds files and has no bytes.'),
+   fl('trashed','date','When it was put in the bin; left out while it is in use.'),fl('shared','list','Who else reads it: user ids, or ["members"] for everyone signed in. A shared folder shares what is in it.'),fl('from','text','How it came: upload, page, source or made.')]},
  // What the platform runs on (platform/resources.ts): the database, the file store, the models, the connections to outside.
  resource:{name:'resource',layer:'work',title:'Resource',means:'Something the platform runs on: a database, a file store, a model, a connection to outside — what it is, where it is, what it can do, how full it is, and whether it is used. The platform writes down what it actually runs on and reads it again on a timer; an administrator decides status, limit and note. A resource never holds a secret: it names the key it needs. Kept by the work (manager) layer.',origin:'platform',history:'full',writable:true,
   fields:[fl('kind','text','database, files, model, connection, browser (a Chromium run for this machine with remote debugging on, where: its address — for pages that show nothing until their scripts have run), outlet (where word is sent out, to a fixed place: provider slack, discord or webhook with key_name naming the address to post to; or provider email with where the mail server, key_name its password, settings {"from": "…", "to": ["…"]}; limit {"per_day": 50}), or tools (a server of tools outside, spoken to in MCP: where is its https address, key_name its key if it needs one, settings {"allow": ["tool", …]} the tools that may be called, when not all).',{required:true}),fl('provider','text','What provides it, for example PostgreSQL or a folder on a disk.'),fl('where','text','Where it is — the place only, never a name and password.'),
@@ -771,7 +773,9 @@ async function checkPage(db:EntityDb,a:Row):Promise<void>{
 }
 // The bytes of a file kept here. They are opened by whoever may read the class "file" — and by whoever is shown the
 // file on a page they may open: the page's block reads an object, as that reader, whose column names this file.
-export async function openFile(db:EntityDb,c:Caller,a:{id:string;page?:string;block?:number;params?:unknown}):Promise<{name:string;type:string;bytes:Uint8Array}>{
+// And by whoever the file itself lets in (drive.ts): its owner, those it is shared with, an administrator. version: its
+// content as it was at an earlier version (file.versions lists them).
+export async function openFile(db:EntityDb,c:Caller,a:{id:string;page?:string;block?:number;params?:unknown;version?:unknown}):Promise<{name:string;type:string;bytes:Uint8Array}>{
  const comps=await import('./components');const sys:Caller={writes:[],sees:[...LAYERS],by:'page'};const no=()=>new Error('There is no file "'+a.id+'" for you.');
  if(a.page!==undefined){
   const admin=c.writes.includes('work'),staff=c.writes.length>0;const p=await get(db,sys,{class:'page',id:a.page}) as Row|null;
@@ -782,9 +786,10 @@ export async function openFile(db:EntityDb,c:Caller,a:{id:string;page?:string;bl
   const reach:Caller={writes:[],sees:au==='administrators'?[...LAYERS]:PAGE_REACH,by:c.by,...(c.user?{user:c.user}:{}),...(c.seen?{seen:c.seen}:{})};
   let shown=false;for(const col of cols){const r=await list(db,reach,{class:String(b.class),where:{...((b.where as Row)||{}),[col]:a.id},limit:1} as ListArgs) as {rows:Row[]};if(r.rows.length){shown=true;break;}}
   if(!shown)throw no();
- }else{const k=await kindOf(db,'file');if(!k)throw no();try{mayRead(c,k);}catch{throw no();}}
- const f=await get(db,sys,{class:'file',id:a.id}) as Row|null;if(!f)throw no();
- const bytes=await (await (await import('./files')).fileStore()).get(String(f.key));if(!bytes)throw no();
+ }else{const k=await kindOf(db,'file');if(!k)throw no();let layer=true;try{mayRead(c,k);}catch{layer=false;}if(!layer&&!await (await import('./drive')).reads(db as never,c,a.id))throw no();}
+ const f=await get(db,sys,{class:'file',id:a.id}) as Row|null;if(!f||f.folder===true)throw no();
+ const key=a.version===undefined||a.version===null?String(f.key):await (await import('./drive')).keyAt(db as never,a.id,a.version);
+ const bytes=await (await (await import('./files')).fileStore()).get(key);if(!bytes)throw no();
  return {name:String(f.name||a.id),type:comps.kindOf(String(f.name||'')),bytes};
 }
 // A component is a way of drawing one block: the platform's own code, kept as objects so that they are listed and
@@ -1075,6 +1080,7 @@ async function put(db:EntityDb,c:Caller,k:Kind,id:string,patch:Row,reason:string
  if(k.name==='resource')await (await import('./resources')).checkResource(id,next,cur);
  if(k.name==='user')await (await import('./access')).checkUser(db,id,next,cur);
  if(k.name==='link')await (await import('./find')).checkLink(db,next);
+ if(k.name==='file')(await import('./drive')).checkFile(next);
  if(k.name==='source')await (await import('./sources')).checkSource(id,next,cur,c);
  if(k.name==='connection')(await import('./connections')).checkConnection(c);
  if(k.name==='feed')await (await import('./feeds')).checkFeed(db,c,next);

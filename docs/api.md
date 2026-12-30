@@ -31,6 +31,46 @@ What a file holds is read by the platform, whatever it is: `file.inspect({id})` 
 `how` — the same words a source's operation uses (below): `{how: {sheet: "2024"}}`, `{how: {table: 2}}`,
 `{how: {entry: "data.csv"}}`, `{how: {read: "text"}}`.
 
+### A person's own files
+
+Everyone signed in has files of their own, in folders, beside what the way in takes (`platform/drive.ts`). They are
+objects of the class `file` like any other — a folder is a file with `folder: true` and no bytes; `owner`, `parent`,
+`trashed`, `shared` say whose it is and where it sits — reached through calls that decide for themselves what the
+caller may see: a member acts on their own files and reads what is shared with them, those who read the way in also
+see what it took (`sources`), an administrator opens anyone's with `of`. A key that only reads only reads.
+
+| Call | Told | Answers |
+|---|---|---|
+| `file.browse` | `{at?: "mine" \| "shared" \| "attached" \| "sources" \| "bin", folder?, of?, sort?: "name" \| "-name" \| "changed" \| "-changed" \| "size" \| "-size", limit? (100; 200 at most), offset?}` | `{at, of?, folder, path: [{id, name}], rows: [file], total, limit, offset, next?, write}` — folders first, then by name; `path` starts at the way in (`id: null`) |
+| `file.tree` | `{at?: "mine" \| "shared", of?}` | `{at, root: {id: null, name}, rows: [{id, name, parent, shared}], total, cut?}` — folders only, 2,000 at most |
+| `file.find` | `{q?, type?: [kinds], owner?, at?: "mine" \| "shared" \| "sources", changed?: {gte, lte}, size?: {gte, lte}, sort?, limit? (50), offset?}` | `{q, rows: [file + {at, of?, path, match?: "name" \| "content"}], total, limit, offset, next?}` |
+| `file.folder` | `{name, parent?, of?}` | the new folder (a file) |
+| `file.rename` | `{id, name}` | the file (`unchanged: true` when it was so already) |
+| `file.move` | `{id, to?}` — `to` left out: to the top | the file |
+| `file.trash` / `file.put_back` | `{id}` | the file, with `binned` / `put_back`: how many went with it |
+| `file.erase` | `{id}` or `{all: true, of?}` — only what is in the bin | `{erased, ids, contents_removed}` |
+| `file.share` | `{id, with: ["amy"]  \|  "members"  \|  []}` | the file |
+| `file.versions` | `{id}` | `{id, name, versions: [{version, at, by, why, size, current}]}`, newest first |
+| `file.revert` | `{id, version}` | the file, one version on |
+
+A file, wherever it is listed: `{id, name, folder, type, kind, size, changed, owner, parent, shared, from?, trashed?,
+note?, version}`; a folder has `items` in place of `kind` and `size`. `type` is the kind of thing by the ending of the
+name (table, text, image, pdf, doc, sheet, slides, audio, video, geo, model, archive, code, other, folder — the table
+`FILE_TYPES` in `drive.ts`); `kind` is what it is served as. Under `attached` the folders are classes (`folder:
+"<class>"`) and records (`folder: "<class>/<record>"`), and a file there also says `class`, `record` and `field`.
+
+    POST /files?name=report.pdf&at=mine            the body is the file: kept at the top of the sender's files
+    POST /files?name=report.pdf&folder=<id>        … in that folder (&of=<user>: an administrator, for that person)
+    POST /files?replace=<id>                       the body is new content of that file: the same file, one version on
+    GET  /files/<id>                               its bytes: the owner, those it is shared with (itself or a folder above it),
+                                                   those who may read a record that names it, the administrators, those who read the way in
+    GET  /files/<id>?version=<n>                   its content at an earlier version      ?download=1   to save, not to show
+
+A name already taken in a folder is never refused or written over: the newcomer gets ` (2)`, ` (3)` … before its
+ending — sending, making a folder, renaming, moving and putting back alike; the answer says the name it got. Folders
+go 12 deep. A folder put in the bin goes with all that is in it and comes back with it. Every change is an ordinary
+change of the object (`file.history({id})`), made by whoever did it, with why.
+
 ## For an agent from outside
 
 `POST /mcp` speaks the Model Context Protocol (streamable HTTP, one JSON answer a message), so an agent that takes
