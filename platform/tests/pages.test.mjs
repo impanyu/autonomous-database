@@ -141,15 +141,13 @@ test('the components are kept as objects to choose from; every example of the pl
  assert.equal((await call('page.show',{id:'dots'},member)).blocks[0].rows.length,1200);
  // every need a component declares is a key its example gives when required
  for(const [id,c] of Object.entries(comps.COMPONENTS))for(const n of c.needs)if(n.required)assert.ok(c.example.with&&c.example.with[n.key]!==undefined,id+' example lacks '+n.key);
- // the way out keeps a component of its own — blocks with parameters — and uses it by name
- await call('component.create',{id:'kind_overview',data:{title:'Counts of a kind',means:'How many of each.',params:['class','field'],example:{class:'sale',field:'status'},
-   blocks:[{title:'By $field',class:'$class',group:['$field'],agg:{n:'count'},sort:'-n',show:'bar',with:{x:'$field',y:'n'}},{title:'All $class',class:'$class',group:[],agg:{n:'count'},show:'numbers'}]},reason:'used often'},out);
- assert.equal((await call('component.get',{id:'kind_overview'},out)).kind,'made');
- await call('page.create',{id:'kinds',data:{title:'Kinds',audience:'members',blocks:[{use:'kind_overview',with:{class:'sale',field:'region'}},{title:'Rows',class:'sale',fields:['name']}]},reason:'uses it'},out);
- const k=await call('page.show',{id:'kinds'},member);assert.deepEqual(k.blocks.map(b=>[b.title,b.show||'table']),[['By region','bar'],['All sale','numbers'],['Rows','table']]);assert.deepEqual(k.blocks[0].with,{x:'region',y:'n'});
- await assert.rejects(call('page.create',{id:'k2',data:{title:'K',audience:'members',blocks:[{use:'kind_overview',with:{class:'sale'}}]},reason:'x y z'},out),/it lacks field/);
- await assert.rejects(call('page.create',{id:'k2',data:{title:'K',audience:'members',blocks:[{use:'nothing',with:{}}]},reason:'x y z'},out),/no component "nothing" made of blocks/);
- await assert.rejects(call('component.create',{id:'c2',data:{title:'C',params:['class'],blocks:[{title:'$other',class:'$class'}]},reason:'x y z'},out),/use \$other, which params does not name/);
+ // a component is only a way of drawing: none is made of blocks, and a page does not use one by name — the blocks go in the page
+ await assert.rejects(call('component.create',{id:'kind_overview',data:{title:'Counts of a kind',means:'How many of each.',params:['class','field'],example:{class:'sale',field:'status'},
+   blocks:[{title:'By $field',class:'$class',group:['$field'],agg:{n:'count'},sort:'-n',show:'bar',with:{x:'$field',y:'n'}}]},reason:'used often'},out),/A component is a way of drawing one block.*none is made here\. Put the blocks in the page/);
+ await assert.rejects(call('component.get',{id:'kind_overview'},out).then(r=>{if(!r)throw new Error('none');}),/none|no component|No component/i);
+ await assert.rejects(call('page.create',{id:'kinds',data:{title:'Kinds',audience:'members',blocks:[{use:'kind_overview',with:{class:'sale',field:'region'}},{title:'Rows',class:'sale',fields:['name']}]},reason:'uses it'},out),/blocks\[0\]: a page holds its own blocks — there is no component made of blocks to use\. Put the blocks in the page/);
+ await call('page.create',{id:'kinds',data:{title:'Kinds of $class',audience:'members',params:['class','field'],example:{class:'sale',field:'status'},blocks:[{title:'By $field',class:'$class',group:['$field'],agg:{n:'count'},sort:'-n',show:'bar',with:{x:'$field',y:'n'}},{title:'All $class',class:'$class',group:[],agg:{n:'count'},show:'numbers'}]},reason:'one page for every class and field'},out);
+ const k=await call('page.show',{id:'kinds',params:{class:'sale',field:'region'}},member);assert.deepEqual(k.blocks.map(b=>[b.title,b.show||'table']),[['By region','bar'],['All sale','numbers']]);assert.deepEqual(k.blocks[0].with,{x:'region',y:'n'});
  await assert.rejects(call('component.create',{id:'bar',data:{title:'Mine',blocks:[{title:'x',class:'sale'}]},reason:'x y z'},out),/already has "bar"/);
  await assert.rejects(call('component.update',{id:'bar',data:{title:'Mine'},reason:'x y z'},out),/one of the platform's components/);
  await assert.rejects(call('component.delete',{id:'bar',reason:'x y z'},out),/used, not deleted/);{const r=await call('component.delete',{where:{kind:'drawn'},reason:'x y z'},out);assert.equal(r.deleted,0);assert.match(r.failed[0].error,/used, not deleted/);}await assert.rejects(call('component.delete',{id:'bar',reason:'x y z'}),/used, not deleted/);assert.equal((await call('component.list',{where:{id:'bar'},fields:['title']},out)).rows.length,1);

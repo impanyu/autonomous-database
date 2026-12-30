@@ -152,11 +152,9 @@ layout: "tabs" or "slides" shows the blocks one at a time (slides: a presentatio
 side on 12 columns, each as wide as its span (1 to 12; left out, what suits the component). A block may be a container
 of blocks, up to four deep: {show: "grid" | "tabs" | "slides" | "card" | "side" | "fold", title, span, blocks: [ … ]} —
 card: a titled frame; side: the first block a side column, the rest beside it; fold: closed until opened. On a narrow
-screen every block is one column. Blocks you put together
-often are kept as a component of your own and used by name:
-  component.create({id: "kind_overview", reason: "…", data: {title: "Counts of a kind", means: "…", params: ["class", "field"], example: {class: "drug", field: "form"},
-    blocks: [{title: "By $field", class: "$class", group: ["$field"], agg: {n: "count"}, sort: "-n", show: "bar", with: {x: "$field", y: "n"}}]}})
-  … then in a page: {use: "kind_overview", with: {class: "drug", field: "maker"}}
+screen every block is one column. A component is only a way of drawing one block: it holds no content and no other
+component, and none is made — what is shown and how it is laid out is written in the page (one page with params serves
+every object of a kind).
 audience is administrators, staff (everyone who works in a layer) or members (everyone signed in). search: true lets the
 reader type words (the class needs a text field; class.mark({id, field, searchable: true, reason}) by the class's layer makes it found by whole words, best first); filters are fields the reader
 narrows by. A page for staff or members shows classes of the data layer and of io_out. Each block is tried when the

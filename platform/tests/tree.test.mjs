@@ -97,24 +97,26 @@ test('a container holds blocks and nothing else; five deep and forty-one blocks 
  await bad([{title:'g',class:'sale',fields:['name'],show:'grid',with:{nope:1}}],/unknown nope in "with"/);
 });
 
-test('a made component may hold containers, and is used at any depth with its parameters',async()=>{
- await call('component.create',{id:'region_card',data:{title:'A region',means:'One region in a card',params:['region','heading'],example:{region:'north',heading:'North'},
-  blocks:[{show:'card',title:'$heading',span:6,blocks:[{title:'Sales of $region',class:'sale',where:{region:'$region'},fields:['name','amount'],sort:'name'},{title:'$heading in all',class:'sale',where:{region:'$region',day:{lte:'$today'}},group:[],agg:{total:'sum:amount'},show:'numbers'}]}]},reason:'to use'},out);
- await page('regions',{title:'Regions',audience:'members',blocks:[{title:'Intro',text:'By region.'},{show:'grid',blocks:[{show:'tabs',blocks:[{use:'region_card',with:{region:'north',heading:'North'}},{use:'region_card',with:{region:'south',heading:'South'}}]}]}]});
- const kept=(await call('page.get',{id:'regions'})).blocks[1].blocks[0].blocks;assert.deepEqual(kept.map(c=>[c.show,c.title,c.span,c.blocks.length]),[['card','North',6,2],['card','South',6,2]]);assert.ok(!JSON.stringify(kept).includes('"use"'));
- const p=await call('page.show',{id:'regions'},member);const cards=p.blocks[1].blocks[0].blocks;
- assert.deepEqual(cards.map(c=>[c.show,c.title,c.span]),[['card','North',6],['card','South',6]]);
- assert.deepEqual(cards[0].blocks.map(b=>[b.block,b.title,b.span]),[[1,'Sales of north',12],[2,'North in all',3]]);assert.deepEqual(cards[0].blocks[0].rows,[{name:'Anvil',amount:10},{name:'Chisel',amount:30}]);assert.deepEqual(cards[0].blocks[1].rows,[{total:40}]);
- assert.deepEqual(cards[1].blocks.map(b=>[b.block,b.rows]),[[3,[{name:'Bellows',amount:20}]],[4,[{total:20}]]]);
- // a page's own params reach a use inside a container
- await page('region',{title:'Region $r',audience:'members',params:['r'],example:{r:'north'},blocks:[{show:'side',blocks:[{title:'About',text:'Region $r'},{show:'fold',title:'Sales of $r',blocks:[{use:'region_card',with:{region:'$r',heading:'Here'}}]}]}]});
- const e=await call('page.show',{id:'region',params:{r:'east'}},member);assert.equal(e.title,'Region east');assert.equal(e.blocks[0].blocks[0].text,'Region east');assert.equal(e.blocks[0].blocks[1].title,'Sales of east');assert.deepEqual(e.blocks[0].blocks[1].blocks[0].blocks[0].rows,[{name:'Drill',amount:40}]);
- const no=(blocks,re)=>assert.rejects(page('no',{title:'No',audience:'members',blocks}),re);
- await no([{show:'grid',blocks:[{use:'region_card',with:{region:'north'}}]}],/blocks\[0\]\.blocks\[0\]: "region_card" is used with "with": \{"region": …, "heading": …\} — it lacks heading/);
- await no([{show:'grid',blocks:[{use:'nothing',with:{}}]}],/blocks\[0\]\.blocks\[0\]: there is no component "nothing" made of blocks/);
- await no([{use:'region_card',with:{region:'north',heading:'N'},span:4}],/a use has "use" and "with" only \(not span\)\. To give it a width or a title, put it in a container/);
- // a component that uses itself is refused when a page would use it
- await call('component.create',{id:'loop',data:{title:'Loop',means:'Uses itself',blocks:[{show:'grid',blocks:[{use:'loop'}]}]},reason:'to try'},out);await no([{use:'loop'}],/component "loop" is used inside itself/);
+test('a component is only a way of drawing: a page that tries "use" and a component made of blocks are refused, each saying to put the blocks in the page',async()=>{
+ const plain=e=>{assert.doesNotMatch(e.message,/undefined|NaN|Cannot read|\[object/);return true;};
+ const no=(blocks,re,more={})=>assert.rejects(page('no',{title:'No',audience:'members',blocks,...more}),e=>{assert.match(e.message,re);return plain(e);});
+ await no([{use:'region_card',with:{region:'north'}}],/blocks\[0\]: a page holds its own blocks — there is no component made of blocks to use\. Put the blocks in the page where "use" stands/);
+ await no([{title:'Intro',text:'By region.'},{show:'grid',blocks:[{show:'tabs',blocks:[{use:'bar',with:{x:'name'}}]}]}],/blocks\[1\]\.blocks\[0\]\.blocks\[0\]: a page holds its own blocks/);
+ await no([{show:'side',blocks:[{title:'About',text:'Region $r'},{use:'region_card',with:{region:'$r'}}]}],/blocks\[0\]\.blocks\[1\]: a page holds its own blocks/,{params:['r'],example:{r:'north'}});
+ const made=(id,data,re,c=out)=>assert.rejects(call('component.create',{id,data,reason:'to use'},c),e=>{assert.match(e.message,re);return plain(e);});
+ await made('region_card',{title:'A region',means:'One region in a card',params:['region'],example:{region:'north'},blocks:[{show:'card',title:'$region',blocks:[leaf('Sales',{where:{region:'$region'}})]}]},/A component is a way of drawing one block.*none is made here\. Put the blocks in the page — page\.create/);
+ await made('region_card',{title:'A region',means:'One region in a card',blocks:[leaf('Sales')]},/Put the blocks in the page/,boss);
+ await made('mine',{title:'Mine',means:'A drawing of my own'},/none is made here\. Blocks put together go in a page/);
+ assert.equal((await call('component.list',{where:{id:{in:['region_card','mine']}}},out)).rows.length,0);
+ await (await at('jobs')).syncBuiltins(db);await db.query(`update jobs set status='paused' where owner in ('platform','project')`);
+ // every component there is is a drawn one: the platform's, listed by kind as before, and holding no blocks
+ const all=(await call('component.list',{limit:500},out)).rows;assert.equal(all.length,Object.keys(comps.COMPONENTS).length);assert.ok(all.every(c=>c.kind==='drawn'&&c.blocks===undefined&&c.params===undefined));
+ assert.equal((await call('component.list',{where:{kind:'drawn'},limit:500},out)).rows.length,all.length);
+ const d=await call('class.get',{id:'component'});assert.deepEqual(d.fields.map(f=>f.key).filter(k=>['params','blocks','kind'].includes(k)),['kind']);assert.doesNotMatch(JSON.stringify(d),/"use"|kind: made|made component/);
+ assert.doesNotMatch(JSON.stringify(await call('class.get',{id:'page'})),/"use"/);
+ // what a made component gave is written in the page: the same blocks, in a container, with the page's own params
+ await page('region',{title:'Region $r',audience:'members',params:['r'],example:{r:'north'},blocks:[{show:'side',blocks:[{title:'About',text:'Region $r'},{show:'card',title:'Sales of $r',span:6,blocks:[leaf('Sales of $r',{where:{region:'$r'}}),count('$r in all',{where:{region:'$r',day:{lte:'$today'}},agg:{total:'sum:amount'}})]}]}]});
+ const e=await call('page.show',{id:'region',params:{r:'east'}},member);assert.equal(e.title,'Region east');assert.equal(e.blocks[0].blocks[1].title,'Sales of east');assert.deepEqual(e.blocks[0].blocks[1].blocks.map(b=>[b.block,b.title,b.rows]),[[1,'Sales of east',[{name:'Drill',amount:40}]],[2,'east in all',[{total:40}]]]);
 });
 
 test('a page for members shows nothing administrative, however deep it sits; links and open lead on from any depth',async()=>{
