@@ -373,6 +373,35 @@ export async function versions(db:Db,c:Caller,a:{id?:unknown}):Promise<Row>{
  const {f}=await open(db,c,a.id);if(isFolder(f))throw new Error('"'+String(f.data.name||f.id)+'" is a folder: a file has versions.');
  return {id:f.id,name:String(f.data.name||f.id),versions:(await versionsOf(db,f)).map(v=>({version:v.version,at:v.at,by:v.by,why:v.why,size:v.size,current:v.current}))};
 }
+// What a file holds, read for looking at it (readers.ts): the sheets of a workbook and the rows of one, the words of a
+// Word file or a PDF line by line, the words of each slide, the entries of a zip (and one of them, read), the rows of
+// any table. Only its beginning is given when it is long, and that is said.
+export const LOOK_ROWS=2000;
+export async function look(db:Db,c:Caller,a:{id?:unknown;version?:unknown;how?:unknown}):Promise<Row>{
+ const {f}=await open(db,c,a.id);const name=String(f.data.name||f.id);if(isFolder(f))throw new Error('"'+name+'" is a folder: file.browse({folder: "'+f.id+'"}) says what it holds.');
+ let key=String(f.data.key||'');if(a.version!==undefined&&a.version!==null){const n=versionOf(a.version),v=(await versionsOf(db,f)).find(x=>x.version===n);if(!v)throw new Error('"'+name+'" has no version '+n+' of its content (file.versions({id}) lists them).');key=v.key;}
+ const bytes=await (await fileStore()).get(key);if(!bytes)throw new Error('The content of "'+name+'" is not in the file store.');
+ if(a.how!==undefined&&a.how!==null&&(typeof a.how!=='object'||Array.isArray(a.how)))throw new Error('how names a part: {sheet: "2024"} of a workbook, {entry: "data.csv"} of a zip, {table: 1} of a Word file.');
+ const how=(a.how||{}) as {sheet?:string|number;entry?:string;table?:number|string};const R=await import('./readers');
+ const cut=(rows:Row[]):{rows:Row[];total:number;cut?:true}=>({rows:rows.slice(0,LOOK_ROWS),total:rows.length,...(rows.length>LOOK_ROWS?{cut:true as const}:{})});
+ const base={id:f.id,name};const kind=R.kindOf(bytes,name);
+ if(kind==='old')throw new Error('Files of the old Office kind (.xls, .doc, .ppt) are not read here: save it as .xlsx, .docx or .pptx.');
+ if(kind==='zip'){const files=R.unzip(bytes);const part=(n:string):string|null=>{const x=files.find(y=>y.name===n||y.name==='/'+n);return x?new TextDecoder().decode(x.get()):null;};
+  const book=part('xl/workbook.xml');
+  if(book){const sheets=[...book.matchAll(/<(?:\w+:)?sheet\b([^>]*)>/g)].map(m=>R.unescapeXml(m[1].match(/\bname="([^"]*)"/)?.[1]||''));const t=await R.read(bytes,name,{sheet:how.sheet});
+   const at=how.sheet===undefined||how.sheet===''?sheets[0]:typeof how.sheet==='number'||/^\d+$/.test(String(how.sheet))?sheets[Number(how.sheet)-1]:sheets.find(x=>x===how.sheet)||sheets.find(x=>x.toLowerCase().includes(String(how.sheet).toLowerCase()));
+   return {...base,kind:'workbook',parts:sheets,part:at??null,columns:t.columns,...cut(t.rows as Row[])};}
+  if(part('word/document.xml')!==null){if(how.table!==undefined){const t=await R.read(bytes,name,{table:how.table});return {...base,kind:'word',part:how.table,columns:t.columns,...cut(t.rows as Row[])};}
+   const t=await R.read(bytes,name,{});const body=part('word/document.xml')||'';return {...base,kind:'word',tables:(body.match(/<w:tbl>/g)||[]).length,columns:['text'],...cut((t.rows as Row[]).map(r=>({text:String(r.text??'')})))};}
+  if(part('ppt/presentation.xml')!==null){const slides=files.filter(x=>/^\/?ppt\/slides\/slide\d+\.xml$/.test(x.name)).map(x=>({n:Number(x.name.match(/slide(\d+)\.xml$/)![1]),x})).sort((p,q)=>p.n-q.n);
+   const rows=slides.map(({n,x})=>{const xml=new TextDecoder().decode(x.get());const paras=[...xml.matchAll(/<a:p\b[\s\S]*?<\/a:p>/g)].map(m=>[...m[0].matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)].map(t=>R.unescapeXml(t[1])).join('')).filter(t=>t.trim()!=='');return {slide:n,title:paras[0]||'',text:paras.slice(1).join('\n')};});
+   return {...base,kind:'slides',columns:['slide','title','text'],...cut(rows)};}
+  const usable=files.filter(x=>!/(^|\/)(__MACOSX\/|\.)/.test(x.name)&&!x.name.endsWith('/'));
+  if(how.entry){const want=String(how.entry),e=usable.find(x=>x.name===want)||usable.find(x=>x.name.toLowerCase()===want.toLowerCase());if(!e)throw new Error('The zip file holds no "'+want+'".');
+   if(e.size>maxFileBytes())throw new Error('"'+want+'" is larger than a single file may be.');const t=await R.read(e.get(),e.name,{});return {...base,kind:'zip',part:e.name,format:t.format,columns:t.columns,...cut(t.rows as Row[])};}
+  return {...base,kind:'zip',columns:['name','size'],...cut(usable.map(x=>({name:x.name,size:x.size})))};}
+ const t=await R.read(bytes,name,{});
+ return {...base,kind:kind==='pdf'?'pdf':t.format==='text'?'text':'table',format:t.format,columns:t.columns,...cut(t.rows as Row[])};}
 const versionOf=(v:unknown):number=>{const n=typeof v==='string'&&/^\d{1,9}$/.test(v)?Number(v):v;if(typeof n!=='number'||!Number.isInteger(n)||n<1)throw new Error('version is a whole number, 1 or more (file.versions({id}) lists them).');return n;};
 // The key of a file's bytes as they were at a version.
 export async function keyAt(db:Db,id:string,version:unknown):Promise<string>{
@@ -412,5 +441,6 @@ export const DRIVE_OPERATIONS:Record<string,Operation>={
  'file.erase':op('Delete for good what is in the bin ({id}, or {all: true} for the whole bin): it cannot be brought back. The content is removed too, unless another file holds the same','{id?, all?, of?}',(db,a,c)=>erase(db,c,a),{id:'optional'}),
  'file.share':op('Say who else reads a file or folder of yours ({id, with: ["amy", "bo"]}; {with: "members"}: everyone signed in; {with: []}: no one). A shared folder shares what is in it','{id, with}',(db,a,c)=>share(db,c,a),{id:'required'}),
  'file.versions':op('The versions of a file\'s content ({id}): when each was sent, by whom, its size. New content is sent with POST /files?replace=<id>; GET /files/<id>?version=<n> reads an earlier one','{id}',(db,a,c)=>versions(db,c,a),{id:'required',reads:true}),
+ 'file.look':op('What a file holds, read for looking at it ({id}): the sheets of a workbook and the rows of one ({how: {sheet: "2024"}}), the words of a Word file or a PDF line by line, the words of each slide of a presentation, the entries of a zip and one of them read ({how: {entry: "data.csv"}}), the rows of a table file. {version} reads an earlier content. The first 2,000 rows are given, and it is said when there are more','{id, how?, version?}',(db,a,c)=>look(db,c,a),{id:'required',reads:true}),
  'file.revert':op('Bring back the content a file had at an earlier version ({id, version}): the file goes one version on and holds what it held then','{id, version}',(db,a,c)=>revert(db,c,a),{id:'required'}),
 };

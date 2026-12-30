@@ -168,6 +168,7 @@ Layer: io_in. A file that came in: its name, the key of its bytes in the file st
 | `file.erase` | Delete for good what is in the bin ({id}, or {all: true} for the whole bin): it cannot be brought back. The content is removed too, unless another file holds the same | one object ({id}) or the whole class |
 | `file.share` | Say who else reads a file or folder of yours ({id, with: ["amy", "bo"]}; {with: "members"}: everyone signed in; {with: []}: no one). A shared folder shares what is in it | one object ({id}) |
 | `file.versions` | The versions of a file's content ({id}): when each was sent, by whom, its size. New content is sent with POST /files?replace=<id>; GET /files/<id>?version=<n> reads an earlier one | one object ({id}) |
+| `file.look` | What a file holds, read for looking at it ({id}): the sheets of a workbook and the rows of one ({how: {sheet: "2024"}}), the words of a Word file or a PDF line by line, the words of each slide of a presentation, the entries of a zip and one of them read ({how: {entry: "data.csv"}}), the rows of a table file. {version} reads an earlier content. The first 2,000 rows are given, and it is said when there are more | one object ({id}) |
 | `file.revert` | Bring back the content a file had at an earlier version ({id, version}): the file goes one version on and holds what it held then | one object ({id}) |
 
 ### `source` — Source

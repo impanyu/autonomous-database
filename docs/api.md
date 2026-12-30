@@ -50,6 +50,7 @@ see what it took (`sources`), an administrator opens anyone's with `of`. A key t
 | `file.trash` / `file.put_back` | `{id}` | the file, with `binned` / `put_back`: how many went with it |
 | `file.erase` | `{id}` or `{all: true, of?}` — only what is in the bin | `{erased, ids, contents_removed}` |
 | `file.share` | `{id, with: ["amy"]  \|  "members"  \|  []}` | the file |
+| `file.look` | `{id, how?, version?}` | what the file holds, read for looking at it: `{kind: workbook, parts, part, columns, rows, total}` (the sheets and one of them — `how: {sheet}`), `{kind: word, tables, rows: [{text}]}` (`how: {table: 1}` for a table in it), `{kind: slides, rows: [{slide, title, text}]}`, `{kind: zip, rows: [{name, size}]}` (`how: {entry}` reads one entry), `{kind: pdf\|text, rows: [{line, text}]}`, `{kind: table, columns, rows}`; the first 2,000 rows, `cut: true` when there are more |
 | `file.versions` | `{id}` | `{id, name, versions: [{version, at, by, why, size, current}]}`, newest first |
 | `file.revert` | `{id, version}` | the file, one version on |
 
