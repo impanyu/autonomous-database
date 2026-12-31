@@ -7,7 +7,7 @@ const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1];
 const from=script.indexOf('// ── Files: a person\'s files'),to=script.lastIndexOf('\nstart();');assert.ok(from>0&&to>from);
 const node=()=>({addEventListener(){},appendChild(){},classList:{add(){},remove(){},toggle(){},contains(){return false}}});
 const ctx={show:v=>v===null||v===undefined?'':String(v),lab:k=>{k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)},WORDS:{},L:s=>s,two:n=>(n<10?'0':'')+n,sv:node,el:node,$:node,window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null},body:node()},location:{hash:''},localStorage:{getItem(){return null},setItem(){}},Date,JSON,Math,Number,String,Object,Array,Promise,URL,isFinite,setTimeout,decodeURIComponent,encodeURIComponent};
-vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace};',ctx);
+vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace,matchCol:matchCol,mappedRows:mappedRows,sumWord:sumWord};',ctx);
 const T=ctx.T,plain=v=>JSON.parse(JSON.stringify(v));
 
 test('the address says where one is among the files, and is read back the same',()=>{
@@ -81,4 +81,9 @@ test('the Find page: the address says what is looked for and how it is narrowed,
 test('an Office file is one whose words are changed in place; a cell is named by its column letters and row',()=>{
  for(const n of ['a.docx','B.XLSX','c.pptx'])assert.equal(T.isOffice({name:n}),true,n);for(const n of ['a.doc','a.csv','a.pdf','docx'])assert.equal(T.isOffice({name:n}),false,n);
  assert.deepEqual([0,25,26,27,701,702].map(T.colLetters),['A','Z','AA','AB','ZZ','AAA']);assert.deepEqual(plain(T.cellPlace('AB12')),{col:27,row:12});assert.equal(T.cellPlace('b3'),null);
+});
+test('rows taken into a class: a column named like a field is matched to it, the rows are sent by field, and what happened is said in a line',()=>{
+ const cols=['Order No','customer_name','Amount (USD)','id'];assert.deepEqual(['order_no','customer','amount_usd','id','region'].map(k=>T.matchCol(k,cols)),['Order No','','Amount (USD)','id','']);
+ assert.deepEqual(plain(T.mappedRows([{a:'1',b:'x',c:'z'}],{name:'b',note:'',size:'a'},'c')),[{id:'z',name:'x',size:'1'}]);assert.deepEqual(plain(T.mappedRows([{a:'1'}],{n:'a'},'')),[{n:'1'}]);
+ assert.equal(T.sumWord({rows:5,created:2,updated:1,same:2,failed:[]}),'5 rows · 2 new · 1 changed · 2 the same');assert.match(T.sumWord({rows:1,failed:[{row:1}]}),/1 cannot be taken/);
 });
