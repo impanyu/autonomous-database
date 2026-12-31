@@ -59,7 +59,7 @@ The standard library, listed in full in [docs/reference.md](docs/reference.md#th
   business measures (customers, aging, cohorts, variance, margin, break-even, worth), learning from rows, and models as tools.
 - **Jobs made ready** — 56 pipelines (`job.library`): one call makes an ordinary job of a class — summaries, trends,
   anomalies, seasons, duplicates, customer kinds, funnels, what goes together, orders matched to payments, reorder points, checks of completeness, ranges and references.
-- **Pages made ready** — 85 patterns (`page.library({class})` says which fit a class): list, detail, overview, map,
+- **Pages made ready** — 91 patterns (`page.library({class})` says which fit a class): list, detail, overview, map,
   world, timeline, board, cards, gallery, trend, steady, spread, top, cross, reader, network, tree, findings, or `site` for a whole set;
   and pages that take input — a form, a line to jot into, a checklist, a mark out of five, addresses kept to read, a shared board, files handed in, a desk to write at, a desk with tabs.
   and pages that decide, hand over or hang up — approvals, two dates set together, a week by the hour, a number pad, a scale of marks, status lights, a price list, tickets, labels to scan, seats, standings, ticks and crosses, a notice board.

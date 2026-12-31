@@ -128,7 +128,7 @@ test('every page of the library is made on its own, on a class with nothing else
   await call('class.define',{reason:'alone',source:'class '+cls+' {\n  @layer data\n  @entries members\n  done: flag\n  url: text\n  receipt: text\n  name: text\n  role: text\n  head: text\n  above: ref '+cls+'\n  photo: text\n  day: date\n  ended: date\n  amount: number\n  rating: number\n  kind: text, indexed\n  country: text, indexed\n  spot: place\n  body: text\n  says: text\n  words: list\n}'});
   await call(cls+'.create',{reason:'three',items:[0,1,2].map(i=>({id:'o'+i,data:{name:'Thing '+i,head:'Head '+(i%2),...(i?{above:'o0'}:{}),photo:'https://example.com/'+i+'.png',day:'2026-12-0'+(i+1),amount:10+i,kind:i%2?'a':'b',country:i?'France':'Kenya',spot:{lat:10+i,lon:20+i},body:'Words '+i,says:'Thing '+i+' is fine.'}}))});
   const r=await call('page.install',{id,params:{class:cls,...(told[id]||{})},audience:'members'},out);assert.ok(r.made.length>=1,id);
-  for(const m of r.made){const p=await call('page.show',{id:m.id,...(m.params?{params:{[m.params[0]]:'o1'}}:{})},member);assert.ok(p.blocks.length>=1&&p.blocks.every(b=>b.text!==undefined||Array.isArray(b.rows)||Array.isArray(b.inputs)),id+': '+m.id);}}
+  for(const m of r.made){const p=await call('page.show',{id:m.id,...(m.params?{params:Object.fromEntries(m.params.map(k=>[k,'o1']))}:{})},member);const flat=bs=>bs.flatMap(b=>Array.isArray(b.blocks)?flat(b.blocks):[b]);assert.ok(p.blocks.length>=1&&flat(p.blocks).every(b=>b.text!==undefined||Array.isArray(b.rows)||Array.isArray(b.inputs)),id+': '+m.id);}}
 });
 
 // Every page made for one class has a title of its own: two tabs of the same words cannot be told apart.
@@ -516,4 +516,30 @@ test('what it takes and how it is done, contact cards, what changed, words from 
  assert.deepEqual((await made('plans',{class:'menu_dish',price:'price'}))[0].with,{title:'name',price:'price',note:'course',features:'description'});
  const Q={marimekko:'mosaic','市场份额':'mosaic','cohort analysis':'retention','留存':'retention','bump chart':'overtaking','排名趋势':'overtaking',isotype:'pictogram','象形图':'pictogram','small multiples':'small_charts','分面图':'small_charts',memo:'letters','信函':'letters',diploma:'certificates','证书':'certificates','work instruction':'methods','菜谱':'methods','business card':'contact_cards','名片':'contact_cards','release notes':'changelog','更新日志':'changelog',abbreviations:'glossary','术语表':'glossary','pricing table':'plans','套餐':'plans'};
  const miss=[];for(const [q,want] of Object.entries(Q)){const ids=(await call('page.library',{q},out)).rows.map(x=>x.id);if(!ids.includes(want))miss.push(q+' → '+want+' (got '+ids.slice(0,3).join(', ')+')');}assert.deepEqual(miss,[]);
+});
+
+test('six layouts every kind of work comes back to: a dashboard on a grid, a list with the one chosen beside it, the same rows several ways, two side by side, the reader\'s own, and what changed lately',async()=>{
+ await call('class.define',{reason:'six',source:'class six_order {\n  @layer data\n  @entries members\n  name: text\n  status: text, indexed\n  region: text, indexed\n  amount: number\n  day: date\n  photo: text\n  spot: place\n  notes: text\n}'});
+ await call('six_order.create',{reason:'rows',items:[0,1,2,3].map(i=>({id:'s'+i,data:{name:'Order '+i,status:i%2?'open':'done',region:i<2?'north':'south',amount:10*(i+1),day:'2026-12-0'+(i+1),photo:'https://example.com/'+i+'.png',spot:{lat:40+i,lon:-96},notes:'Note '+i}}))});
+ const made=async id=>(await call('page.install',{id,params:{class:'six_order'},audience:'members'},out)).made;
+ const d=await call('page.get',{id:(await made('dashboard'))[0].id},out);assert.equal(d.layout,'grid');assert.deepEqual(d.blocks.map(b=>b.show||'table'),['numbers','numbers','line','bar','pie','ranking','table']);assert.deepEqual(d.blocks.map(b=>b.span||null),[6,6,null,null,null,8,null],'the figures share a row of their own; a chart left short of its row is widened');
+ const shown=await call('page.show',{id:'six_order_dashboard'},member);assert.deepEqual(shown.blocks[0].rows,[{count:4}]);assert.deepEqual(shown.blocks[1].rows,[{total_amount:100}]);assert.equal(shown.blocks[2].rows.length,4);
+ const md=(await made('master_detail'))[0];assert.deepEqual(md.params,['id']);const m=await call('page.get',{id:md.id},out);assert.equal(m.blocks.length,1);assert.equal(m.blocks[0].show,'side');assert.deepEqual(m.blocks[0].blocks[0].open,{page:md.id,param:'id'});
+ const ms=await call('page.show',{id:md.id,params:{id:'s2'}},member);assert.equal(ms.blocks[0].blocks[0].rows.length,4,'the list is whole');assert.equal(ms.blocks[0].blocks[1].rows[0].name,'Order 2','and beside it the one chosen');
+ const fv=await call('page.get',{id:(await made('full_view'))[0].id},out);assert.equal(fv.layout,'tabs');assert.deepEqual(fv.blocks.map(b=>b.title),['Table','Cards','Board','Over time','Pictures','Map']);
+ const vs=(await made('versus'))[0];assert.deepEqual(vs.params,['a','b']);const v=await call('page.show',{id:vs.id,params:{a:'s0',b:'s3'}},member);assert.deepEqual([v.blocks[0].rows[0].name,v.blocks[1].rows[0].name],['Order 0','Order 3']);
+ const mi=await call('page.get',{id:(await made('mine'))[0].id},out);assert.deepEqual(mi.blocks.map(b=>b.show||'table'),['numbers','numbers','bar','table','form']);
+ const hi=await call('page.show',{id:(await made('history'))[0].id},member);assert.deepEqual(hi.blocks.map(b=>b.title),['Added, day by day','Changed last','Added last']);assert.equal(hi.blocks[1].rows.length,4);
+ for(const [q,want] of Object.entries({'split view':'master_detail','对比':'versus','最近改动':'history','多视图':'full_view','我的记录':'mine'})){const ids=(await call('page.library',{q},out)).rows.slice(0,4).map(x=>x.id);assert.ok(ids.includes(want),q+' → '+ids);}
+});
+
+test('a page of the library that names no layout goes on the grid when it has blocks narrower than the page, and no row ends in a gap',async()=>{
+ const lib=await at('pagelib'),lay=await at('layout');const b=show=>({title:show,class:'x',show,...(show==='numbers'?{group:['k'],agg:{n:'count'}}:{})});
+ assert.equal(lib.onGrid([b('table'),b('map')],lay.spanOf),null,'full-width blocks stay one under the other');assert.equal(lib.onGrid([b('table'),b('bar')],lay.spanOf),null,'one chart alone is not a grid');
+ const rows=bs=>{const out=[];let row=[],used=0;for(const x of bs){const w=lay.spanOf(x);if(used+w>12){out.push(row);row=[];used=0;}row.push(w);used+=w;}out.push(row);return out;};
+ assert.deepEqual(rows(lib.onGrid([b('line'),b('numbers'),b('bar'),b('pie'),b('table')],lay.spanOf)),[[12],[12],[6,6],[12]],'a chart left alone in its row is widened to fill it');
+ assert.deepEqual(rows(lib.onGrid([b('bar'),b('pie'),b('gauge'),b('table'),b('bar')],lay.spanOf)),[[6,6],[12],[12],[12]]);
+ assert.ok(rows(lib.onGrid([b('gauge'),b('gauge'),b('gauge'),b('bar'),b('table'),b('pie')],lay.spanOf)).every(r=>r.reduce((a,x)=>a+x,0)===12));
+ const made=(await call('page.install',{id:'overview',params:{class:'six_order'},audience:'members'},out)).made[0];const p=await call('page.get',{id:made.id},out);assert.equal(p.layout,'grid');
+ assert.ok(rows(p.blocks).every(r=>r.reduce((a,x)=>a+x,0)===12),JSON.stringify(rows(p.blocks)));
 });

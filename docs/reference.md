@@ -676,7 +676,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `marks` | A picture with numbered marks on it, a row a mark, each placed by how far across and how far down it is (0 to 100, in hundredths of the picture's width and height), and a list under it saying what each is. One's own marks are dragged — or moved with the arrow keys — and kept where they are left, when edit names the two fields. | Things pointed at on a plan, a photograph or a drawing: snags on a floor plan, damage on a vehicle, parts of a diagram, findings on a scan. Rows that name the same picture stand on it together. |
 | `annotate` | A picture to click where a mark goes — or the arrow keys move the mark, or the two figures are typed; where it is goes in two number fields as how far across and how far down (0 to 100), the other fields say what it is, and a button adds the object. Marks on a picture, beside it, shows them all. | Pointing at a spot and saying something about it: a snag on a plan, damage on a photograph, where it hurts on a body chart, a comment on a design. |
 
-### Pages made ready (85)
+### Pages made ready (91)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -719,6 +719,12 @@ What is at hand before anything is written. Each is asked about in full where it
 | `wiki` | class, body?, parent? | A wiki: texts that sit under one another — every page as a tree to open and close, a search over all of them, and one page that serves each: the way down to it, its text to read, the pages under it, a desk to rewrite it and a line to start a page under it. For a class with a long text and a field that points to its own class. |
 | `write` | class, body? | The reader's own texts as a list of titles; one opened is a large page to write on with how it reads beside it, saved with a click — and a line to start a new one. For a class with a long text: notes, drafts, minutes. |
 | `desk` | class, fields? | One page with tabs for a class people keep themselves: a tab to add one (the form), a tab of theirs to change, and — where the class has them — a tab to tick things off and a tab of counts by kind. |
+| `dashboard` | class, date?, value? | A class on one screen: a row of figures (how many, and the totals of its numbers), how it moved over time, what kinds it is made of, the largest few, and what changed last — laid out on a grid, charts next to each other. |
+| `master_detail` | class | One page for going through a class: the list in a side column, to search and click, and beside it everything kept about the one clicked — its fields, its long text, its picture, where it is. The address names the one shown, so it can be sent to someone. |
+| `full_view` | class | One class under tabs, each the same objects seen another way: as a table to search and sort, as cards, and — where the class has what each needs — as a board of columns by a kind, along a line of time, in pictures and on a map. |
+| `versus` | class | One page that sets any two objects of a class side by side — two products, two suppliers, two candidates, two months: what is kept about each in two columns, their long text under each. The address names the two. |
+| `mine` | class, fields? | For a class people enter things into: the reader's own on one screen — how many they have and what they add up to, theirs by kind, theirs to change in place, and a form to add one. |
+| `history` | class | A class by when its objects were last touched: how many were added day by day (months as grids of days), the ones changed last with who changed them, and the ones added last. |
 | `sheet` | class, fields? | The rows as a grid whose cells are typed into where they stand — a price, a quantity, a date put right without opening anything — with a line to add a row. Each reader changes the rows that are theirs. |
 | `tally` | class, count? | Each thing with its number between a minus and a plus — stock on a shelf, people present, points scored — and the total above. For a class with a number that is counted. |
 | `questionnaire` | class, fields? | The fields put to the reader one by one, with how far along they are, and what they answered before underneath. For a class that takes entries: a survey, an intake, an application. |
