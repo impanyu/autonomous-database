@@ -543,12 +543,12 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
     ...(d?[leading(c,{title:'Over time',class:s.cls,fields:[d,...(name?[name]:[]),...(note?[note]:[])],sort:'-'+d,limit:60,show:'timeline',with:{date:d,title:name||d,...(note?{note}:{})}})]:[]),
     ...(pic?[leading(c,{title:'Pictures',class:s.cls,where:{[pic]:{ne:''}},fields:[pic,...(name?[name]:[])],limit:60,show:'gallery',with:{image:pic,...(name?{title:name}:{})}})]:[]),
     ...(s.where?[leading(c,{title:'Map',class:s.cls,fields:mapFields(s),limit:5000,show:'clusters',with:mapWith(s)})]:[])]}];}},
- {id:'versus',title:'Two of them, next to each other',means:'One page that sets any two objects of a class side by side — two products, two suppliers, two candidates, two months: what is kept about each in two columns, their long text under each. The address names the two.',params:[CLASS],
+ {id:'versus',title:'Two of them, next to each other',means:'One page that sets any two objects of a class side by side — two products, two suppliers, two candidates, two months: what is kept about each in two columns, their long text under each, and under them a list for each side: a click puts that one in its column. The address names the two.',params:[CLASS],
   makes:c=>{const s=c.s,rec=[...new Set([...(s.name!=='id'?[s.name]:[]),...s.fields.filter(f=>!s.long.includes(f.key)&&f.type!=='json'&&f.type!=='place').map(f=>f.key)])].slice(0,30),ex=String(c.p.example||'');
    const one=(p:string,title:string):Row[]=>[{title,span:6,class:s.cls,where:{id:'$'+p},fields:rec.length?rec:['id'],show:'record'}];
    const words=(p:string):Row[]=>s.long.slice(0,1).map(f=>({title:cap(f),span:6,class:s.cls,where:{id:'$'+p},fields:[f],show:'text'}));
    return [{id:c.ids.versus,title:cap(things(s))+': two side by side',means:'Two '+things(s)+' next to each other.',params:['a','b'],example:{a:ex,b:ex},layout:'grid',blocks:[...one('a','The first'),...one('b','The second'),...words('a'),...words('b'),
-    {title:'Pick two',class:s.cls,fields:withId(s.listed.slice(0,4)),sort:s.name==='id'?'id':s.name,limit:100,...(s.search?{search:true}:{})}]}];}},
+    ...([['a','b','Change the first'],['b','a','Change the second']] as const).map(([p,keep,title])=>({title,span:6,class:s.cls,fields:withId(s.listed.slice(0,2)),sort:s.name==='id'?'id':s.name,limit:100,...(s.search?{search:true}:{}),open:{page:c.ids.versus,param:p,with:{[keep]:'$'+keep}}}))]}];}},
  {id:'mine',title:'What I keep myself',means:'For a class people enter things into: the reader\'s own on one screen — how many they have and what they add up to, theirs by kind, theirs to change in place, and a form to add one.',params:[CLASS,FIELDS],needs:takes,
   makes:c=>{const s=c.s,ask=asked(c,12),k=s.kinds[0]||null,v=s.numbers[0]||null;
    return [{id:c.ids.mine,title:'My '+things(s),means:'Your own '+things(s)+': how many, of what kinds, and each to change.',layout:'grid',blocks:[

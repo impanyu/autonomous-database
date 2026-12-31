@@ -1,0 +1,82 @@
+// The refinery's tools for arranging work and reading a table before it is kept (see refine.ts): which tasks of a
+// project decide when it ends, things fitted into as few containers as will hold them, the order to visit places in,
+// what is needed in all to build something from its parts; what each column of some rows holds, so that a class can
+// be defined for them; and how far a mean or a share found in a sample may be off. Each works on what the caller
+// holds, reaches no layer, reads no clock, draws no chance and asks no model.
+import {type Tool,type Row,fail,rowsOf,field,numOf,dayOf,km} from './refine';
+const dp=(n:number,p=4):number=>{const m=10**p;return Math.round((n+Number.EPSILON)*m)/m;};
+const opt=(a:Row,name:string):string|null=>a[name]===undefined||a[name]===null?null:typeof a[name]==='string'&&a[name]!==''?a[name] as string:fail(name+' is the name of a field of the rows.');
+const has=(v:unknown)=>v!==null&&v!==undefined&&v!=='';
+const idOf=(v:unknown):string=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
+const listOf=(v:unknown):string[]=>Array.isArray(v)?v.map(idOf).filter(Boolean):typeof v==='string'?v.split(/[,;]/).map(s=>s.trim()).filter(Boolean):typeof v==='number'?[String(v)]:[];
+type Spot=[number,number];
+const spotOf=(r:Row,pf:string):Spot|null=>{const p=(r[pf]&&typeof r[pf]==='object'?r[pf]:r) as Row,la=numOf(p.lat),lo=numOf(p.lon);return la===null||lo===null||Math.abs(la)>90||Math.abs(lo)>180?null:[la,lo];};
+// The t that leaves (1 − level) outside, both sides, for ν degrees of freedom: the normal z corrected for few
+// observations (Cornish–Fisher, to the third order — within 0.01 of the tables from ν = 3 on).
+const Z:Record<string,number>={'0.9':1.6448536,'0.95':1.959964,'0.99':2.5758293};
+const tOf=(z:number,v:number):number=>z+(z**3+z)/(4*v)+(5*z**5+16*z**3+3*z)/(96*v*v)+(3*z**7+19*z**5+17*z**3-15*z)/(384*v**3);
+export const ARRANGE:Record<string,Tool>={
+ 'calc.project':{args:'{rows, id, days, after?, name?}',title:'Which tasks decide when a project ends (the critical path): each of the {rows} is a task called by {id} that takes {days} (a number, 0 or more) and may start only when the tasks named in {after} are done (a list of ids, or ids with commas between them; none when empty). Comes back how long the whole takes, each task with its earliest start and end, its latest start and end, its slack (how long it can slip without delaying the end) and whether it is critical, and the critical tasks in order — with {name}, called by that field',
+  run:a=>{const rows=rowsOf(a),idf=field(a,'id'),df=field(a,'days'),af=opt(a,'after'),nf=opt(a,'name');if(rows.length>2000)fail('At most 2,000 tasks.');
+   const by=new Map<string,{id:string;days:number;after:string[];name:unknown}>();
+   for(const r of rows){const id=idOf(r[idf]);if(!id)fail('Every task needs something in "'+idf+'" to be called by.');if(by.has(id))fail('Two tasks are called "'+id+'".');const d=numOf(r[df]);if(d===null||d<0)fail('The task "'+id+'" has no number, 0 or more, in "'+df+'".');by.set(id,{id,days:d as number,after:af?listOf(r[af]):[],name:nf?r[nf]??null:null});}
+   for(const t of by.values())for(const p of t.after){if(!by.has(p))fail('The task "'+t.id+'" comes after "'+p+'", which is not among the tasks.');if(p===t.id)fail('The task "'+t.id+'" comes after itself.');}
+   // in an order where every task follows those it waits for; what is left over when no more can be placed is a ring
+   const left=new Map([...by.values()].map(t=>[t.id,t.after.length])),next=new Map<string,string[]>();for(const t of by.values())for(const p of t.after)next.set(p,[...(next.get(p)||[]),t.id]);
+   const order:string[]=[],ready=[...by.keys()].filter(id=>!left.get(id));while(ready.length){const id=ready.shift() as string;order.push(id);for(const n of next.get(id)||[]){left.set(n,(left.get(n) as number)-1);if(!left.get(n))ready.push(n);}}
+   if(order.length<by.size)fail('The tasks '+[...by.keys()].filter(id=>!order.includes(id)).slice(0,6).join(', ')+' wait for each other in a ring: none of them can start.');
+   const es=new Map<string,number>(),ef=new Map<string,number>();for(const id of order){const t=by.get(id)!;const s=Math.max(0,...t.after.map(p=>ef.get(p) as number));es.set(id,s);ef.set(id,s+t.days);}
+   const length=Math.max(0,...ef.values()),lf=new Map<string,number>(),ls=new Map<string,number>();for(const id of [...order].reverse()){const f=Math.min(length,...(next.get(id)||[]).map(n=>ls.get(n) as number));lf.set(id,f);ls.set(id,f-by.get(id)!.days);}
+   const out=order.map(id=>{const t=by.get(id)!,slack=dp((ls.get(id) as number)-(es.get(id) as number));return {id,...(nf?{name:t.name}:{}),days:t.days,start:dp(es.get(id) as number),end:dp(ef.get(id) as number),latest_start:dp(ls.get(id) as number),latest_end:dp(lf.get(id) as number),slack,critical:slack===0};});
+   return {tasks:out.length,length:dp(length),critical:out.filter(t=>t.critical).map(t=>nf?t.name??t.id:t.id),rows:out};}},
+ 'calc.pack':{args:'{rows, size, capacity, name?}',title:'Things fitted into as few containers as will hold them — parcels into vans, files onto disks, jobs into shifts, cuts out of bars: each of the {rows} has a {size} (a number above 0) and every container holds {capacity}. The largest are placed first, each into the first container with room (first fit, decreasing — at most about a fifth more containers than the fewest possible). Comes back the containers with what is in each, how full, the fewest there could be (the sizes added up over the capacity), and what is too large for any — things are called by {name}, or by their place in the list from 1',
+  run:a=>{const rows=rowsOf(a),sf=field(a,'size'),nf=opt(a,'name'),cap=numOf(a.capacity);if(cap===null||cap<=0)fail('capacity is what one container holds: a number above 0.');if(rows.length>20000)fail('At most 20,000 things.');
+   const items:{name:unknown;size:number}[]=[],large:unknown[]=[];let skipped=0;rows.forEach((r,i)=>{const s=numOf(r[sf]),name=nf&&has(r[nf])?r[nf]:i+1;if(s===null||s<=0)skipped++;else if(s>(cap as number))large.push(name);else items.push({name,size:s});});
+   items.sort((x,y)=>y.size-x.size);const bins:{used:number;items:unknown[]}[]=[];
+   for(const it of items){let b=bins.find(x=>x.used+it.size<=(cap as number)+1e-9);if(!b){b={used:0,items:[]};bins.push(b);}b.used+=it.size;b.items.push(it.name);}
+   const total=items.reduce((s,x)=>s+x.size,0);
+   return {things:items.length,capacity:cap,containers:bins.length,fewest_possible:Math.ceil(total/(cap as number)-1e-9),filled:bins.length?dp(total/(bins.length*(cap as number))):null,rows:bins.map((b,i)=>({container:i+1,used:dp(b.used),free:dp((cap as number)-b.used),items:b.items})),...(large.length?{too_large:large}:{}),...(skipped?{skipped,note:skipped+' row'+(skipped>1?'s have':' has')+' no size above 0 and '+(skipped>1?'are':'is')+' left out.'}:{})};}},
+ 'geo.route':{args:'{rows, place?, name?, loop?}',title:'The order to visit places in so that the way is short — deliveries, calls, a round of sites: the {rows} each hold a {place} ({lat, lon} in the field named — "place" unless said — or lat and lon as fields of their own) and are called by {name} (a field; their place in the list from 1 unless said). The way starts at the first row, goes each time to the nearest place not yet visited, and is then shortened by undoing its crossings (2-opt) — a good way, not always the shortest there is. With {loop: true} it comes back to where it started. Comes back the order, each leg with its km over the earth\'s surface (straight lines, not roads), the km in all, and how much shorter that is than the order given',
+  run:a=>{const rows=rowsOf(a),pf=typeof a.place==='string'&&a.place?a.place:'place',nf=opt(a,'name'),loop=a.loop===true;if(a.loop!==undefined&&a.loop!==null&&typeof a.loop!=='boolean')fail('loop is true (come back to the start) or false.');
+   const pts:{name:unknown;at:Spot}[]=[];let left=0;rows.forEach((r,i)=>{const at=spotOf(r,pf);if(at)pts.push({name:nf&&has(r[nf])?r[nf]:i+1,at});else left++;});
+   if(pts.length>200)fail('rows holds '+pts.length+' places; a way is worked out for at most 200.');if(pts.length<2)return {places:pts.length,note:'A way needs two places at least.'};
+   const d=(i:number,j:number)=>km(pts[i].at[0],pts[i].at[1],pts[j].at[0],pts[j].at[1]);
+   const lengthOf=(o:number[])=>{let s=0;for(let i=1;i<o.length;i++)s+=d(o[i-1],o[i]);return s+(loop?d(o[o.length-1],o[0]):0);};
+   const given=lengthOf(pts.map((_,i)=>i));let order=[0];const seen=new Set([0]);
+   while(order.length<pts.length){const at=order[order.length-1];let best=-1;for(let j=0;j<pts.length;j++)if(!seen.has(j)&&(best<0||d(at,j)<d(at,best)))best=j;order.push(best);seen.add(best);}
+   // a stretch of the way turned round whenever that makes it shorter, until no turn does (the start stays first)
+   for(let again=true,rounds=0;again&&rounds<50;rounds++){again=false;for(let i=1;i<order.length-1;i++)for(let j=i+1;j<order.length;j++){const next=[...order.slice(0,i),...order.slice(i,j+1).reverse(),...order.slice(j+1)];if(lengthOf(next)<lengthOf(order)-1e-9){order=next;again=true;}}}
+   const legs=order.slice(1).map((j,i)=>({from:pts[order[i]].name,to:pts[j].name,km:d(order[i],j)}));if(loop)legs.push({from:pts[order[order.length-1]].name,to:pts[order[0]].name,km:d(order[order.length-1],order[0])});
+   const total=dp(lengthOf(order),1);
+   return {places:pts.length,loop,order:order.map(i=>pts[i].name),km:total,km_as_given:dp(given,1),shorter_by:given>0?dp(1-total/given):0,legs,...(left?{left_out:left,note:left+' row'+(left>1?'s have':' has')+' no place and '+(left>1?'are':'is')+' left out.'}:{})};}},
+ 'calc.bom':{args:'{rows, parent, part, quantity, of, count?}',title:'What is needed in all to build something from its parts (a bill of materials worked through): each of the {rows} says that one {parent} takes a {quantity} of a {part}; parts may be made of parts in turn. Comes back, for {count} of the thing named in {of} (1 unless said), every part with how many are needed in all and how deep it lies, and apart from them the ones bought rather than built (those made of nothing)',
+  run:a=>{const rows=rowsOf(a),pf=field(a,'parent'),cf=field(a,'part'),qf=field(a,'quantity'),top=idOf(a.of),n=a.count===undefined||a.count===null?1:numOf(a.count);if(!top)fail('of names the thing to build: what stands in "'+pf+'" on its rows.');if(n===null||n<=0)fail('count is how many to build: a number above 0.');
+   const made=new Map<string,{part:string;q:number}[]>();for(const r of rows){const p=idOf(r[pf]),c=idOf(r[cf]),q=numOf(r[qf]);if(!p||!c||q===null||q<=0)continue;made.set(p,[...(made.get(p)||[]),{part:c,q}]);}
+   if(!made.has(top))fail('Nothing in "'+pf+'" is called "'+top+'".');
+   const need=new Map<string,{quantity:number;depth:number}>(),path:string[]=[];let steps=0;
+   const walk=(id:string,q:number,depth:number):void=>{if(path.includes(id))fail('"'+id+'" is made of itself, by way of '+path.slice(path.indexOf(id)).join(' → ')+' → '+id+'.');if(++steps>200000)fail('The parts list is too deep to work through in one call.');
+    path.push(id);for(const c of made.get(id)||[]){const t=q*c.q,was=need.get(c.part);need.set(c.part,{quantity:(was?.quantity||0)+t,depth:Math.max(was?.depth||0,depth+1)});walk(c.part,t,depth+1);}path.pop();};
+   walk(top,n as number,0);
+   const all=[...need].map(([part,v])=>({part,quantity:dp(v.quantity),depth:v.depth,built:made.has(part)})).sort((x,y)=>x.depth-y.depth||(x.part<y.part?-1:1));
+   return {of:top,count:n,parts:all.length,rows:all,to_buy:all.filter(x=>!x.built).map(x=>({part:x.part,quantity:x.quantity}))};}},
+ 'calc.schema':{args:'{rows}',title:'What each column of some {rows} holds, so that a class can be defined for them: for every field its kind (number, date, flag, text, list or json — the one all its values agree on, text when they differ), how many rows have it filled, how many different values, whether every row has it (required), whether no value comes twice in a column of words or whole numbers (unique — a candidate to tell the rows apart by), whether its few values repeat (a kind to filter and group by: worth marking indexed), and for long text that it is worth searching; then the fields that could be the key, and a class written out in the platform\'s language to start from',
+  run:a=>{const rows=rowsOf(a);if(!rows.length)fail('rows is empty: there is nothing to read the columns from.');if(rows.length>50000)fail('At most 50,000 rows.');
+   const names:string[]=[];for(const r of rows)for(const k of Object.keys(r))if(!names.includes(k))names.push(k);if(names.length>200)fail('The rows have '+names.length+' different fields; at most 200.');
+   const kindOf=(v:unknown):string=>typeof v==='boolean'?'flag':typeof v==='number'?'number':Array.isArray(v)?'list':v&&typeof v==='object'?'json':typeof v==='string'?(/^\d{4}-\d{2}-\d{2}([T ][\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/.test(v.trim())&&dayOf(v.trim().slice(0,10))!==null?'date':/^(true|false|yes|no)$/i.test(v.trim())?'flag':/^-?\d+([.,]\d+)?$/.test(v.trim())&&!/^0\d/.test(v.trim())?'number':'text'):'text';
+   const out=names.map(name=>{const vals=rows.map(r=>r[name]).filter(has),kinds=new Set(vals.map(kindOf)),distinct=new Set(vals.map(v=>typeof v==='object'?JSON.stringify(v):String(v))).size;
+    const type=kinds.size===1?[...kinds][0]:kinds.size===0?'text':'text',longest=type==='text'?Math.max(0,...vals.map(v=>String(v).length)):0;
+    const unique=vals.length===rows.length&&distinct===vals.length&&rows.length>1&&kinds.size===1&&(type==='text'||(type==='number'&&vals.every(v=>Number.isInteger(numOf(v))))),few=type==='text'&&vals.length>=4&&distinct<=Math.max(2,Math.min(50,Math.floor(vals.length/2)))&&longest<=60;
+    return {field:name,type,filled:vals.length,distinct,required:vals.length===rows.length,unique,...(few?{indexed:true}:{}),...(longest>120?{searchable:true}:{}),...(kinds.size>1?{mixed:[...kinds].sort()}:{})};});
+   const safe=(k:string)=>/^[a-z][a-z0-9_]*$/.test(k)&&k!=='id',named=(k:string)=>k.trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').replace(/^(\d)/,'f_$1')||'field';
+   const lines=out.filter(f=>f.field!=='id').map(f=>'  '+(safe(f.field)?f.field:named(f.field))+': '+f.type+(f.required?', required':'')+(f.unique?', unique':'')+(f.indexed?', indexed':'')+(f.searchable?', searchable':''));
+   return {rows:rows.length,fields:out,keys:out.filter(f=>f.unique).map(f=>f.field),class:'class thing {\n  @layer data\n'+lines.join('\n')+'\n}',note:'The class is a start: name it, say what each field means, and keep only the marks that are meant.'};}},
+ 'calc.confidence':{args:'{values?, rows?, field?, hits?, of?, level?}',title:'How far a figure found in a sample may be off: for numbers ({values}, or the {field} of {rows}) their mean with the range the true mean lies in at the {level} of confidence (0.9, 0.95 unless said, or 0.99; Student\'s t, so few numbers give a wide range); for a share ({hits} out of {of} — 40 of 200 answered yes) the share with its range (Wilson\'s, which holds for small samples and shares near 0 or 1). Comes back the figure, the range (low, high), the margin either way, and how many it rests on',
+  run:a=>{const level=a.level===undefined||a.level===null?0.95:numOf(a.level),z=Z[String(level)];if(!z)fail('level is 0.9, 0.95 or 0.99.');
+   if(a.hits!==undefined||a.of!==undefined){const h=numOf(a.hits),n=numOf(a.of);if(n===null||!Number.isInteger(n)||n<1)fail('of is how many were asked or looked at: a whole number, 1 or more.');if(h===null||!Number.isInteger(h)||h<0||h>(n as number))fail('hits is how many of them it was true of: a whole number from 0 to "of".');
+    const p=(h as number)/(n as number),den=1+z*z/(n as number),mid=(p+z*z/(2*(n as number)))/den,half=z*Math.sqrt(p*(1-p)/(n as number)+z*z/(4*(n as number)**2))/den;
+    return {of:n,hits:h,share:dp(p),level,low:dp(Math.max(0,mid-half)),high:dp(Math.min(1,mid+half)),margin:dp(half)};}
+   const src=a.values!==undefined?(Array.isArray(a.values)?a.values:fail('values is a list of numbers.')):rowsOf(a).map(r=>r[field(a,'field')]);const xs=(src as unknown[]).map(numOf).filter((x):x is number=>x!==null),n=xs.length;
+   if(n<2)return {n,note:'A range needs two numbers at least.'};
+   const mean=xs.reduce((s,x)=>s+x,0)/n,sd=Math.sqrt(xs.reduce((s,x)=>s+(x-mean)**2,0)/(n-1)),t=tOf(z,n-1),half=t*sd/Math.sqrt(n);
+   return {n,mean:dp(mean),stdev:dp(sd),level,low:dp(mean-half),high:dp(mean+half),margin:dp(half),t:dp(t,3)};}},
+};
