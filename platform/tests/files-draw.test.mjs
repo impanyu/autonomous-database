@@ -7,7 +7,7 @@ const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1];
 const from=script.indexOf('// ── Files: a person\'s files'),to=script.lastIndexOf('\nstart();');assert.ok(from>0&&to>from);
 const node=()=>({addEventListener(){},appendChild(){},classList:{add(){},remove(){},toggle(){},contains(){return false}}});
 const ctx={show:v=>v===null||v===undefined?'':String(v),lab:k=>{k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)},WORDS:{},L:s=>s,two:n=>(n<10?'0':'')+n,sv:node,el:node,$:node,window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null},body:node()},location:{hash:''},localStorage:{getItem(){return null},setItem(){}},Date,JSON,Math,Number,String,Object,Array,Promise,URL,isFinite,setTimeout,decodeURIComponent,encodeURIComponent};
-vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace,matchCol:matchCol,mappedRows:mappedRows,sumWord:sumWord,groupBy:groupBy,dayOf:dayOf,monthGrid:monthGrid,boardField:boardField};',ctx);
+vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,isGrid:isGrid,gridFits:gridFits,gridSquare:gridSquare,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace,matchCol:matchCol,mappedRows:mappedRows,sumWord:sumWord,groupBy:groupBy,dayOf:dayOf,monthGrid:monthGrid,boardField:boardField};',ctx);
 const T=ctx.T,plain=v=>JSON.parse(JSON.stringify(v));
 
 test('the address says where one is among the files, and is read back the same',()=>{
@@ -92,4 +92,11 @@ test('a board groups the rows by what one field says, the largest group first an
  assert.deepEqual(plain(T.monthGrid(2026,2)),[[0,0,0,0,0,0,1],[2,3,4,5,6,7,8],[9,10,11,12,13,14,15],[16,17,18,19,20,21,22],[23,24,25,26,27,28,0]]);assert.equal(T.monthGrid(2024,2).flat().filter(Boolean).length,29);assert.deepEqual(plain(T.monthGrid(2026,6)[0]),[1,2,3,4,5,6,7]);
  assert.deepEqual(['2026-11-29','2026-11-29T10:00:00Z','soon',null].map(T.dayOf),['2026-11-29','2026-11-29','','']);
  assert.equal(T.boardField([{key:'name',type:'text',searchable:true},{key:'region',type:'text',indexed:true},{key:'status',type:'text'}]),'status');assert.equal(T.boardField([{key:'name',type:'text',searchable:true},{key:'region',type:'text',indexed:true}]),'region');assert.equal(T.boardField([{key:'n',type:'number'}]),'');
+});
+
+test('a table file is changed cell by cell when it fits the grid: ragged rows are squared, a large one is left to the text editor',()=>{
+ for(const n of ['a.csv','B.TSV'])assert.equal(T.isGrid({name:n}),true,n);for(const n of ['a.xlsx','a.json','csv'])assert.equal(T.isGrid({name:n}),false,n);
+ assert.deepEqual(plain(T.gridSquare([['a','b','c'],['1'],['2','3']])),[['a','b','c'],['1','',''],['2','3','']]);
+ assert.equal(T.gridFits([['a'],['1']]),true);assert.equal(T.gridFits(Array.from({length:501},()=>['x'])),false);assert.equal(T.gridFits([Array.from({length:41},()=>'x')]),false);
+ const back=T.csvText(T.gridSquare(T.csvRows('name,note\n"Ada, first","said ""hi"""\nBo\n',',')),',');assert.deepEqual(plain(T.csvRows(back,',')),[['name','note'],['Ada, first','said "hi"'],['Bo','']]);
 });
