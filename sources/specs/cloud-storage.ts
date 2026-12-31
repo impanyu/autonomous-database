@@ -63,3 +63,33 @@ export const googleDriveSpec:SourceSpec={
  },
  check:{operation:'files',args:{count:1},expect:{minRows:1,fields:['id','name']}},
 };
+
+// OneDrive through Microsoft Graph, studied 2026-12-31 from the documentation only (learn.microsoft.com/graph/api:
+// driveitem-list-children, driveitem-get, driveitem-put-content, driveitem-get-content, resources/driveitem; and the
+// identity platform's authorization code flow) — no account: the live check has never run.
+export const onedriveSpec:SourceSpec={
+ id:'onedrive',name:'OneDrive',publisher:'Microsoft Corporation',firstHand:true,
+ homepage:'https://onedrive.live.com',docs:'https://learn.microsoft.com/en-us/graph/api/resources/onedrive',base:'https://graph.microsoft.com',
+ terms:terms('The user','the Microsoft Services Agreement and the Microsoft APIs Terms of Use'),
+ access:{auth:'key',keyEnv:'ONEDRIVE_ACCESS_TOKEN',perUser:true,
+  signIn:{authorize:'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',token:'https://login.microsoftonline.com/common/oauth2/v2.0/token',scopes:['Files.Read','Files.ReadWrite','offline_access'],clientIdEnv:'ONEDRIVE_CLIENT_ID',clientSecretEnv:'ONEDRIVE_CLIENT_SECRET',extra:{response_mode:'query'}},
+  rateLimit:'Microsoft Graph answers HTTP 429 with Retry-After (seconds) when asked too fast.',
+  notes:'Connected by signing in (connection.begin). The operator first registers an application in Microsoft Entra (accounts in any organisation and personal Microsoft accounts) with the delegated permissions Files.Read, Files.ReadWrite and offline_access and the redirect address <PLATFORM_URL>/connect/back (type "Web"), creates a client secret, and sets ONEDRIVE_CLIENT_ID and ONEDRIVE_CLIENT_SECRET where the platform is started. Not verified against a live account.'},
+ updates:'Live: each request reads the account as it is at that moment.',
+ coverage:'One Microsoft account (the one that signed in): the files and folders of its OneDrive, and the rows of any data file in it.',
+ operations:{
+  files:{means:'The files and folders directly in a folder — by default the top folder.',
+   params:{folder:{type:'string',means:'The folder: its id, from files. Default: the top folder.',example:'01BYE5RZ6QN3ZWBTUFOFD3GSPGOHDJD36K'},count:count('entries')},
+   returns:{shape:'records',paging:'200 a page by default ($top sets it); the next page is the address in @odata.nextLink',fields:[{name:'id',means:'The item\'s id: what table and folder take',type:'id'},{name:'kind',means:'file or folder',type:'string'},{name:'name',means:'Its name, with extension',type:'string'},
+    {name:'size',means:'Size',unit:'bytes',type:'number'},{name:'modified',means:'When it was last changed',unit:'ISO 8601, UTC',type:'date'},{name:'created',means:'When it was created',unit:'ISO 8601, UTC',type:'date'},{name:'mime_type',means:'What kind of file it is, as OneDrive says',type:'string'},
+    {name:'children',means:'For a folder: how many items are directly in it',type:'number'},{name:'folder_id',means:'The folder it is in',type:'id'},{name:'modified_by',means:'Name of who last changed it',type:'string'},{name:'link',means:'Where it opens in a browser',type:'url'}]},
+   examples:[{args:{},finds:'What is in the top folder.'},{args:{folder:'01BYE5RZ6QN3ZWBTUFOFD3GSPGOHDJD36K',count:500},finds:'Up to 500 items of that folder.'}],
+   pitfalls:['Only what is directly in the folder is listed: walk folders with folder.','A folder\'s size is the total of what is in it.']},
+  table:{means:'One data file (CSV, TSV, JSON, Excel .xlsx, or a .zip holding one) read into rows.',
+   params:{id:{type:'string',means:'The file\'s id, from files.',example:'01BYE5RZ6QN3ZWBTUFOFD3GSPGOHDJD36K',required:true},sheet,count:count('rows')},
+   returns:{shape:'table',fields:rowsOf,limits:'Files up to 25 MB; up to 50,000 rows a call.'},
+   examples:[{args:{id:'01BYE5RZ6QN3ZWBTUFOFD3GSPGOHDJD36K'},finds:'The first 1,000 rows of that file.'}],
+   pitfalls:[...tablePitfalls,'A workbook is read as it was last saved: formulas as their stored results.']},
+ },
+ check:{operation:'files',args:{count:1},expect:{minRows:1,fields:['id','name']}},
+};

@@ -12,26 +12,30 @@ const up=async(who,name,body,q='at=mine')=>{const r=await fetch(url+'/files?name
 const call=async(who,method,args)=>{const r=await fetch(url+'/call',{method:'POST',headers:{authorization:'Bearer '+key[who],'content-type':'application/json'},body:JSON.stringify({method,args})});const j=await r.json();if(!j.ok)throw new Error(j.error);return j.result;};
 const text=b=>new TextDecoder().decode(b),bytes=t=>new TextEncoder().encode(t);
 // The drives, played: what was asked is kept, and each holds the files it was sent.
-const asked=[];const box={},gd={};let n=0;
+const asked=[];const box={},gd={},od={};let n=0;
 drives.useDriveNet(async(u,q)=>{asked.push({url:u,method:q.method,headers:q.headers,body:q.body});const ok=(v,h={})=>({status:200,headers:h,bytes:typeof v==='string'?bytes(v):v});const no=(st,m)=>({status:st,headers:{},bytes:bytes(m)});
+ {const m=/^https:\/\/public\.dm\.files\.1drv\.com\/(.+)$/.exec(u);if(m){assert.equal(q.headers.Authorization,undefined,'the token does not go to the file\'s own address');return od[m[1]]?ok(od[m[1]].bytes):no(404,'gone');}}
  if(q.headers.Authorization!=='Bearer token-of-amy')return no(401,'bad token');
  if(u==='https://content.dropboxapi.com/2/files/upload'){const a=JSON.parse(q.headers['Dropbox-API-Arg']);let id=a.path.startsWith('id:')?a.path:null;if(id&&!box[id])return no(409,'path/not_found');if(!id){id='id:'+(++n);box[id]={name:a.path.slice(1)};}box[id].bytes=q.body;box[id].rev='00000000'+(++n);return ok(JSON.stringify({id,name:box[id].name,rev:box[id].rev,path_display:'/'+box[id].name}));}
  if(u==='https://content.dropboxapi.com/2/files/download'){const a=JSON.parse(q.headers['Dropbox-API-Arg']),f=box[a.path];if(!f)return no(409,'path/not_found');return ok(f.bytes,{'dropbox-api-result':JSON.stringify({rev:f.rev})});}
  let m=/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files(?:\/([^?]+))?\?uploadType=multipart&fields=/.exec(u);
  if(m){const id=m[1]||'g'+(++n);if(m[1]&&!gd[id])return no(404,'not found');const raw=Buffer.from(q.body),b=q.headers['Content-Type'].split('boundary=')[1],parts=raw.toString('latin1').split('--'+b);gd[id]={meta:parts[1].split('\r\n\r\n')[1].trim(),type:/Content-Type: (.*)/.exec(parts[2])[1].trim(),bytes:Buffer.from(parts[2].split('\r\n\r\n').slice(1).join('\r\n\r\n').replace(/\r\n$/,''),'latin1')};return ok(JSON.stringify({id,webViewLink:'https://docs.google.com/document/d/'+id+'/edit',headRevisionId:'r'+(++n)}));}
  m=/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/([^?]+)\?alt=media$/.exec(u);if(m)return gd[m[1]]?ok(new Uint8Array(gd[m[1]].bytes)):no(404,'not found');
+ m=/^https:\/\/graph\.microsoft\.com\/v1\.0\/me\/drive\/(?:root:\/([^:]+):\/content\?@microsoft\.graph\.conflictBehavior=rename|items\/([^/]+)\/content)$/.exec(u);
+ if(m&&q.method==='PUT'){const id=m[2]||'OD'+(++n);if(m[2]&&!od[id])return no(404,'itemNotFound');od[id]={name:m[1]?decodeURIComponent(m[1]):od[id].name,bytes:q.body,type:q.headers['Content-Type']};return {status:m[2]?200:201,headers:{},bytes:bytes(JSON.stringify({id,name:od[id].name,webUrl:'https://onedrive.live.com/edit?id='+id,eTag:'e'+(++n)}))};}
+ if(m&&q.method==='GET')return od[m[2]]?{status:302,headers:{location:'https://public.dm.files.1drv.com/'+m[2]},bytes:new Uint8Array()}:no(404,'itemNotFound');
  return no(500,'unexpected '+u);});
 // amy has signed in to both drives (the tokens are put where a sign-in puts them); bo to none.
-for(const [id,base] of [['dropbox','https://api.dropboxapi.com'],['google_drive','https://www.googleapis.com']])await o.callTool(db,boss,'source.create',{id,data:{base,licence:'the user\'s own files',status:'on',per_user:true,operations:{files:{path:'/files',rows:'files'}}},reason:'a drive'});
+for(const [id,base] of [['dropbox','https://api.dropboxapi.com'],['google_drive','https://www.googleapis.com'],['onedrive','https://graph.microsoft.com']])await o.callTool(db,boss,'source.create',{id,data:{base,licence:'the user\'s own files',status:'on',per_user:true,operations:{files:{path:'/files',rows:'files'}}},reason:'a drive'});
 const connect=async(source)=>{const amy=access.callerOfUser({id:'amy',role:'member'});try{return await o.callTool(db,amy,'connection.connect',{source,secret:'token-of-amy'});}catch(e){return {error:e.message};}};
-const c1=await connect('dropbox'),c2=await connect('google_drive');
+const c1=await connect('dropbox'),c2=await connect('google_drive'),c3=await connect('onedrive');
 const note=await up('amy','plan.docx','first words'),big=await up('amy','big.bin',new Uint8Array(6*1024*1024).fill(7)),folder=await call('amy','file.folder',{name:'Private'}),inside=await up('amy','secret.txt','hush','folder='+folder.id);
 
 test('the signing in is in place for the test',()=>{assert.equal(c1.error,undefined,String(c1.error));assert.equal(c2.error,undefined,String(c2.error));});
 test('nothing is sent to a drive the operator has not allowed; the list says what is allowed and signed in to',async()=>{
- delete process.env.PLATFORM_DRIVES_OUT;const l=await call('amy','drive.list',{});assert.deepEqual(l.rows.map(r=>[r.id,r.allowed,r.signed_in]),[['dropbox',false,true],['google_drive',false,true]]);assert.match(l.note,/PLATFORM_DRIVES_OUT/);
+ delete process.env.PLATFORM_DRIVES_OUT;const l=await call('amy','drive.list',{});assert.deepEqual(l.rows.map(r=>[r.id,r.allowed,r.signed_in]),[['dropbox',false,true],['onedrive',false,true],['google_drive',false,true]]);assert.match(l.note,/PLATFORM_DRIVES_OUT/);
  await assert.rejects(call('amy','file.send',{id:note.id,to:'dropbox'}),/not allowed here/);assert.equal(asked.length,0,'no request was made');
- process.env.PLATFORM_DRIVES_OUT='dropbox, google_drive, nonsense';assert.deepEqual((await call('amy','drive.list',{})).rows.map(r=>r.allowed),[true,true]);assert.deepEqual((await call('bo','drive.list',{})).rows.map(r=>r.signed_in),[false,false]);
+ process.env.PLATFORM_DRIVES_OUT='dropbox, google_drive, onedrive, nonsense';assert.deepEqual((await call('amy','drive.list',{})).rows.map(r=>r.allowed),[true,true,true]);assert.deepEqual((await call('bo','drive.list',{})).rows.map(r=>r.signed_in),[false,false,false]);
 });
 test('Dropbox: a file is sent, worked on there, fetched back as a new version, and sent again over what was sent',async()=>{
  const r=await call('amy','file.send',{id:note.id,to:'dropbox'});assert.equal(r.out.drive,'dropbox');assert.match(r.out.id,/^id:/);assert.match(r.out.url,/^https:\/\/www\.dropbox\.com\/home\?preview=plan\.docx$/);
@@ -53,12 +57,18 @@ test('Google Drive: the file goes as a multipart body, metadata first, and comes
  await assert.rejects(call('amy','file.send',{id:big.id,to:'google_drive'}),/larger than the 5 MB/);
  const d=await up('amy','ünï.txt','x');await call('amy','file.send',{id:d.id,to:'dropbox'});assert.match(asked[asked.length-1].headers['Dropbox-API-Arg'],/^[\x20-\x7e]+$/,'the header is ASCII');assert.equal(JSON.parse(asked[asked.length-1].headers['Dropbox-API-Arg']).path,'/ünï.txt');
 });
+test('OneDrive: a new file goes by its name without writing over one there, comes back through the address Graph sends the reader to — asked without the token — and is replaced by its id',async()=>{
+ assert.equal(c3.error,undefined,String(c3.error));const f=await up('amy','plan: v2?.docx','docx bytes');const r=await call('amy','file.send',{id:f.id,to:'onedrive'});assert.match(r.out.url,/^https:\/\/onedrive\.live\.com\//);
+ const q=asked[asked.length-1];assert.deepEqual([q.method,q.headers['Content-Type'],text(q.body)],['PUT','application/vnd.openxmlformats-officedocument.wordprocessingml.document','docx bytes']);assert.ok(q.url.endsWith(':/content?@microsoft.graph.conflictBehavior=rename'));assert.doesNotMatch(decodeURIComponent(q.url.split('root:/')[1].split(':/content')[0]),/[:?]/,'characters OneDrive does not take in a name are replaced');
+ od[r.out.id].bytes=bytes('edited in Word online');assert.equal((await call('amy','file.fetch',{id:f.id})).fetched,true);assert.equal(asked[asked.length-1].url,'https://public.dm.files.1drv.com/'+r.out.id);
+ await call('amy','file.send',{id:f.id});assert.equal(asked[asked.length-1].url,'https://graph.microsoft.com/v1.0/me/drive/items/'+r.out.id+'/content');
+});
 test('what is marked to stay is not sent, nor what lies in a folder that is; others do not send or fetch a person\'s file; refusals are plain',async()=>{
  const before=asked.length;const plainly=re=>e=>{assert.match(e.message,re);assert.doesNotMatch(e.message,/undefined|NaN|Cannot read|\[object|token-of-amy/);return true;};
  assert.equal((await call('amy','file.stay',{id:folder.id,stays:true})).stays,true);await assert.rejects(call('amy','file.send',{id:inside.id,to:'dropbox'}),plainly(/The folder "Private" is marked to stay/));
  await call('amy','file.stay',{id:folder.id,stays:false});await call('amy','file.stay',{id:inside.id,stays:true});await assert.rejects(call('amy','file.send',{id:inside.id,to:'dropbox'}),plainly(/"secret.txt" is marked to stay/));
  await assert.rejects(call('amy','file.stay',{id:inside.id}),plainly(/stays is true/));await assert.rejects(call('amy','file.send',{id:folder.id,to:'dropbox'}),plainly(/is a folder/));
- await assert.rejects(call('amy','file.send',{id:note.id,to:'box'}),plainly(/to names the drive: dropbox or google_drive/));await assert.rejects(call('reads','file.send',{id:note.id,to:'dropbox'}),plainly(/only reads/));
+ await assert.rejects(call('amy','file.send',{id:note.id,to:'box'}),plainly(/to names the drive: dropbox or onedrive or google_drive/));await assert.rejects(call('reads','file.send',{id:note.id,to:'dropbox'}),plainly(/only reads/));
  await call('amy','file.share',{id:note.id,with:['bo']});await assert.rejects(call('bo','file.send',{id:note.id,to:'dropbox'}),e=>!/undefined/.test(e.message));await assert.rejects(call('bo','file.fetch',{id:note.id}),e=>!/undefined/.test(e.message));
  const mine=await up('bo','own.txt','x');await assert.rejects(call('bo','file.send',{id:mine.id,to:'dropbox'}),plainly(/You have not signed in to Dropbox/));
  assert.equal(asked.length,before,'no refused call asked a drive anything');

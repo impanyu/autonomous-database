@@ -372,7 +372,7 @@ function filesPage(){VIEW='files';$('nav').hidden=true;$('who').className='who';
   if(own)a.push(el('button',{class:'act',type:'button',text:r.stays?L('Allow sending out'):L('Keep in the platform'),title:L('Marked to stay, it is not sent to any drive — nor is anything in the folder'),on:{click:function(){call('file.stay',{id:r.id,stays:!r.stays}).then(function(){done(r.stays?L('It may be sent out again'):L('It stays in the platform'))}).catch(oops)}}}));
   if(S.at==='bin'){a.push(el('button',{class:'act',type:'button',text:L('Put back'),on:{click:function(){putBack([r.id])}}}));a.push(el('button',{class:'act danger',type:'button',text:L('Delete for good'),on:{click:function(){erase([r.id])}}}))}
   return el('div',{class:'fx-acts'},a)}
- function driveName(id){return id==='google_drive'?'Google Drive':id==='dropbox'?'Dropbox':String(id||'')}
+ function driveName(id){return id==='google_drive'?'Google Drive':id==='dropbox'?'Dropbox':id==='onedrive'?'OneDrive':String(id||'')}
  function fetchBack(r){call('file.fetch',{id:r.id}).then(function(f){done(f.unchanged?L('Nothing has changed there'):L('Saved as version')+' '+f.version)}).catch(oops)}
  function sendOut(r){call('drive.list',{}).then(function(d){var ok=(d.rows||[]).filter(function(x){return x.allowed}),body=[];
    if(!ok.length){dialog(L('Send to a drive'),[el('p',{text:L('No drive is allowed here yet. The operator of the platform allows them.')})],[]);return}

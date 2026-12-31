@@ -86,3 +86,34 @@ return {id:'google_drive',name:'Google Drive',description:'A user\'s own Google 
    return {title:String(m.name||a.id),source:'Google Drive API v3 (the connected account): file '+a.id+(m.modifiedTime?', as of '+m.modifiedTime:''),rows:(await tableFromBytes(bytes,{name,sheet:a.sheet})).slice(0,a.count||1000)};}),
 ]};
 })();
+
+// ── OneDrive: Microsoft Graph, GET graph.microsoft.com/v1.0/me/drive/…; a folder is listed in pages by @odata.nextLink;
+//    a file's bytes are read from the short-lived address Graph gives for it, which needs no token ──
+export const onedrive:ProviderDef=(()=>{
+const KEY='ONEDRIVE_ACCESS_TOKEN',API='https://graph.microsoft.com/v1.0/me/drive/';
+const ID=/^[A-Za-z0-9!_-]{5,200}$/;
+const auth=(c:ToolCtx):Record<string,string>=>{const key=c.env(KEY);
+ if(!key)throw Error('OneDrive is asked with a user\'s own account: ask through a connection (connection.begin({source: "onedrive"}) gives the address where its user signs in).');
+ return {Authorization:'Bearer '+key};};
+const refused=(what:string)=>(e:unknown):never=>{
+ if(e instanceof PublicHttpError&&e.status===401)throw Error('Microsoft did not accept this connection (HTTP 401): access was withdrawn or ran out. Its user signs in again.');
+ if(e instanceof PublicHttpError&&e.status===404)throw Error('OneDrive has no '+what+' with that id that this account may read (HTTP 404).');
+ throw e;};
+return {id:'onedrive',name:'OneDrive',description:'A user\'s own OneDrive: the files in it, and a data file read into rows.',tools:[
+ tool('files','The files and folders directly in a folder (default the top folder).',
+  {folder:opt(str('The folder: its id, from files. Default: the top folder.',200,ID)),count:count('entries',50000)},
+  async(a,c)=>{const want=a.count||1000,rows:Obj[]=[];let url=API+(a.folder?'items/'+encodeURIComponent(a.folder):'root')+'/children?$top='+Math.min(200,want);
+   for(;;){const r=await c.http.json(url,{headers:auth(c),noCache:true}).catch(refused('folder')) as Obj;rows.push(...(r?.value||[]));const next=r?.['@odata.nextLink'];
+    // the next page is asked only where the first was: the token goes nowhere else
+    if(typeof next!=='string'||!next.startsWith('https://graph.microsoft.com/')||rows.length>=want||!(r.value||[]).length)break;url=next;}
+   return {title:'OneDrive files',source:'Microsoft Graph v1.0 (the connected account)',rows:rows.slice(0,want).map(x=>({id:x.id??null,kind:x.folder?'folder':'file',name:x.name??null,size:typeof x.size==='number'?x.size:null,
+    modified:x.lastModifiedDateTime??null,created:x.createdDateTime??null,mime_type:x.file?.mimeType??null,children:typeof x.folder?.childCount==='number'?x.folder.childCount:null,folder_id:x.parentReference?.id??null,modified_by:x.lastModifiedBy?.user?.displayName??null,link:x.webUrl??null}))};}),
+ tool('table','One data file (CSV, TSV, JSON, Excel .xlsx, or a .zip holding one) read into rows: its columns are the file\'s own.',
+  {id:str('The file\'s id, from files.',200,ID),sheet,count:count('rows',50000)},
+  async(a,c)=>{const m=await c.http.json(API+'items/'+encodeURIComponent(a.id),{headers:auth(c),noCache:true}).catch(refused('file')) as Obj;const name=String(m?.name||a.id);
+   if(m?.folder)throw Error('"'+name+'" is a folder: files({folder: "'+a.id+'"}) lists it.');
+   const link=m?.['@microsoft.graph.downloadUrl'];if(typeof link!=='string'||!link.startsWith('https://'))throw Error('OneDrive gave no address to read "'+name+'" from.');
+   const rows=await tableFromBytes(await bytesOf(c,link,{},m.size,name),{name,sheet:a.sheet});
+   return {title:name,source:'Microsoft Graph v1.0 (the connected account): item '+a.id+(m.lastModifiedDateTime?', as of '+m.lastModifiedDateTime:''),rows:rows.slice(0,a.count||1000)};}),
+]};
+})();

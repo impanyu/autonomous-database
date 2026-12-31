@@ -14,6 +14,12 @@
 //   existing file new content; GET www.googleapis.com/drive/v3/files/{id}?alt=media for the bytes. The scope
 //   drive.file is per-file and non-sensitive. Not read on the page: the names of the fields asked back (id,
 //   webViewLink, headRevisionId), nor in so many words that drive.file reads back a file the app made.
+//  OneDrive — learn.microsoft.com/graph/api, driveitem-put-content and driveitem-get-content: PUT
+//   graph.microsoft.com/v1.0/me/drive/root:/{name}:/content for a new file and …/me/drive/items/{id}/content to
+//   replace one, up to 250 MB, answering the item (id, name, webUrl, eTag) with 200 or 201, permission
+//   Files.ReadWrite; GET …/items/{id}/content answers 302 to a short-lived address that needs no token. Not read
+//   on the page: @microsoft.graph.conflictBehavior=rename as a query parameter of the PUT (used here so that a file
+//   of the same name already there is never written over).
 // A drive is sent to only when the operator allows it (PLATFORM_DRIVES_OUT) and the person has signed in to it.
 export type Net=(url:string,o:{method:string;headers:Record<string,string>;body?:Uint8Array|string})=>Promise<{status:number;headers:Record<string,string>;bytes:Uint8Array}>;
 export type Sent={id:string;rev:string;url:string};
@@ -39,6 +45,17 @@ export const DRIVES:Record<string,DriveApi>={
    const r=await net('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+token,'Dropbox-API-Arg':headerJson({path:remote})}});
    if(r.status!==200)throw refused('Dropbox',r.status,r.bytes,'reading files');let rev='';try{rev=String(JSON.parse(r.headers['dropbox-api-result']||'{}').rev||'');}catch{/* no metadata: the bytes are still the file */}
    return {bytes:r.bytes,rev};}},
+ onedrive:{source:'onedrive',title:'OneDrive',most:250*1024*1024,
+  async put(net,token,name,bytes,type,remote){
+   const url='https://graph.microsoft.com/v1.0/me/drive/'+(remote?'items/'+encodeURIComponent(remote)+'/content':'root:/'+encodeURIComponent(name.replace(/["*:<>?\/\\|]/g,'_'))+':/content?@microsoft.graph.conflictBehavior=rename');
+   const r=await net(url,{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':type},body:bytes});
+   if(r.status!==200&&r.status!==201)throw refused('OneDrive',r.status,r.bytes,'sending files');const m=json(r.bytes);if(typeof m.id!=='string')throw new Error('OneDrive took the file and did not say which it is.');
+   return {id:m.id,rev:String(m.eTag||''),url:typeof m.webUrl==='string'&&/^https:\/\//.test(m.webUrl)?m.webUrl:'https://onedrive.live.com/'};},
+  async get(net,token,remote){
+   let r=await net('https://graph.microsoft.com/v1.0/me/drive/items/'+encodeURIComponent(remote)+'/content',{method:'GET',headers:{Authorization:'Bearer '+token}});
+   // Graph sends the reader on to a short-lived address of the file itself: it is asked without the token
+   if(r.status===302){const to=r.headers.location||'';if(!/^https:\/\//.test(to))throw new Error('OneDrive sent the file\'s reader somewhere that is not a secure address.');r=await net(to,{method:'GET',headers:{}});}
+   if(r.status!==200)throw refused('OneDrive',r.status,r.bytes,'reading files');return {bytes:r.bytes,rev:''};}},
  google_drive:{source:'google_drive',title:'Google Drive',most:5*1024*1024,
   async put(net,token,name,bytes,type,remote){
    const boundary='adp'+Math.random().toString(36).slice(2)+Date.now().toString(36),meta=remote?{}:{name};
@@ -52,9 +69,10 @@ export const DRIVES:Record<string,DriveApi>={
    const r=await net('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(remote)+'?alt=media',{method:'GET',headers:{Authorization:'Bearer '+token}});
    if(r.status!==200)throw refused('Google Drive',r.status,r.bytes,'reading the file back');return {bytes:r.bytes,rev:''};}},
 };
-// The platform's own request: under its own name, never following a redirect to somewhere else with the token.
+// The platform's own request: under its own name. A redirect is not followed: it is handed back, and the drive's code
+// decides whether to ask there — without the token.
 let net:Net=async(url,o)=>{const {AGENT}=await import('./sources');
- const r=await fetch(url,{method:o.method,headers:{...o.headers,'User-Agent':AGENT},body:o.body as never,redirect:'error',signal:AbortSignal.timeout(180_000)});
+ const r=await fetch(url,{method:o.method,headers:{...o.headers,'User-Agent':AGENT},body:o.body as never,redirect:'manual',signal:AbortSignal.timeout(180_000)});
  const headers:Record<string,string>={};r.headers.forEach((v,k)=>{headers[k.toLowerCase()]=v;});return {status:r.status,headers,bytes:new Uint8Array(await r.arrayBuffer())};};
 export const driveNet=():Net=>net;export const useDriveNet=(n:Net):void=>{net=n;};
 // Which drives the operator lets files be sent to: PLATFORM_DRIVES_OUT, a list of their names; none unless said.
