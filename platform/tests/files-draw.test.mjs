@@ -7,7 +7,7 @@ const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1];
 const from=script.indexOf('// ── Files: a person\'s files'),to=script.lastIndexOf('\nstart();');assert.ok(from>0&&to>from);
 const node=()=>({addEventListener(){},appendChild(){},classList:{add(){},remove(){},toggle(){},contains(){return false}}});
 const ctx={show:v=>v===null||v===undefined?'':String(v),lab:k=>{k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)},WORDS:{},L:s=>s,two:n=>(n<10?'0':'')+n,sv:node,el:node,$:node,window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null},body:node()},location:{hash:''},localStorage:{getItem(){return null},setItem(){}},Date,JSON,Math,Number,String,Object,Array,Promise,URL,isFinite,setTimeout,decodeURIComponent,encodeURIComponent};
-vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace,matchCol:matchCol,mappedRows:mappedRows,sumWord:sumWord};',ctx);
+vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace,matchCol:matchCol,mappedRows:mappedRows,sumWord:sumWord,groupBy:groupBy,dayOf:dayOf,monthGrid:monthGrid,boardField:boardField};',ctx);
 const T=ctx.T,plain=v=>JSON.parse(JSON.stringify(v));
 
 test('the address says where one is among the files, and is read back the same',()=>{
@@ -86,4 +86,10 @@ test('rows taken into a class: a column named like a field is matched to it, the
  const cols=['Order No','customer_name','Amount (USD)','id'];assert.deepEqual(['order_no','customer','amount_usd','id','region'].map(k=>T.matchCol(k,cols)),['Order No','','Amount (USD)','id','']);
  assert.deepEqual(plain(T.mappedRows([{a:'1',b:'x',c:'z'}],{name:'b',note:'',size:'a'},'c')),[{id:'z',name:'x',size:'1'}]);assert.deepEqual(plain(T.mappedRows([{a:'1'}],{n:'a'},'')),[{n:'1'}]);
  assert.equal(T.sumWord({rows:5,created:2,updated:1,same:2,failed:[]}),'5 rows · 2 new · 1 changed · 2 the same');assert.match(T.sumWord({rows:1,failed:[{row:1}]}),/1 cannot be taken/);
+});
+test('a board groups the rows by what one field says, the largest group first and the empty one last; a calendar lays a month out in weeks from Monday',()=>{
+ const g=T.groupBy([{s:'open'},{s:'done'},{s:null},{s:'done'},{}],'s');assert.deepEqual(plain(g.map(x=>[x[0],x[1].length])),[['done',2],['open',1],['',2]]);
+ assert.deepEqual(plain(T.monthGrid(2026,2)),[[0,0,0,0,0,0,1],[2,3,4,5,6,7,8],[9,10,11,12,13,14,15],[16,17,18,19,20,21,22],[23,24,25,26,27,28,0]]);assert.equal(T.monthGrid(2024,2).flat().filter(Boolean).length,29);assert.deepEqual(plain(T.monthGrid(2026,6)[0]),[1,2,3,4,5,6,7]);
+ assert.deepEqual(['2026-11-29','2026-11-29T10:00:00Z','soon',null].map(T.dayOf),['2026-11-29','2026-11-29','','']);
+ assert.equal(T.boardField([{key:'name',type:'text',searchable:true},{key:'region',type:'text',indexed:true},{key:'status',type:'text'}]),'status');assert.equal(T.boardField([{key:'name',type:'text',searchable:true},{key:'region',type:'text',indexed:true}]),'region');assert.equal(T.boardField([{key:'n',type:'number'}]),'');
 });
