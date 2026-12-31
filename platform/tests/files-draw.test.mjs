@@ -7,7 +7,7 @@ const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1];
 const from=script.indexOf('// ── Files: a person\'s files'),to=script.lastIndexOf('\nstart();');assert.ok(from>0&&to>from);
 const node=()=>({addEventListener(){},appendChild(){},classList:{add(){},remove(){},toggle(){},contains(){return false}}});
 const ctx={show:v=>v===null||v===undefined?'':String(v),lab:k=>{k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)},WORDS:{},L:s=>s,two:n=>(n<10?'0':'')+n,sv:node,el:node,$:node,window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null},body:node()},location:{hash:''},localStorage:{getItem(){return null},setItem(){}},Date,JSON,Math,Number,String,Object,Array,Promise,URL,isFinite,setTimeout,decodeURIComponent,encodeURIComponent};
-vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,isPicture:isPicture,pictureType:pictureType,turnedSize:turnedSize,cutBox:cutBox,cutPixels:cutPixels,isGrid:isGrid,gridFits:gridFits,gridSquare:gridSquare,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace,matchCol:matchCol,mappedRows:mappedRows,sumWord:sumWord,groupBy:groupBy,dayOf:dayOf,monthGrid:monthGrid,boardField:boardField};',ctx);
+vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,markPieces:markPieces,peaksOf:peaksOf,clock:clock,isPicture:isPicture,pictureType:pictureType,turnedSize:turnedSize,cutBox:cutBox,cutPixels:cutPixels,isGrid:isGrid,gridFits:gridFits,gridSquare:gridSquare,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace,matchCol:matchCol,mappedRows:mappedRows,sumWord:sumWord,groupBy:groupBy,dayOf:dayOf,monthGrid:monthGrid,boardField:boardField};',ctx);
 const T=ctx.T,plain=v=>JSON.parse(JSON.stringify(v));
 
 test('the address says where one is among the files, and is read back the same',()=>{
@@ -109,4 +109,14 @@ test('a picture is turned and cut by numbers: the size after quarter turns, the 
  assert.deepEqual(plain(T.cutBox({x:-0.5,y:0.5},{x:2,y:1.5})),{x:0,y:0.5,w:1,h:0.5},'kept inside the picture');assert.equal(T.cutBox({x:0.5,y:0.5},{x:0.505,y:0.9}),null,'a click is not a part');
  assert.deepEqual(plain(T.cutPixels({x:0.25,y:0.25,w:0.5,h:0.25},400,300)),{x:100,y:75,w:200,h:75});assert.deepEqual(plain(T.cutPixels(null,400,300)),{x:0,y:0,w:400,h:300});
  const p=T.cutPixels({x:0.999,y:0.999,w:0.5,h:0.5},10,10);assert.ok(p.w>=1&&p.h>=1&&p.x+p.w<=10&&p.y+p.h<=10);
+});
+
+test('words found in a view are cut out of the text as they stand, whatever their case; a sound is drawn from the loudest moment of each stretch',()=>{
+ assert.deepEqual(plain(T.markPieces('The Depot and the depot.','depot')),[['The ',false],['Depot',true],[' and the ',false],['depot',true],['.',false]]);
+ assert.deepEqual(plain(T.markPieces('aaa','aa')),[['aa',true],['a',false]],'matches do not overlap');assert.deepEqual(plain(T.markPieces('nothing here','xyz')),[['nothing here',false]]);assert.deepEqual(plain(T.markPieces('abc','')),[['abc',false]]);
+ assert.equal(T.markPieces('北区仓库 12 号仓库','仓库').filter(x=>x[1]).length,2);
+ // eight samples in four stretches: the loudest of each is 0.5, 1, 0.25, 0 — against the loudest of all (1)
+ assert.deepEqual(plain(T.peaksOf([0.5,-0.1,0.2,-1,0.25,0,0,0],4)),[0.5,1,0.25,0]);assert.deepEqual(plain(T.peaksOf([0.2,-0.4],2)),[0.5,1],'scaled so the loudest is 1');assert.deepEqual(plain(T.peaksOf([0,0,0,0],2)),[0,0]);
+ assert.equal(T.peaksOf(new Float32Array(1000).fill(0.3),200).length,200);
+ assert.deepEqual([T.clock(0),T.clock(9.9),T.clock(75),T.clock(3600),T.clock(NaN)],['0:00','0:09','1:15','60:00','0:00']);
 });
