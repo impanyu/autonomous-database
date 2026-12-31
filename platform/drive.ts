@@ -70,7 +70,7 @@ const ownerOf=(f:F):string=>String(f.data.owner||''),isFolder=(f:F):boolean=>f.d
 export function told(f:F,items?:number):Row{
  const d=f.data,folder=isFolder(f),name=String(d.name||f.id);
  return {id:f.id,name,folder,type:typeOf(name,folder),...(folder?{items:items??0}:{kind:servedAs(name),size:Number(d.size)||0}),changed:iso(f.updated_at),owner:ownerOf(f)||null,parent:d.parent?String(d.parent):null,
-  shared:Array.isArray(d.shared)?d.shared.map(String):[],...(d.from?{from:String(d.from)}:{}),...(d.trashed?{trashed:String(d.trashed)}:{}),...(d.note?{note:String(d.note)}:{}),version:f.version};
+  shared:Array.isArray(d.shared)?d.shared.map(String):[],...(d.from?{from:String(d.from)}:{}),...(d.trashed?{trashed:String(d.trashed)}:{}),...(d.note?{note:String(d.note)}:{}),...(d.out&&typeof d.out==='object'?{out:d.out}:{}),...(d.stays===true?{stays:true}:{}),version:f.version};
 }
 const crumb=(f:F):Row=>({id:f.id,name:String(f.data.name||f.id)});
 // The folders above a file, nearest first (never more than the depth a folder may have; a ring ends where it closes).
@@ -404,6 +404,54 @@ export async function look(db:Db,c:Caller,a:{id?:unknown;version?:unknown;how?:u
   return {...base,kind:'zip',columns:['name','size'],...cut(usable.map(x=>({name:x.name,size:x.size})))};}
  const t=await R.read(bytes,name,{});
  return {...base,kind:kind==='pdf'?'pdf':t.format==='text'?'text':'table',format:t.format,columns:t.columns,...cut(t.rows as Row[])};}
+// A file sent to the person's own cloud drive to be worked on there, and fetched back as a new version (drives.ts).
+// Only its owner sends it, only to a drive the operator allows and the owner has signed in to, and never a file that
+// is marked to stay — itself or a folder it lies in.
+async function driveToken(db:Db,c:Caller,drive:string,title:string):Promise<string>{
+ const me=personOf(c);const conn=(await db.query<{id:string}>(`select id from objects where kind='connection' and data->>'source'=$1 and data->>'user'=$2 and coalesce(data->>'status','on')='on' order by updated_at desc limit 1`,[drive,me])).rows[0];
+ if(!conn)throw new Error('You have not signed in to '+title+': connection.begin({source: "'+drive+'"}) gives the address where you do.');
+ const src=(await db.query<{data:Row}>(`select data from objects where kind='source' and id=$1`,[drive])).rows[0]?.data;if(!src)throw new Error('The source "'+drive+'" is not installed here: source.install({ids: ["'+drive+'"]}).');
+ const {keyOf}=await import('./connections');return (await keyOf(db,c,drive,conn.id,String(src.base||''))).secret;}
+export async function drivesOf(db:Db,c:Caller):Promise<Row>{
+ const {DRIVES,drivesAllowed}=await import('./drives');const me=personOf(c),allowed=drivesAllowed();
+ const mine=new Set((await db.query<{s:string}>(`select data->>'source' as s from objects where kind='connection' and data->>'user'=$1 and coalesce(data->>'status','on')='on'`,[me])).rows.map(r=>r.s));
+ return {rows:Object.values(DRIVES).map(d=>({id:d.source,title:d.title,allowed:allowed.includes(d.source),signed_in:mine.has(d.source),most:d.most})),note:allowed.length?undefined:'No drive is allowed yet: the operator names them in PLATFORM_DRIVES_OUT where the platform is started.'};}
+export async function send(db:Db,c:Caller,a:{id?:unknown;to?:unknown}):Promise<Row>{
+ mayChange(c);const me=personOf(c);if(!me)throw new Error('A file is sent out by the person it belongs to, signed in.');
+ const {f,right}=await open(db,c,a.id,true);const name=String(f.data.name||f.id);if(isFolder(f))throw new Error('"'+name+'" is a folder: a file is sent, one at a time.');
+ if(ownerOf(f)!==me)throw new Error('A file is sent to the drive of the person it belongs to: "'+name+'" is '+ownerOf(f)+'\'s.');
+ if(f.data.trashed)throw new Error('"'+name+'" is in the bin: put it back first (file.put_back).');
+ const kept=right.line.find(x=>x.data.stays===true);if(kept)throw new Error((kept.id===f.id?'"'+name+'" is':'The folder "'+String(kept.data.name||kept.id)+'" is')+' marked to stay in the platform: it is not sent out (file.stay({id, stays: false}) lifts that).');
+ const {DRIVES,drivesAllowed,driveNet,typeOf}=await import('./drives');const was=(f.data.out||null) as Row|null;
+ const to=String(a.to||was?.drive||'');const d=DRIVES[to];if(!d)throw new Error('to names the drive: '+Object.keys(DRIVES).join(' or ')+' (drive.list({}) says which are allowed and signed in to).');
+ if(!drivesAllowed().includes(to))throw new Error('Sending files to '+d.title+' is not allowed here: the operator allows a drive by naming it in PLATFORM_DRIVES_OUT.');
+ const bytes=await (await fileStore()).get(String(f.data.key||''));if(!bytes)throw new Error('The content of "'+name+'" is not in the file store.');
+ if(bytes.byteLength>d.most)throw new Error('"'+name+'" is larger than the '+Math.round(d.most/1048576)+' MB that is sent to '+d.title+' in one piece.');
+ const token=await driveToken(db,c,to,d.title);const again=was&&was.drive===to&&typeof was.id==='string'?was.id:undefined;
+ let sent;try{sent=await d.put(driveNet(),token,name,bytes,typeOf(name),again);}catch(e){if(again&&/no longer has that file/.test(String((e as Error).message)))sent=await d.put(driveNet(),token,name,bytes,typeOf(name));else throw e;}
+ const out={drive:to,id:sent.id,rev:sent.rev,url:sent.url,at:new Date().toISOString(),version:f.version+1};
+ await change(db,c,f.id,{out},'sent to '+d.title+' by its owner');return {...await again_(db,f.id),out};
+}
+export async function fetchBack(db:Db,c:Caller,a:{id?:unknown}):Promise<Row>{
+ mayChange(c);const me=personOf(c);const {f}=await open(db,c,a.id,true);const name=String(f.data.name||f.id);const out=(f.data.out||null) as Row|null;
+ if(!out||typeof out.id!=='string'||typeof out.drive!=='string')throw new Error('"'+name+'" was not sent anywhere: file.send({id, to}) sends it first.');
+ if(ownerOf(f)!==me)throw new Error('A file is fetched back from the drive of the person it belongs to: "'+name+'" is '+ownerOf(f)+'\'s.');
+ if(f.data.trashed)throw new Error('"'+name+'" is in the bin: put it back first (file.put_back).');
+ const {DRIVES,driveNet}=await import('./drives');const d=DRIVES[out.drive];if(!d)throw new Error('The drive "'+out.drive+'" is not one the platform sends to any more.');
+ const got=await d.get(driveNet(),await driveToken(db,c,out.drive,d.title),out.id);
+ if(!got.bytes.byteLength)throw new Error(d.title+' gave an empty file back: nothing is changed here.');if(got.bytes.byteLength>maxFileBytes())throw new Error('What '+d.title+' holds is larger than a single file may be here.');
+ const stored=await (await fileStore()).put(got.bytes);
+ if(stored.key===f.data.key){await change(db,c,f.id,{out:{...out,fetched:new Date().toISOString()}},'looked for changes at '+d.title+': none');return {...await again_(db,f.id),unchanged:true};}
+ const {saidBy}=await import('./import');const said=await saidBy(got.bytes,name);
+ await change(db,c,f.id,{key:stored.key,size:stored.size,format:said.format??null,rows:said.rows??null,words:said.words??null,out:{...out,rev:got.rev||out.rev,fetched:new Date().toISOString(),version:f.version+1}},'fetched back from '+d.title+' by its owner');
+ return {...await again_(db,f.id),fetched:true};
+}
+export async function stay(db:Db,c:Caller,a:{id?:unknown;stays?:unknown}):Promise<Row>{
+ mayChange(c);const {f}=await open(db,c,a.id,true);if(a.stays!==true&&a.stays!==false)throw new Error('stays is true (it is not sent out, nor anything in it) or false (it may be).');
+ if((f.data.stays===true)===a.stays)return {...await again_(db,f.id),stays:a.stays,unchanged:true};
+ await change(db,c,f.id,{stays:a.stays?true:null},says(c,ownerOf(f),a.stays?'marked to stay in the platform':'no longer marked to stay'));return {...await again_(db,f.id),stays:a.stays};
+}
+const again_=async(db:Db,id:string):Promise<Row>=>{const f=await one(db,id);if(!f)throw no(id);return told(f);};
 // The words of an Office file by their places, and those words changed in place (office.ts): a new version of the
 // same file, everything else of it as it was.
 const howOf=(h:unknown):{sheet?:string|number}=>{if(h===undefined||h===null)return {};if(typeof h!=='object'||Array.isArray(h))throw new Error('how names the sheet of a workbook: {sheet: "2024"}.');
@@ -468,5 +516,9 @@ export const DRIVE_OPERATIONS:Record<string,Operation>={
  'file.look':op('What a file holds, read for looking at it ({id}): the sheets of a workbook and the rows of one ({how: {sheet: "2024"}}), the words of a Word file or a PDF line by line, the words of each slide of a presentation, the entries of a zip and one of them read ({how: {entry: "data.csv"}}), the rows of a table file. {version} reads an earlier content. The first 2,000 rows are given, and it is said when there are more','{id, how?, version?}',(db,a,c)=>look(db,c,a),{id:'required',reads:true}),
  'file.parts':op('The words of an Office file by their places ({id}): the paragraphs of a Word file ("p1", "p2", …), the paragraphs of each slide of a presentation ("s1.p1"), the cells of one sheet of a workbook ("B3"; {how: {sheet}} names the sheet). What file.edit changes','{id, how?}',(db,a,c)=>parts(db,c,a),{id:'required',reads:true}),
  'file.edit':op('Change the words of an Office file in place ({id, changes: [{at: "p3", text: "the new words"}]}; the places are those file.parts gives). Only the words change — the fonts, the pictures, the layout and the formulas stay — and the file is one version on. A cell worked out by a formula is not changed. {version} is the version the places were read from: the change is refused when the file has moved on','{id, changes, how?, version?}',(db,a,c)=>edit(db,c,a),{id:'required'}),
+ 'drive.list':op('The cloud drives a file can be sent to: {rows: [{id, title, allowed, signed_in, most}]} — allowed is what the operator said (PLATFORM_DRIVES_OUT), signed_in whether you have connected your own account there','{}',(db,_a,c)=>drivesOf(db,c),{reads:true}),
+ 'file.send':op('Send a file of your own to your cloud drive ({id, to: "dropbox" | "google_drive"}) to work on it there in that drive\'s own editor; the answer has out.url, where it is opened. Sent again, it replaces what was sent before. Not a file marked to stay, nor one in a folder that is','{id, to?}',(db,a,c)=>send(db,c,a),{id:'required'}),
+ 'file.fetch':op('Fetch a file back from the drive it was sent to ({id}): what is there now becomes a new version here; unchanged: true when it is the same','{id}',(db,a,c)=>fetchBack(db,c,a),{id:'required'}),
+ 'file.stay':op('Mark a file or a folder to stay in the platform ({id, stays: true}): it is not sent to any drive, nor is anything in the folder; {stays: false} lifts it','{id, stays}',(db,a,c)=>stay(db,c,a),{id:'required'}),
  'file.revert':op('Bring back the content a file had at an earlier version ({id, version}): the file goes one version on and holds what it held then','{id, version}',(db,a,c)=>revert(db,c,a),{id:'required'}),
 };

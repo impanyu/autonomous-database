@@ -7,16 +7,16 @@ const count=(what:string):ParamSpec=>({type:'integer',means:'How many '+what+' (
 const sheet:ParamSpec={type:'string',means:'For a workbook: the sheet to read (default the first).',example:'2026'};
 const rowsOf:FieldSpec[]=[{name:'(the file\'s own columns)',means:'One row per data row of the file, under the names of its header row; a JSON file gives its objects\' keys'}];
 const tablePitfalls=['Files over 25 MB are refused: this reads a table into rows, it does not move large files.','Old Excel (.xls) files are not read; a .zip must hold one data file.','The header is the first non-empty row: a sheet with titles above its header reads wrongly.'];
-const terms=(who:string,agreement:string)=>({licence:'The user\'s own files, under '+agreement,use:'The files belong to the account holder who connected them; what is read from them is theirs alone to see among the platform\'s users. The platform asks only for permission to read. '+who+' may withdraw the platform\'s access at any time in their account, and connection.disconnect forgets the token here.'});
+const terms=(who:string,agreement:string)=>({licence:'The user\'s own files, under '+agreement,use:'The files belong to the account holder who connected them; what is read from them is theirs alone to see among the platform\'s users. The platform asks for permission to read, and to write the files its user sends there from the platform (file.send) so that they can be worked on in the drive\'s own editor and fetched back; it writes nothing else there. '+who+' may withdraw the platform\'s access at any time in their account, and connection.disconnect forgets the token here.'});
 
 export const dropboxSpec:SourceSpec={
  id:'dropbox',name:'Dropbox',publisher:'Dropbox, Inc.',firstHand:true,
  homepage:'https://www.dropbox.com',docs:'https://www.dropbox.com/developers/documentation/http/documentation',base:'https://api.dropboxapi.com',
  terms:terms('The user','the Dropbox Terms of Service and the Dropbox Developer Terms'),
  access:{auth:'key',keyEnv:'DROPBOX_ACCESS_TOKEN',perUser:true,
-  signIn:{authorize:'https://www.dropbox.com/oauth2/authorize',token:'https://api.dropboxapi.com/oauth2/token',scopes:['files.metadata.read','files.content.read'],clientIdEnv:'DROPBOX_CLIENT_ID',clientSecretEnv:'DROPBOX_CLIENT_SECRET',extra:{token_access_type:'offline'}},
+  signIn:{authorize:'https://www.dropbox.com/oauth2/authorize',token:'https://api.dropboxapi.com/oauth2/token',scopes:['files.metadata.read','files.content.read','files.content.write'],clientIdEnv:'DROPBOX_CLIENT_ID',clientSecretEnv:'DROPBOX_CLIENT_SECRET',extra:{token_access_type:'offline'}},
   rateLimit:'Dropbox rations per user and app and answers HTTP 429 with Retry-After when asked too fast.',
-  notes:'Connected by signing in (connection.begin). The operator first creates an app at dropbox.com/developers/apps with the scopes files.metadata.read and files.content.read and the redirect address <PLATFORM_URL>/connect/back, and sets DROPBOX_CLIENT_ID (the app key) and DROPBOX_CLIENT_SECRET where the platform is started. Access tokens last four hours and are renewed by the platform.'},
+  notes:'Connected by signing in (connection.begin). The operator first creates an app at dropbox.com/developers/apps with the scopes files.metadata.read, files.content.read and files.content.write and the redirect address <PLATFORM_URL>/connect/back, and sets DROPBOX_CLIENT_ID (the app key) and DROPBOX_CLIENT_SECRET where the platform is started. Access tokens last four hours and are renewed by the platform.'},
  updates:'Live: each request reads the account as it is at that moment.',
  coverage:'One Dropbox account (the one that signed in): the files and folders it holds, and the rows of any data file in it.',
  operations:{
@@ -41,7 +41,7 @@ export const googleDriveSpec:SourceSpec={
  homepage:'https://drive.google.com',docs:'https://developers.google.com/drive/api/reference/rest/v3',base:'https://www.googleapis.com',
  terms:terms('The user','the Google Terms of Service and the Google APIs Terms of Service (with its User Data Policy)'),
  access:{auth:'key',keyEnv:'GOOGLE_DRIVE_ACCESS_TOKEN',perUser:true,
-  signIn:{authorize:'https://accounts.google.com/o/oauth2/v2/auth',token:'https://oauth2.googleapis.com/token',scopes:['https://www.googleapis.com/auth/drive.readonly'],clientIdEnv:'GOOGLE_DRIVE_CLIENT_ID',clientSecretEnv:'GOOGLE_DRIVE_CLIENT_SECRET',extra:{access_type:'offline',prompt:'consent'}},
+  signIn:{authorize:'https://accounts.google.com/o/oauth2/v2/auth',token:'https://oauth2.googleapis.com/token',scopes:['https://www.googleapis.com/auth/drive.readonly','https://www.googleapis.com/auth/drive.file'],clientIdEnv:'GOOGLE_DRIVE_CLIENT_ID',clientSecretEnv:'GOOGLE_DRIVE_CLIENT_SECRET',extra:{access_type:'offline',prompt:'consent'}},
   rateLimit:'12,000 requests a minute per project and per user by default; over it Google answers HTTP 403 or 429.',
   notes:'Connected by signing in (connection.begin). The operator first creates an OAuth client (type "Web application") in a Google Cloud project with the Drive API enabled and the redirect address <PLATFORM_URL>/connect/back, and sets GOOGLE_DRIVE_CLIENT_ID and GOOGLE_DRIVE_CLIENT_SECRET where the platform is started. drive.readonly is a restricted scope: beyond 100 users, or outside testing, Google asks the operator to have the app verified. Access tokens last an hour and are renewed by the platform.'},
  updates:'Live: each request reads the account as it is at that moment.',

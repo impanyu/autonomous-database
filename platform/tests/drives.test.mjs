@@ -1,0 +1,65 @@
+// A file sent to its owner's cloud drive and fetched back as a new version (drive.ts, drives.ts): only its owner
+// sends it, only to a drive the operator allows and the owner signed in to, never one marked to stay; what the drive
+// is asked is what its documentation says. The drives are played here: no request leaves the test.
+import test from 'node:test';import assert from 'node:assert/strict';import {scratch} from './_emit.mjs';
+const {at}=scratch('drives-test');
+const {openDb}=await at('open'),{serve}=await at('server'),access=await at('access'),layers=await at('layers'),files=await at('files'),drives=await at('drives'),connections=await at('connections'),o=await at('objects');
+process.env.PLATFORM_SECRET_KEY=process.env.PLATFORM_SECRET_KEY||'0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+files.useFileStore(files.memoryStore());const db=await openDb({memory:true});const s=await serve(db,{});test.after(async()=>{await s.close();await db.close();delete process.env.PLATFORM_DRIVES_OUT;});
+await access.firstAdmin(db);const boss=layers.callerFor('work','user:admin');for(const id of ['amy','bo'])await access.addUser(db,boss,{id,name:id,role:'member'});
+const key={};for(const id of ['amy','bo'])key[id]=await access.issueKey(db,boss,id);key.reads=(await access.newKey(db,boss,'amy',{readOnly:true})).key;const url='http://127.0.0.1:'+s.port;
+const up=async(who,name,body,q='at=mine')=>{const r=await fetch(url+'/files?name='+encodeURIComponent(name)+'&'+q,{method:'POST',headers:{authorization:'Bearer '+key[who]},body});const j=await r.json();assert.ok(j.ok,j.error);return j.file;};
+const call=async(who,method,args)=>{const r=await fetch(url+'/call',{method:'POST',headers:{authorization:'Bearer '+key[who],'content-type':'application/json'},body:JSON.stringify({method,args})});const j=await r.json();if(!j.ok)throw new Error(j.error);return j.result;};
+const text=b=>new TextDecoder().decode(b),bytes=t=>new TextEncoder().encode(t);
+// The drives, played: what was asked is kept, and each holds the files it was sent.
+const asked=[];const box={},gd={};let n=0;
+drives.useDriveNet(async(u,q)=>{asked.push({url:u,method:q.method,headers:q.headers,body:q.body});const ok=(v,h={})=>({status:200,headers:h,bytes:typeof v==='string'?bytes(v):v});const no=(st,m)=>({status:st,headers:{},bytes:bytes(m)});
+ if(q.headers.Authorization!=='Bearer token-of-amy')return no(401,'bad token');
+ if(u==='https://content.dropboxapi.com/2/files/upload'){const a=JSON.parse(q.headers['Dropbox-API-Arg']);let id=a.path.startsWith('id:')?a.path:null;if(id&&!box[id])return no(409,'path/not_found');if(!id){id='id:'+(++n);box[id]={name:a.path.slice(1)};}box[id].bytes=q.body;box[id].rev='00000000'+(++n);return ok(JSON.stringify({id,name:box[id].name,rev:box[id].rev,path_display:'/'+box[id].name}));}
+ if(u==='https://content.dropboxapi.com/2/files/download'){const a=JSON.parse(q.headers['Dropbox-API-Arg']),f=box[a.path];if(!f)return no(409,'path/not_found');return ok(f.bytes,{'dropbox-api-result':JSON.stringify({rev:f.rev})});}
+ let m=/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files(?:\/([^?]+))?\?uploadType=multipart&fields=/.exec(u);
+ if(m){const id=m[1]||'g'+(++n);if(m[1]&&!gd[id])return no(404,'not found');const raw=Buffer.from(q.body),b=q.headers['Content-Type'].split('boundary=')[1],parts=raw.toString('latin1').split('--'+b);gd[id]={meta:parts[1].split('\r\n\r\n')[1].trim(),type:/Content-Type: (.*)/.exec(parts[2])[1].trim(),bytes:Buffer.from(parts[2].split('\r\n\r\n').slice(1).join('\r\n\r\n').replace(/\r\n$/,''),'latin1')};return ok(JSON.stringify({id,webViewLink:'https://docs.google.com/document/d/'+id+'/edit',headRevisionId:'r'+(++n)}));}
+ m=/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/([^?]+)\?alt=media$/.exec(u);if(m)return gd[m[1]]?ok(new Uint8Array(gd[m[1]].bytes)):no(404,'not found');
+ return no(500,'unexpected '+u);});
+// amy has signed in to both drives (the tokens are put where a sign-in puts them); bo to none.
+for(const [id,base] of [['dropbox','https://api.dropboxapi.com'],['google_drive','https://www.googleapis.com']])await o.callTool(db,boss,'source.create',{id,data:{base,licence:'the user\'s own files',status:'on',per_user:true,operations:{files:{path:'/files',rows:'files'}}},reason:'a drive'});
+const connect=async(source)=>{const amy=access.callerOfUser({id:'amy',role:'member'});try{return await o.callTool(db,amy,'connection.connect',{source,secret:'token-of-amy'});}catch(e){return {error:e.message};}};
+const c1=await connect('dropbox'),c2=await connect('google_drive');
+const note=await up('amy','plan.docx','first words'),big=await up('amy','big.bin',new Uint8Array(6*1024*1024).fill(7)),folder=await call('amy','file.folder',{name:'Private'}),inside=await up('amy','secret.txt','hush','folder='+folder.id);
+
+test('the signing in is in place for the test',()=>{assert.equal(c1.error,undefined,String(c1.error));assert.equal(c2.error,undefined,String(c2.error));});
+test('nothing is sent to a drive the operator has not allowed; the list says what is allowed and signed in to',async()=>{
+ delete process.env.PLATFORM_DRIVES_OUT;const l=await call('amy','drive.list',{});assert.deepEqual(l.rows.map(r=>[r.id,r.allowed,r.signed_in]),[['dropbox',false,true],['google_drive',false,true]]);assert.match(l.note,/PLATFORM_DRIVES_OUT/);
+ await assert.rejects(call('amy','file.send',{id:note.id,to:'dropbox'}),/not allowed here/);assert.equal(asked.length,0,'no request was made');
+ process.env.PLATFORM_DRIVES_OUT='dropbox, google_drive, nonsense';assert.deepEqual((await call('amy','drive.list',{})).rows.map(r=>r.allowed),[true,true]);assert.deepEqual((await call('bo','drive.list',{})).rows.map(r=>r.signed_in),[false,false]);
+});
+test('Dropbox: a file is sent, worked on there, fetched back as a new version, and sent again over what was sent',async()=>{
+ const r=await call('amy','file.send',{id:note.id,to:'dropbox'});assert.equal(r.out.drive,'dropbox');assert.match(r.out.id,/^id:/);assert.match(r.out.url,/^https:\/\/www\.dropbox\.com\/home\?preview=plan\.docx$/);
+ const q=asked[asked.length-1];assert.deepEqual([q.url,q.method,q.headers['Content-Type'],JSON.parse(q.headers['Dropbox-API-Arg'])],['https://content.dropboxapi.com/2/files/upload','POST','application/octet-stream',{path:'/plan.docx',mode:{'.tag':'add'},autorename:true,mute:true}]);assert.equal(text(q.body),'first words');
+ assert.equal((await call('amy','file.fetch',{id:note.id})).unchanged,true,'nothing changed there yet');
+ box[r.out.id].bytes=bytes('words changed in Dropbox');const back=await call('amy','file.fetch',{id:note.id});assert.equal(back.fetched,true);
+ assert.equal(text(new Uint8Array(await (await fetch(url+'/files/'+note.id,{headers:{authorization:'Bearer '+key.amy}})).arrayBuffer())),'words changed in Dropbox');
+ const vs=(await call('amy','file.versions',{id:note.id})).versions;assert.equal(vs.length,2);assert.match(vs[0].why,/fetched back from Dropbox/);
+ const again=await call('amy','file.send',{id:note.id});assert.equal(again.out.id,r.out.id,'the same file there');assert.deepEqual(JSON.parse(asked[asked.length-1].headers['Dropbox-API-Arg']),{path:r.out.id,mode:{'.tag':'overwrite'},mute:true});
+ delete box[r.out.id];const fresh=await call('amy','file.send',{id:note.id});assert.notEqual(fresh.out.id,r.out.id,'deleted there, it is sent as a new file');
+ await assert.rejects(call('amy','file.fetch',{id:big.id}),/was not sent anywhere/);
+});
+test('Google Drive: the file goes as a multipart body, metadata first, and comes back by its id; a name that is not ASCII goes safely',async()=>{
+ const f=await up('amy','报告 2026.docx','word bytes');const r=await call('amy','file.send',{id:f.id,to:'google_drive'});assert.match(r.out.url,/^https:\/\/docs\.google\.com\//);
+ const q=asked[asked.length-1];assert.equal(q.method,'POST');assert.match(q.url,/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?uploadType=multipart&fields=id,webViewLink,headRevisionId$/);assert.match(q.headers['Content-Type'],/^multipart\/related; boundary=/);
+ assert.deepEqual([JSON.parse(Buffer.from(gd[r.out.id].meta,'latin1').toString('utf8')),gd[r.out.id].type,gd[r.out.id].bytes.toString()],[{name:'报告 2026.docx'},'application/vnd.openxmlformats-officedocument.wordprocessingml.document','word bytes']);
+ gd[r.out.id].bytes=Buffer.from('edited in Google Docs');assert.equal((await call('amy','file.fetch',{id:f.id})).fetched,true);
+ await call('amy','file.send',{id:f.id});assert.equal(asked[asked.length-1].method,'PATCH');assert.ok(asked[asked.length-1].url.includes('/files/'+r.out.id+'?'));
+ await assert.rejects(call('amy','file.send',{id:big.id,to:'google_drive'}),/larger than the 5 MB/);
+ const d=await up('amy','ünï.txt','x');await call('amy','file.send',{id:d.id,to:'dropbox'});assert.match(asked[asked.length-1].headers['Dropbox-API-Arg'],/^[\x20-\x7e]+$/,'the header is ASCII');assert.equal(JSON.parse(asked[asked.length-1].headers['Dropbox-API-Arg']).path,'/ünï.txt');
+});
+test('what is marked to stay is not sent, nor what lies in a folder that is; others do not send or fetch a person\'s file; refusals are plain',async()=>{
+ const before=asked.length;const plainly=re=>e=>{assert.match(e.message,re);assert.doesNotMatch(e.message,/undefined|NaN|Cannot read|\[object|token-of-amy/);return true;};
+ assert.equal((await call('amy','file.stay',{id:folder.id,stays:true})).stays,true);await assert.rejects(call('amy','file.send',{id:inside.id,to:'dropbox'}),plainly(/The folder "Private" is marked to stay/));
+ await call('amy','file.stay',{id:folder.id,stays:false});await call('amy','file.stay',{id:inside.id,stays:true});await assert.rejects(call('amy','file.send',{id:inside.id,to:'dropbox'}),plainly(/"secret.txt" is marked to stay/));
+ await assert.rejects(call('amy','file.stay',{id:inside.id}),plainly(/stays is true/));await assert.rejects(call('amy','file.send',{id:folder.id,to:'dropbox'}),plainly(/is a folder/));
+ await assert.rejects(call('amy','file.send',{id:note.id,to:'box'}),plainly(/to names the drive: dropbox or google_drive/));await assert.rejects(call('reads','file.send',{id:note.id,to:'dropbox'}),plainly(/only reads/));
+ await call('amy','file.share',{id:note.id,with:['bo']});await assert.rejects(call('bo','file.send',{id:note.id,to:'dropbox'}),e=>!/undefined/.test(e.message));await assert.rejects(call('bo','file.fetch',{id:note.id}),e=>!/undefined/.test(e.message));
+ const mine=await up('bo','own.txt','x');await assert.rejects(call('bo','file.send',{id:mine.id,to:'dropbox'}),plainly(/You have not signed in to Dropbox/));
+ assert.equal(asked.length,before,'no refused call asked a drive anything');
+});

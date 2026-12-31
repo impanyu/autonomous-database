@@ -170,6 +170,8 @@ Layer: io_in. A file that came in: its name, the key of its bytes in the file st
 | `trashed` | date |  | When it was put in the bin; left out while it is in use. |
 | `shared` | list |  | Who else reads it: user ids, or ["members"] for everyone signed in. A shared folder shares what is in it. |
 | `from` | text |  | How it came: upload, page, source or made. |
+| `out` | json |  | Where it was sent to be worked on, when it was: {drive, id, rev, url, at, version} — the drive, the file there, and which version went (file.send, file.fetch). |
+| `stays` | flag |  | Yes: it is not sent out of the platform, nor is anything in it when it is a folder (file.stay). |
 
 | Action | Does | On |
 |---|---|---|
@@ -188,6 +190,9 @@ Layer: io_in. A file that came in: its name, the key of its bytes in the file st
 | `file.look` | What a file holds, read for looking at it ({id}): the sheets of a workbook and the rows of one ({how: {sheet: "2024"}}), the words of a Word file or a PDF line by line, the words of each slide of a presentation, the entries of a zip and one of them read ({how: {entry: "data.csv"}}), the rows of a table file. {version} reads an earlier content. The first 2,000 rows are given, and it is said when there are more | one object ({id}) |
 | `file.parts` | The words of an Office file by their places ({id}): the paragraphs of a Word file ("p1", "p2", …), the paragraphs of each slide of a presentation ("s1.p1"), the cells of one sheet of a workbook ("B3"; {how: {sheet}} names the sheet). What file.edit changes | one object ({id}) |
 | `file.edit` | Change the words of an Office file in place ({id, changes: [{at: "p3", text: "the new words"}]}; the places are those file.parts gives). Only the words change — the fonts, the pictures, the layout and the formulas stay — and the file is one version on. A cell worked out by a formula is not changed. {version} is the version the places were read from: the change is refused when the file has moved on | one object ({id}) |
+| `file.send` | Send a file of your own to your cloud drive ({id, to: "dropbox" \| "google_drive"}) to work on it there in that drive's own editor; the answer has out.url, where it is opened. Sent again, it replaces what was sent before. Not a file marked to stay, nor one in a folder that is | one object ({id}) |
+| `file.fetch` | Fetch a file back from the drive it was sent to ({id}): what is there now becomes a new version here; unchanged: true when it is the same | one object ({id}) |
+| `file.stay` | Mark a file or a folder to stay in the platform ({id, stays: true}): it is not sent to any drive, nor is anything in the folder; {stays: false} lifts it | one object ({id}) |
 | `file.revert` | Bring back the content a file had at an earlier version ({id, version}): the file goes one version on and holds what it held then | one object ({id}) |
 
 ### `source` — Source
