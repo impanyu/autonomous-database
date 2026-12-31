@@ -43,9 +43,9 @@ Layer: each object names its layer (layer). A class of objects: its layer, its f
 | `class.find` | Find objects by words in every class you may read at once ({q: "harbour cafe"}): the hits gathered by class — a few of each (limit, 5 unless said, 20 at most) with how many there are in all — from the fields each class marks searchable. Classes of the data layer unless {layers: [ … ]} or {classes: [ … ]} say otherwise; <class>.list({q}) reads on in one class | the whole class |
 | `class.embed` | Bring up to date the vectors of the fields marked semantic (one class, or all): only what changed is read again; nothing is done when no model serves embed | the whole class |
 
-### `job` — Job
+### `job` — Program
 
-Layer: each object names its layer (layer). An asynchronous program of a layer: a stored script started by a timer, a message or by hand; each run leaves a report. (What a class's objects can do is a method, written in the class.)
+Layer: each object names its layer (layer). An asynchronous program of a layer (its class is named job): a stored script started by a timer, a message or by hand; each run leaves a report. (What a class's objects can do is a method, written in the class.)
 
 | Field | Type | Marks | Means |
 |---|---|---|---|
