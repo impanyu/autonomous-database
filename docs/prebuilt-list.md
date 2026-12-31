@@ -9,7 +9,7 @@
 
 ---
 
-## 一、组件（141 个）
+## 一、组件（143 个）
 
 ### 1. 列表与记录（13）
 表格（table）、列表（list）、卡片（cards）、单条记录（record）、并排对比（compare）、交叉表（crosstab）、标签（tags）、人员名录（people）、链接集（links）、文件夹（folder）、文件列表（files）、问答折叠（faq）、引语（quote）
@@ -21,7 +21,7 @@
 条形图（bar）、柱状图（column）、堆叠条（stacked）、折线图（line）、面积图（area）、堆叠面积（layers）、占比环图（pie）、散点图（scatter）、气泡图（bubble）、热力图（heatmap）、迷你折线（sparklines）、小多图（multiples）
 
 ### 4. 统计与分析图表（17）
-直方图（histogram）、箱线图（boxplot）、帕累托图（pareto）、控制图（control）、瀑布图（waterfall）、漏斗图（funnel）、雷达图（radar）、矩形树图（treemap）、马赛克图（marimekko）、同期群网格（cohort）、排名变化（bump）、名次升降（ladder）、高低区间（range）、双侧对比（pyramid）、前后斜线（slope）、K 线图（candlestick）、词云（wordcloud）
+直方图（histogram）、箱线图（boxplot）、帕累托图（pareto）、控制图（control）、瀑布图（waterfall）、漏斗图（funnel）、雷达图（radar）、矩形树图（treemap）、马赛克图（marimekko）、双层环图（sunburst）、全年日历热力图（yearmap）、同期群网格（cohort）、排名变化（bump）、名次升降（ladder）、高低区间（range）、双侧对比（pyramid）、前后斜线（slope）、K 线图（candlestick）、词云（wordcloud）
 
 ### 5. 关系与结构（6）
 树（tree）、组织架构图（orgchart）、关系网络（network）、流向图（flow）、路径（path）、步骤（steps）
