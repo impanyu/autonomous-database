@@ -369,6 +369,8 @@ async function versionsOf(db:Db,f:F):Promise<Version[]>{
   if('key' in ch)key=ch.key.from??null;if('size' in ch)size=ch.size.from??null;}
  return out;
 }
+// Whether the caller may read a file (a refusal in the file's own words when not).
+export async function mayOpen(db:Db,c:Caller,id:unknown):Promise<void>{await open(db,c,id);}
 export async function versions(db:Db,c:Caller,a:{id?:unknown}):Promise<Row>{
  const {f}=await open(db,c,a.id);if(isFolder(f))throw new Error('"'+String(f.data.name||f.id)+'" is a folder: a file has versions.');
  return {id:f.id,name:String(f.data.name||f.id),versions:(await versionsOf(db,f)).map(v=>({version:v.version,at:v.at,by:v.by,why:v.why,size:v.size,current:v.current}))};

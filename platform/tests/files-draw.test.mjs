@@ -55,6 +55,7 @@ test('a size and a time are said shortly',()=>{
 test('the Data page: the address says the class, the object, the words, the order and the conditions; the conditions are said as a list takes them',()=>{
  const s={cls:'orders_demo',id:'o 1',q:'tea pot',sort:'-units',conds:[{field:'units',how:'gte',value:'7'},{field:'region',how:'is',value:'North & East'},{field:'product',how:'has',value:'tea'}]};
  assert.deepEqual(plain(T.dxFrom(T.dxHash(s))),s);assert.equal(T.dxHash({cls:null}),'#/data');assert.deepEqual(plain(T.dxFrom('#/data')),{cls:null,id:null,q:'',sort:'',conds:[]});
+ assert.equal(T.dxHash({cls:'a',id:'x',big:true}),'#/data/a?id=x&big=1');assert.equal(T.dxFrom('#/data/a?id=x&big=1').big,true);assert.equal(T.dxHash({cls:'a',big:true}),'#/data/a','large is of one object');
  assert.equal(T.dxFrom('#/files/mine'),null);assert.equal(T.dxFrom('#/page/x'),null);assert.equal(T.fxFrom('#/data/x'),null);
  const fields=[{key:'units',type:'number'},{key:'region',type:'text'},{key:'product',type:'text'},{key:'paid',type:'flag'},{key:'day',type:'date'}];
  assert.deepEqual(plain(T.whereOf(s.conds,fields)),{units:{gte:7},region:'North & East',product:{contains:'tea'}});

@@ -56,6 +56,14 @@ see what it took (`sources`), an administrator opens anyone's with `of`. A key t
 | `file.versions` | `{id}` | `{id, name, versions: [{version, at, by, why, size, current}]}`, newest first |
 | `file.revert` | `{id, version}` | the file, one version on |
 
+### What is said about an object
+
+| call | arguments | answers |
+|---|---|---|
+| `comment.of` | `{about: "<class>:<id>"}` | `{about, rows: [{id, text, by, at, mine?}], total}`, oldest first — for whoever may read the object |
+| `comment.add` | `{about, text}` | the comment; whoever may read the object may say something about it |
+| `comment.remove` | `{id}` | `{id, removed: true}`; the one who said it, or an administrator |
+
 A file, wherever it is listed: `{id, name, folder, type, kind, size, changed, owner, parent, shared, from?, trashed?,
 note?, version}`; a folder has `items` in place of `kind` and `size`. `type` is the kind of thing by the ending of the
 name (table, text, image, pdf, doc, sheet, slides, audio, video, geo, model, archive, code, other, folder — the table

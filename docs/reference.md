@@ -66,6 +66,23 @@ Layer: each object names its layer (layer). An asynchronous program of a layer: 
 | `job.install` | Make a job of a pattern of the library ({id, params: {…}}): an ordinary job of its layer, with what it is told written at its top; {name} names it, {every: "1d" \| "off"} says when it runs | one object ({id}) |
 | `job.run` | Run a job of your layer now ({id, args?}) and return its report | one object ({id}) |
 
+### `comment` — Comment
+
+Layer: data. What someone said about an object: which object (about: "<class>:<id>"), the words, and who said them. Whoever may read the object reads and adds its comments (comment.of({about}), comment.add({about, text})); a comment is taken back by the one who said it or an administrator (comment.remove({id})).
+
+| Field | Type | Marks | Means |
+|---|---|---|---|
+| `id` | text |  | The object id (given at create, or assigned). |
+| `about` | text | required | The object it is about, "<class>:<id>". |
+| `text` | text | required | What is said. |
+| `by` | text |  | Who said it (a user id). |
+
+| Action | Does | On |
+|---|---|---|
+| `comment.of` | What has been said about an object ({about: "<class>:<id>"}), oldest first: {rows: [{id, text, by, at, mine?}], total}. Whoever may read the object reads its comments | the whole class |
+| `comment.add` | Say something about an object ({about: "<class>:<id>", text}): whoever may read the object may. The comment, with who said it and when | the whole class |
+| `comment.remove` | Take a comment back ({id}): the one who said it, or an administrator | one object ({id}) |
+
 ### `feed` — Feed
 
 Layer: data. How a class gets data: from a source — which operation is asked, with what parameters — or from what the refinery worked out (from: a class of the refine layer); which column is which field (map: field ← column), which column names the object (key), and how often. What comes in from outside and what is worked out both enter the data layer this one way, and only from the data layer is anything shown. A class may have several feeds; running one makes the objects not there, changes those that differ and leaves the rest (feed.run), and every change says the source it came from.
