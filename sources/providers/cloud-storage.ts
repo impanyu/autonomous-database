@@ -117,3 +117,42 @@ return {id:'onedrive',name:'OneDrive',description:'A user\'s own OneDrive: the f
    return {title:name,source:'Microsoft Graph v1.0 (the connected account): item '+a.id+(m.lastModifiedDateTime?', as of '+m.lastModifiedDateTime:''),rows:rows.slice(0,a.count||1000)};}),
 ]};
 })();
+
+// ── Box: GET api.box.com/2.0/…, studied 2026-12-31 from developer.box.com/reference (no account: never asked live).
+//    A folder is listed in pages by marker; a search in pages by offset; a file's bytes come by a redirection to
+//    dl.boxcloud.com, which the platform's door follows without the token (another origin). Read on the pages: the two
+//    addresses, limit ≤1000 (folder) and ≤200 (search), usemarker/next_marker, the top folder's id 0, the scopes, the
+//    429 with retry-after. Not read on the pages: that size, modified_at, created_at, parent and modified_by are
+//    given when named in `fields`; whether the redirection's address needs the token ──
+export const box:ProviderDef=(()=>{
+const KEY='BOX_ACCESS_TOKEN',API='https://api.box.com/2.0/',FIELDS='type,id,name,size,modified_at,created_at,parent,modified_by';
+const ID=/^[0-9]{1,30}$/;
+const auth=(c:ToolCtx):Record<string,string>=>{const key=c.env(KEY);
+ if(!key)throw Error('Box is asked with a user\'s own account: ask through a connection (connection.begin({source: "box"}) gives the address where its user signs in).');
+ return {Authorization:'Bearer '+key};};
+const refused=(what:string)=>(e:unknown):never=>{
+ if(e instanceof PublicHttpError&&e.status===401)throw Error('Box did not accept this connection (HTTP 401): access was withdrawn or ran out. Its user signs in again.');
+ if(e instanceof PublicHttpError&&e.status===404)throw Error('Box has no '+what+' with that id that this account may read (HTTP 404).');
+ throw e;};
+const told=(x:Obj):Obj=>({id:x.id??null,kind:x.type==='folder'?'folder':x.type==='web_link'?'link':'file',name:x.name??null,size:typeof x.size==='number'?x.size:null,modified:x.modified_at??null,created:x.created_at??null,
+ folder_id:x.parent?.id??null,folder:x.parent?.name??null,modified_by:x.modified_by?.name??null,link:x.id&&x.type!=='web_link'?'https://app.box.com/'+(x.type==='folder'?'folder':'file')+'/'+x.id:null});
+return {id:'box',name:'Box',description:'A user\'s own Box: the files in it, found by words, and a data file read into rows.',tools:[
+ tool('files','The files and folders directly in a folder (default the top folder).',
+  {folder:opt(str('The folder: its id, from files. Default: the top folder (0).',30,ID)),count:count('entries',50000)},
+  async(a,c)=>{const want=a.count||1000,rows:Obj[]=[];let marker='';
+   for(;;){const r=await c.http.json(API+'folders/'+(a.folder||'0')+'/items?usemarker=true&limit='+Math.min(1000,want)+'&fields='+FIELDS+(marker?'&marker='+encodeURIComponent(marker):''),{headers:auth(c),noCache:true}).catch(refused('folder')) as Obj;
+    rows.push(...(r?.entries||[]));marker=typeof r?.next_marker==='string'?r.next_marker:'';if(!marker||rows.length>=want||!(r.entries||[]).length)break;}
+   return {title:'Box files',source:'Box API 2.0 (the connected account)',rows:rows.slice(0,want).map(told)};}),
+ tool('find','The files and folders whose name, description or content holds some words.',
+  {words:str('The words to find.',200),kind:opt(str('Only "file" or only "folder".',6,/^(file|folder)$/)),count:count('entries',2000)},
+  async(a,c)=>{const want=a.count||100,rows:Obj[]=[];
+   for(let offset=0;rows.length<want&&offset<=10000;offset+=200){const r=await c.http.json(API+'search?query='+encodeURIComponent(a.words)+(a.kind?'&type='+a.kind:'')+'&limit=200&offset='+offset+'&fields='+FIELDS,{headers:auth(c),noCache:true}).catch(refused('search')) as Obj;
+    const got=r?.entries||[];rows.push(...got);if(got.length<200)break;}
+   return {title:'Box: '+a.words,source:'Box API 2.0 search (the connected account)',rows:rows.slice(0,want).map(told)};}),
+ tool('table','One data file (CSV, TSV, JSON, Excel .xlsx, or a .zip holding one) read into rows: its columns are the file\'s own.',
+  {id:str('The file\'s id, from files or find.',30,ID),sheet,count:count('rows',50000)},
+  async(a,c)=>{const m=await c.http.json(API+'files/'+a.id+'?fields=type,id,name,size,modified_at',{headers:auth(c),noCache:true}).catch(refused('file')) as Obj;const name=String(m?.name||a.id);
+   const rows=await tableFromBytes(await bytesOf(c,API+'files/'+a.id+'/content',auth(c),m?.size,name),{name,sheet:a.sheet});
+   return {title:name,source:'Box API 2.0 (the connected account): file '+a.id+(m?.modified_at?', as of '+m.modified_at:''),rows:rows.slice(0,a.count||1000)};}),
+]};
+})();

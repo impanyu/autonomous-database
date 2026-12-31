@@ -93,3 +93,36 @@ export const onedriveSpec:SourceSpec={
  },
  check:{operation:'files',args:{count:1},expect:{minRows:1,fields:['id','name']}},
 };
+
+const boxFields:FieldSpec[]=[{name:'id',means:'The item\'s id: what table and folder take',type:'id'},{name:'kind',means:'file, folder or link (a bookmark to a web address)',type:'string'},{name:'name',means:'Its name, with extension',type:'string'},
+ {name:'size',means:'Size; a folder\'s is the total of what is in it',unit:'bytes',type:'number'},{name:'modified',means:'When it was last changed',unit:'ISO 8601, with offset',type:'date'},{name:'created',means:'When it was created',unit:'ISO 8601, with offset',type:'date'},
+ {name:'folder_id',means:'The folder it is in (0 is the top folder)',type:'id'},{name:'folder',means:'That folder\'s name',type:'string'},{name:'modified_by',means:'Name of who last changed it',type:'string'},{name:'link',means:'Where it opens in a browser',type:'url'}];
+export const boxSpec:SourceSpec={
+ id:'box',name:'Box',publisher:'Box, Inc.',firstHand:true,
+ homepage:'https://www.box.com',docs:'https://developer.box.com/reference/',base:'https://api.box.com',
+ terms:{licence:'The user\'s own files, under the Box Terms of Service and the Box Developer Agreement',use:'The files belong to the account holder who connected them; what is read from them is theirs alone to see among the platform\'s users. The platform asks for permission to read only and writes nothing there. The user may withdraw the platform\'s access at any time in their account, and connection.disconnect forgets the token here.'},
+ access:{auth:'key',keyEnv:'BOX_ACCESS_TOKEN',perUser:true,
+  signIn:{authorize:'https://account.box.com/api/oauth2/authorize',token:'https://api.box.com/oauth2/token',scopes:['root_readonly'],clientIdEnv:'BOX_CLIENT_ID',clientSecretEnv:'BOX_CLIENT_SECRET'},
+  rateLimit:'1,000 requests a minute per user; searches 6 a second and 60 a minute per user. Over it Box answers HTTP 429 with retry-after (seconds).',
+  notes:'Connected by signing in (connection.begin). The operator first creates a Custom App with "User Authentication (OAuth 2.0)" in the Box Developer Console with the scope "Read all files and folders stored in Box" and the redirect address <PLATFORM_URL>/connect/back, and sets BOX_CLIENT_ID and BOX_CLIENT_SECRET where the platform is started. Not verified against a live account.'},
+ updates:'Live: each request reads the account as it is at that moment.',
+ coverage:'One Box account (the one that signed in): the files and folders it may see, and the rows of any data file among them.',
+ operations:{
+  files:{means:'The files and folders directly in a folder — by default the top folder.',
+   params:{folder:{type:'string',means:'The folder: its id, from files. Default: the top folder (0).',example:'12345678'},count:count('entries')},
+   returns:{shape:'records',paging:'up to 1,000 a request (limit); the next page is marker=<next_marker> with usemarker=true',fields:boxFields},
+   examples:[{args:{},finds:'What is in the top folder.'},{args:{folder:'12345678',count:500},finds:'Up to 500 items of that folder.'}],
+   pitfalls:['Only what is directly in the folder is listed: walk folders with folder, or use find.']},
+  find:{means:'The files and folders whose name, description or content holds some words.',
+   params:{words:{type:'string',means:'The words to find.',example:'budget 2026',required:true},kind:{type:'string',means:'Only "file" or only "folder".',example:'file'},count:{type:'integer',means:'How many entries (default 100, up to 2,000).'}},
+   returns:{shape:'records',paging:'up to 200 a request (limit); the next page is offset; an offset over 10,000 is refused',fields:boxFields},
+   examples:[{args:{words:'budget 2026'},finds:'The 100 best matches for those words.'},{args:{words:'invoice',kind:'file',count:500},finds:'Up to 500 files matching "invoice".'}],
+   pitfalls:['Order is by relevance, as Box judges it.','A file just added may take a while to be found.']},
+  table:{means:'One data file (CSV, TSV, JSON, Excel .xlsx, or a .zip holding one) read into rows.',
+   params:{id:{type:'string',means:'The file\'s id, from files or find.',example:'987654321',required:true},sheet,count:count('rows')},
+   returns:{shape:'table',fields:rowsOf,limits:'Files up to 25 MB; up to 50,000 rows a call.'},
+   examples:[{args:{id:'987654321'},finds:'The first 1,000 rows of that file.'}],
+   pitfalls:tablePitfalls},
+ },
+ check:{operation:'files',args:{count:1},expect:{minRows:1,fields:['id','name']}},
+};

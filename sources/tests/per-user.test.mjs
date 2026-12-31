@@ -27,7 +27,7 @@ test('the three are described as asked per user: the key they are handed, an add
  assert.deepEqual(Object.keys(all.shopify.describe.operations).sort(),['customers','inventory_levels','orders','products']);
  assert.deepEqual(Object.keys(all.woocommerce.describe.operations).sort(),['customers','orders','products']);
  // nothing else became per user, and a setting in an address is for those only
- assert.deepEqual(Object.entries(all).filter(([,s])=>s.describe.per_user!==undefined).map(([id])=>id).sort(),['activecampaign','aircall','airtable','asana','bamboohr','baserow','betterstack','bigcommerce','bigquery','bitbucket','brevo','calcom','calendly','chargebee','clickup','clockify','close','coda','confluence','copper','datadog','dropbox','easypost','fathom','figma','freshdesk','front','github_account','gitlab','google_ads','google_analytics','google_drive','gorgias','greenhouse','harvest','helpscout','hubspot','intercom','jira','klaviyo','lever','linear','linkedin_ads','loyverse','mailchimp','mailerlite','mailgun','meta_ads','miro','mixpanel','mollie','monday','mysql','netlify','notion','onedrive','opsgenie','paddle','pagerduty','pandadoc','paypal','pipedrive','postgres','posthog','postmark','quickbooks','recurly','render','rollbar','salesforce','search_console','sendgrid','sentry','shippo','shipstation','shopify','slack','smartsheet','snowflake','square','squarespace','statuspage','stripe','surveymonkey','tiktok_ads','toggl','trello','twilio','typeform','webflow','woocommerce','wrike','xero','zendesk']);
+ assert.deepEqual(Object.entries(all).filter(([,s])=>s.describe.per_user!==undefined).map(([id])=>id).sort(),['activecampaign','aircall','airtable','asana','bamboohr','baserow','betterstack','bigcommerce','bigquery','bitbucket','box','brevo','calcom','calendly','chargebee','clickup','clockify','close','coda','confluence','copper','datadog','dropbox','easypost','fathom','figma','freshdesk','front','github_account','gitlab','google_ads','google_analytics','google_drive','gorgias','greenhouse','harvest','helpscout','hubspot','intercom','jira','klaviyo','lever','linear','linkedin_ads','loyverse','mailchimp','mailerlite','mailgun','meta_ads','miro','mixpanel','mollie','monday','mysql','netlify','notion','onedrive','opsgenie','paddle','pagerduty','pandadoc','paypal','pipedrive','postgres','posthog','postmark','quickbooks','recurly','render','rollbar','salesforce','search_console','sendgrid','sentry','shippo','shipstation','shopify','slack','smartsheet','snowflake','square','squarespace','statuspage','stripe','surveymonkey','tiktok_ads','toggl','trello','twilio','typeform','webflow','woocommerce','wrike','xero','zendesk']);
  assert.equal(Object.values(all).filter(s=>/[{}]/.test(String(s.describe.base))).length,19);        // ActiveCampaign's host, Confluence's site, Typeform's host, Intercom's host, Freshdesk's domain, Pipedrive's domain, Shopify's shop, WooCommerce's site, Mailchimp's data centre, Zendesk's subdomain, Jira's site, Salesforce's domain, a database's host (two engines), Snowflake's account
  assert.equal(all.stripe.paces['api.stripe.com'],100);assert.equal(all.stripe.paces['*'],undefined);
  assert.equal(all.woocommerce.paces['*'],500);                  // a shop's own server, whatever its host: two requests a second at most
@@ -335,4 +335,24 @@ test('onedrive: signed in to at Microsoft; a folder is listed page by page only 
  await assert.rejects(()=>run('onedrive','table',{id:'ITEM1'},x),/is a folder/);await assert.rejects(()=>run('onedrive','table',{id:'ITEM9'},x),/gave no address/);
  await assert.rejects(()=>run('onedrive','files',{},exitsOf({keyName:'ONEDRIVE_ACCESS_TOKEN',json:async()=>({})})),/through a connection/);
  await assert.rejects(()=>run('onedrive','files',{},exitsOf({key:'k',keyName:'ONEDRIVE_ACCESS_TOKEN',json:async()=>{throw refusal(401,'graph.microsoft.com','InvalidAuthenticationToken');}})),/signs in again/);
+});
+
+test('box: signed in to at Box asking to read only; a folder is listed by marker, words are found by offset, a file is read through Box\'s own address',async()=>{
+ const d=all.box.describe;assert.deepEqual([d.per_user,d.key_name,d.sign_in.client_id,new URL(d.sign_in.authorize).host,new URL(d.sign_in.token).host,d.sign_in.scopes],[true,'BOX_ACCESS_TOKEN','BOX_CLIENT_ID','account.box.com','api.box.com',['root_readonly']]);
+ assert.deepEqual(specProblems(LIBRARY_SPECS.find(s=>s.id==='box')),[]);
+ const item=(i,more={})=>({type:'file',id:String(100+i),name:'f'+i+'.csv',size:12,modified_at:'2026-12-01T00:00:00-08:00',created_at:'2026-11-01T00:00:00-08:00',parent:{id:'0',name:'All Files'},modified_by:{name:'Ada'},...more});
+ const x=exitsOf({key:'box.fake',keyName:'BOX_ACCESS_TOKEN',
+  json:async url=>{const u=new URL(url);
+   if(u.pathname.endsWith('/items'))return u.searchParams.get('marker')?{entries:[item(3)]}:{entries:[item(1,{type:'folder',name:'Reports'}),item(2)],next_marker:'m2'};
+   if(u.pathname.endsWith('/search'))return {entries:Number(u.searchParams.get('offset'))?[item(9)]:Array.from({length:200},(_,i)=>item(i))};
+   return item(2);},
+  raw:async()=>csv('day,amount\n2026-12-01,10\n')});
+ const r=await run('box','files',{},x);assert.deepEqual(r.rows.map(f=>[f.id,f.kind,f.folder_id,f.modified_by,f.link]),[['101','folder','0','Ada','https://app.box.com/folder/101'],['102','file','0','Ada','https://app.box.com/file/102'],['103','file','0','Ada','https://app.box.com/file/103']]);
+ assert.deepEqual(x.calls.map(c=>[new URL(c.url).pathname,q(c.url).get('usemarker'),q(c.url).get('marker'),c.o.headers.Authorization]),[['/2.0/folders/0/items','true',null,'Bearer box.fake'],['/2.0/folders/0/items','true','m2','Bearer box.fake']]);
+ const before=x.calls.length,f=await run('box','find',{words:'budget 2026',kind:'file',count:201},x);assert.equal(f.rows.length,201);
+ assert.deepEqual(x.calls.slice(before).map(c=>[q(c.url).get('query'),q(c.url).get('type'),q(c.url).get('limit'),q(c.url).get('offset')]),[['budget 2026','file','200','0'],['budget 2026','file','200','200']]);
+ const t=await run('box','table',{id:'102'},x);assert.deepEqual(Object.keys(t.rows[0]),['day','amount']);const got=x.calls.at(-1);assert.deepEqual([got.how,got.url,got.o.headers.Authorization],['raw','https://api.box.com/2.0/files/102/content','Bearer box.fake']);
+ await assert.rejects(()=>run('box','files',{folder:'../x'},x));
+ await assert.rejects(()=>run('box','files',{},exitsOf({keyName:'BOX_ACCESS_TOKEN',json:async()=>({})})),/through a connection/);
+ await assert.rejects(()=>run('box','files',{},exitsOf({key:'k',keyName:'BOX_ACCESS_TOKEN',json:async()=>{throw refusal(401,'api.box.com','');}})),/signs in again/);
 });
