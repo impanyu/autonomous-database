@@ -7,7 +7,7 @@ const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1];
 const from=script.indexOf('// ── Files: a person\'s files'),to=script.lastIndexOf('\nstart();');assert.ok(from>0&&to>from);
 const node=()=>({addEventListener(){},appendChild(){},classList:{add(){},remove(){},toggle(){},contains(){return false}}});
 const ctx={show:v=>v===null||v===undefined?'':String(v),lab:k=>{k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)},WORDS:{},L:s=>s,two:n=>(n<10?'0':'')+n,sv:node,el:node,$:node,window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null},body:node()},location:{hash:''},localStorage:{getItem(){return null},setItem(){}},Date,JSON,Math,Number,String,Object,Array,Promise,URL,isFinite,setTimeout,decodeURIComponent,encodeURIComponent};
-vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,isGrid:isGrid,gridFits:gridFits,gridSquare:gridSquare,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace,matchCol:matchCol,mappedRows:mappedRows,sumWord:sumWord,groupBy:groupBy,dayOf:dayOf,monthGrid:monthGrid,boardField:boardField};',ctx);
+vm.createContext(ctx);vm.runInContext(script.slice(from,to)+'\nthis.T={fxHash:fxHash,fxFrom:fxFrom,viewsOf:viewsOf,editable:editable,isPicture:isPicture,pictureType:pictureType,turnedSize:turnedSize,cutBox:cutBox,cutPixels:cutPixels,isGrid:isGrid,gridFits:gridFits,gridSquare:gridSquare,csvRows:csvRows,csvText:csvText,sepOf:sepOf,asRecords:asRecords,profile:profile,recordsOf:recordsOf,sizeWord:sizeWord,whenWord:whenWord,countWord:countWord,extOf:extOf,dxHash:dxHash,dxFrom:dxFrom,whereOf:whereOf,condWord:condWord,colsOf:colsOf,titleOf:titleOf,cellWord:cellWord,csvOf:csvOf,fdHash:fdHash,fdFrom:fdFrom,fdArgs:fdArgs,isOffice:isOffice,colLetters:colLetters,cellPlace:cellPlace,matchCol:matchCol,mappedRows:mappedRows,sumWord:sumWord,groupBy:groupBy,dayOf:dayOf,monthGrid:monthGrid,boardField:boardField};',ctx);
 const T=ctx.T,plain=v=>JSON.parse(JSON.stringify(v));
 
 test('the address says where one is among the files, and is read back the same',()=>{
@@ -99,4 +99,14 @@ test('a table file is changed cell by cell when it fits the grid: ragged rows ar
  assert.deepEqual(plain(T.gridSquare([['a','b','c'],['1'],['2','3']])),[['a','b','c'],['1','',''],['2','3','']]);
  assert.equal(T.gridFits([['a'],['1']]),true);assert.equal(T.gridFits(Array.from({length:501},()=>['x'])),false);assert.equal(T.gridFits([Array.from({length:41},()=>'x')]),false);
  const back=T.csvText(T.gridSquare(T.csvRows('name,note\n"Ada, first","said ""hi"""\nBo\n',',')),',');assert.deepEqual(plain(T.csvRows(back,',')),[['name','note'],['Ada, first','said "hi"'],['Bo','']]);
+});
+
+test('a picture is turned and cut by numbers: the size after quarter turns, the part dragged out as fractions, and that part in whole pixels inside the picture',()=>{
+ for(const n of ['a.png','B.JPG','c.jpeg','d.webp'])assert.equal(T.isPicture({name:n}),true,n);for(const n of ['a.gif','a.svg','a.pdf'])assert.equal(T.isPicture({name:n}),false,n);
+ assert.deepEqual([T.pictureType('a.png'),T.pictureType('a.JPG'),T.pictureType('a.webp')],['image/png','image/jpeg','image/webp']);
+ assert.deepEqual([plain(T.turnedSize(400,300,0)),plain(T.turnedSize(400,300,1)),plain(T.turnedSize(400,300,2)),plain(T.turnedSize(400,300,3))],[{w:400,h:300},{w:300,h:400},{w:400,h:300},{w:300,h:400}]);
+ assert.deepEqual(plain(T.cutBox({x:0.75,y:0.5},{x:0.25,y:0.25})),{x:0.25,y:0.25,w:0.5,h:0.25},'dragged backwards, it is the same part');
+ assert.deepEqual(plain(T.cutBox({x:-0.5,y:0.5},{x:2,y:1.5})),{x:0,y:0.5,w:1,h:0.5},'kept inside the picture');assert.equal(T.cutBox({x:0.5,y:0.5},{x:0.505,y:0.9}),null,'a click is not a part');
+ assert.deepEqual(plain(T.cutPixels({x:0.25,y:0.25,w:0.5,h:0.25},400,300)),{x:100,y:75,w:200,h:75});assert.deepEqual(plain(T.cutPixels(null,400,300)),{x:0,y:0,w:400,h:300});
+ const p=T.cutPixels({x:0.999,y:0.999,w:0.5,h:0.5},10,10);assert.ok(p.w>=1&&p.h>=1&&p.x+p.w<=10&&p.y+p.h<=10);
 });
