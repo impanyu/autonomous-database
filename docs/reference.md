@@ -419,7 +419,7 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 
 What is at hand before anything is written. Each is asked about in full where it is used: `describe`, `component.list`, `page.library`, `job.library`, `source.library`.
 
-### Refinery tools (104)
+### Refinery tools (243)
 
 | Tool | Told | Does |
 |---|---|---|
@@ -433,11 +433,13 @@ What is at hand before anything is written. Each is asked about in full where it
 | `biz.cohorts` | `{rows, customer, date, every?, amount?}` | Whether the customers won in one period still buy in the next ones |
 | `biz.customers` | `{rows, customer, date, amount?, today?}` | Each customer from the rows of what they bought (orders, payments, visits) |
 | `biz.cycle` | `{revenue, cost, receivables, inventory?, payables?, days?}` | How long money is tied up in the trade (the cash conversion cycle) |
+| `biz.depreciation` | `{cost, years, salvage?, method?, start?}` | What a thing bought is worth year by year |
 | `biz.funnel` | `{rows, who, step, steps, date?}` | Where people drop out on the way through steps in order ({steps |
 | `biz.headcount` | `{rows, hired, left?, by?, months?, today?}` | How a staff grows and turns over, from the rows of people |
 | `biz.lifetime` | `{rows, start, end?, by?, today?, at?}` | How long they stay |
 | `biz.loan` | `{amount, rate, periods, every?, payment?}` | A loan paid off in equal payments |
 | `biz.margin` | `{rows, revenue, cost, by?}` | What is left of what was sold |
+| `biz.pace` | `{budget, spent, start, end, today?, rows?, by?}` | Whether a budget will last |
 | `biz.pipeline` | `{rows, stage, amount, won?, lost?, probability?}` | The sales pipeline from the rows of deals |
 | `biz.price` | `{rows, price, quantity, cost?}` | How much the quantity sold moves with the price (price elasticity) |
 | `biz.rate` | `{rows, field, is, among?, by?, date?}` | How often something happens — a no-show rate, a win rate, a return rate, a share of defects |
@@ -450,83 +452,220 @@ What is at hand before anything is written. Each is asked about in full where it
 | `biz.service` | `{rows, opened, closed?, by?, target_hours?, today?}` | How fast requests are dealt with, from the rows of tickets, cases or orders |
 | `biz.statement` | `{rows, date, amount, kind?, months?, top?}` | Income and expense, month by month and by kind |
 | `biz.stock` | `{rows, stock, cost?, price?, name?, by?, low?, top?}` | What is kept in stock and what it is worth |
+| `biz.tiers` | `{amount?, rows?, field?, tiers, as?}` | An amount put through tiers, each slice at its own rate |
 | `biz.utilization` | `{rows, hours, billable, by?, date?, amount?, billed?, capacity?, top?, today?}` | How much of the time worked can be invoiced, from the rows of tracked time |
 | `biz.variance` | `{rows, actual, plan, by?, price_actual?, price_plan?}` | What came out against what was planned |
 | `biz.worth` | `{flows?, rows?, amount?, rate?}` | What a run of payments is worth |
+| `calc.accuracy` | `{rows, actual, forecast, by?}` | How far forecasts were off |
+| `calc.agenda` | `{rows, start, end?, title?, from?, to?, hours?, least?}` | What each day holds and where it is free |
+| `calc.allocate` | `{rows, total, weight, as?, step?}` | A total shared out in proportion, so that the parts add up to it exactly |
 | `calc.anomalies` | `{rows, date, value, window?, k?, by?}` | The moments a number counted over time stepped out of line |
+| `calc.assign` | `{rows, hours, people, days?, who?}` | Tasks fitted to the people there are |
+| `calc.attendance` | `{rows, who, mark, date?, every?, present?, late?, absent?, excused?}` | A register counted, from rows that each say {who} and how they were marked ({mark}) |
 | `calc.bins` | `{values?, rows?, field?, bins?, width?, edges?}` | How numbers are spread |
+| `calc.bom` | `{rows, parent, part, quantity, of, count?}` | What is needed in all to build something from its parts (a bill of materials worked through) |
+| `calc.capability` | `{values?, rows?, field?, lower?, upper?}` | Whether what is made or measured fits inside the limits it is held to (process capability) |
+| `calc.capacity` | `{rows, slot, capacity, amount?, resource?}` | What is booked against what there is room for |
+| `calc.cashflow` | `{rows, date, amount, balance, from, months?, every?, until?, floor?}` | The cash ahead, from what is expected to come in and go out |
 | `calc.change` | `{rows, field, order, by?, lag?}` | How a number moved from one row to the next, the rows taken in {order}: change (the difference from the row before) and change_percent — month on month; with {lag |
+| `calc.check` | `{rows, rules}` | Rows checked against rules, before they are trusted |
+| `calc.checklist` | `{rows, done, list?, who?, item?, top?}` | How much of what had to be checked was checked |
 | `calc.cluster` | `{rows, fields, k, as?}` | Rows sorted into {k} groups of rows that are alike in the numbers named ({fields}), each field first put on a common scale (k-means) |
 | `calc.compare` | `{before, after, key, fields?}` | What changed between two versions of a list |
+| `calc.compound` | `{rate, start?, add?, periods?, goal?}` | What money grows to, and what reaching a sum takes |
+| `calc.concentration` | `{rows, value, by?}` | How unevenly a total is spread |
+| `calc.confidence` | `{values?, rows?, field?, hits?, of?, level?}` | How far a figure found in a sample may be off |
+| `calc.consumption` | `{rows, date, reading, meter?, jump?}` | What was used between meter readings |
+| `calc.control` | `{values?, rows?, field?, order?, base?, run?}` | Whether a process is steady or something changed (a control chart of single values) |
 | `calc.convert` | `{value?, values?, from, to}` | An amount in another unit |
 | `calc.correlate` | `{rows, x, y}` | How two numbers of the rows go together, -1 to 1 (r) |
 | `calc.crosstab` | `{rows, row, column, value?, agg?, share?}` | A table of how two things go together |
+| `calc.currency` | `{rows, amount, currency, to, rates, as?}` | Amounts in many currencies brought to one |
+| `calc.dedupe` | `{rows, by, keep?, order?}` | One row kept of each thing |
+| `calc.dose` | `{from, to, every, rows?, time?, within?, now?}` | What was due and whether it was given |
+| `calc.due` | `{rows, due, today, done?}` | What is due when |
 | `calc.duplicates` | `{rows, by, least?}` | Rows that look like the same thing written twice |
+| `calc.encode` | `{rows, field, most?}` | A field of kinds made into numbers |
+| `calc.eoq` | `{demand, order_cost, holding, days?, lead_days?, pack?}` | How much to order at a time so that ordering and keeping stock cost the least together (the economic order quantity) |
+| `calc.estimate` | `{rows, low, likely, high}` | Estimates given as three figures added up with their doubt (three-point, PERT) |
 | `calc.fill` | `{rows, field, with, order?, by?}` | Gaps in a field filled in |
 | `calc.filter` | `{rows, where}` | The rows that meet conditions — for rows that are not stored (a source's answer, another tool's result) |
 | `calc.flatten` | `{rows, field}` | A row for each item of a list field |
 | `calc.forecast` | `{rows, date, value, ahead?, season?}` | What a number that has been counted period by period may do next |
+| `calc.fuel` | `{rows, odometer, fuel, vehicle?, cost?, full?}` | How far a vehicle goes on its fuel, from the rows of fill-ups |
+| `calc.goalseek` | `{inputs, formulas, output, target, change, low?, high?}` | The value of one input that makes the result come out at a target |
+| `calc.grades` | `{rows, parts, out_of?, bands?, missing?, as?}` | A final mark from its parts |
 | `calc.group` | `{rows, by, agg}` | Rows gathered by fields, with what is counted for each group — for rows that are not stored (a source's answer, another tool's result) |
 | `calc.growth` | `{rows, field, order, by?}` | How fast a number grew from the first row to the last (taken in {order}) |
+| `calc.headroom` | `{rows, limit, used, rate?, today?, soon?}` | How close things are to their limits and when each will be reached |
 | `calc.index` | `{rows, field, order, by?, base?, as?}` | A number shown against where it started |
+| `calc.intervals` | `{rows, start, end, by?}` | Spans joined |
 | `calc.join` | `{left, right, on, keep?}` | Two lists of rows put side by side where a field agrees |
+| `calc.key` | `{rows, from, as?}` | A key for each row, made from what tells it apart |
+| `calc.lag` | `{rows, field, order, by?, steps?, as?}` | Each row with the value the row before it had — the rows taken in {order} (a date, say), within each group with {by}: yesterday's price beside today's, the last order before this one, the reading before |
 | `calc.learn` | `{rows, target, features, method?, as?}` | A rule learned from the rows whose {target} is known, and used on the rows where it is empty |
+| `calc.loads` | `{rows, vehicle, capacity, weight?, volume?}` | Whether what each vehicle is given fits on it |
+| `calc.ltv` | `{revenue, churn, margin?, acquisition?, rate?}` | What a customer is worth over the time they stay (lifetime value) |
+| `calc.markup` | `{cost?, price?, margin?, markup?, discount?, keep?}` | Margin and markup told apart, and what a discount does to them |
+| `calc.match` | `{rows, with, on, to?, least?, take?}` | Two lists that name the same things differently, put together |
 | `calc.moving` | `{rows, field, order, window, agg?, by?, as?}` | A number smoothed over time |
+| `calc.mtbf` | `{rows, start, from, to, end?, asset?}` | How reliable things are, from the rows of their breakdowns or outages |
+| `calc.newsvendor` | `{price, cost, mean, sd, salvage?, shortage?}` | How many to stock of something sold for one season or one day only — papers, bread, a festival's shirts — when what is left over is lost (the newsvendor rule) |
+| `calc.oee` | `{rows, planned, run, made, good, ideal, by?}` | How much a machine or a line gives of what it could (overall equipment effectiveness) |
 | `calc.outliers` | `{rows, field, method?, k?}` | The rows whose number in a field stands far from the rest |
+| `calc.pack` | `{rows, size, capacity, name?}` | Things fitted into as few containers as will hold them — parcels into vans, files onto disks, jobs into shifts, cuts out of bars |
+| `calc.paths` | `{rows, by, order, step, longest?}` | The ways people go from one step to the next |
+| `calc.payoff` | `{rows, option, chances}` | Options set against what may happen (a payoff table) |
 | `calc.periods` | `{rows, date, value, every?, agg?, by?}` | A number over time, gathered into periods ({every}: "week" (named by its Monday), "month", "quarter" or "year" — year unless said; {agg}: sum, avg, count, min, max, last — sum unless said — or ratio (percent |
+| `calc.phasing` | `{rows, date, value, target, year?, step?}` | A target for the year laid over its twelve months by the shape of the past |
+| `calc.pick` | `{rows, value, cost, budget, must?}` | What to take when not everything fits the budget |
 | `calc.pivot` | `{rows, row, column, value, agg?}` | Long rows made wide |
 | `calc.profile` | `{rows, top?}` | What a table is like, field by field |
+| `calc.project` | `{rows, id, days, after?, name?}` | Which tasks decide when a project ends (the critical path) |
+| `calc.prorate` | `{amount, from, to, every?, step?}` | An amount spread over the time it covers, by days |
 | `calc.quantiles` | `{values?, rows?, field?, at?, by?}` | The values below which a given share of the numbers fall |
+| `calc.queue` | `{arrivals, service, servers?, target?}` | How long a line gets |
 | `calc.rank` | `{rows, field, by?, as?, lowest?}` | Each row's place when the rows are put in order of a number, largest first ("-field" in {field} is not needed; {field |
 | `calc.ratio` | `{rows, top, bottom, as, per?}` | One number of each row divided by another, as a new field |
+| `calc.recode` | `{rows, field, map, otherwise?, as?}` | Values written many ways brought to one |
 | `calc.reduce` | `{rows, fields, to?, as?}` | Many numbers of each row brought down to {to} (2, or 3) that keep as much of the difference between rows as that many can (principal components) |
 | `calc.regress` | `{rows, y, x}` | How one number depends on several others at once |
+| `calc.resample` | `{rows, date, every, agg, by?, fill?}` | Every period present, from the first to the last, also those in which nothing happened |
+| `calc.rhythm` | `{rows, time, value?, offset?}` | When in the week things happen |
+| `calc.round` | `{rows, fields, to?, way?}` | Numbers rounded to a step |
 | `calc.rules` | `{rows, group, item, least?, top?}` | What goes together |
 | `calc.running` | `{rows, field, order, by?, as?}` | A running total |
 | `calc.sample` | `{rows, n, seed?}` | A few rows taken by chance, evenly ({n} of them) — the same ones each time for the same {seed}, so that a check can be repeated |
 | `calc.scale` | `{rows, field, method?, by?, as?}` | Numbers put on a common scale so that different measures can be compared or added |
+| `calc.scenario` | `{inputs, formulas, scenarios?}` | A small model worked out under several cases |
+| `calc.schema` | `{rows}` | What each column of some {rows} holds, so that a class can be defined for them |
 | `calc.seasons` | `{rows, date, value, period?}` | A number counted over time taken apart into three |
 | `calc.select` | `{rows, keep?, drop?, rename?}` | The same rows with only the fields kept ({keep}), without the fields dropped ({drop}), and fields renamed ({rename |
+| `calc.sensitivity` | `{inputs, formulas, output, by?}` | Which input moves the result most (one at a time — the tornado) |
+| `calc.sessions` | `{rows, time, by?, gap?, as?}` | Visits told apart |
+| `calc.settle` | `{rows, paid_by, amount, among?, people?}` | Who owes whom after costs were shared |
 | `calc.share` | `{rows, field, by?, as?}` | What part of the whole each row's number is, 0 to 1 (share), and the same in per cent — of all the rows, or with {by} of its own group |
 | `calc.shifts` | `{rows, date, value, by?, least?, most?}` | When a number counted over time moved to a new level and stayed there |
+| `calc.simulate` | `{parts, combine?, draws?, above?, seed?}` | A figure that is not known exactly, tried many times |
+| `calc.sla` | `{rows, opened, hours, closed?, priority?, now?}` | Whether requests were dealt with in the time promised (a service level) |
 | `calc.sort` | `{rows, by, top?}` | Rows put in order by fields ("-amount" for largest first; what has no value comes last), and with {top} only the first few |
+| `calc.spaced` | `{grade, reps?, interval?, ease?, today?, rows?}` | When to look at a thing again so that it is remembered (spaced repetition, the SM-2 rule) |
+| `calc.split` | `{rows, share?, by?, seed?}` | Rows parted in two by chance |
+| `calc.staffing` | `{rows, demand, staff, ratio, least?}` | Whether enough staff are on for those they look after |
 | `calc.standouts` | `{rows, field, by, pairs?, least?, top?}` | Which groups stand out |
 | `calc.stats` | `{values?, rows?, field?, by?}` | What a list of numbers is like |
+| `calc.stocktake` | `{rows, expected, counted, cost?, tolerance?}` | A stock count set against the books |
+| `calc.streak` | `{rows, date, by?, every?, today?}` | How many days in a row |
+| `calc.survival` | `{rows, start, end, unit?, as_of?}` | How long things last, when some have not ended yet |
+| `calc.tags` | `{rows, field, together?, top?}` | The tags of rows counted |
+| `calc.tax` | `{rows, amount, rate, prices?, rounding?, step?}` | Tax on the lines of a bill (VAT, GST, sales tax) |
 | `calc.test` | `{rows?, field?, by?, a?, b?}` | Whether two groups really differ in a number, or only by chance |
+| `calc.timesheet` | `{rows, who, start, end, break?, weekly?, daily?}` | The hours people worked, from the rows of their shifts |
+| `calc.top` | `{rows, by, sort, n?, lowest?}` | The first few of each group |
 | `calc.trend` | `{rows, x, y}` | The straight line through points |
 | `calc.union` | `{lists, tag?}` | Several lists of rows made one ({lists |
 | `calc.unpivot` | `{rows, keep, name, value, columns?}` | Wide rows made long |
+| `calc.upkeep` | `{rows, today, last?, every_days?, usage?, last_usage?, every_usage?, per_day?, soon?}` | What is due for service, by the calendar or by use, whichever comes first |
+| `calc.weighted` | `{rows, value, weight, by?}` | An average in which each row counts by its weight |
+| `calc.xyz` | `{rows, item, quantity, period?, x?, y?}` | Which goods sell steadily and which by fits and starts (XYZ classes) |
+| `calc.yield` | `{rows, input, output, by?, reason?, step?}` | How much of what goes in comes out good |
+| `clean.address` | `{values?, rows?, field?, country?, abbreviations?}` | Addresses written one way, so that the same place is found again |
+| `clean.blanks` | `{rows, fields?, also?, trim?}` | The many ways of writing "nothing" made truly empty, so that counts, averages and required fields are right |
+| `clean.chars` | `{values?, rows?, field?, keep?, as?}` | Characters that look the same made the same, so that two texts a person reads as equal compare as equal |
+| `clean.codes` | `{values?, rows?, field?, kind}` | Whether codes are written right, by their check digits — a slip of the hand or a swapped pair is caught before the code is used |
+| `clean.flags` | `{values?, rows?, field?, yes?, no?, as?}` | Yes and no as people and systems write them, read as true and false |
+| `clean.names` | `{values?, rows?, field?}` | People's names written one way and taken apart |
+| `clean.units` | `{values?, rows?, field?, to?, decimal?}` | Quantities as people write them — "12 kg", "500g", "2.5 lbs", "1,200 grams", "3 ft" — read as an amount and a unit |
+| `clean.urls` | `{values?, rows?, field?, drop?}` | Web addresses written one way, so that the same page is counted once |
 | `date.diff` | `{from?, to?, rows?, unit?, as?, off?}` | How long between two dates, in days (or {unit}: weeks, months, years; "workdays" counts Monday to Friday only, the first day not counted, and leaves out the days of {off |
+| `date.fiscal` | `{date?, rows?, field?, starts?, as?}` | A date in the year a business keeps |
 | `date.parse` | `{values?, rows?, field?, first?, as?}` | Dates as people write them, read as YYYY-MM-DD: "March 5, 2024", "5 Mar 2024", "05/03/2024" (the month first unless {first |
 | `date.parts` | `{rows, field, parts?}` | What a date is made of, as fields beside it, for counting by them |
 | `date.range` | `{from, to, every?}` | Every date from one to another, a step apart ({every}: "day", "week", "month", "quarter", "year", or "2 weeks"; days when left out) — the full run of periods to lay counts against, so that a period with nothing shows as nothing instead of going missing |
+| `date.repeat` | `{from, every, on?, times?, until?, after?}` | The dates of something that comes round |
+| `date.rota` | `{from, pattern, days?, to?, first?, teams?}` | A rotating shift pattern laid over the dates |
 | `date.shift` | `{date?, values?, rows?, field?, by, as?}` | A date moved by a length of time |
+| `date.workday` | `{from?, days, rows?, off?, as?}` | The date so many working days on |
 | `geo.area` | `{shape?, rows?, field?, as?}` | How large an area is, in square kilometres, and where its middle is |
+| `geo.bearing` | `{from, to}` | Which way one place lies from another |
 | `geo.bounds` | `{rows, place?, lat?, lon?}` | Where a set of places lies |
+| `geo.centre` | `{rows, place?, weight?}` | The centre of gravity of a set of places — where a warehouse, a meeting or a service point would stand to be near what counts most |
 | `geo.cluster` | `{rows, place?, lat?, lon?, km, least?, as?}` | Places gathered into groups that stand together |
 | `geo.distance` | `{from?, to, rows?, lat?, lon?}` | How far apart two places are over the earth's surface, in km |
 | `geo.grid` | `{rows, place?, lat?, lon?, cell_km?, value?, agg?}` | Places counted square by square |
+| `geo.hull` | `{rows, place?}` | The outline round a set of places |
+| `geo.inside` | `{rows, place?, areas, shape?, name?, as?}` | Which area each place lies in |
+| `geo.matrix` | `{rows, place?, name?, to?}` | How far every place is from every other, as a table |
 | `geo.nearest` | `{left, right, lat, lon, within?, top?}` | For each row of one list, the rows of another nearest to it over the earth's surface ({lat, lon}: the fields that hold the place in both, or {lat |
 | `geo.parse` | `{values?, rows?, field?, as?}` | Places as they are written, read as {lat, lon}: "40.44, -79.99", "40°26′46″N 79°58′56″W", "N 40 26.767 W 079 58.933", "POINT(-79.99 40.44)". With rows, put beside the field as "place" (or {as}); what cannot be read is left empty and counted |
 | `geo.path` | `{rows, place?, lat?, lon?, order?, by?}` | How long a path is |
+| `geo.project` | `{from, bearing, km}` | The place one reaches by setting out from {from |
+| `geo.round` | `{rows, place?, start?, back?}` | The order to visit stops in |
+| `geo.route` | `{rows, place?, name?, loop?}` | The order to visit places in so that the way is short — deliveries, calls, a round of sites |
+| `geo.simplify` | `{rows, place?, km, order?}` | A path drawn with fewer points and nearly the same shape (the Douglas–Peucker rule) |
+| `geo.speed` | `{rows, time, place?, stop?, most?}` | How fast something moved along its track |
 | `geo.within` | `{rows, place?, lat?, lon?, center?, km?, box?, shape?}` | The rows that lie inside an area |
 | `graph.degree` | `{rows, from, to, value?}` | How tied-in each thing is, when rows are ties between things (who cites whom, who sells to whom) |
 | `graph.groups` | `{rows, from, to, value?}` | Which things hang together in a web of ties |
+| `graph.order` | `{rows, id, after, length?, done?}` | The order things can be done in, when some must wait for others |
 | `graph.path` | `{rows, from, to, value?, start, end, either_way?}` | The shortest way from one thing to another along the ties |
 | `graph.rank` | `{rows, from, to, value?, top?}` | Which things matter most in a web of ties, counting not only how many point to a thing but how much those that point to it matter themselves (PageRank) — the papers most built upon, the accounts most followed by the followed |
 | `graph.tree` | `{rows, id, parent, value?}` | What sits under what, worked out from rows that each name their parent |
+| `match.merge` | `{rows, by, prefer?, order?}` | The copies of one thing made into one row — a "golden record": rows that say the same in the fields named ({by |
+| `match.records` | `{left, right, on, weights?, least?, gap?, take?, top?}` | Two lists that hold the same things under different spellings, matched on several fields at once |
+| `rows.facets` | `{rows, fields, where?, top?}` | The counts a filter panel shows beside a list |
+| `rows.rank` | `{rows, by, top?}` | Rows ranked on several measures at once — suppliers by price, delivery and rating; candidates, sites, offers |
+| `series.cross` | `{rows, date, value, level?, against?}` | When a number counted over time passed a line |
+| `series.cycle` | `{rows, date, value, most?}` | Whether a number counted over time ({value}) keeps a beat, and how long it is |
+| `series.drawdown` | `{rows, date, value}` | How far a number ({value}) fell from its high, and whether it came back |
+| `series.gaps` | `{rows, date, every?}` | Which periods are missing from {rows} that should come one every {every} — "day" (the default), "week" (Monday to Sunday) or "month": between the first {date} (YYYY-MM-DD) and the last, each stretch of periods with no row at all, with its first and last period (a day, a week named by its Monday, a month as YYYY-MM) and how many periods long it is, in order — the first 1,000 stretches; how many there are is in n |
+| `series.peaks` | `{rows, date, value, least?, apart?}` | The peaks and troughs of a number counted over time ({value}) |
+| `series.runs` | `{rows, date, value, above?, below?}` | The unbroken stretches of a number counted over time ({value}) |
+| `series.smooth` | `{rows, date, value, method?, alpha?, window?, as?}` | A number counted over time with its jitter taken out, so that its course shows |
+| `series.thin` | `{rows, date, value, to}` | A long series brought down to the few points that still draw it, for a chart |
+| `series.yoy` | `{rows, date, value, every?}` | Each period set against the same period a year before, matched by the calendar and not by counting rows back — so a month with nothing does not shift the rest |
+| `text.autocomplete` | `{prefix, known?, rows?, field?, weight?, top?}` | What someone is probably typing |
+| `text.backlinks` | `{rows, from?, to?, pages?}` | Who points to each page |
+| `text.case` | `{text?, values?, rows?, field?, to, as?}` | A text in another case |
 | `text.clean` | `{values?, rows?, field?, drop?}` | Text made plain |
+| `text.contact` | `{rows, email?, phone?, country?}` | Emails and phone numbers written one way, so that the same person is found again |
+| `text.copies` | `{values?, rows?, field?, id?, size?, least?, top?}` | The texts of one list — {values |
 | `text.count` | `{values?, rows?, field?}` | How long texts are |
 | `text.diff` | `{before, after, by?}` | What changed between two versions of a text |
+| `text.distinctive` | `{texts?, rows?, field?, id?, top?, as?}` | The words that mark each text out against the others |
 | `text.extract` | `{values?, rows?, field?, what}` | What is written inside texts, picked out |
 | `text.fill` | `{rows, template, as}` | A text made for each row from its fields |
+| `text.frontmatter` | `{text?, texts?, rows?, field?, id?}` | The head of a note read as fields |
+| `text.highlights` | `{text?, texts?, rows?, field?, id?, bold?}` | What a reader marked in texts |
 | `text.keywords` | `{values?, rows?, field?, top?, words?, by?}` | The words a set of texts is about |
 | `text.label` | `{values?, rows?, field?, kinds, otherwise?, as?, all?}` | Texts sorted into kinds by the words they contain, by rule — no model asked, the same answer every time |
 | `text.language` | `{texts?, rows?, field?, as?}` | The language each text is written in, as a code (en, zh, es, fr, de, ja, ko, ru, ar, pt, it, nl, sv, pl, tr, id, vi, hi, el, he, th), with how sure — told from its writing and its commonest words, by rule; null where a text is too short or in none of these |
+| `text.links` | `{texts?, rows?, field?, id?, known?}` | The links written in texts, as rows of {from, to, kind}: wiki links ([[Page]], [[Page\|shown]], [[Page#part]] — kind "wiki"), pages named by id (page:abc, or [shown](page:abc) — "page"), web addresses bare or as [shown](https://…) ("url"), pictures (![…](…) — "image"), files ("path") and places on the same page ("section") |
+| `text.mask` | `{texts?, rows?, field?, what?, as?}` | What tells who someone is, taken out of a text before it is shown, embedded or sent to a model |
+| `text.ngrams` | `{values?, rows?, field?, n?, by?, top?}` | The runs of letters or of words that texts are made of, counted |
 | `text.normalize` | `{values?, rows?, field?, as?}` | Names as they are compared |
+| `text.outline` | `{text, depth?}` | The contents of a markdown text |
 | `text.parse` | `{values?, rows?, field?, as}` | What texts say, read as |
+| `text.phonetic` | `{values?, rows?, field?, method?, as?}` | A key for how a name sounds, so that different spellings of one name meet ("Smith" and "Smyth", "Catherine" and "Katherine") |
+| `text.query` | `{query, rows?, fields?}` | What was typed in a search box, read by its signs |
+| `text.quotes` | `{text?, texts?, rows?, field?, id?, least?}` | What texts quote |
+| `text.readability` | `{text?, values?, rows?, field?, as?}` | How hard an English text is to read, by rule |
+| `text.related` | `{texts?, rows?, field?, id?, top?, least?}` | For each text, the other texts of the same list nearest to it in what they say — "related notes": a score from 0 to 1 by the words they share (the cosine between them, a rarer word weighing more |
+| `text.search` | `{rows, query, fields?, top?, weights?, match?, exact?, k1?, b?, as?}` | Rows ranked against what was typed in a search box ({query}: "late invoice acme") by the words they hold in {fields} (every field that holds text when left out) |
+| `text.sections` | `{text, level?, least?}` | A markdown text cut at its headings |
+| `text.sentiment` | `{texts?, rows?, field?, as?}` | Whether a text is pleased or not, by the words it uses |
+| `text.shorten` | `{text?, values?, rows?, field?, to, end?, as?}` | A text cut to fit |
 | `text.similar` | `{left, right, least?, top?}` | For each text of one list, the texts of another most like it (score 0 to 1, by the letters that differ and the words they share) |
+| `text.snippet` | `{query, text?, rows?, field?, size?, mark?, as?}` | The passage of a text that shows why it was found |
+| `text.spell` | `{number?, values?, rows?, field?, hundredths?, as?}` | A number written out in English words, as on a cheque, a contract or a receipt |
 | `text.split` | `{text?, values?, rows?, field?, into, size?, overlap?}` | A text cut into pieces |
+| `text.suggest` | `{query, known?, rows?, field?, most?, top?}` | A misspelt word put right — "did you mean": each word of {query} is looked up among the words that exist — {known |
+| `text.summary` | `{text, sentences?}` | A long text brought down to its few sentences that say most |
+| `text.synonyms` | `{query, synonyms, both_ways?}` | A query widened by the words that mean the same, so that a search for "bill" also finds "invoice": {synonyms} is the caller's own map from a word or phrase to its alternatives ({"invoice": ["bill", "receipt"], "new york": "NYC"} — up to 5,000 entries; none is built in, for what means the same differs from trade to trade) |
+| `text.table` | `{text, header?, numbers?, which?}` | A table written in a text, read as rows |
+| `text.tasks` | `{text?, texts?, rows?, field?, id?, today?}` | The tasks written in notes, as rows |
+| `text.terms` | `{texts?, rows?, field?, least?, top?}` | The terms texts keep using, for a glossary |
+| `text.unlinked` | `{rows, field, title, id?, aliases?}` | Where a page names another page without linking to it |
 
 ### Components (143)
 
