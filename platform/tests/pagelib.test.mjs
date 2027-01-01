@@ -543,3 +543,8 @@ test('a page of the library that names no layout goes on the grid when it has bl
  const made=(await call('page.install',{id:'overview',params:{class:'six_order'},audience:'members'},out)).made[0];const p=await call('page.get',{id:made.id},out);assert.equal(p.layout,'grid');
  assert.ok(rows(p.blocks).every(r=>r.reduce((a,x)=>a+x,0)===12),JSON.stringify(rows(p.blocks)));
 });
+
+test('when an object was created is told to a listing that asks for it by name, and only then',async()=>{
+ const asked=(await call('peak.list',{fields:['name','created_at'],limit:2})).rows;assert.ok(asked.length&&asked.every(r=>/^\d{4}-\d\d-\d\dT/.test(String(r.created_at))),'created_at comes as a moment');
+ const plain=(await call('peak.list',{limit:2})).rows;assert.ok(plain.every(r=>!('created_at' in r)),'a listing that did not ask is as before');
+});

@@ -277,6 +277,8 @@ function shape(k:Kind,r:Row,only?:string[],brief=false):Row{
  if(k.table){const o:Row={id:idOf(k,r)};for(const f of k.fields){const c=f.column||f.key;if(c in r&&(!only||only.includes(f.key)))o[f.key]=iso(r[c]);}return o;}
  const data=(r.data as Row)||{};const o:Row={id:r.id,version:r.version,updated_at:iso(r.updated_at),updated_by:r.updated_by,...(Array.isArray(r.readers)?{readers:r.readers}:{}),...(Array.isArray(r.writers)&&r.writers.length?{writers:r.writers}:{})};
  for(const f of k.fields)if(f.key in data&&(only?only.includes(f.key):!(f.long&&brief)))o[f.key]=data[f.key];
+ // when it was created is told when asked for by name: it is one of an object's own columns, like updated_at
+ if(only?.includes('created_at')&&r.created_at!==undefined&&r.created_at!==null)o.created_at=iso(r.created_at);
  return o;
 }
 function keyCond(x:Ctx,id:string):string{
