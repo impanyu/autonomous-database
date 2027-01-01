@@ -561,3 +561,7 @@ test('a date field is grouped by its month or year',async()=>{
  assert.deepEqual((await o.callTool(db,layers.callerFor('io_out','user:otto'),'sale_day.list',{group:['placed:year'],agg:{n:'count'},sort:'-n'})).rows,[{placed_year:'2026',n:3},{placed_year:'2025',n:1}]);
  await assert.rejects(o.callTool(db,layers.callerFor('io_out','user:otto'),'sale_day.list',{group:['total:month']}),/only a date field is grouped by its month/);
 });
+
+test('a class takes no field named readers or writers: who reads and who changes an object is said beside its data',async()=>{
+ for(const key of ['writers','readers'])await assert.rejects(o.callTool(db,layers.callerFor('work','user:admin'),'class.define',{source:'class memo_x {\n  @layer data\n  '+key+': list "who"\n}',reason:'a probe class'}),new RegExp('"'+key+'" is not a field: every object already says who'));
+});

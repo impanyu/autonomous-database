@@ -194,6 +194,9 @@ async function columns(db:EntityDb,table:string){
 }
 const CASTS=new Set(['text','uuid','int2','int4','int8','float4','float8','numeric','bool','timestamptz','timestamp','date']);
 // The fields of a generic object that are columns of their own.
+// Who reads and who changes an object is said beside its data, not in it: a field of that name would look like the
+// setting and be none (a page that lets people change a row would then refuse them).
+const ACL_FIELD=(key:string):string=>'"'+key+'" is not a field: every object already says who '+(key==='readers'?'reads':'may change')+' it, beside its data — <class>.create({id, data: {…}, '+key+': '+(key==='readers'?'["amy"] or "everyone"':'["amy"] or "everyone" (any person signed in)')+', reason}), and the same in update. Leave the field out.';
 const OWN:Field[]=[fl('id','text','The object id.'),fl('version','number','Its version.'),fl('created_at','date','When created.'),fl('updated_at','date','Last change.'),fl('updated_by','text','Who changed it last.')];
 type Ctx={k:Kind;cols:Map<string,string>|null;params:unknown[];checked?:Mark[];nearest?:string};
 function fieldOf(x:Ctx,key:string):{f:Field;sql:string;cast:string}{
@@ -481,6 +484,7 @@ const classStore:Store={
   for(const raw of fields as Row[]){
    if(raw?.needed_for!==undefined&&raw?.needed_for!==null)throw new Error('Field "'+String(raw?.key||'')+'": needed_for belongs to a yes/no field that names who fills it in (by: "<layer>").');
    const key=String(raw?.key||''),type=String(raw?.type||'text') as FieldType;
+   if(key==='readers'||key==='writers')throw new Error(ACL_FIELD(key));
    if(!NAME.test(key)||OWN.some(o=>o.key===key))throw new Error('Field key "'+key+'": 2 to 40 lowercase letters, digits or underscores, and not one of id, version, created_at, updated_at, updated_by.');
    if(seen.has(key))throw new Error('Field "'+key+'" is named twice.');seen.add(key);
    if(pk?.fields.some(f=>f.key===key))throw new Error('Field "'+key+'" comes from "'+parent+'", the class this one extends; leave it out.');
@@ -554,6 +558,7 @@ const plain=(v:unknown)=>Array.isArray(v)?(v as Row[]).filter(f=>!isChecked(f)).
 function checkedIn(fields:unknown,cls:string,taken:string[]=[]):Mark[]{
  if(!Array.isArray(fields))return [];const out:Mark[]=[];
  for(const m of (fields as Row[]).filter(isChecked)){const name=String(m.key||''),by=String(m.by);
+  if(name==='readers'||name==='writers')throw new Error(ACL_FIELD(name));
   if(!NAME.test(name)||OWN.some(o=>o.key===name))throw new Error('Field key "'+name+'": 2 to 40 lowercase letters, digits or underscores, for example approved.');
   if(!LAYERS.includes(by as Layer))throw new Error('Field "'+name+'": by is the layer that fills it in ('+LAYERS.join(', ')+').');
   if(String(m.type||'flag')!=='flag')throw new Error('Field "'+name+'" is filled in by another layer (by): it is a yes/no field (type: "flag").');
