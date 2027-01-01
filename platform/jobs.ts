@@ -100,6 +100,16 @@ export async function emit(db:Queryable,name:string,payload:Row={},priority=50,m
   // woken by what it sent itself.
   if(agents.length){const {enqueue}=await import('./queue');
    for(const a of agents){
+    // A burst of changes is one piece of work for an agent, as it is one run for a program: what waits takes the next
+    // change in (the objects listed, each with how often it changed), up to 200 objects; then a new one begins. A feed
+    // that writes ten thousand objects asks an agent fifty times, not ten thousand.
+    if(name.endsWith('.changed')&&object){
+     const r=await enqueue(db,{kind:'message',pool:a.id,target:name+':*',priority,payload:{topic:name,about:'',objects:{[object]:1},merged:1},requestedBy:String(payload.from||'message'),message:mid});
+     const n=(await db.query<{n:number}>(`update work_tasks set payload=(payload-'requests')||jsonb_build_object('last_at',now())||case when $3::boolean then '{}'::jsonb else jsonb_build_object('merged',coalesce((payload->>'merged')::int,1)+1,
+        'objects',jsonb_set(coalesce(payload->'objects','{}'::jsonb), array[$2::text], to_jsonb(coalesce((payload->'objects'->>$2::text)::int,0)+1))) end
+       where id=$1::uuid and status='queued' returning (select count(*)::int from jsonb_object_keys(payload->'objects')) n`,[r.id,object,r.created])).rows[0]?.n||0;
+     if(n>=200)await db.query(`update work_tasks set target=target||id::text where id=$1::uuid and status='queued'`,[r.id]);
+     continue;}
     await enqueue(db,{kind:'message',pool:a.id,target:name+(object?':'+object:''),priority,payload:{...payload,topic:name,about:object},requestedBy:String(payload.from||'message'),message:mid});}}
  }catch(e){console.error('[jobs] publish failed',name,(e as Error).message);}
 }

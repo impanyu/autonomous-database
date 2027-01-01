@@ -322,7 +322,7 @@ test('an agent is an object the manager keeps: with no application there is one 
  queued.length=0;
  await o.callTool(db,data,'request.emit',{to:'packer',about:'washer',body:{please:'a parcel'}});
  await o.update(db,data,{class:'item',id:'washer',data:{count:705000},reason:'grew a little'});
- assert.deepEqual(queued.map(q=>[q.pool,q.target]),[['packer','request:washer'],['packer','item.changed:washer']]);
+ assert.deepEqual(queued.map(q=>[q.pool,q.target]),[['packer','request:washer'],['packer','item.changed:*']]);
  await assert.rejects(o.callTool(db,data,'request.emit',{to:'nobody',body:{}}),/a layer .* or the id of an agent/);
  await o.remove(db,manager,{class:'agent',id:'packer',reason:'the packer leaves'});
  // What waits for an agent is a list of objects of class task; a job of one's own layer is run with job.run.
@@ -339,7 +339,7 @@ test('an agent is an object the manager keeps: with no application there is one 
  // Sent automatically, the message reaches the agent's queue.
  queued.length=0;
  await o.update(db,data,{class:'item',id:'washer',data:{count:710000},reason:'grew'});
- assert.deepEqual(queued.map(q=>[q.pool,q.kind,q.target]),[['io_out','message','item.changed:washer']]);
+ assert.deepEqual(queued.map(q=>[q.pool,q.kind,q.target]),[['io_out','message','item.changed:*']]);
  // Paused: nothing arrives. The change is in the agent's history.
  await o.update(db,manager,{class:'agent',id:'io_out',data:{status:'paused'},reason:'resting'});queued.length=0;
  await o.update(db,data,{class:'item',id:'washer',data:{count:720000},reason:'grew again'});assert.equal(queued.length,0);

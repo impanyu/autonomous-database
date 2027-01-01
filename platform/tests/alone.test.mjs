@@ -107,4 +107,9 @@ test('the message of a change nobody listens to is not written; with a listener 
  await call('reading.import',{rows:Array.from({length:40},(_,i)=>({id:'r'+i,level:i+1})),key:'id',reason:'a feed again'},data);
  assert.equal(await n(),40);
  const q=(await db.query(`select payload from work_tasks where kind='message' and pool='data.reading_watch' and status='queued'`)).rows;assert.equal(q.length,1);assert.equal(q[0].payload.merged,40);
+ // an agent that listens is asked once for a burst too, with the objects listed — and again after 200 of them
+ await call('agent.update',{id:'audit',data:{listens:['reading.changed']},reason:'the auditor watches readings'});
+ await call('reading.import',{rows:Array.from({length:250},(_,i)=>({id:'r'+i,level:i+2})),key:'id',reason:'a third feed'},data);
+ const w=(await db.query(`select payload, jsonb_array_length(messages) m from work_tasks where kind='message' and pool='audit' and payload->>'topic'='reading.changed' and status='queued' order by created_at`)).rows;
+ assert.deepEqual(w.map(x=>[Object.keys(x.payload.objects).length,x.payload.merged,x.m]),[[200,200,200],[50,50,50]]);assert.equal(w[0].payload.requests,undefined,'what is kept of a burst does not grow with it');
 });
