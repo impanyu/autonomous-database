@@ -154,7 +154,7 @@ test('messages hold it together: the kinds are fixed; sent on every change, or a
  // The kinds of message are fixed: nobody defines new ones.
  await assert.rejects(o.create(db,editor,{class:'class',data:{name:'sticker2',layer:'io_out',fields:[{key:'text',type:'text'}],emits:[{name:'x'}]},reason:'the old way'}),/no field "emits"/);
  await assert.rejects(o.create(db,editor,{class:'class',data:{name:'exploded',layer:'io_out',extends:'message',fields:[{key:'sticker',type:'text'}]},reason:'my own message'}),/is not extended\. The kinds of message are fixed/);
- assert.deepEqual((await o.describe(db,data,{})).messages.map(m=>m.message),['changed','done / failed','timer','request']);
+ assert.deepEqual((await o.describe(db,data,{})).messages.map(m=>m.message),['changed','failed','timer','request']);
  await assert.rejects(o.create(db,editor,{class:'job',id:'io_out.sticker_ghost',data:{triggers:[{on:'vanished'}],script:'return 1'},reason:'nothing sends this'}),/There is no message "vanished"/);
  await assert.rejects(o.create(db,editor,{class:'job',id:'io_out.sticker_ghost',data:{triggers:[{on:'sticker.vanished'}],script:'return 1'},reason:'nothing sends this'}),/There is no message "sticker.vanished".*change a field or create an object/);
  // What listens to changes may narrow them: by action, by a field that changed. Any layer listens to any class.

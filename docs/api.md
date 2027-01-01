@@ -306,7 +306,8 @@ program of theirs with `page.show({id})` and `page.show({id, block: 0, q: "semag
 
 `job.create({id: "<layer>.<name>", data: {layer, title, script, triggers}, reason})`. Triggers:
 `[{"every": "15m"}]` (a number and `m`, `h` or `d`; one minute at least), `[{"on": "city.changed"}]` (when an
-object of a class changes — or `job.done`, `job.failed`, `task.done`, `task.failed`), or `[]` for by hand
+object of a class changes — or `job.failed`, `task.failed`; work that ends well sends nothing: to run one program after
+another, `send` it and `wait`), or `[]` for by hand
 (`job.run({id})`). The kinds of message are fixed; a layer asks another with a request
 (`emit request({to: "refine", about, body})`).
 

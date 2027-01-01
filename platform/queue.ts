@@ -64,9 +64,9 @@ export async function finish(db:Queryable,id:string,status:'done'|'failed'|'retu
  if(status==='queued'&&(await db.query(`select 1 from work_tasks r join work_tasks w on w.pool=r.pool and w.kind=r.kind and w.target=r.target and w.status='queued' and w.id<>r.id where r.id=$1::uuid limit 1`,[id])).rows.length){status='cancelled';result={...result,note:'the request waiting behind it takes over'};}
  const t=(await db.query<{kind:string;target:string;pool:string;requested_by:string;chain:string|null}>(`update work_tasks set status=$2, result=$3::jsonb, finished_at=case when $2='queued' then null else now() end, worker=null, lease_until=null where id=$1::uuid
   returning kind, target, pool, requested_by, payload->>'chain' chain`,[id,status,JSON.stringify(result)])).rows[0];
- // The outcome is a message too: whoever asked, or any job, can follow up on task.done / task.failed.
- if(t&&(status==='done'||status==='failed'||status==='returned')){const {emit}=await import('./jobs');
-  await emit(db as Db,'task.'+(status==='done'?'done':'failed'),{task:id,kind:t.kind,target:t.target,queue:t.pool,agent:t.pool,from:t.requested_by,status,chain:Number(t.chain)||0});}
+ // A failure is a message too: any job can follow up on task.failed. (Work that ended well sends none: whoever asked is waiting for it.)
+ if(t&&(status==='failed'||status==='returned')){const {emit}=await import('./jobs');
+  await emit(db as Db,'task.failed',{task:id,kind:t.kind,target:t.target,queue:t.pool,agent:t.pool,from:t.requested_by,status,chain:Number(t.chain)||0});}
  if(t&&status!=='queued')await ended(db,id);
 }
 // ───────────── replies ─────────────

@@ -11,7 +11,7 @@ On every class: get, list, history; on classes you write: create, update, delete
 | Message | Sent | Listen | Carries |
 |---|---|---|---|
 | changed | by the platform, on every write of an object that someone listens to | triggers [{"on": "<class>.changed", "action": "create\|update\|delete" (optional), "field": "<a field that changed>" (optional)}]; in the language: on changed where class = city and action = create and field = population | target (the object), action, fields (the ones that changed), from |
-| done / failed | by the platform, when a job run or an agent's piece of work ends | triggers [{"on": "job.done"}], "job.failed", "task.done", "task.failed" | job or task, and its result |
+| failed | by the platform, when a job run or an agent's work fails (work that ends well sends nothing: what follows it is written where it was asked — send, wait, the next step) | triggers [{"on": "job.failed"}], "task.failed" | job or task, and its result |
 | timer | by the platform's clock | triggers [{"every": "15m"}]; in the language: every 15m | nothing |
 | request | by hand, from a method or a job: emit request({to: "<layer>", kind: "<a kind of work, optional>", about: "<an object, optional>", body: {…}}) — the same as message.send | it goes into the queue of the agents of the layer it is sent to. to: "admin" is the queue of the people who administer the platform, shown on the admin page; only the manager (work layer) may write to it, and what an administrator answers comes back to the manager as a request | kind, about, body |
 
@@ -364,7 +364,7 @@ Layer: work. Something the platform runs on: a database, a file store, a model, 
 
 ### `task` — Reply
 
-Layer: work. The reply to one message, for one recipient. A message is a request; delivered, it makes one reply per recipient — open at first (queued, running, waiting), then filled with the result, or failed, or cancelled (a promise kept or not). Whoever sent the message waits for the reply or cancels it by its id. In a queue: what it is, about which object, who asked, how it ended. Every recipient has one queue: an agent, a job (pool is the job's id; each of its runs is one piece of work, its result the run's report) or the administrators ("admin"). A request, a message listened to, a timer that came due and a run by hand each become one. Written by the platform.
+Layer: work. The reply to one message, for one recipient. A message is a request; delivered, it makes one reply per recipient — open at first (queued, running, waiting), then filled with the result, or failed, or cancelled (a promise kept or not). Whoever sent the message waits for the reply or cancels it by its id. In a queue: what it is, about which object, who asked, how it ended. Every recipient has one queue: an agent, a job (pool is the job's id; each of its runs is one piece of work, its result the run's report) or the administrators ("admin"). Only a message makes one: a request, a message listened to, and also a timer that came due (the platform's clock sends it, topic "timer") and a run by hand (whoever ran it sends it, topic "manual") — each is written as a message, named in messages. Written by the platform.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|

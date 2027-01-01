@@ -60,7 +60,8 @@ test('a timer starts a job; the run leaves a report; a timer can wake an agent',
  // The work waits in the agent's queue; one agent takes it, and its end is a message too.
  const t=await queue.claim(db,'audit');assert.equal(t.kind,'stock_count');assert.equal(t.target,'site');assert.equal(t.payload.why,'weekly');assert.equal(await queue.claim(db,'audit'),null);
  await queue.finish(db,t.id,'done',{counted:12});
- assert.ok((await db.query(`select 1 from messages where topic='task.done' and body->>'task'=$1`,[t.id])).rows.length);
+ // work that ends well sends no message; work that fails does
+ assert.equal((await db.query(`select 1 from messages where topic like 'task.%' and body->>'task'=$1`,[t.id])).rows.length,0);
 });
 
 test('a message starts the jobs subscribed to its topic; the same thing merges; nothing sent before subscribing is delivered',async()=>{
@@ -78,7 +79,8 @@ test('a message starts the jobs subscribed to its topic; the same thing merges; 
  assert.deepEqual(runs.map(r=>r.report.returned).reverse(),['a:3:3','b:1:1']);
  assert.deepEqual((await m.dispatch(db)).started,[]);
  const names=(await db.query(`select topic as name, body->>'job' job from messages where topic like 'job.%' order by id`)).rows;
- assert.ok(names.some(e=>e.name==='job.done'&&e.job==='work.listener'));
+ assert.ok(!names.some(e=>e.name==='job.done'),'a run that ended well sends nothing');
+ assert.match((await m.setJob(db,{id:'work.after',script:'return 1',triggers:[{on:'job.done'}],by:'work'})).problems.join(' '),/send\(\{to/);assert.equal((await m.setJob(db,{id:'work.watch',script:'return 1',triggers:[{on:'job.failed'}],by:'work'})).ok,true);await db.query(`delete from jobs where id='work.watch'`);
 });
 
 test('a whole topic can merge into one message listing its objects, sealed when full; a settle time lets a burst merge first; a failed run reports itself',async()=>{
@@ -116,6 +118,9 @@ test('by hand: the report comes straight back; a stop or failure returns to its 
  await m.setJob(db,{id:'work.guarded',script:'let rows = args.rows\nif (rows < 10) { stop("too few rows", {rows: rows, usual: 200}) }\nreturn rows',by:'data'});
  const job=await m.getJob(db,'work.guarded');
  const ok=await m.runJob(db,job,{trigger:'manual',args:{rows:200}});assert.equal(ok.ok,true);assert.equal(ok.returned,200);
+ // a run by hand is a message too: the reply names the message that made it
+ {const r=(await db.query(`select kind, messages from work_tasks where id=$1::uuid`,[ok.runId])).rows[0];assert.equal(r.kind,'manual');assert.equal(r.messages.length,1);
+  const msg=(await db.query(`select topic, about from messages where id=$1`,[r.messages[0]])).rows[0];assert.deepEqual([msg.topic,msg.about],['manual','work.guarded']);}
  const n=raised.length;const bad=await m.runJob(db,job,{trigger:'manual',args:{rows:3}});
  assert.equal(bad.ok,false);assert.equal(bad.stopped.reason,'too few rows');assert.equal(raised.length,n+1);
  assert.match(raised.at(-1).title,/work\.guarded/);assert.match(raised.at(-1).title,/written by data/);assert.match(raised.at(-1).detail,/too few rows/);assert.match(raised.at(-1).detail,/"usual":200/);

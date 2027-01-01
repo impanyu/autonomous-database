@@ -8,7 +8,7 @@ import {callerFor,LAYERS,type Layer} from './layers';import {installed,operation
 //   by hand              job.run / the admin interface, with any args
 // A job has a queue like an agent has: a message it listens to, a timer that came due and a run by hand are each one
 // piece of work (a row of work_tasks whose pool is the job's id), waiting, then running, then done or failed with the
-// run's report as its result. Every run emits job.done or job.failed, which other jobs may be triggered by.
+// run's report as its result. A run that fails emits job.failed, which other jobs may be triggered by.
 // A message trigger says how arriving messages merge in the job's queue:
 //   merge "topic" (default)   same topic, any object → one message listing the objects, up to `max` (default 200):
 //                             however many messages wait, the job runs once
@@ -38,6 +38,7 @@ export function triggerProblems(triggers:unknown):string[]{
   if(!t||typeof t!=='object'||(!t.every&&!t.on)){out.push('Each trigger is {"every":"15m"} or {"on":"<a message topic>"}.');continue;}
   if(t.every&&everyMs(t.every)<60_000)out.push('"every" is a number and m, h or d, at least 1m: "'+t.every+'".');
   if(t.on&&!/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*(\.\*)?$/.test(t.on))out.push('"on" is a message topic such as city.changed or job.*: "'+t.on+'".');
+  if(t.on==='job.done'||t.on==='task.done')out.push('Nothing is sent when work ends well, so "'+t.on+'" starts nothing. To run one program after another, write it where it is asked: let id = send({to: "layer.first", body: {…}}); let r = wait(id); then the next step. ("job.failed" and "task.failed" can be listened to.)');
   if(t.action!==undefined&&!['create','update','delete'].includes(t.action))out.push('"action" is create, update or delete.');
   if((t.action!==undefined||t.field!==undefined)&&!String(t.on||'').endsWith('.changed'))out.push('"action" and "field" narrow a "<class>.changed" trigger.');
   if(t.field!==undefined&&!/^[a-z][a-z0-9_]*$/.test(String(t.field)))out.push('"field" is the name of one field.');
@@ -79,7 +80,7 @@ export async function emit(db:Queryable,name:string,payload:Row={},priority=50,m
   const subs=(await db.query<{id:string;triggers:Trigger[]}>(`select id, triggers from jobs where status='active' and triggers::text like '%"on"%'`)).rows
    .map(j=>({id:j.id,t:j.triggers.find(t=>t.on&&matches(t.on,name)&&narrow(t,payload)&&(!t.least||priority>=t.least))}))
    // A job does not listen to its own results (it would start itself for ever).
-   .filter(j=>j.t&&!((name==='job.done'||name==='job.failed')&&payload.job===j.id)) as {id:string;t:Trigger}[];
+   .filter(j=>j.t&&!(name==='job.failed'&&payload.job===j.id)) as {id:string;t:Trigger}[];
   const agents=(await db.query<{id:string}>(`select id from objects where kind='agent' and data->'listens' ? $1 and coalesce(data->>'status','active') <> 'paused'`,[name])).rows
    .filter(a=>!(String(payload.from||'').startsWith(a.id+':')||payload.queue===a.id));
   if(message===undefined&&name.endsWith('.changed')&&!subs.length&&!agents.length){unheard.set(name,(unheard.get(name)||0)+1);return;}
@@ -128,7 +129,7 @@ export async function jobQueue(db:EntityDb,id:string){
 //     layer that does it, where exactly one agent takes it (leased, retried, acknowledged with a result);
 //   · a job listening to the topic ({on: topic}) gets it in its own queue and runs once for it.
 // A timer is the platform sending a message when the time comes; "by hand" is a person or an agent sending one. When
-// an agent finishes, the result is a message too (task.done / task.failed), so the sender — or any job — can follow up.
+// an agent's work fails, that is a message too (task.failed), so any job can follow up; work that ends well sends none.
 // A message carries the chain that caused it; a chain longer than MAX_CHAIN is refused (a loop).
 export const MAX_CHAIN=8;
 export type Sent={topic:string;message?:number;queued:{agents?:string;program?:string;task?:string;created?:boolean};jobs:boolean;refused?:string;waits?:string};
@@ -337,7 +338,9 @@ export async function runJob(db:EntityDb,job:Job,o:{trigger:'timer'|'message'|'m
  const stored={...report,log:report.log.slice(-200),prints:report.prints.slice(-100)};
  await db.query(`update work_tasks set status=$2, result=$3::jsonb, finished_at=now(), payload=payload-'journal'-'waits' where id=$1::uuid`,[runId,report.ok?'done':'failed',JSON.stringify(stored)]);
  await db.query(`update jobs set running_until=null, last_status=$2 where id=$1`,[job.id,status]);
- await emit(db,report.ok?'job.done':'job.failed',{job:job.id,layer:job.layer,status,run:runId});
+ // A failure is a message anyone may listen to (a watch over every program is written once). A run that ended well sends
+ // none: what follows it is written where it is asked — send, wait, then the next step — not hung on its ending.
+ if(!report.ok)await emit(db,'job.failed',{job:job.id,layer:job.layer,status,run:runId});
  // Whoever waits for this run — the run of a program that called it, the work of an agent that asked — goes on.
  await (await import('./queue')).ended(db,runId);
  // What is still waiting in its queue does not wait for the next heartbeat.

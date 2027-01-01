@@ -115,7 +115,7 @@ const PLATFORM:Record<string,Kind>={
    fl('script','text','The job script.',{required:true}),fl('triggers','json','When it runs: [{"every":"1h"}], [{"on":"topic"}], [] = by hand or as an action.'),fl('status','text','active or paused.'),
    fl('owner','text','platform, project, or the agent that wrote it.'),
    fl('last_run_at','date','Last run.'),fl('last_status','text','How the last run ended.')]},
- task:{name:'task',layer:'work',title:'Reply',means:'The reply to one message, for one recipient. A message is a request; delivered, it makes one reply per recipient — open at first (queued, running, waiting), then filled with the result, or failed, or cancelled (a promise kept or not). Whoever sent the message waits for the reply or cancels it by its id. In a queue: what it is, about which object, who asked, how it ended. Every recipient has one queue: an agent, a job (pool is the job\'s id; each of its runs is one piece of work, its result the run\'s report) or the administrators ("admin"). A request, a message listened to, a timer that came due and a run by hand each become one. Written by the platform.',origin:'platform',history:'none',writable:false,
+ task:{name:'task',layer:'work',title:'Reply',means:'The reply to one message, for one recipient. A message is a request; delivered, it makes one reply per recipient — open at first (queued, running, waiting), then filled with the result, or failed, or cancelled (a promise kept or not). Whoever sent the message waits for the reply or cancels it by its id. In a queue: what it is, about which object, who asked, how it ended. Every recipient has one queue: an agent, a job (pool is the job\'s id; each of its runs is one piece of work, its result the run\'s report) or the administrators ("admin"). Only a message makes one: a request, a message listened to, and also a timer that came due (the platform\'s clock sends it, topic "timer") and a run by hand (whoever ran it sends it, topic "manual") — each is written as a message, named in messages. Written by the platform.',origin:'platform',history:'none',writable:false,
   table:{name:'work_tasks',key:['id']},fields:[fl('id','text','The piece of work.'),fl('kind','text','What kind of work (message: a request or a message listened to; timer and manual: a job started by its timer or by hand).'),fl('pool','text','Whose queue it is in: an agent, a job (layer.name) or admin.'),fl('target','text','The object it is about.'),fl('priority','number','0 to 100.'),
    fl('status','text','queued, running, done, failed, returned or cancelled (also: a run cut off by a restart, a message that expired).'),fl('payload','json','What was asked.'),fl('messages','json','The numbers of the messages that caused it (message.get); several when they were merged while it waited.'),fl('requested_by','text','Who asked.'),fl('result','json','What the agent returned; for a job, the run\'s report (ok, returned, error, stopped, log).'),fl('created_at','date','Asked.'),fl('started_at','date','Started.'),fl('finished_at','date','Ended.')]},
  message:{name:'message',layer:'work',title:'Message',means:'What was sent, once per sending: who sent it, its topic, the object it is about, its content. The router turns it into a task in the queue of each recipient (none when nobody listens); a task names the messages that caused it. Written by the platform when something is sent (message.send, a request, a timer, a change, a result).',origin:'platform',history:'none',writable:false,
@@ -537,8 +537,8 @@ const jobStore:Store={
 // The messages the platform itself sends; an application's own programs may send more (installed).
 const fixedMessages=async():Promise<Record<string,{class:string;means:string}>>=>({...PLATFORM_MESSAGES,...(await installed()).messages});
 export const PLATFORM_MESSAGES:Record<string,{class:string;means:string}>={
- 'job.done':{class:'job',means:'A job run ended well.'},'job.failed':{class:'job',means:'A job run failed or stopped itself.'},
- 'task.done':{class:'task',means:'An agent finished a task.'},'task.failed':{class:'task',means:'An agent\'s task failed.'}};
+ 'job.failed':{class:'job',means:'A job run failed or stopped itself.'},
+ 'task.failed':{class:'task',means:'An agent\'s task failed.'}};
 const TOPIC=/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
 export async function topicKnown(db:EntityDb,topic:string):Promise<boolean>{
  if((await fixedMessages())[topic])return true;
@@ -616,17 +616,17 @@ async function allMethods(db:EntityDb):Promise<Map<string,Method[]>>{
 
 // The messages a class names: what its objects can send besides "<class>.changed".
 // The kinds of message are fixed; nobody defines new ones. Three are sent by the platform (inside its own methods):
-// changed, done/failed, and the timers. One is sent by hand: a request to another layer. Whatever else should be
+// changed, failed, and the timers. One is sent by hand: a request to another layer. Whatever else should be
 // announced is a change: set a field, or create an object that records it — its "changed" is the message.
 export const MESSAGE_KINDS=[
  {message:'changed',sent:'by the platform, on every write of an object that someone listens to',listen:'triggers [{"on": "<class>.changed", "action": "create|update|delete" (optional), "field": "<a field that changed>" (optional)}]; in the language: on changed where class = city and action = create and field = population',carries:'target (the object), action, fields (the ones that changed), from'},
- {message:'done / failed',sent:'by the platform, when a job run or an agent\'s piece of work ends',listen:'triggers [{"on": "job.done"}], "job.failed", "task.done", "task.failed"',carries:'job or task, and its result'},
+ {message:'failed',sent:'by the platform, when a job run or an agent\'s work fails (work that ends well sends nothing: what follows it is written where it was asked — send, wait, the next step)',listen:'triggers [{"on": "job.failed"}], "task.failed"',carries:'job or task, and its result'},
  {message:'timer',sent:'by the platform\'s clock',listen:'triggers [{"every": "15m"}]; in the language: every 15m',carries:'nothing'},
  {message:'request',sent:'by hand, from a method or a job: emit request({to: "<layer>", kind: "<a kind of work, optional>", about: "<an object, optional>", body: {…}}) — the same as message.send',listen:'it goes into the queue of the agents of the layer it is sent to. to: "admin" is the queue of the people who administer the platform, shown on the admin page; only the manager (work layer) may write to it, and what an administrator answers comes back to the manager as a request',carries:'kind, about, body'}];
 async function messageOf(db:EntityDb,t:string):Promise<Kind|null>{
  const {workKinds:KINDS}=await installed();if(KINDS[t]||(await fixedMessages())[t]||t==='request')return null;
  const [cls,ev]=t.split('.');const k=TOPIC.test(t)?await kindOf(db,cls):null;
- const fixed='The kinds of message are fixed: "<class>.changed" (every write of a class), job.done, job.failed, task.done, task.failed, the timers, and a request to another layer (emit request({to, …})).';
+ const fixed='The kinds of message are fixed: "<class>.changed" (every write of a class), job.failed, task.failed, the timers, and a request to another layer (emit request({to, …})).';
  if(!k)throw new Error('There is no message "'+t+'"'+(TOPIC.test(t)?' (there is no class "'+cls+'")':'')+'. '+fixed);
  if(ev!=='changed')throw new Error('There is no message "'+t+'". '+fixed+' To announce something else, change a field or create an object that records it, and listen to that class\'s "changed".');
  return k;

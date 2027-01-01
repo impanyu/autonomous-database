@@ -217,7 +217,9 @@ export async function find(db:Db,c:Caller,a:{q?:unknown;type?:unknown;owner?:unk
  const conds=[`(${seen.join(' or ')})`,LIVE];
  if(owner)conds.push(`${OWNER}=${p(owner)}`);
  if(q){const words=(await import('./find')).wordsOf(q),n=p(like(q));
-  conds.push(words?`(data->>'name' ilike ${n} or exists (select 1 from object_search s where s.kind='file' and s.id=objects.id and s.tsv @@ to_tsquery('simple', ${p(words)})))`:`data->>'name' ilike ${n}`);}
+  conds.push(words?`(data->>'name' ilike ${n} or exists (select 1 from object_search s where s.kind='file' and s.id=objects.id and s.tsv @@ to_tsquery('simple', ${p(words)})
+    /* a file's id is random letters: a word that only happens to begin a piece of it is not a hit */
+    and ts_delete(s.tsv, tsvector_to_array(to_tsvector('simple', adp_cut(objects.id)))) @@ to_tsquery('simple', ${p(words)})))`:`data->>'name' ilike ${n}`);}
  if(types.length){const ext=`lower(substring(data->>'name' from '\\.([A-Za-z0-9]+)$'))`,any:string[]=[];
   const ends=(types as string[]).flatMap(t=>FILE_TYPES[t]||[]);if(ends.length)any.push(`(not ${FOLDER} and ${ext} = any(${p(ends)}::text[]))`);
   if(types.includes('folder'))any.push(FOLDER);
