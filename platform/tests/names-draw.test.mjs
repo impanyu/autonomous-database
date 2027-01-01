@@ -25,7 +25,7 @@ const ctx={document,fetch,location:{search:'',hash:'',href:'http://x/',pathname:
  setTimeout,clearTimeout,setInterval,clearInterval,console,getComputedStyle:()=>({getPropertyValue:()=>''}),matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},requestAnimationFrame:f=>setTimeout(f,0),scrollTo(){},innerWidth:1200,innerHeight:800,alert(){},confirm:()=>true};
 ctx.window=ctx;ctx.self=ctx;vm.createContext(ctx);
 const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1],END=/\nstart\(\);\n\}\)\(\);\s*$/;assert.match(script,END);
-vm.runInContext(script.replace(END,'\nwindow.T={DRAW:DRAW,labels:function(l){LABELS=l}};})();'),ctx);
+vm.runInContext(script.replace(END,'\nwindow.T={DRAW:DRAW,labels:function(l){LABELS=l},lab:lab,fieldWords:fieldWords};})();'),ctx);
 const LAB={zq_a:'Alpha',zq_b:'Beta',zq_c:'Gamma',zq_d:'Delta',zq_e:'Epsilon',zq_f:'Zeta'};
 const rows=Array.from({length:9},(_,i)=>({id:'r'+i,zq_a:'name '+i,zq_b:10+i*7,zq_c:100-i*9,zq_d:'2026-0'+(1+i%3)+'-1'+i,zq_e:['red','blue','green'][i%3],zq_f:i%2?-3-i:4+i}));
 // three ways to hand a component its columns: words first, numbers first, days first
@@ -40,4 +40,10 @@ test('no component shows a key where the field says what it is called',()=>{
    for(const t of said(fig))if(/zq[_ ][a-f]/i.test(t))(bad[id]=bad[id]||new Set()).add(t.slice(0,70));}}
  T.labels(null);assert.ok(drawn>150,'drew '+drawn);
  assert.deepEqual(Object.fromEntries(Object.entries(bad).map(([k,v])=>[k,[...v].slice(0,3)])),{});
+});
+
+test('a figure worked out of a field reads by what the field is called',()=>{
+ ctx.T.labels({column_3:'金额',column_31:'数量',total:'Grand'});
+ assert.equal(ctx.T.lab('total_column_3'),'Total 金额');assert.equal(ctx.T.fieldWords('average_column_31'),'average 数量');assert.equal(ctx.T.lab('column_3'),'金额');
+ assert.equal(ctx.T.lab('total_column_9'),'Total column 9');assert.equal(ctx.T.lab('total'),'Grand');ctx.T.labels(null);assert.equal(ctx.T.lab('total_column_3'),'Total column 3');
 });
