@@ -193,3 +193,15 @@ test('rows a layer made are locked to members until the layer hands them to ever
  await assert.rejects(call(bob,'rig.update',{id:'r2',data:{status:'x'},reason:'not handed over'}),/not yours|name you among/);
  await call(data,'rig.create',{reason:'made for all',writers:'everyone',items:[{id:'r3',data:{name:'Saw'}}]});await call(bob,'rig.update',{id:'r3',data:{status:'in service'},reason:'checked'});
 });
+
+test('those who build and check a page are told how it stands for the people it is made for: how many rows any of them may change',async()=>{
+ await define('class bill {\n  @layer data\n  @entries members\n  who: text\n  paid: date\n}');
+ await call(data,'bill.create',{id:'b1',data:{who:'Acme'},reason:'a bill'});await call(data,'bill.create',{id:'b2',data:{who:'Bolt'},writers:'everyone',reason:'a bill open to the team'});
+ await call(out,'page.create',{id:'bills',reason:'to mark bills paid',data:{title:'Bills',audience:'members',blocks:[{title:'Paid on',class:'bill',fields:['who','paid'],sort:'who',edit:['paid']}]}});
+ const audit=layers.callerFor('audit','agent:audit');const seen=(await call(audit,'page.show',{id:'bills'})).blocks[0];
+ assert.deepEqual([seen.for_members.may_change,seen.for_members.of],[1,2]);assert.match(seen.for_members.note,/1 of the 2 rows shown may be changed here by any person signed in.*writers: "everyone"/);
+ assert.equal((await call(amy,'page.show',{id:'bills'})).blocks[0].for_members,undefined,'a member is told what is theirs, not this');
+ await call(data,'bill.update',{id:'b1',data:{},writers:'everyone',reason:'open to the team'});
+ assert.match((await call(audit,'page.show',{id:'bills'})).blocks[0].for_members.note,/Any person signed in may change these rows here/);
+ assert.equal((await call(amy,'page.enter',{id:'bills',block:0,object:'b1',data:{paid:'2026-12-30'}})).changed,true);
+});
