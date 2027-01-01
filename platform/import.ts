@@ -7,7 +7,12 @@ import type {Db,Row} from './db';import type {Caller} from './layers';import {fi
 // write, and every object it makes says in its change record which file it came from.
 // An id made of a key's value. A value too long to be an id whole (a long address) keeps its beginning and ends in a
 // mark of all of it, so that two that begin alike stay two.
-export const idOf=(v:unknown):string=>{const t=String(v??'').trim(),x=t.replace(/\s+/g,'_').replace(/[^A-Za-z0-9._:-]/g,'-');return x.length<=120?x:x.slice(0,107)+'-'+createHash('sha256').update(t).digest('hex').slice(0,12);};
+// A name as an id: what an id may hold is kept, the rest becomes a dash (an accented letter too, as it always was).
+// Where the name is in another script — Chinese, Arabic, Cyrillic — the dashes would say nothing: the id is what could be kept and a mark made from the whole name, so that two
+// such names are two objects and the same name is always the same one.
+export const idOf=(v:unknown):string=>{const t=String(v??'').trim(),x=t.replace(/\s+/g,'_').replace(/[^A-Za-z0-9._:-]/g,'-'),mark=()=>createHash('sha256').update(t).digest('hex').slice(0,12);
+ if(/[^\u0000-\u024f]/.test(t)){const head=x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,'').replace(/-{2,}/g,'-').slice(0,60);return (head?head+'-':'n-')+mark();}
+ return x.length<=120?x:x.slice(0,107)+'-'+mark();};
 // Keep a file someone sent: its bytes go to the file store, an object of class "file" names them.
 // The different words of a file that is a text, for finding it by what it says. A file that is not a text (an image,
 // an archive, a document format that is not plain text) has none.
@@ -67,7 +72,8 @@ async function tableOf(db:Db,c:Caller,fileId:unknown,how:unknown=undefined){
  const h=(how||{}) as Row;const extra=Object.keys(h).filter(k=>!['format','read','table','sheet','entry','rows','separator'].includes(k));if(extra.length)throw new Error('how has format, read, table, sheet, entry, rows and separator; "'+extra[0]+'" is not one of them.');
  const table=await (await import('./readers')).read(bytes,String(f.name),h as never);return {file:f,table,columns:columnsOf(table)};
 }
-const fieldLine=(c:Column,key:string|null)=>'  '+c.key+': '+c.type+(c.key!==key&&c.filled>0&&c.filled===c.distinct&&c.type==='text'?'':'');
+// a column whose heading is not in Latin letters keeps it as what the field means: the key alone (column_1) would say nothing
+const fieldLine=(c:Column,_key:string|null)=>'  '+c.key+': '+c.type+(c.name&&c.name!==c.key&&/[^\x00-\x7f]/.test(c.name)?' "'+c.name.replace(/["\\\n\r]/g,' ').slice(0,120)+'"':'');
 // What a file holds: its columns with their types, the column that names each row, and a class definition written
 // from them — a starting point, to be read and changed before it is defined.
 export async function inspect(db:Db,c:Caller,a:{id?:unknown;class?:unknown;how?:unknown}):Promise<unknown>{
@@ -75,7 +81,7 @@ export async function inspect(db:Db,c:Caller,a:{id?:unknown;class?:unknown;how?:
  const cls=String(a.class||'').trim()||idOf(String(file.name).replace(/\.[A-Za-z0-9]+$/,'')).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').replace(/^(\d)/,'c_$1')||'thing';
  const fields=columns.filter(col=>col.key!=='id');
  const definition='class '+cls+' {\n  @layer data\n  @means "Rows of the file '+String(file.name).replace(/"/g,'')+'"\n'+fields.map(col=>fieldLine(col,key)).join('\n')+'\n}';
- return {file:file.id,format:table.format,...(table.separator?{separator:table.separator==='\t'?'tab':table.separator}:{}),rows:table.rows.length,columns,
+ return {file:file.id,format:table.format,...(table.separator?{separator:table.separator==='\t'?'tab':table.separator}:{}),rows:table.rows.length,columns,...(table.left_out?{left_out:table.left_out}:{}),
   key:key,key_note:key?'"'+key+'" is filled and different in every row: it names the objects.':'No column is filled and different in every row: the objects are numbered, or name the column with {key}.',
   definition,next:'Read the definition, change what is not right, then: class.define({source: <the definition>, reason}) and '+cls+'.import({file: "'+file.id+'", reason'+(a.how?', how: '+JSON.stringify(a.how):'')+(key?'':', key: "<a column>"')+'}).',sample:table.rows.slice(0,3)};
 }

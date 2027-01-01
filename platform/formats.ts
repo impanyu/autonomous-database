@@ -1,9 +1,17 @@
 // Reading tables out of files, by program: delimited text (CSV and its relatives), JSON, and JSON lines. What a
 // program can tell for certain it tells itself — the separator, the header, the type of each column — and no model
 // is asked. Dependency-free.
-export type Table={format:'csv'|'json'|'jsonl'|'xml'|'xlsx'|'html'|'pdf'|'docx'|'text';separator?:string;columns:string[];rows:Record<string,unknown>[]};
+export type Table={format:'csv'|'json'|'jsonl'|'xml'|'xlsx'|'html'|'pdf'|'docx'|'text';separator?:string;columns:string[];rows:Record<string,unknown>[];left_out?:string;names?:Record<string,string>};
 export type Column={key:string;name:string;type:'text'|'number'|'date'|'flag';filled:number;distinct:number;sample:unknown[]};
-const text=(bytes:Uint8Array):string=>{const t=new TextDecoder('utf-8').decode(bytes);return t.charCodeAt(0)===0xFEFF?t.slice(1):t;};
+// The words of a file: UTF-8 as nearly every file is; where the bytes are not UTF-8, UTF-16 when the file says so at
+// its start, else the older encodings told apart by how their bytes sit — in Chinese text (GB 18030) the bytes above
+// ASCII come in pairs, in western text (Windows-1252) one stands among plain letters.
+const text=(bytes:Uint8Array):string=>{let t:string;
+ try{t=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+ catch{if(bytes[0]===0xFF&&bytes[1]===0xFE)t=new TextDecoder('utf-16le').decode(bytes);else if(bytes[0]===0xFE&&bytes[1]===0xFF)t=new TextDecoder('utf-16be').decode(bytes);
+  else{let pairs=0,alone=0;for(let i=0;i<bytes.length&&i<200_000;i++){if(bytes[i]<0x80)continue;if(bytes[i+1]>=0xA1){pairs++;i++;}else alone++;}
+   let enc=pairs>alone*4?'gb18030':'windows-1252';try{t=new TextDecoder(enc,{fatal:enc==='gb18030'}).decode(bytes);}catch{t=new TextDecoder('windows-1252').decode(bytes);}}}
+ return t.charCodeAt(0)===0xFEFF?t.slice(1):t;};
 
 // Delimited text: fields may be quoted, a quote inside a quoted field is doubled, a quoted field may hold line breaks.
 export function parseDelimited(src:string,sep:string,cut=false):string[][]{
@@ -32,6 +40,10 @@ export function keysOf(names:string[]):string[]{
   if(!k)k='column_'+(i+1);if(!/^[a-z]/.test(k))k='c_'+k;const n=(seen.get(k)||0)+1;seen.set(k,n);return n>1?k+'_'+n:k;});
 }
 const NUM=/^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/,DATE=/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/,YES=['true','yes','y','ja','oui','sí','si','是','✓'],NO=['false','no','n','nein','non','否','✗'];
+// what people write where there is nothing to write
+export const NOTHING=/^(n\/?a|#n\/a|null|none|nan|nil|-|–|—|\?)$/i;
+// the line under a table that adds it up: it is not one of the rows
+const TOTAL=/^(grand\s+|sub\s*|sub-)?totals?:?$|^sum:?$|^(合计|总计|小计|共计)[:：]?$|^(gesamt|summe|insgesamt|total général|suma)(summe)?:?$/i;
 // How a column writes its numbers and its days, judged from all its values — one value alone cannot say whether
 // 1.234 is a thousand or one and a bit, nor whether 03/04/2026 is in March or in April.
 export type Hint={num?:'eu';date?:'dmy'|'mdy'};
@@ -77,6 +89,7 @@ const typeOf=(values:string[]):Column['type']=>{
 export function valueAs(v:unknown,type:Column['type'],hint?:Hint):unknown{
  if(v===null||v===undefined)return undefined;if(typeof v!=='string')return v;const s=v.trim();if(s==='')return undefined;
  // 1,234,567 is grouped by thousands; 5,5 is five and a half written with a comma; anything else must be a number as it stands.
+ if(type!=='text'&&NOTHING.test(s))return undefined;      // N/A, a dash, NULL: nothing, where a number, a day or a yes is expected
  if(type==='number'){if(!hint?.num&&NUM.test(s))return Number(s.replace(/,/g,''));if(!hint?.num&&/^-?\d+,\d+$/.test(s))return Number(s.replace(',','.'));const n=numberOf(s,hint?.num==='eu');return n===null?s:n;}
  if(type==='date')return dateOf(s,hint?.date)??s;
  if(type==='flag')return YES.includes(s.toLowerCase());return s;
@@ -95,7 +108,9 @@ export function readTable(bytes:Uint8Array,name='',sep?:string):Table{
  // The first line is a header unless it holds a number: a header names, it does not count.
  const first=cells[0],header=!first.some(c=>NUM.test(c.trim()))&&first.some(c=>c.trim()!=='');
  const columns=keysOf(header?first:first.map(()=>'')),body=header?cells.slice(1):cells;
- return {format:'csv',separator,columns,rows:body.map(r=>Object.fromEntries(columns.map((k,i)=>[k,r[i]??''])))};
+ // A last line that begins "Total" and leaves cells empty adds the table up: it is passed over, and said.
+ let left:string|undefined;{const last=body[body.length-1];if(body.length>=3&&last){const f=last.findIndex(c=>c.trim()!=='');if(f>=0&&f<=1&&TOTAL.test(last[f].trim())&&last.some((c,i)=>i!==f&&NUM.test(c.trim().replace(/^[$€£¥]/,'')))){left='The last line ("'+last[f].trim()+'") adds the table up and is not taken as a row.';body.pop();}}}
+ return {format:'csv',separator,columns,rows:body.map(r=>Object.fromEntries(columns.map((k,i)=>[k,r[i]??'']))),...(left?{left_out:left}:{}),...(header?{names:Object.fromEntries(columns.map((k,i)=>[k,String(first[i]??'').trim()]))}:{})};
 }
 // A row that holds objects is laid flat: {region: {id, value}} gives the columns region_id and region_value (three
 // deep at most; a list stays a list).
@@ -105,15 +120,15 @@ function fromObjects(given:unknown[],format:'json'|'jsonl'):Table{
  if(!Array.isArray(given)||given.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw new Error('The file is not a list of rows (objects).');
  const list=given.map(r=>flat(r as Record<string,unknown>));
  const names:string[]=[];for(const r of list.slice(0,5000))for(const k of Object.keys(r as object))if(!names.includes(k))names.push(k);
- const columns=keysOf(names);return {format,columns,rows:list.map(r=>Object.fromEntries(columns.map((k,i)=>[k,(r as Record<string,unknown>)[names[i]]])))};
+ const columns=keysOf(names);return {format,columns,names:Object.fromEntries(columns.map((k,i)=>[k,names[i]])),rows:list.map(r=>Object.fromEntries(columns.map((k,i)=>[k,(r as Record<string,unknown>)[names[i]]])))};
 }
 // What each column holds, judged from every row.
 export function columnsOf(t:Table):Column[]{
  return t.columns.map(key=>{const raw=t.rows.map(r=>r[key]).filter(v=>v!==null&&v!==undefined&&String(v).trim()!=='');
-  const strings=raw.filter(v=>typeof v==='string').map(v=>(v as string).trim());
+  const all=raw.filter(v=>typeof v==='string').map(v=>(v as string).trim()),said=all.filter(v=>!NOTHING.test(v)),strings=said.length?said:all,given=raw.length-(all.length-strings.length);
   const hint=hintOf(strings);
-  const type:Column['type']=raw.length&&raw.every(v=>typeof v==='number')?'number':raw.length&&raw.every(v=>typeof v==='boolean')?'flag':strings.length===raw.length?typeOf(strings):'text';
-  return {key,name:key,type,filled:raw.length,distinct:new Set(raw.map(v=>typeof v==='object'?JSON.stringify(v):String(v))).size,sample:raw.slice(0,3).map(v=>valueAs(v,type,hint))};});
+  const type:Column['type']=raw.length&&raw.every(v=>typeof v==='number')?'number':raw.length&&raw.every(v=>typeof v==='boolean')?'flag':strings.length===given?typeOf(strings):'text';
+  return {key,name:t.names?.[key]||key,type,filled:raw.length,distinct:new Set(raw.map(v=>typeof v==='object'?JSON.stringify(v):String(v))).size,sample:raw.slice(0,3).map(v=>valueAs(v,type,hint))};});
 }
 // The column that names each row: filled in every row, different in every row; one called id (or ending in _id) first.
 export function keyColumn(t:Table,cols:Column[]):string|null{
