@@ -886,7 +886,7 @@ DRAW.links=function(b,w){var rows=(b.rows||[]).filter(function(r){return isUrl(r
 var LIBS={},LIBAT='/lib/';
 function lib(name){if(!LIBS[name])LIBS[name]=import(LIBAT+name+'.js');LIBS[name].catch(function(){delete LIBS[name]});return LIBS[name]}
 function heavy(name,fn,cls){DRAW[fn]=function(b,w){var hold=el('div',{class:'fig '+cls},[el('div',{class:'media wait',text:L('…')})]);
-  lib(name).then(function(m){clear(hold);m[fn](hold,b,w,{show:show,full:full,fmt:fmt,leadOn:leadOn,rowGo:rowGo,isUrl:isUrl,bytesOf:bytesOf,opts:(typeof ME==='object'&&ME&&ME.map)||{}})}).catch(function(){clear(hold);hold.appendChild(el('p',{class:'muted',text:L('This cannot be drawn here; the rows are below.')}));hold.appendChild(table(b.rows||[]))});
+  lib(name).then(function(m){clear(hold);m[fn](hold,b,w,{show:show,full:full,fmt:fmt,words:function(k){var l=b.labels;k=String(k);return l&&l[k]?l[k]:k.replace(/_/g,' ')},leadOn:leadOn,rowGo:rowGo,isUrl:isUrl,bytesOf:bytesOf,opts:(typeof ME==='object'&&ME&&ME.map)||{}})}).catch(function(){clear(hold);hold.appendChild(el('p',{class:'muted',text:L('This cannot be drawn here; the rows are below.')}));hold.appendChild(table(b.rows||[]))});
   if(fn!=='model')hold.appendChild(asTable(b));return hold}}
 heavy('map','map','geo');heavy('map','density','geo');heavy('map','shapes','geo');heavy('map','clusters','geo');heavy('map','track','geo');heavy('map','flows','geo');heavy('map','countries','geo');heavy('map','gridmap','geo');heavy('space','scatter3d','geo');heavy('space','model','geo');heavy('splat','world','geo');heavy('space','bars3d','geo');heavy('space','surface','geo');heavy('space','globe','geo');
 // A tree: each row under the row its parent field names. Rows whose parent is not among them stand at the top.

@@ -43,13 +43,13 @@ export function scatter3d(holder,b,w,h){const rows=(b.rows||[]).slice(0,20000);i
  st.scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:new THREE.Color(line)})));
  const grid=new THREE.GridHelper(1,4,new THREE.Color(line),new THREE.Color(line));grid.position.y=-.5;st.scene.add(grid);
  const put=(t,x,y,z)=>{const s=label(t,muted);s.position.set(x,y,z);st.scene.add(s);};
- put(w.x+' →',0,-.6,.62);put(w.y+' →',.72,-.6,0);put('↑ '+w.z,-.72,.05,.5);
+ put(h.words(w.x)+' →',0,-.6,.62);put(h.words(w.y)+' →',.72,-.6,0);put('↑ '+h.words(w.z),-.72,.05,.5);
  put(h.fmt(lo[0]),-.5,-.56,.56);put(h.fmt(hi[0]),.5,-.56,.56);put(h.fmt(lo[2]),-.62,-.5,.5);put(h.fmt(hi[2]),-.62,.5,.5);
  // what is under the mouse
  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;st.box.appendChild(tip);const ray=new THREE.Raycaster();ray.params.Points.threshold=.03;const m=new THREE.Vector2();
  st.renderer.domElement.addEventListener('mousemove',ev=>{const bx=st.renderer.domElement.getBoundingClientRect();m.set((ev.clientX-bx.left)/bx.width*2-1,-((ev.clientY-bx.top)/bx.height)*2+1);ray.setFromCamera(m,st.camera);const hit=ray.intersectObject(cloud)[0];
   if(!hit){tip.hidden=true;return;}const r=rows[hit.index];tip.textContent='';if(w.name){const bb=document.createElement('b');bb.textContent=h.show(r[w.name]);tip.appendChild(bb);}
-  keys.forEach(k=>{const d=document.createElement('div');d.textContent=k+': '+h.full(r[k]);tip.appendChild(d);});tip.hidden=false;tip.style.left=(ev.clientX-bx.left)+'px';tip.style.top=(ev.clientY-bx.top)+'px';});
+  keys.forEach(k=>{const d=document.createElement('div');d.textContent=h.words(k)+': '+h.full(r[k]);tip.appendChild(d);});tip.hidden=false;tip.style.left=(ev.clientX-bx.left)+'px';tip.style.top=(ev.clientY-bx.top)+'px';});
  st.renderer.domElement.addEventListener('mouseleave',()=>{tip.hidden=true;});
  say(holder,rows.length+' points · drag to turn, click then scroll to zoom');}
 // A three-dimensional model (a .glb file kept here, or at an https address); turn it with the mouse.
@@ -69,12 +69,12 @@ export function bars3d(holder,b,w,h){const rows=b.rows||[];if(!rows.length)retur
  const st=stage(holder),muted=tone('--muted','#6b7280'),line=tone('--line','#d5dae3'),c=new THREE.Color(tone('--s1','#257de0')),pale=new THREE.Color(tone('--soft','#eef1f5'));
  const sx=1/X.length,sy=1/Y.length,geo=new THREE.BoxGeometry(1,1,1),mesh=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial(),X.length*Y.length),m4=new THREE.Matrix4(),info=[];let i=0;
  X.forEach((x,ix)=>Y.forEach((y,iy)=>{const v=Math.max(0,cell.get(x+'\u0000'+y)||0),t=v/top,hgt=Math.max(.002,t*.9);m4.compose(new THREE.Vector3((ix+.5)*sx-.5,hgt/2-.5,(iy+.5)*sy-.5),new THREE.Quaternion(),new THREE.Vector3(sx*.72,hgt,sy*.72));
-  mesh.setMatrixAt(i,m4);mesh.setColorAt(i,pale.clone().lerp(c,.25+.75*t));info.push([x+' · '+y,w.value+': '+h.full(Math.round(v*100)/100)]);i++;}));
+  mesh.setMatrixAt(i,m4);mesh.setColorAt(i,pale.clone().lerp(c,.25+.75*t));info.push([x+' · '+y,h.words(w.value)+': '+h.full(Math.round(v*100)/100)]);i++;}));
  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;st.scene.add(mesh);
  const grid=new THREE.GridHelper(1,Math.min(12,Math.max(X.length,Y.length)),new THREE.Color(line),new THREE.Color(line));grid.position.y=-.5;st.scene.add(grid);
  const put=(t,x,y,z)=>{const sp=label(t,muted);sp.position.set(x,y,z);st.scene.add(sp);};
  const some=(arr,n)=>arr.length<=n?arr.map((v,k)=>[v,k]):arr.map((v,k)=>[v,k]).filter(([,k])=>k%Math.ceil(arr.length/n)===0);
- some(X,8).forEach(([x,k])=>put(x,(k+.5)*sx-.5,-.58,.62));some(Y,8).forEach(([y,k])=>put(y,.78,-.58,(k+.5)*sy-.5));put('↑ '+w.value,-.8,.5,-.5);put('to '+h.fmt(top),-.8,.4,-.5);
+ some(X,8).forEach(([x,k])=>put(x,(k+.5)*sx-.5,-.58,.62));some(Y,8).forEach(([y,k])=>put(y,.78,-.58,(k+.5)*sy-.5));put('↑ '+h.words(w.value),-.8,.5,-.5);put('to '+h.fmt(top),-.8,.4,-.5);
  hover(st,[mesh],hit=>info[hit.instanceId]);
  say(holder,X.length+' by '+Y.length+(xs.length>24||ys.length>24?' (the first 24 of each)':'')+' · drag to turn, click then scroll to zoom');}
 // A surface over a floor: the height at each spot is the number there (rows give x, y and the height; they are laid on a grid).
@@ -92,9 +92,9 @@ export function surface(holder,b,w,h){const rows=(b.rows||[]).slice(0,50000);if(
  if(N*M<=1600)st.scene.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo),new THREE.LineBasicMaterial({color:new THREE.Color(line),transparent:true,opacity:.5})));
  st.scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,.8,1)),new THREE.LineBasicMaterial({color:new THREE.Color(line)})));
  const put=(t,x,y,zz)=>{const sp=label(t,muted);sp.position.set(x,y,zz);st.scene.add(sp);};
- put(w.x+' →',0,-.5,.62);put(w.y+' →',.72,-.5,0);put('↑ '+w.z,-.72,.05,.5);put(h.fmt(x0),-.5,-.46,.56);put(h.fmt(x1),.5,-.46,.56);put(h.fmt(lo),-.62,-.4,.5);put(h.fmt(hi),-.62,.4,.5);
+ put(h.words(w.x)+' →',0,-.5,.62);put(h.words(w.y)+' →',.72,-.5,0);put('↑ '+h.words(w.z),-.72,.05,.5);put(h.fmt(x0),-.5,-.46,.56);put(h.fmt(x1),.5,-.46,.56);put(h.fmt(lo),-.62,-.4,.5);put(h.fmt(hi),-.62,.4,.5);
  hover(st,[mesh],hit=>{const p=hit.point,i=Math.max(0,Math.min(N-1,Math.round((p.x+.5)*(N-1)))),j=Math.max(0,Math.min(M-1,Math.round((-p.z+.5)*(M-1))));
-  return [w.z+': '+h.full(Math.round(z[j*N+i]*1000)/1000),w.x+': '+h.full(Math.round((x0+i/(N-1)*(x1-x0))*1000)/1000),w.y+': '+h.full(Math.round((y0+j/(M-1)*(y1-y0))*1000)/1000)];});
+  return [w.z+': '+h.full(Math.round(z[j*N+i]*1000)/1000),h.words(w.x)+': '+h.full(Math.round((x0+i/(N-1)*(x1-x0))*1000)/1000),h.words(w.y)+': '+h.full(Math.round((y0+j/(M-1)*(y1-y0))*1000)/1000)];});
  say(holder,N+' by '+M+' spots from '+rows.length+' rows · drag to turn, click then scroll to zoom');}
 // Places on a globe to turn: the outlines of the countries, a dot a place, sized by a value where one is named.
 import land110 from 'world-atlas/countries-110m.json';

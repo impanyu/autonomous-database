@@ -53,7 +53,7 @@ export function map(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let top=
  const kinds=[...tally].sort((x,y)=>y[1]-x[1]).slice(0,4).map(x=>x[0]).sort(),rest=tally.size-kinds.length;
  const cs=['--s1','--s2','--s3','--s4'].map((n,i)=>tone(n,['#257de0','#f47230','#00b894','#f2a600'][i])),grey=tone('--muted','#8a8f98');
  for(const [i,r] of rows.entries()){const p=pointOf(r,w);if(!p)continue;const v=w.value?num(r[w.value]):null;if(v!==null&&v>top)top=v;pts.push(p);
-  feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{i,title:w.title?h.show(r[w.title]):'',note:[w.note?h.show(r[w.note]):'',w.value?w.value+': '+h.full(r[w.value]):''].filter(Boolean).join(' · '),v:v===null?0:v,k:w.by?kinds.indexOf(h.show(r[w.by])||'—'):0,go:link||b.open?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
+  feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{i,title:w.title?h.show(r[w.title]):'',note:[w.note?h.show(r[w.note]):'',w.value?h.words(w.value)+': '+h.full(r[w.value]):''].filter(Boolean).join(' · '),v:v===null?0:v,k:w.by?kinds.indexOf(h.show(r[w.by])||'—'):0,go:link||b.open?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
  if(!feats.length)return say(holder,'Nothing here has a place.');
  // (the kinds with fewer places are drawn last, on top: the few stand out among the many)
  if(w.by){const size=f=>f.properties.k<0?Infinity:tally.get(kinds[f.properties.k]);feats.sort((x,y)=>size(y)-size(x));}
@@ -75,7 +75,7 @@ export function density(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let 
 // Shapes — lines and areas kept as GeoJSON — shaded by a value where one is named (one hue, light to dark).
 export function shapes(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let lo=Infinity,hi=-Infinity;const link=w.title?(b.links||{})[w.title]:null;
  for(const r of rows){const g=shapeOf(r[w.shape]);if(!g)continue;const v=w.value?num(r[w.value]):null;if(v!==null){if(v<lo)lo=v;if(v>hi)hi=v;}walk(g,c=>pts.push(c));
-  feats.push({type:'Feature',geometry:g,properties:{title:w.title?h.show(r[w.title]):'',note:w.value?w.value+': '+h.full(r[w.value]):'',v:v===null?0:v,has:v===null?0:1,go:link?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
+  feats.push({type:'Feature',geometry:g,properties:{title:w.title?h.show(r[w.title]):'',note:w.value?h.words(w.value)+': '+h.full(r[w.value]):'',v:v===null?0:v,has:v===null?0:1,go:link?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
  if(!feats.length)return say(holder,'Nothing here has a shape.');const c=tone('--s1','#257de0'),paper=tone('--bg','#fff');if(!(hi>lo)){hi=lo+1;}
  const shade=w.value&&isFinite(lo)?['case',['==',['get','has'],1],['interpolate',['linear'],['get','v'],lo,c+'26',hi,c],tone('--soft','#eee')]:c+'66';
  const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
@@ -84,7 +84,7 @@ export function shapes(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];let l
   m.addLayer({id:'spot',type:'circle',source:'d',filter:['in',['geometry-type'],['literal',['Point','MultiPoint']]],paint:{'circle-color':c,'circle-radius':5,'circle-stroke-color':paper,'circle-stroke-width':1.5}});
   fit(m,pts);tipFor(m,'area',h,link);tipFor(m,'spot',h,link);});
  if(w.value&&isFinite(lo)){const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';const s=document.createElement('span');const bar=document.createElement('i');bar.style.cssText='width:90px;border-radius:3px;background:linear-gradient(90deg,'+c+'26,'+c+')';
-  s.append(h.fmt(lo)+' ',bar,' '+h.fmt(hi)+' · '+w.value);k.appendChild(s);holder.appendChild(k);}}
+  s.append(h.fmt(lo)+' ',bar,' '+h.fmt(hi)+' · '+h.words(w.value));k.appendChild(s);holder.appendChild(k);}}
 // Many places gathered into circles that say how many; they come apart as the map is brought closer.
 export function clusters(holder,b,w,h){const rows=b.rows||[],feats=[],pts=[];const link=w.title?(b.links||{})[w.title]:null;
  for(const [i,r] of rows.entries()){const p=pointOf(r,w);if(!p)continue;pts.push(p);feats.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{i,title:w.title?h.show(r[w.title]):'',note:w.note?h.show(r[w.note]):'',go:link||b.open?1:0,raw:JSON.stringify(w.title?r[w.title]??null:null)}});}
@@ -118,7 +118,7 @@ const placeOf=v=>{if(!v||typeof v!=='object')return null;const la=Number(v.lat),
 const arc=(a,c)=>{const n=24,dx=c[0]-a[0],dy=c[1]-a[1],len=Math.hypot(dx,dy)||1,bend=Math.min(len*0.18,18),nx=-dy/len,ny=dx/len,out=[];for(let i=0;i<=n;i++){const t=i/n,k=Math.sin(Math.PI*t)*bend;out.push([a[0]+dx*t+nx*k,Math.max(-85,Math.min(85,a[1]+dy*t+ny*k))]);}return out;};
 export function flows(holder,b,w,h){const rows=b.rows||[],feats=[],ends=[],pts=[];let top=0;
  for(const [i,r] of rows.entries()){const a=placeOf(r[w.from]),c=placeOf(r[w.to]);if(!a||!c||Math.abs(c[0]-a[0])>180)continue;const v=w.value?Math.max(0,num(r[w.value])||0):1;if(v>top)top=v;const line=arc(a,c);pts.push(...line);
-  feats.push({type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{i,v,title:w.title?h.show(r[w.title]):'',note:w.value?w.value+': '+h.full(r[w.value]):'',go:b.open?1:0}});
+  feats.push({type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{i,v,title:w.title?h.show(r[w.title]):'',note:w.value?h.words(w.value)+': '+h.full(r[w.value]):'',go:b.open?1:0}});
   ends.push({type:'Feature',geometry:{type:'Point',coordinates:c},properties:{}});}
  if(!feats.length)return say(holder,'Nothing here has both places.');const c1=tone('--s1','#257de0'),paper=tone('--bg','#fff');top=top||1;
  const m=open(holder,h.opts);m.on('load',()=>{m.addSource('f',{type:'geojson',data:{type:'FeatureCollection',features:feats}});m.addSource('e',{type:'geojson',data:{type:'FeatureCollection',features:ends}});
@@ -140,7 +140,7 @@ export function countries(holder,b,w,h){const rows=b.rows||[],K=known(),got=new 
  for(const [i,r] of rows.entries()){const raw=r[w.country];if(raw===null||raw===undefined||raw==='')continue;const k=K.get(plain(raw))??K.get(String(raw).trim().toLowerCase());if(k===undefined){if(lost.length<200&&!lost.includes(h.show(raw)))lost.push(h.show(raw));continue;}
   const v=w.value?num(r[w.value]):1;const cur=got.get(k)||{i,raw,v:0,n:0,has:false};if(v!==null){cur.v+=v;cur.has=true;}cur.n++;got.set(k,cur);}
  if(!got.size)return say(holder,rows.length?'None of these names a country the map knows (a name in English, or an ISO code).':'Nothing here.');
- let lo=Infinity,hi=-Infinity;for(const g of got.values())if(g.has){if(g.v<lo)lo=g.v;if(g.v>hi)hi=g.v;}if(!(hi>lo))hi=lo+1;const what=w.value||'rows';
+ let lo=Infinity,hi=-Infinity;for(const g of got.values())if(g.has){if(g.v<lo)lo=g.v;if(g.v>hi)hi=g.v;}if(!(hi>lo))hi=lo+1;const what=w.value?h.words(w.value):'rows';
  const feats=[...got].map(([k,g])=>({type:'Feature',geometry:LAND.features[k].geometry,properties:{i:g.i,title:LAND.features[k].properties.name,note:g.has?what+': '+h.full(Math.round(g.v*100)/100)+(g.n>1&&w.value?' ('+g.n+' rows)':''):'',v:g.has?g.v:0,has:g.has?1:0,go:link||b.open?1:0,raw:JSON.stringify(g.raw??null)}}));
  const c=tone('--s1','#257de0'),paper=tone('--bg','#fff');
  const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
@@ -156,7 +156,7 @@ export function gridmap(holder,b,w,h){const rows=b.rows||[],pts=[];const vals=[]
  if(!pts.length)return say(holder,'Nothing here has a place.');let x0=180,x1=-180,y0=90,y1=-90;for(const [x,y] of pts){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
  const across=Math.max(4,Math.min(120,Math.round(typeof w.cells==='number'?w.cells:36))),size=Math.max(0.002,Math.max(x1-x0,(y1-y0)*1.4,0.02)/across),cells=new Map();
  pts.forEach(([x,y],i)=>{const cx=Math.floor((x-x0)/size),cy=Math.floor((y-y0)/size),k=cx+':'+cy;const c=cells.get(k)||{cx,cy,n:0,v:0};c.n++;c.v+=vals[i];cells.set(k,c);});
- let top=0;for(const c of cells.values())if(c.v>top)top=c.v;const col=tone('--s1','#257de0'),paper=tone('--bg','#fff'),what=w.value||'places';
+ let top=0;for(const c of cells.values())if(c.v>top)top=c.v;const col=tone('--s1','#257de0'),paper=tone('--bg','#fff'),what=w.value?h.words(w.value):'places';
  const feats=[...cells.values()].map(c=>{const a=x0+c.cx*size,d=y0+c.cy*size;return {type:'Feature',geometry:{type:'Polygon',coordinates:[[[a,d],[a+size,d],[a+size,d+size],[a,d+size],[a,d]]]},properties:{title:(w.value?what+': '+h.full(Math.round(c.v*100)/100):h.full(c.n)+' '+(c.n===1?'place':'places')),note:w.value?h.full(c.n)+' '+(c.n===1?'place':'places'):'',v:c.v}};});
  const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
   m.addLayer({id:'cell',type:'fill',source:'d',paint:{'fill-color':['interpolate',['linear'],['sqrt',['/',['get','v'],top||1]],0,col+'22',1,col],'fill-opacity':.86,'fill-outline-color':paper}});fit(m,pts);tipFor(m,'cell',h,null);});
