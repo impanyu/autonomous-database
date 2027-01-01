@@ -974,7 +974,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `refine.labels` | refine | class, field, kinds, most? | Texts sorted into kinds by the words they hold |
 | `refine.kinds_by_meaning` | refine | class, field, kinds, about?, where?, most? | Texts sorted into kinds by what they mean |
 | `refine.keywords` | refine | class, field, by, top?, most? | The words that mark each group out |
-| `refine.hotspots` | refine | class, lat?, lon?, km?, least?, most? | Where the objects of a class stand close together |
+| `refine.hotspots` | refine | class, place?, lat?, lon?, km?, least?, most? | Where the objects of a class stand close together |
 | `refine.correlations` | refine | class, fields, most? | Which numbers of a class move together |
 | `refine.difference` | refine | class, field, by, most? | Whether a number differs between two groups |
 | `refine.standouts` | refine | class, field, by, most? | Which groups stand out in a number or a rate |

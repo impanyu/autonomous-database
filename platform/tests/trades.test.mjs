@@ -74,7 +74,17 @@ test('what the library offers ready for a shop\'s order lines, a help desk\'s ti
  await def('receivable',['invoice_number: text, indexed','customer_name: text, indexed','issued_on: date','due_date: date, indexed','amount_due: number','total: number']);assert.deepEqual((await ready('receivable')).aging,{class:'receivable',due:'due_date',amount:'amount_due',by:'customer_name'});
  await def('survey_answer',['respondent: text','submitted_at: date, indexed','score: number','segment: text, indexed']);assert.deepEqual((await ready('survey_answer')).satisfaction,{class:'survey_answer',score:'score',date:'submitted_at'});
  await def('budget_line',['department: text, indexed','month: date, indexed','planned: number','actual: number']);assert.deepEqual((await ready('budget_line')).variance,{class:'budget_line',actual:'actual',plan:'planned',by:'department'});
- await def('shipment',['tracking: text, indexed','carrier: text, indexed','shipped_at: date, indexed','delivered_at: date']);assert.deepEqual((await ready('shipment')).service,{class:'shipment',opened:'shipped_at',closed:'delivered_at'});assert.deepEqual(Object.keys(await ready('survey_answer')),['satisfaction'],'an answer handed in is not work waiting');
+ await def('shipment',['tracking: text, indexed','carrier: text, indexed','shipped_at: date, indexed','delivered_at: date']);assert.deepEqual((await ready('shipment')).service,{class:'shipment',opened:'shipped_at',closed:'delivered_at'});assert.deepEqual(Object.keys(await ready('survey_answer')).sort(),['outliers','satisfaction'],'an answer handed in is not work waiting');
+ // the only number a class has is the number a job about one number means; with two, it is asked which
+ assert.deepEqual((await ready('survey_answer')).outliers,{class:'survey_answer',field:'score'});assert.equal((await ready('order_line')).outliers,undefined);
+ // where things are: a field of type place serves, and a class that says nowhere where it is does not fit
+ await def('depot',['name: text, searchable','spot: place']);const lib=Object.fromEntries((await call(refine,'job.library',{class:'depot'})).rows.map(x=>[x.id,x]));
+ assert.deepEqual([lib['refine.hotspots'].fits,lib['refine.hotspots'].ready,lib['refine.hotspots'].with],[true,true,{class:'depot',place:'spot'}]);
+ const none=(await call(refine,'job.library',{class:'survey_answer'})).rows.find(x=>x.id==='refine.hotspots');assert.equal(none.fits,false);assert.match(none.note,/place, or lat and lon/);
+ await assert.rejects(()=>call(refine,'job.install',{id:'refine.hotspots',params:{class:'survey_answer'},reason:'nowhere'}),/needs place, or lat and lon/);
+ await call(boss,'depot.create',{reason:'depots',items:Array.from({length:7},(_,i)=>({id:'d'+i,data:{name:'Depot '+i,spot:{lat:41+i*0.01,lon:-96+i*0.01}}}))});
+ const made=await call(refine,'job.install',{id:'refine.hotspots',params:lib['refine.hotspots'].with,reason:'where depots gather'});const ran=await call(refine,'job.run',{id:made.id||made.job,reason:'now'});
+ assert.equal(ran.error,undefined,JSON.stringify(ran).slice(0,400));assert.equal((ran.returned||ran.result||ran).groups,1,JSON.stringify(ran).slice(0,400));
  const staff=await ready('staff_member');assert.deepEqual(Object.keys(staff).sort(),['headcount','lifetime']);assert.deepEqual(staff.headcount,{class:'staff_member',hired:'since',left:'left',by:'department'});
 });
 
