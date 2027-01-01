@@ -189,14 +189,16 @@ export async function send(db:Queryable,m:{topic:string;to?:string;target?:strin
   return {topic,message,queued:{program:job.id,task:id,created:true},jobs:true};
  }
  if(m.to){
-  // to: a layer (its agent), one agent by its id, or the people who administer the platform ("admin": a queue no agent
-  // takes from; the admin page shows it and an administrator answers there). Only the manager writes to the people.
+  // to: an agent by its id (a layer's name stands for the agent that works in it), or the people who administer the
+  // platform ("admin": a queue no agent takes from; the admin page shows it and an administrator answers there). Only
+  // the manager writes to the people (message.send checks who asks).
   const pool:string|undefined=String(m.to)===ADMIN?ADMIN:queuesOf(await installed())[String(m.to)]||(await db.query<{id:string}>(`select id from objects where kind='agent' and id=$1`,[String(m.to)])).rows[0]?.id;
   if(!pool)throw new Error('to: a layer (io_in, data, refine, io_out, audit, work) or the id of an agent (agent.list({}) lists them).');
   if(pool!==ADMIN&&(await db.query(`select 1 from objects where kind='agent' and id=$1 and data->>'status'='paused'`,[pool])).rows.length)throw new Error('The agent "'+pool+'" is paused and takes no work: nothing was sent. Ask the manager (to: "work").');
   // A queue that is full takes no more of the platform's own lesser messages (the next check finds the problem again).
   if(pool!==ADMIN&&m.from==='platform'&&(m.priority??50)<60&&Number((await db.query<{n:number}>(`select count(*)::int n from work_tasks where pool=$1 and status='queued'`,[pool])).rows[0]?.n||0)>=QUEUE_FULL)
    return {topic,queued:{},jobs:false,refused:'the queue of "'+pool+'" is full ('+QUEUE_FULL+' waiting)'};
+  // (What is sent by hand is a request: the other kinds are the platform's own and reach only those who listen to them.)
   if(pool===ADMIN){const short=['title','tried','cannot','needed'].filter(k=>String(body[k]??'').trim().length<(k==='title'?8:20));
    if(short.length)throw new Error('People are the last resort: settle it yourself or with the layer it belongs to. What does go to the administrators says, in body: title (the matter in one line), tried (what you and the other agents did about it), cannot (why no agent can do the rest), needed (the one thing a person must do: a key, a payment, an account, a legal decision, a fault of the platform itself). Missing or too short: '+short.join(', ')+'.');}
   const {enqueue}=await import('./queue');const own=kind&&kind.pool===pool;

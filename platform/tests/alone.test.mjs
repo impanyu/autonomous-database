@@ -113,3 +113,10 @@ test('the message of a change nobody listens to is not written; with a listener 
  const w=(await db.query(`select payload, jsonb_array_length(messages) m from work_tasks where kind='message' and pool='audit' and payload->>'topic'='reading.changed' and status='queued' order by created_at`)).rows;
  assert.deepEqual(w.map(x=>[Object.keys(x.payload.objects).length,x.payload.merged,x.m]),[[200,200,200],[50,50,50]]);assert.equal(w[0].payload.requests,undefined,'what is kept of a burst does not grow with it');
 });
+test('what is sent by hand is a request; the platform\'s own kinds reach only those who listen; only the manager reaches people',async()=>{
+ const call=(t,a,c)=>o.callTool(db,c,t,a);
+ assert.ok((await call('message.send',{topic:'request',to:'audit',body:{what:'look at the readings'}},data)).queued.task,'a request crosses layers');
+ await assert.rejects(call('message.send',{topic:'reading.changed',to:'io_out',target:'r1',body:{}},data),/is sent by the platform/);
+ await assert.rejects(call('message.send',{topic:'job.failed',to:'io_out',body:{}},data),/./);
+ await assert.rejects(call('message.send',{topic:'request',to:'admin',body:{title:'a matter for people',tried:'x'.repeat(30),cannot:'y'.repeat(30),needed:'z'.repeat(30)}},data),/Only the manager/);
+});
