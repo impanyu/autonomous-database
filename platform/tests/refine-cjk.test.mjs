@@ -22,3 +22,10 @@ test('the passage that shows why a Chinese text was found: some text either side
  assert.match(s.snippet,/^…/);assert.equal(s.hits,3);
  const e=await t('text.snippet',{text:'The late invoice was paid on Monday after a long wait in the queue.',query:'invoice paid',size:30});assert.match(e.snippet,/\*\*invoice\*\* was \*\*paid\*\*/,'words apart are marked apart, cut at whole words: '+e.snippet);
 });
+test('two Chinese texts are compared by their characters and their sentences; an English rule does not score a Chinese text',async()=>{
+ const d=await t('text.diff',{before:'北京门店销售额同比增长',after:'北京门店销售额同比下降',by:'words'});assert.deepEqual([d.same,d.taken_out,d.put_in],[9,2,2]);assert.ok(d.alike>0.8);
+ const s=await t('text.diff',{before:'客流稳定。销售增长。环境整洁。',after:'客流稳定。销售下降。环境整洁。',by:'sentences'});assert.deepEqual([s.same,s.taken_out,s.put_in],[2,1,1]);
+ const e=await t('text.diff',{before:'The cat sat. It purred.',after:'The cat sat. It slept.',by:'sentences'});assert.deepEqual([e.same,e.taken_out,e.put_in],[1,1,1],'English as before');
+ const r=await t('text.readability',{values:['本季度北京门店销售额同比增长百分之十二，客流稳定。','The cat sat on the mat. It was warm.']});
+ assert.deepEqual([r.texts[0].ease,r.texts[0].level],[null,null]);assert.match(r.texts[0].note,/Not an English text/);assert.equal(typeof r.texts[1].ease,'number');assert.equal(r.ease,r.texts[1].ease,'the average is of what was scored');
+});
