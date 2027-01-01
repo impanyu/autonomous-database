@@ -6,7 +6,7 @@
 import type {Layer} from './layers';import type {Caller} from './layers';import type {Db} from './db';
 type Row=Record<string,unknown>;
 export type PatternParam={key:string;type:'class'|'field'|'fields'|'number'|'text'|'ref'|'json'|'list';of?:string;means:string;required?:boolean;default?:unknown;like?:string[];is?:'number'|'date'|'text'|'place'};
-export type Pattern={id:string;layer:Layer;title:string;means:string;params:PatternParam[];either?:string[][];every?:string;on?:Row[];classes?:string;script:string};
+export type Pattern={id:string;layer:Layer;title:string;means:string;params:PatternParam[];either?:string[][];fed?:boolean;every?:string;on?:Row[];classes?:string;script:string};
 
 // What the refinery's ready-made jobs write: one class for everything worked out, told apart by kind.
 const FINDING=`class finding {
@@ -153,7 +153,7 @@ for (id of ids) {
   if (len(keys(d)) > 0) { {{class}}.update({id: id, data: d, reason: "read from its address"}) }
 }
 return {read: read, failed: failed}`},
- {id:'data.refresh',layer:'data',every:'1d',title:'A class brought up to date from all its feeds',
+ {id:'data.refresh',layer:'data',every:'1d',fed:true,title:'A class brought up to date from all its feeds',
   means:'Runs every feed that fills a class, one after another, and says what each made, changed and left; the run stops when a feed failed or the class ends up empty — so one job keeps a class current and shows when it could not.',
   params:[{key:'class',type:'class',means:'The class to keep up to date.',required:true}],
   script:`let feeds = feed.list({where: {class: "{{class}}"}, limit: 200}).rows\nif (len(feeds) == 0) { stop("{{class}} has no feed", {}) }\nlet ran = []\nlet failed = []\nfor (f of feeds) {\n  if (f.status == "off") { continue }\n  let r = feed.run({id: f.id})\n  if (r.ok) { push(ran, {feed: f.id, created: r.created, updated: r.updated, same: r.same}) } else { push(failed, {feed: f.id, problem: r.problem}) }\n}\nlet n = {{class}}.list({count: true, limit: 1}).total\nif (len(failed) > 0) { stop(str(len(failed)) + " of the feeds of {{class}} failed", {failed: failed, ran: ran}) }\nif (n == 0) { stop("{{class}} holds nothing after its feeds ran", {ran: ran}) }\nreturn {objects: n, ran: ran}`},
@@ -449,9 +449,12 @@ export async function library(db:Db,c:Caller,a:{q?:unknown;id?:unknown;class?:un
  let fields:Fld[]|null=null;const cls=a.class===undefined||a.class===null||a.class===''?null:String(a.class);
  if(cls){const o=await import('./objects');const d=await o.describe(db as never,{writes:[],sees:['io_in','data','refine','io_out','audit','work'].filter(l=>c.sees.includes(l as never)||c.writes.includes(l as never)||c.writes.includes('work')) as never,by:c.by},{name:cls}).catch(()=>null) as Row|null;
   if(!d||!/^[a-z][a-z0-9_]*$/.test(cls))throw new Error('There is no class "'+cls+'" that you read.');fields=[{key:'id',type:'text'},...((d.fields as Fld[])||[]).map(f=>({key:f.key,type:f.type}))].filter(f=>f.key!=='id');}
+ const fed=cls?(await db.query(`select 1 from objects where kind='feed' and data->>'class'=$1 limit 1`,[cls])).rows.length>0:false;
  const rows=Object.values(PATTERNS).filter(p=>(c.writes.includes('work')||c.sees.includes(p.layer))&&foundBy(a.q,p.id+' '+p.title+' '+p.means+' '+(ALSO[p.id]||'')))
   .map(p=>{const base={id:p.id,layer:p.layer,title:p.title,means:p.means,params:p.params.map(x=>x.key+(x.required?'':'?')),here:made(p.id)};
    if(!fields)return base;if(!p.params.some(x=>x.type==='class'&&x.key==='class'))return {...base,fits:false,note:'It is not laid on one class.'};
+   // a job that works through the feeds of a class has nothing to do on a class no feed fills
+   if(p.fed&&!fed)return {...base,fits:false,note:'No feed fills "'+cls+'": a feed brings it from a source first (feed.create).'};
    const f=fitOf(p,fields);return {...base,fits:f.fits,...(f.sure?{ready:true}:{}),...(f.fits?{with:{class:cls,...f.params}}:{}),...(f.note?{note:f.note}:{})};});
  if(fields)rows.sort((x,y)=>Number(Boolean((y as Row).ready))-Number(Boolean((x as Row).ready))||Number(Boolean((y as Row).fits))-Number(Boolean((x as Row).fits)));
  return {total:rows.length,rows,next:fields?'ready: every field it must be told was found by its name — job.install({id: "…", params: <its "with">}) makes it; otherwise add what its note asks for. Read a job (job.library({id})) before installing it: a field found by name is likely, not certain.':'job.library({id: "…"}) shows one with its script; job.library({class: "…"}) says which could work on a class and with which fields; job.install({id: "…", params: {…}}) makes a job of it.'};

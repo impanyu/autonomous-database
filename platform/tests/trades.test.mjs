@@ -77,6 +77,8 @@ test('what the library offers ready for a shop\'s order lines, a help desk\'s ti
  await def('shipment',['tracking: text, indexed','carrier: text, indexed','shipped_at: date, indexed','delivered_at: date']);assert.deepEqual((await ready('shipment')).service,{class:'shipment',opened:'shipped_at',closed:'delivered_at'});assert.deepEqual(Object.keys(await ready('survey_answer')).sort(),['outliers','satisfaction'],'an answer handed in is not work waiting');
  // the only number a class has is the number a job about one number means; with two, it is asked which
  assert.deepEqual((await ready('survey_answer')).outliers,{class:'survey_answer',field:'score'});assert.equal((await ready('order_line')).outliers,undefined);
+ // a class no feed fills has nothing to be brought up to date from
+ {const r=(await call(boss,'job.library',{class:'survey_answer'})).rows.find(x=>x.id==='data.refresh');assert.deepEqual([r.fits,r.ready],[false,undefined]);assert.match(r.note,/No feed fills "survey_answer"/);}
  // where things are: a field of type place serves, and a class that says nowhere where it is does not fit
  await def('depot',['name: text, searchable','spot: place']);const lib=Object.fromEntries((await call(refine,'job.library',{class:'depot'})).rows.map(x=>[x.id,x]));
  assert.deepEqual([lib['refine.hotspots'].fits,lib['refine.hotspots'].ready,lib['refine.hotspots'].with],[true,true,{class:'depot',place:'spot'}]);
