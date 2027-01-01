@@ -66,7 +66,7 @@ test('rows with Chinese field names are worked on as any others; a worked-out fi
  assert.deepEqual((await t('calc.sort',{rows,by:['-金额']})).rows.map(r=>r.姓名),['张伟','王芳','李娜']);
  assert.deepEqual((await t('calc.top',{rows,by:['城市'],sort:'金额',n:1})).rows.map(r=>r.姓名),['张伟','李娜']);
  assert.deepEqual((await t('calc.top',{rows,by:['城市'],sort:'-金额',n:1})).rows.map(r=>r.姓名),['张伟','李娜'],'"-field" is read as the other tools write it');
- for(const [tool,a] of [['calc.group',{by:['城巿'],agg:{n:'count'}}],['calc.sort',{by:['金额错']}],['calc.top',{by:['城市'],sort:'金额错',n:1}],['calc.dedupe',{by:['名字']}]])
+ for(const [tool,a] of [['calc.group',{by:['城巿'],agg:{n:'count'}}],['calc.sort',{by:['金额错']}],['calc.top',{by:['城市'],sort:'金额错',n:1}],['calc.dedupe',{by:['名字']}],['calc.stats',{field:'金客'}],['calc.pivot',{row:'城市',column:'月份',value:'金额'}],['calc.share',{field:'金客'}],['calc.rank',{field:'金客'}],['calc.select',{keep:['名字']}],['calc.periods',{date:'日子',value:'金额'}]])
   await assert.rejects(t(tool,{rows,...a}),/no row has a field ".*"\. The rows have: 姓名, 城市, 金额\./,tool);
  assert.deepEqual((await t('calc.group',{rows:[],by:['x'],agg:{n:'count'}})).rows,[],'no rows, nothing to check');
 });
