@@ -32,3 +32,10 @@ test('what a person asked for is new for them when it has ended, with how it end
  assert.equal((await call('bo','account.news',{since:new Date(Date.now()-90*60000).toISOString()})).new,1);assert.equal((await call('bo','account.news',{days:90})).total,3);
  await assert.rejects(()=>call('bo','account.news',{days:0}),/from 1 to 90/);await assert.rejects(()=>call('bo','account.news',{since:'yesterday'}),/since is a moment/);
 });
+
+test('a colleague is found by a few letters: the id and the name, never oneself nor someone suspended, and never everyone at once',async()=>{
+ assert.deepEqual((await call('amy','account.people',{q:'bo'})).rows,[{id:'bo',name:'bo'}]);assert.deepEqual((await call('bo','account.people',{q:'bo'})).rows,[]);
+ assert.deepEqual((await call('amy','account.people',{q:'AD'})).rows.map(r=>r.id),['admin']);assert.deepEqual((await call('amy','account.people',{q:'%%'})).rows,[]);
+ await assert.rejects(()=>call('amy','account.people',{q:'b'}),/two at least/);await assert.rejects(()=>call('amy','account.people',{}),/two at least/);
+ await db.query(`update objects set data=data||'{"status":"suspended"}'::jsonb where kind='user' and id='cy'`);assert.deepEqual((await call('amy','account.people',{q:'cy'})).rows,[]);
+});

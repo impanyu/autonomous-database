@@ -27,3 +27,14 @@ export async function news(db:Db,c:Caller,a:{days?:unknown;since?:unknown}):Prom
  rows.sort((x,y)=>String(y.at).localeCompare(String(x.at)));
  return {days,total:rows.length,...(since?{new:rows.filter(r=>String(r.at)>since).length}:{}),rows:rows.slice(0,100)};
 }
+
+// The people one may share with, found by a few letters of their id or name: the id and the name and nothing more,
+// a few at a time — a way to find a colleague, not a list of everyone.
+export async function people(db:Db,c:Caller,a:{q?:unknown}):Promise<Row>{
+ const me=personOf(c);if(!me)throw new Error('This is a person\'s own: those they may share with.');
+ const q=typeof a.q==='string'?a.q.trim().toLowerCase():'';if(q.length<2||q.length>60)throw new Error('q is a few letters of a person\'s id or name: two at least.');
+ const like='%'+q.replace(/[\\%_]/g,m=>'\\'+m)+'%';
+ const rows=(await db.query<{id:string;name:string|null}>(`select id, data->>'name' name from objects where kind='user' and id<>$1 and coalesce(data->>'status','')<>'suspended' and (lower(id) like $2 or lower(coalesce(data->>'name','')) like $2)
+   order by (lower(id) like $3 or lower(coalesce(data->>'name','')) like $3) desc, id limit 8`,[me,like,like.slice(1)])).rows;
+ return {q,rows:rows.map(r=>({id:r.id,name:r.name||r.id}))};
+}
