@@ -47,7 +47,7 @@ const TOTAL=/^(grand\s+|sub\s*|sub-)?totals?:?$|^sum:?$|^(合计|总计|小计|�
 // How a column writes its numbers and its days, judged from all its values — one value alone cannot say whether
 // 1.234 is a thousand or one and a bit, nor whether 03/04/2026 is in March or in April.
 export type Hint={num?:'eu';date?:'dmy'|'mdy'};
-const MONEY=/^(?:[$€£¥₹]|(?:USD|EUR|GBP|CNY|RMB|JPY|CHF|CAD|AUD|INR)\b)\s*|\s*(?:[$€£¥₹%]|(?:USD|EUR|GBP|CNY|RMB|JPY|CHF|CAD|AUD|INR))$/gi;
+const MONEY=/^(?:[$€£¥￥₹]|(?:USD|EUR|GBP|CNY|RMB|JPY|CHF|CAD|AUD|INR)\b)\s*|\s*(?:[$€£¥￥₹%元円]|(?:USD|EUR|GBP|CNY|RMB|JPY|CHF|CAD|AUD|INR))$/gi;
 const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 // the figure inside what is written around it: a currency before or after, a per cent sign, a minus in front or behind, brackets for what is owed
 const bare=(s:string):{core:string;neg:boolean}=>{let t=s.trim(),neg=false;const br=/^\((.+)\)$/.exec(t);if(br){neg=true;t=br[1].trim();}
@@ -57,6 +57,8 @@ const bare=(s:string):{core:string;neg:boolean}=>{let t=s.trim(),neg=false;const
 const EU=/^(\d+|\d{1,3}(\.\d{3})+),\d+$/,EU_WHOLE=/^\d{1,3}(\.\d{3})+$/;
 export function numberOf(s:string,eu=false):number|null{
  if(/^-?(\d+\.?\d*|\.\d+)e[+-]?\d+$/i.test(s.trim()))return Number(s.trim());
+ // 3.5万 is 35,000 and 1.2亿 120,000,000: the Chinese way of writing large amounts (with or without 元 after)
+ {const z=/^(.*?\d)\s*(万|亿)\s*元?$/.exec(s.trim());if(z){const k=numberOf(z[1],eu);return k===null?null:Math.round(k*(z[2]==='万'?1e4:1e8)*100)/100;}}
  const {core,neg}=bare(s);let n:number|null=null;
  if(/^\d+$/.test(core))n=Number(core);
  else if(eu)n=EU.test(core)||EU_WHOLE.test(core)?Number(core.replace(/\./g,'').replace(',','.')):/^\d+\.\d{1,2}$/.test(core)?Number(core):null;

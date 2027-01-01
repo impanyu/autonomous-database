@@ -47,3 +47,10 @@ test('who said a quote, when a name and a word of saying stand before it',async(
  const q=(await t('text.quotes',{text:'会后，王经理说：“本月客流稳定，销售额同比增长。”李娜表示：“冷柜下周检修完毕。”\nAda Lovelace said, "The engine weaves algebraic patterns." Then came "a quote with nobody before it" and “a saying of some length” — Grace Hopper'})).quotes;
  assert.deepEqual(q.map(x=>x.who),['王经理','李娜','Ada Lovelace',null,'Grace Hopper']);
 });
+test('Chinese quantities, amounts and names in order',async()=>{
+ const u=await t('clean.units',{values:['5公斤','3.2 千克','120厘米','2小时','500克','10 km','三斤'],to:undefined});
+ assert.deepEqual(u.values.slice(0,6).map(v=>v&&[v.amount,v.unit]),[[5,'kg'],[3.2,'kg'],[120,'cm'],[2,'h'],[500,'g'],[10,'km']]);assert.equal(u.not_read,1);
+ const s=(await t('calc.sort',{rows:[{n:'张伟'},{n:'李娜'},{n:'王芳'},{n:'陈静'},{n:'Adams'}],by:'n'})).rows.map(r=>r.n);assert.deepEqual(s.filter(x=>x!=='Adams'),['陈静','李娜','王芳','张伟'],'by sound: chen, li, wang, zhang');
+ const m=(await t('text.extract',{values:['合同金额3.5万元，首付￥800，尾款1200元，另付 $50'],what:'money'})).found[0].money;assert.deepEqual(m,['3.5万元','￥800','1200元','$50']);
+ const f=await at('formats');assert.deepEqual(['3.5万','1.2亿元','￥800','1,200元','¥1,200.50','12万人'].map(x=>f.numberOf(x)),[35000,120000000,800,1200,1200.5,null]);
+});

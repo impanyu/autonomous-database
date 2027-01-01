@@ -6,7 +6,8 @@ import {type Tool,type Row,fail,rowsOf,valuesOf,field,fields,numOf,dayOf,xOf,rou
 const has=(v:unknown)=>v!==null&&v!==undefined&&v!=='';
 const name=(a:Row,key:string,otherwise:string):string=>a[key]===undefined?otherwise:typeof a[key]==='string'&&/^[a-z][a-z0-9_]{0,39}$/.test(a[key] as string)?a[key] as string:fail(key+' is the name the new field takes: lowercase letters, digits, underscores.');
 const int=(a:Row,key:string,otherwise:number,least:number,most:number):number=>{if(a[key]===undefined)return otherwise;const n=Number(a[key]);return Number.isInteger(n)&&n>=least&&n<=most?n:fail(key+' is a whole number from '+least+' to '+most+'.');};
-const cmp=(x:unknown,y:unknown):number=>{const hx=has(x),hy=has(y);if(!hx||!hy)return hx?-1:hy?1:0;const nx=xOf(x),ny=xOf(y);if(nx!==null&&ny!==null)return nx-ny;return String(x).localeCompare(String(y));};
+const cmp=(x:unknown,y:unknown):number=>{const hx=has(x),hy=has(y);if(!hx||!hy)return hx?-1:hy?1:0;const nx=xOf(x),ny=xOf(y);if(nx!==null&&ny!==null)return nx-ny;const sx=String(x),sy=String(y);return HAN.test(sx)&&HAN.test(sy)?ZH.compare(sx,sy):sx.localeCompare(sy);};   // (Chinese in the order of its sound, as a Chinese list is read)
+const ZH=new Intl.Collator('zh-Hans-u-co-pinyin');
 // The order rows are taken in: by fields, "-field" for largest first. What has no value comes last either way.
 const orderOf=(a:Row,key='order'):((x:Row,y:Row)=>number)|null=>{if(a[key]===undefined)return null;const by=fields(a,key);return (x,y)=>{for(const b of by){const d=b.startsWith('-'),f=d?b.slice(1):b;const hx=has(x[f]),hy=has(y[f]);if(!hx||!hy){if(hx!==hy)return hx?-1:1;continue;}const c=cmp(x[f],y[f]);if(c)return d?-c:c;}return 0;};};
 const sorted=(rows:Row[],a:Row,key='order'):Row[]=>{const o=orderOf(a,key);return o?[...rows].sort(o):rows;};
@@ -62,7 +63,7 @@ const FIND:Record<string,RegExp>={
  url:/https?:\/\/[^\s<>"')\]]+[^\s<>"')\].,;:!?]/g,
  number:/-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?/g,
  percent:/-?\d+(?:\.\d+)?\s?%/g,
- money:/(?:[$€£¥₹]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:thousand|million|billion|trillion|k|m|bn|b))?)|(?:\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|GBP|JPY|CNY|INR|CHF|CAD|AUD)\b)/gi,
+ money:/(?:\d[\d,]*(?:\.\d+)?\s?(?:万元|亿元|万|亿|元))|(?:[$€£¥￥₹]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:thousand|million|billion|trillion|k|m|bn|b))?)|(?:\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|GBP|JPY|CNY|INR|CHF|CAD|AUD)\b)/gi,
  date:/\d{4}年\d{1,2}月(?:\d{1,2}[日号])?|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}\b|\b(?:\d{1,2}(?:st|nd|rd|th)?\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?(?:\s+\d{1,2}(?:st|nd|rd|th)?)?,?\s+\d{4}\b/g,
  year:/\b(?:1[5-9]|20)\d{2}\b/g,
  phone:/(?<![\d.])(?:\+?86[\s-]?)?1[3-9]\d{9}(?![\d.])|(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{2,4}[\s.-]\d{3,4}[\s.-]?\d{3,4}\b/g,
