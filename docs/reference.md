@@ -362,9 +362,9 @@ Layer: work. Something the platform runs on: a database, a file store, a model, 
 |---|---|---|
 | `resource.check` | Read again what the platform runs on (one resource by {id}, or all): what it is, whether it answers, how full it is | one object ({id}) or the whole class |
 
-### `task` — Piece of work
+### `task` — Reply
 
-Layer: work. One piece of work in a queue: what it is, about which object, who asked, how it ended. Every recipient has one queue: an agent, a job (pool is the job's id; each of its runs is one piece of work, its result the run's report) or the administrators ("admin"). A request, a message listened to, a timer that came due and a run by hand each become one. Written by the platform.
+Layer: work. The reply to one message, for one recipient. A message is a request; delivered, it makes one reply per recipient — open at first (queued, running, waiting), then filled with the result, or failed, or cancelled (a promise kept or not). Whoever sent the message waits for the reply or cancels it by its id. In a queue: what it is, about which object, who asked, how it ended. Every recipient has one queue: an agent, a job (pool is the job's id; each of its runs is one piece of work, its result the run's report) or the administrators ("admin"). A request, a message listened to, a timer that came due and a run by hand each become one. Written by the platform.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|

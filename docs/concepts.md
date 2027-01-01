@@ -24,7 +24,9 @@ layer before it can go out or be worked on. `data`, `audit` and `work` read ever
 A class is fields and methods, and belongs to a layer. Each class has `get`, `list`, `history` and, for those who
 write its layer, `create`, `update`, `delete`, `restore`, `import`. Every write names its reason and is kept as a
 version: who, why, when, and what each changed field was before. `get` and `list` take `at` to read the past;
-`restore` puts an object, or a whole class, back; `task.undo` takes back everything one piece of work changed.
+`restore` puts an object, or a whole class, back; `task.undo` takes back everything one reply changed.
+
+A message is a request. Delivered, it makes one reply for each recipient (a program, an agent, a layer, the administrators): open at first, then filled with the result — a promise. The sender waits for a reply or cancels it by its id; cancelling is done by the platform at once, not by another message, and takes with it whatever that reply asked of others in turn.
 
 Field types: `text`, `number`, `date`, `flag`, `list`, `json`, `ref <class>`, `place` (found by distance). Marks: `required`, `unique`,
 `indexed`, `searchable` (found by words), `semantic` (found by meaning, when a model serves `embed`).
