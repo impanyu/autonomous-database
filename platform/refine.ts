@@ -14,6 +14,12 @@ export function valuesOf(a:Row):unknown[]{
  if(a.values!==undefined){if(!Array.isArray(a.values))fail('values is a list.');if((a.values as unknown[]).length>MAX_ROWS)fail('values holds more than '+MAX_ROWS+'.');return a.values as unknown[];}
  if(a.rows!==undefined&&typeof a.field==='string')return rowsOf(a).map(r=>r[a.field as string]);
  return fail('Give values: [1, 2, 3], or rows with the field meant: {rows, field: "amount"}.');}
+// A field named that no row has is a slip of the pen, and is said — not answered with nothing: the rows given are
+// looked through (the first 2,000), and the names they do have are listed. Used where a wrong name would otherwise give
+// an answer that looks like one: putting in order, grouping, taking the top.
+export const inRows=(a:Row,name:string,keys:string[]):void=>{const rows=a.rows;if(!Array.isArray(rows)||!rows.length)return;const some=rows.slice(0,2000) as Row[];
+ for(const k0 of keys){const k=k0.startsWith('-')&&!some.some(r=>r&&typeof r==='object'&&k0 in r)?k0.slice(1):k0;if(some.some(r=>r&&typeof r==='object'&&k in r))continue;
+  const have=[...new Set(some.flatMap(r=>r&&typeof r==='object'?Object.keys(r):[]))].slice(0,40);fail(name+': no row has a field "'+k+'". The rows have: '+have.join(', ')+'.');}};
 export const field=(a:Row,name:string):string=>typeof a[name]==='string'&&(a[name] as string)!==''?a[name] as string:fail(name+' is the name of a field of the rows.');
 export const fields=(a:Row,name:string):string[]=>{const v=typeof a[name]==='string'?[a[name]]:a[name];return Array.isArray(v)&&v.length>0&&v.length<=20&&v.every(x=>typeof x==='string'&&x)?v as string[]:fail(name+' is a field, or a list of fields, of the rows.');};
 // A number as it is, or as it is written ("1,234.5", "12%"); a date as the days since 1970.
@@ -132,7 +138,7 @@ export const TOOLS:Record<string,Tool>={
    const mx=pts.reduce((s,p)=>s+p[0],0)/n,my=pts.reduce((s,p)=>s+p[1],0)/n;let sxx=0,sxy=0,syy=0;for(const [x,y] of pts){sxx+=(x-mx)**2;sxy+=(x-mx)*(y-my);syy+=(y-my)**2;}
    return {n,r:sxx&&syy?round(sxy/Math.sqrt(sxx*syy),4):null};}},
  'calc.group':{args:'{rows, by, agg}',title:'Rows gathered by fields, with what is counted for each group — for rows that are not stored (a source\'s answer, another tool\'s result): {by: ["country"], agg: {n: "count", total: "sum:amount", mid: "median:amount", names: "list:name"}}. Aggregates: count, sum, avg, min, max, median, first, last, list, ratio (one sum over another: "ratio:clicks/impressions") and percent (the same times 100)',
-  run:a=>{const rows=rowsOf(a),by=fields(a,'by');const agg=(a.agg&&typeof a.agg==='object'&&!Array.isArray(a.agg)?a.agg:{n:'count'}) as Record<string,string>;
+  run:a=>{const rows=rowsOf(a),by=fields(a,'by');inRows(a,'by',by);const agg=(a.agg&&typeof a.agg==='object'&&!Array.isArray(a.agg)?a.agg:{n:'count'}) as Record<string,string>;
    return {rows:[...grouped(rows,by)].map(([,rs])=>({...Object.fromEntries(by.map(k=>[k,rs[0][k]??null])),...Object.fromEntries(Object.entries(agg).map(([name,spec])=>[name,aggregate(rs,String(spec))]))}))};}},
  'calc.join':{args:'{left, right, on, keep?}',title:'Two lists of rows put side by side where a field agrees: {on: "country"} or {on: {left: "iso", right: "code"}}; keep "matched" (only rows found on both sides), "left" (every left row; the default) or "all". A field both have keeps the left\'s; the right\'s comes as right_<field>. Each left row takes the first right row that agrees; unmatched says how many found none',
   run:a=>{const left=rowsOf(a,'left'),right=rowsOf(a,'right');const on=a.on as unknown;const lk=typeof on==='string'?on:String((on as Row)?.left||''),rk=typeof on==='string'?on:String((on as Row)?.right||'');

@@ -5,7 +5,7 @@
 import {createHash} from 'node:crypto';
 import {type Tool,type Row,fail,rowsOf,valuesOf,field,numOf,xOf} from './refine';
 const dp=(n:number,p:number):number=>{const m=10**p;return Math.round((n+Number.EPSILON)*m)/m;};
-const NAME=/^[A-Za-z][A-Za-z0-9_]{0,39}$/;
+const NAME=/^[\p{L}][\p{L}\p{N}_]{0,39}$/u;   // a letter of any script first: 含税, prix_ttc, total
 const asName=(a:Row,fallback:string):string=>a.as===undefined||a.as===null?fallback:typeof a.as==='string'&&NAME.test(a.as)?a.as:fail('as is the name of the field to put it in: letters, digits and underscores, beginning with a letter.');
 // ── a formula over the fields of a row: numbers, names, + − × ÷, parentheses, and a few functions ──
 type Node={k:'n';v:number}|{k:'v';name:string}|{k:'m';x:Node}|{k:'b';op:string;l:Node;r:Node}|{k:'f';fn:string;args:Node[]};
@@ -16,7 +16,7 @@ const FNS:Record<string,[number,number,(x:number[])=>number]>={min:[1,20,x=>Math
 const TAKES='numbers, the names of fields, + − × ÷ (or * and /), parentheses, comparisons (< <= > >= == !=, giving 1 or 0), and '+Object.keys(FNS).map(f=>f+'()').join(', ');
 function read(src:string,name:string):{tree:Node;uses:string[]}{
  if(typeof src!=='string'||!src.trim()||src.length>300)fail('The formula of "'+name+'" is a text of up to 300 characters, as "price * units".');
- const toks:string[]=[],re=/\s*(\d+(?:\.\d+)?|\.\d+|[A-Za-z][A-Za-z0-9_]*|<=|>=|==|!=|[-+*\/(),×÷−<>])/y;let at=0;
+ const toks:string[]=[],re=/\s*(\d+(?:\.\d+)?|\.\d+|[\p{L}][\p{L}\p{N}_]*|<=|>=|==|!=|[-+*\/(),×÷−<>])/uy;let at=0;
  while(src.slice(at).trim()!==''){re.lastIndex=at;const m=re.exec(src);if(!m)return fail('The formula of "'+name+'" has a sign it cannot read where "'+src.slice(at).trim().slice(0,8)+'" stands: it takes '+TAKES+'.');toks.push(m[1]);at=re.lastIndex;}
  let i=0;const uses=new Set<string>();const bad=():never=>fail('The formula of "'+name+'" breaks off or has a sign out of place: it takes '+TAKES+'.');
  const cmp=():Node=>{let l=sum();if(i<toks.length&&/^(<=|>=|==|!=|<|>)$/.test(toks[i])){const op=toks[i++];l={k:'b',op,l,r:sum()};}return l;};
@@ -25,7 +25,7 @@ function read(src:string,name:string):{tree:Node;uses:string[]}{
  const unary=():Node=>{if(toks[i]==='-'||toks[i]==='−'){i++;return {k:'m',x:unary()};}return primary();};
  const primary=():Node=>{const t=toks[i++];if(t===undefined)return bad();if(/^[\d.]/.test(t))return {k:'n',v:Number(t)};
   if(t==='('){const e=cmp();if(toks[i++]!==')')bad();return e;}
-  if(/^[A-Za-z]/.test(t)){if(toks[i]==='('){const f=FNS[t];if(!f)return fail('The formula of "'+name+'" calls "'+t+'()", which is not known here: it takes '+TAKES+'.');i++;const args=[cmp()];while(toks[i]===','){i++;args.push(cmp());}if(toks[i++]!==')')bad();
+  if(/^\p{L}/u.test(t)){if(toks[i]==='('){const f=FNS[t];if(!f)return fail('The formula of "'+name+'" calls "'+t+'()", which is not known here: it takes '+TAKES+'.');i++;const args=[cmp()];while(toks[i]===','){i++;args.push(cmp());}if(toks[i++]!==')')bad();
     if(args.length<f[0]||args.length>f[1])fail('The formula of "'+name+'" gives '+t+'() '+args.length+' figure'+(args.length>1?'s':'')+': it takes '+(f[0]===f[1]?f[0]:f[0]+' to '+f[1])+'.');return {k:'f',fn:t,args};}
    uses.add(t);return {k:'v',name:t};}
   return bad();};
@@ -70,7 +70,7 @@ export const DERIVE:Record<string,Tool>={
    const names=Object.keys(set as Row);if(!names.length||names.length>20)fail('set holds 1 to 20 new fields.');const digits=a.digits===undefined||a.digits===null?6:numOf(a.digits);if(digits===null||digits<0||digits>10||!Number.isInteger(digits))fail('digits is a whole number from 0 to 10.');
    const have=new Set<string>();for(const r of rows.slice(0,2000))for(const k of Object.keys(r))have.add(k);
    const made:{name:string;tree:Node;uses:string[]}[]=[];
-   for(const n of names){if(!NAME.test(n))fail('"'+n+'" is not a name a field can have: letters, digits and underscores, beginning with a letter.');const f=read(String((set as Row)[n]??''),n);
+   for(const n of names){if(!NAME.test(n))fail('"'+n+'" is not a name a field can have: letters (of any script), digits and underscores, beginning with a letter.');const f=read(String((set as Row)[n]??''),n);
     for(const u of f.uses)if(!have.has(u)&&!made.some(m=>m.name===u))fail('The formula of "'+n+'" uses "'+u+'", which is neither a field of the rows nor a field set before it.'+(have.size?' The rows have: '+[...have].slice(0,20).join(', ')+'.':''));
     made.push({name:n,...f});}
    const blank:Record<string,number>=Object.fromEntries(names.map(n=>[n,0]));

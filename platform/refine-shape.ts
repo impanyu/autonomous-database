@@ -2,7 +2,7 @@
 // one row kept of each thing, every period present, visits told apart, spans joined, rows checked against rules,
 // names matched between two lists, the ways people go from one step to the next, how long things last — and a few
 // for text, dates and places. Each works on rows the caller holds, reaches no layer and asks no model.
-import {type Tool,type Row,fail,rowsOf,field,fields,numOf,dayOf,xOf,round,grouped,aggregate,plain,alike} from './refine';
+import {type Tool,type Row,fail,rowsOf,inRows,field,fields,numOf,dayOf,xOf,round,grouped,aggregate,plain,alike} from './refine';
 const has=(v:unknown)=>v!==null&&v!==undefined&&v!=='';
 const nameOf=(a:Row,key:string,otherwise:string):string=>a[key]===undefined?otherwise:typeof a[key]==='string'&&/^[a-z][a-z0-9_]{0,39}$/.test(a[key] as string)?a[key] as string:fail(key+' is the name the new field takes: lowercase letters, digits, underscores.');
 const intOf=(a:Row,key:string,otherwise:number,least:number,most:number):number=>{if(a[key]===undefined)return otherwise;const n=Number(a[key]);return Number.isInteger(n)&&n>=least&&n<=most?n:fail(key+' is a whole number from '+least+' to '+most+'.');};
@@ -46,7 +46,7 @@ export const SHAPE:Record<string,Tool>={
    for(const g of groupsOf(rows,by)){const s=inOrder(g,o);s.forEach((r,i)=>{const from=s[i-steps];put.set(r,from&&has(from[f])?from[f]:null);});}
    const out=rows.map(r=>({...r,[as]:put.get(r)??null}));return {rows:out,as,with_a_value:out.filter(r=>r[as]!==null).length};}},
  'calc.dedupe':{args:'{rows, by, keep?, order?}',title:'One row kept of each thing: the rows that are the same in the fields named ({by: ["email"]}) brought down to one — {keep}: "first" (as given, or in {order}), "last", or "fullest" (the one with most fields filled; the first of those). Says how many were dropped. For near-spellings look first (calc.duplicates); this takes what is written the same',
-  run:a=>{const rows=rowsOf(a),by=fields(a,'by'),keep=String(a.keep||'first');if(!['first','last','fullest'].includes(keep))fail('keep is "first", "last" or "fullest".');
+  run:a=>{const rows=rowsOf(a),by=fields(a,'by'),keep=String(a.keep||'first');inRows(a,'by',by);if(!['first','last','fullest'].includes(keep))fail('keep is "first", "last" or "fullest".');
    const src=a.order===undefined?rows:inOrder(rows,field(a,'order')),filled=(r:Row)=>Object.values(r).filter(has).length,out:Row[]=[];let groups=0;
    for(const g of grouped(src,by).values()){groups++;out.push(keep==='first'?g[0]:keep==='last'?g[g.length-1]:g.reduce((b,r)=>filled(r)>filled(b)?r:b,g[0]));}
    return {rows:out,kept:out.length,dropped:rows.length-out.length,of:rows.length,things:groups};}},
@@ -140,7 +140,9 @@ export const SHAPE:Record<string,Tool>={
    const first:Row[]=[],second:Row[]=[];for(const g of groupsOf(rows,by)){const s=g.map(r=>({r,k:rnd()})).sort((x,y)=>x.k-y.k).map(x=>x.r),n=Math.round(s.length*share);first.push(...s.slice(0,n));second.push(...s.slice(n));}
    return {first,second,in_first:first.length,in_second:second.length};}},
  'calc.top':{args:'{rows, by, sort, n?, lowest?}',title:'The first few of each group: within what {by} names, the {n} rows (3 unless said) highest in {sort} — lowest with {lowest: true} — each with its place. The best sellers of each category, the latest order of each customer ({sort: "date", n: 1}), the three slowest tickets of each team',
-  run:a=>{const rows=rowsOf(a),by=fields(a,'by'),sf=field(a,'sort'),n=intOf(a,'n',3,1,1000),low=a.lowest===true;const out:Row[]=[];
+  run:a=>{const rows=rowsOf(a),by=fields(a,'by'),sf0=field(a,'sort'),n=intOf(a,'n',3,1,1000),low=a.lowest===true;inRows(a,'by',by);inRows(a,'sort',[sf0]);
+   // ("-amount", as the other tools write largest first, is the same as "amount" here: the highest come first unless {lowest})
+   const sf=sf0.startsWith('-')&&!rows.some(r=>sf0 in r)?sf0.slice(1):sf0;const out:Row[]=[];
    for(const g of grouped(rows,by).values()){const s=inOrder(g.filter(r=>has(r[sf])),sf);if(!low)s.reverse();s.slice(0,n).forEach((r,i)=>out.push({...r,place:i+1}));}
    return {rows:out,groups:grouped(rows,by).size};}},
  'calc.weighted':{args:'{rows, value, weight, by?}',title:'An average in which each row counts by its weight: the mean of {value} weighted by {weight} — a price by the quantity sold at it, a rating by the number who gave it, a rate by the size of what it is a rate of. For each group with {by}. Beside it the plain mean, to show what the weighting changes',

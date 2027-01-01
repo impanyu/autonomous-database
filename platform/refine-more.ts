@@ -3,7 +3,7 @@
 // fitted through several measures, groups found, what comes next, dates, words, places, ties. Each does one thing on
 // rows the caller already holds, reaches no layer, and asks no model.
 import {zhDate} from './formats';
-import {type Tool,type Row,fail,rowsOf,valuesOf,field,fields,numOf,dayOf,xOf,round,quantile,describe,grouped,aggregate,plain,place,km} from './refine';
+import {type Tool,type Row,fail,rowsOf,inRows,valuesOf,field,fields,numOf,dayOf,xOf,round,quantile,describe,grouped,aggregate,plain,place,km} from './refine';
 const has=(v:unknown)=>v!==null&&v!==undefined&&v!=='';
 const name=(a:Row,key:string,otherwise:string):string=>a[key]===undefined?otherwise:typeof a[key]==='string'&&/^[a-z][a-z0-9_]{0,39}$/.test(a[key] as string)?a[key] as string:fail(key+' is the name the new field takes: lowercase letters, digits, underscores.');
 const int=(a:Row,key:string,otherwise:number,least:number,most:number):number=>{if(a[key]===undefined)return otherwise;const n=Number(a[key]);return Number.isInteger(n)&&n>=least&&n<=most?n:fail(key+' is a whole number from '+least+' to '+most+'.');};
@@ -100,7 +100,7 @@ export const MORE:Record<string,Tool>={
  'calc.filter':{args:'{rows, where}',title:'The rows that meet conditions — for rows that are not stored (a source\'s answer, another tool\'s result): {where: {"country": "Japan", "year": {"gte": 2020}, "name": {"contains": "air"}}}. A condition is a value, a list of values (any of them), or {gt, gte, lt, lte, ne, in, contains, starts, empty}',
   run:a=>{const rows=rowsOf(a),ok=whereOf(a);const out=rows.filter(ok);return {rows:out,kept:out.length,dropped:rows.length-out.length};}},
  'calc.sort':{args:'{rows, by, top?}',title:'Rows put in order by fields ("-amount" for largest first; what has no value comes last), and with {top} only the first few',
-  run:a=>{const rows=sorted(rowsOf(a),a,'by');if(a.by===undefined)fail('by is the field, or fields, to order by: "-amount", or ["country", "-year"].');const top=int(a,'top',rows.length,1,100000);return {rows:rows.slice(0,top)};}},
+  run:a=>{if(a.by!==undefined)inRows(a,'by',fields(a,'by'));const rows=sorted(rowsOf(a),a,'by');if(a.by===undefined)fail('by is the field, or fields, to order by: "-amount", or ["country", "-year"].');const top=int(a,'top',rows.length,1,100000);return {rows:rows.slice(0,top)};}},
  'calc.select':{args:'{rows, keep?, drop?, rename?}',title:'The same rows with only the fields kept ({keep}), without the fields dropped ({drop}), and fields renamed ({rename: {"old": "new"}})',
   run:a=>{const rows=rowsOf(a),keep=a.keep===undefined?null:fields(a,'keep'),drop=a.drop===undefined?[]:fields(a,'drop');const rn=(a.rename&&typeof a.rename==='object'&&!Array.isArray(a.rename)?a.rename:{}) as Row;
    return {rows:rows.map(r=>{const o:Row={};for(const k of keep||Object.keys(r)){if(drop.includes(k)||!(k in r))continue;o[typeof rn[k]==='string'?rn[k] as string:k]=r[k];}return o;})};}},

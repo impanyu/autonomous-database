@@ -59,3 +59,14 @@ test('Chinese dates written in characters are read, by the tools and on import',
  assert.deepEqual(d,['2025-01-08','2025-12-31','2025-03-01','2025-11-20',null,'2025-03-05']);
  const f=await at('formats');assert.deepEqual(['二〇二五年一月八日','二〇二四年二月二十九日','2025年3月5号','二〇二五年二月三十日','一月八日'].map(x=>f.dateOf(x)),['2025-01-08','2024-02-29','2025-03-05',null,null]);
 });
+test('rows with Chinese field names are worked on as any others; a worked-out field takes a Chinese name; a field no row has is said, not answered with nothing',async()=>{
+ const rows=[{姓名:'张伟',城市:'北京',金额:1200},{姓名:'李娜',城市:'上海',金额:89.5},{姓名:'王芳',城市:'北京',金额:300}];
+ assert.deepEqual((await t('calc.group',{rows,by:['城市'],agg:{合计:'sum:金额',人数:'count'}})).rows,[{城市:'北京',合计:1500,人数:2},{城市:'上海',合计:89.5,人数:1}]);
+ const d=(await t('calc.derive',{rows,set:{含税:'金额 * 1.13',大单:'金额 > 500'}})).rows;assert.equal(d[0].含税,1356);assert.deepEqual(d.map(r=>r.大单),[1,0,0]);
+ assert.deepEqual((await t('calc.sort',{rows,by:['-金额']})).rows.map(r=>r.姓名),['张伟','王芳','李娜']);
+ assert.deepEqual((await t('calc.top',{rows,by:['城市'],sort:'金额',n:1})).rows.map(r=>r.姓名),['张伟','李娜']);
+ assert.deepEqual((await t('calc.top',{rows,by:['城市'],sort:'-金额',n:1})).rows.map(r=>r.姓名),['张伟','李娜'],'"-field" is read as the other tools write it');
+ for(const [tool,a] of [['calc.group',{by:['城巿'],agg:{n:'count'}}],['calc.sort',{by:['金额错']}],['calc.top',{by:['城市'],sort:'金额错',n:1}],['calc.dedupe',{by:['名字']}]])
+  await assert.rejects(t(tool,{rows,...a}),/no row has a field ".*"\. The rows have: 姓名, 城市, 金额\./,tool);
+ assert.deepEqual((await t('calc.group',{rows:[],by:['x'],agg:{n:'count'}})).rows,[],'no rows, nothing to check');
+});
