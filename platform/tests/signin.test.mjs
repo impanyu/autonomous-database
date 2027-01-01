@@ -1,3 +1,4 @@
+const kinds=[];
 import test from 'node:test';import assert from 'node:assert/strict';import {createServer} from 'node:http';import {createHash} from 'node:crypto';import {scratch} from './_emit.mjs';
 // Connecting an account by signing in at the source (connections.ts: begin, finish): the code is exchanged through the
 // door, the tokens are kept sealed, and a token that has run out is renewed.
@@ -10,7 +11,7 @@ const call=(c,tool,args)=>o.callTool(db,c,tool,args);
 // A stand-in for a drive that people sign in to.
 const codes=new Map();let live='',refresh='',n=0,life=3600;const asked=[];
 const server=createServer((req,res)=>{const u=new URL(req.url,'http://x');const send=(code,body)=>{res.writeHead(code,{'content-type':'application/json'});res.end(JSON.stringify(body));};
- if(u.pathname==='/token'){let b='';req.on('data',d=>b+=d);req.on('end',()=>{const f=new URLSearchParams(b);asked.push(Object.fromEntries(f));
+ if(u.pathname==='/token'){let b='';req.on('data',d=>b+=d);req.on('end',()=>{const f=/json/.test(req.headers['content-type']||'')?new URLSearchParams(Object.entries(JSON.parse(b)).map(([k,v])=>[k,String(v)])):new URLSearchParams(b);kinds.push(req.headers['content-type']);asked.push(Object.fromEntries(f));
    // (the books' token address wants the id and secret as HTTP Basic and none in the form; the drive's wants them in the form)
    if(u.searchParams.get('how')==='basic'){if(req.headers.authorization!=='Basic '+Buffer.from('client-123:client-secret-xyz').toString('base64')||f.has('client_id')||f.has('client_secret'))return send(401,{error:'client'});}
    else if(f.get('client_id')!=='client-123'||f.get('client_secret')!=='client-secret-xyz')return send(401,{error:'client'});
@@ -84,4 +85,12 @@ test('a source that names the account as it sends the user back: the setting is 
  const s=await start();const done=await call(amy,'connection.finish',{state:s.state,code:s.code,given:{realmId:'4620816365',other:'ignored'}});
  assert.equal(done.connected.id,'books.amy');assert.deepEqual(done.connected.settings,{realm:'4620816365'});
  assert.deepEqual((await call(boss,'source.ask',{id:'books',operation:'invoices',connection:'books.amy'})).rows,[{id:'i1',company:'4620816365',total:120}]);
+});
+
+test('a source that wants the sign-in as a JSON object is sent one, with the platform\'s id and secret in it',async()=>{
+ process.env.PLATFORM_URL='https://platform.example.org';process.env.DRIVE_CLIENT_ID='client-123';process.env.DRIVE_CLIENT_SECRET=process.env.DRIVE_CLIENT_SECRET||'shh';
+ await call(boss,'source.create',{id:'pay',data:{base,licence:'the user\'s own payroll',status:'on',per_user:true,operations:{files:{path:'/files',rows:'files'}},sign_in:{authorize:base+'/authorize',token:base+'/token',client_id:'DRIVE_CLIENT_ID',client_secret:'DRIVE_CLIENT_SECRET',secret_in:'json'}},reason:'payroll'});
+ const r=await call(amy,'connection.begin',{source:'pay'}),u=new URL(r.visit);codes.set('code-json',u.searchParams.get('code_challenge'));
+ const done=await call(amy,'connection.finish',{state:u.searchParams.get('state'),code:'code-json'});assert.equal(done.connected.id,'pay.amy');
+ assert.match(kinds.at(-1),/^application\/json/);assert.deepEqual([asked.at(-1).grant_type,asked.at(-1).code,asked.at(-1).client_id,asked.at(-1).client_secret!==undefined],['authorization_code','code-json','client-123',true]);
 });

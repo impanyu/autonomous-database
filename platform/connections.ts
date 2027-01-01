@@ -135,7 +135,7 @@ async function keyNow(db:Db,c:Caller,sourceId:string,id:string,base:string,feed:
 // the door — for the tokens, kept sealed like any key and renewed when they run out.
 type Tokens={access:string;refresh?:string;expires_at?:number};
 // secret_in "header": the platform's own id and secret go to the token address as HTTP Basic (what some sources ask for)
-// rather than in the form. takes: settings of the account the source itself says when it sends the user back
+// rather than in the form; "json": the whole request goes as a JSON object instead of a form. takes: settings of the account the source itself says when it sends the user back
 // ({"realm": "realmId"}: the setting, and the name it comes back under) — the user is not asked for those.
 type SignIn={authorize:string;token:string;scopes?:string[];client_id:string;client_secret?:string;extra?:Record<string,string>;secret_in?:string;takes?:Record<string,string>};
 const here=()=>{const u=String(process.env.PLATFORM_URL||'').replace(/\/+$/,'');if(!/^https?:\/\//.test(u))throw new Error('Signing in needs the platform\'s own public address: PLATFORM_URL, set where it is started.');return u+'/connect/back';};
@@ -143,9 +143,10 @@ function clientOf(si:SignIn):{id:string;secret?:string}{const id=process.env[si.
  return {id,secret:si.client_secret?process.env[si.client_secret]:undefined};}
 async function tokens(src:Row,form:Record<string,string>):Promise<Tokens>{
  const si=src.sign_in as SignIn;const cl=clientOf(si);const basic=si.secret_in==='header'&&!!cl.secret;
- const body=new URLSearchParams(basic?form:{...form,client_id:cl.id,...(cl.secret?{client_secret:cl.secret}:{})}).toString();
+ const json=si.secret_in==='json',all=basic?form:{...form,client_id:cl.id,...(cl.secret?{client_secret:cl.secret}:{})};
+ const body=json?JSON.stringify(all):new URLSearchParams(all).toString();
  const {fetchFrom}=await import('./sources');
- const got=await fetchFrom({url:si.token,studied:true,own:true,post:body,headers:{'content-type':'application/x-www-form-urlencoded',accept:'application/json',...(basic?{authorization:'Basic '+Buffer.from(encodeURIComponent(cl.id)+':'+encodeURIComponent(cl.secret!)).toString('base64')}:{})},retries:0,timeoutMs:30_000,maxBytes:1024*1024})
+ const got=await fetchFrom({url:si.token,studied:true,own:true,post:body,headers:{'content-type':json?'application/json':'application/x-www-form-urlencoded',accept:'application/json',...(basic?{authorization:'Basic '+Buffer.from(encodeURIComponent(cl.id)+':'+encodeURIComponent(cl.secret!)).toString('base64')}:{})},retries:0,timeoutMs:30_000,maxBytes:1024*1024})
   .catch(()=>{throw new Error('The source did not accept the sign-in.');});            // what it answered may hold the code: not repeated
  let j:Row;try{j=JSON.parse(new TextDecoder().decode(got.bytes));}catch{throw new Error('The source did not answer the sign-in as expected.');}
  if(typeof j.access_token!=='string'||!j.access_token)throw new Error('The source gave no token for the sign-in.');
