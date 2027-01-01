@@ -419,7 +419,7 @@ Layer: work. A person or program that uses the platform: its name and its role. 
 
 What is at hand before anything is written. Each is asked about in full where it is used: `describe`, `component.list`, `page.library`, `job.library`, `source.library`.
 
-### Refinery tools (243)
+### Refinery tools (248)
 
 | Tool | Told | Does |
 |---|---|---|
@@ -482,6 +482,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `calc.crosstab` | `{rows, row, column, value?, agg?, share?}` | A table of how two things go together |
 | `calc.currency` | `{rows, amount, currency, to, rates, as?}` | Amounts in many currencies brought to one |
 | `calc.dedupe` | `{rows, by, keep?, order?}` | One row kept of each thing |
+| `calc.derive` | `{rows, set, digits?}` | Fields of the {rows} worked out from the others, row by row |
 | `calc.dose` | `{from, to, every, rows?, time?, within?, now?}` | What was due and whether it was given |
 | `calc.due` | `{rows, due, today, done?}` | What is due when |
 | `calc.duplicates` | `{rows, by, least?}` | Rows that look like the same thing written twice |
@@ -499,6 +500,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `calc.growth` | `{rows, field, order, by?}` | How fast a number grew from the first row to the last (taken in {order}) |
 | `calc.headroom` | `{rows, limit, used, rate?, today?, soon?}` | How close things are to their limits and when each will be reached |
 | `calc.index` | `{rows, field, order, by?, base?, as?}` | A number shown against where it started |
+| `calc.interpolate` | `{rows, x, y, at?}` | A figure between two known ones, on the straight line between them |
 | `calc.intervals` | `{rows, start, end, by?}` | Spans joined |
 | `calc.join` | `{left, right, on, keep?}` | Two lists of rows put side by side where a field agrees |
 | `calc.key` | `{rows, from, as?}` | A key for each row, made from what tells it apart |
@@ -586,6 +588,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `date.rota` | `{from, pattern, days?, to?, first?, teams?}` | A rotating shift pattern laid over the dates |
 | `date.shift` | `{date?, values?, rows?, field?, by, as?}` | A date moved by a length of time |
 | `date.workday` | `{from?, days, rows?, off?, as?}` | The date so many working days on |
+| `date.zone` | `{moment?, values?, rows?, field?, to, as?}` | A moment told in another time zone |
 | `geo.area` | `{shape?, rows?, field?, as?}` | How large an area is, in square kilometres, and where its middle is |
 | `geo.bearing` | `{from, to}` | Which way one place lies from another |
 | `geo.bounds` | `{rows, place?, lat?, lon?}` | Where a set of places lies |
@@ -633,10 +636,12 @@ What is at hand before anything is written. Each is asked about in full where it
 | `text.count` | `{values?, rows?, field?}` | How long texts are |
 | `text.diff` | `{before, after, by?}` | What changed between two versions of a text |
 | `text.distinctive` | `{texts?, rows?, field?, id?, top?, as?}` | The words that mark each text out against the others |
+| `text.encode` | `{text?, values?, rows?, field?, how, as?}` | A text written in another code, or read back from one |
 | `text.extract` | `{values?, rows?, field?, what}` | What is written inside texts, picked out |
 | `text.fill` | `{rows, template, as}` | A text made for each row from its fields |
 | `text.frontmatter` | `{text?, texts?, rows?, field?, id?}` | The head of a note read as fields |
 | `text.highlights` | `{text?, texts?, rows?, field?, id?, bold?}` | What a reader marked in texts |
+| `text.html` | `{text?, values?, rows?, field?, links?, as?}` | The words of a web page, or of any {text} written in HTML, without its marks |
 | `text.keywords` | `{values?, rows?, field?, top?, words?, by?}` | The words a set of texts is about |
 | `text.label` | `{values?, rows?, field?, kinds, otherwise?, as?, all?}` | Texts sorted into kinds by the words they contain, by rule — no model asked, the same answer every time |
 | `text.language` | `{texts?, rows?, field?, as?}` | The language each text is written in, as a code (en, zh, es, fr, de, ja, ko, ru, ar, pt, it, nl, sv, pl, tr, id, vi, hi, el, he, th), with how sure — told from its writing and its commonest words, by rule; null where a text is too short or in none of these |
