@@ -21,7 +21,7 @@ const personOf=(c:Caller):string=>c.user||(c.by.startsWith('user:')?c.by.slice(5
 async function writer(by:string):Promise<Caller>{const c=(await import('./layers')).callerFor('io_in',by);inside.add(c);return c;}
 // The place a key is for: the source's address with the account's settings filled in — its origin only.
 const originOf=(base:unknown,settings:Row):string=>{try{return new URL(String(base).replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(settings[k]??''))).origin;}catch{return '';}};
-const shown=(r:Row):Row=>({id:r.id,source:r.source,user:r.user,settings:r.settings||{},...(Array.isArray(r.shared_with)&&r.shared_with.length?{shared_with:r.shared_with.includes('everyone')?'everyone':r.shared_with}:{}),status:r.status,connected_at:r.connected_at,note:r.note});
+const shown=(r:Row):Row=>({id:r.id,source:r.source,user:r.user,settings:r.settings||{},...(Array.isArray(r.writers)&&r.writers.length?{writers:r.writers}:{}),...(Array.isArray(r.shared_with)&&r.shared_with.length?{shared_with:r.shared_with.includes('everyone')?'everyone':r.shared_with}:{}),status:r.status,connected_at:r.connected_at,note:r.note});
 export async function connect(db:Db,c:Caller,a:{source?:unknown;secret?:unknown;settings?:unknown;user?:unknown;note?:unknown}):Promise<Row>{
  const o=await import('./objects');const me=personOf(c);if(!me)throw new Error('Only a person connects an account: a program or an agent does not hold a user\'s key.');
  const admin=c.writes.includes('work');const user=a.user!==undefined&&a.user!==null&&String(a.user)!==me?String(a.user):me;
