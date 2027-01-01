@@ -221,7 +221,9 @@ function el(tag,attrs,kids){var e=document.createElement(tag);attrs=attrs||{};Ob
  (kids||[]).forEach(function(c){if(c==null)return;e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
 function show(v){if(v===null||v===undefined)return '';if(typeof v==='string'){var d=/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d):\d\d(?:\.\d+)?Z$/.exec(v);return d?(d[2]==='00:00'&&/T00:00:00(?:\.0+)?Z$/.test(v)?d[1]:d[1]+' '+d[2]):v}
  // a number with a long tail is shown shorter (the object itself keeps every digit)
- if(typeof v==='number'&&!Number.isInteger(v))return String(Number(v.toFixed(Math.abs(v)>=100?2:4)));return JSON.stringify(v)}
+ if(typeof v==='number'&&!Number.isInteger(v))return String(Number(v.toFixed(Math.abs(v)>=100?2:4)));
+ // a list of words or numbers reads as words with commas between, not as code
+ if(Array.isArray(v)&&v.every(function(x){return typeof x==='string'||typeof x==='number'}))return v.join(', ');return JSON.stringify(v)}
 function pretty(v){return typeof v==='string'?v:JSON.stringify(v,null,2)}
 function ask(path,body){return fetch(path,{method:body?'POST':'GET',headers:{'authorization':'Bearer '+KEY,'content-type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){j.status=r.status;
   // a key that has ended (one from signing in lasts twelve hours): back to the way in, saying so — not an error on every page
