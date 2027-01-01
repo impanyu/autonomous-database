@@ -230,6 +230,10 @@ export const FIND:Record<string,Tool>={
    for(const [k,v] of entries){const list=typeof v==='string'?[v]:Array.isArray(v)&&v.length<=50&&v.every(x=>typeof x==='string')?v as string[]:fail(SYN),key=tokens(k).join(' '),alts=list.map(x=>tokens(x).join(' ')).filter(Boolean);
     for(const x of alts)add(key,x);if(a.both_ways)for(const x of alts){add(x,key);for(const y of alts)add(x,y);}}
    const terms:{term:string;also?:string[]}[]=[];let added=0;for(let i=0;i<q.length;){let took=false;for(let n=Math.min(5,q.length-i);n>=1;n--){const ph=q.slice(i,i+n).join(' '),also=map.get(ph);if(also){terms.push({term:ph,also});added+=also.length;i+=n;took=true;break;}}if(!took){terms.push({term:q[i]});i++;}}
+   // Chinese and Japanese are looked up a character at a time but written without spaces: put back as they are written.
+   const close=(s:string):string=>s.replace(/(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]) (?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/gu,'');
+   for(let i=terms.length-1;i>0;i--)if(!terms[i].also&&!terms[i-1].also&&CJK.test(terms[i].term)&&CJK.test(terms[i-1].term)){terms[i-1].term+=terms[i].term;terms.splice(i,1);}
+   for(const t of terms){t.term=close(t.term);if(t.also)t.also=t.also.map(close);}
    const quote=(s:string):string=>s.includes(' ')?'"'+s+'"':s;
    return {terms,expanded:terms.map(t=>[t.term,...(t.also??[])].map(quote).join(' OR ')).join(' '),flat:[...new Set(terms.flatMap(t=>[t.term,...(t.also??[])]).flatMap(s=>s.split(' ')))].join(' '),added};}},
  // Runs of {n} letters inside each word, or of {n} words side by side, counted over the texts.

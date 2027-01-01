@@ -63,9 +63,9 @@ const FIND:Record<string,RegExp>={
  number:/-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?/g,
  percent:/-?\d+(?:\.\d+)?\s?%/g,
  money:/(?:[$€£¥₹]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:thousand|million|billion|trillion|k|m|bn|b))?)|(?:\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|GBP|JPY|CNY|INR|CHF|CAD|AUD)\b)/gi,
- date:/\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}\b|\b(?:\d{1,2}(?:st|nd|rd|th)?\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?(?:\s+\d{1,2}(?:st|nd|rd|th)?)?,?\s+\d{4}\b/g,
+ date:/\d{4}年\d{1,2}月(?:\d{1,2}[日号])?|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}\b|\b(?:\d{1,2}(?:st|nd|rd|th)?\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?(?:\s+\d{1,2}(?:st|nd|rd|th)?)?,?\s+\d{4}\b/g,
  year:/\b(?:1[5-9]|20)\d{2}\b/g,
- phone:/(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{2,4}[\s.-]\d{3,4}[\s.-]?\d{3,4}\b/g,
+ phone:/(?<![\d.])(?:\+?86[\s-]?)?1[3-9]\d{9}(?![\d.])|(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{2,4}[\s.-]\d{3,4}[\s.-]?\d{3,4}\b/g,
  hashtag:/(?<![\w&])#[\p{L}\p{N}_]{2,}/gu,
  mention:/(?<![\w.])@[A-Za-z0-9_]{2,}/g,
  doi:/\b10\.\d{4,9}\/[^\s"<>]+[^\s"<>.,;)]/g,
@@ -328,7 +328,7 @@ export const MORE:Record<string,Tool>={
  'text.label':{args:'{values?, rows?, field?, kinds, otherwise?, as?, all?}',title:'Texts sorted into kinds by the words they contain, by rule — no model asked, the same answer every time: {kinds: {"air": ["air", "emission", "ozone"], "water": ["water", "drinking", "wetland"]}}. A text takes the kind whose words it has most of (whole words, any case; a phrase counts as one); none found gives {otherwise} ("other"). With rows the kind is put beside the field (as "kind", or {as}), with the words that decided it; {all: true} gives every kind that matched',
   run:a=>{const kinds=a.kinds as Row;if(!kinds||typeof kinds!=='object'||Array.isArray(kinds)||!Object.keys(kinds).length||Object.keys(kinds).length>200)fail('kinds says which words mean which kind: {"air": ["air", "emission"], "water": ["water", "wetland"]}.');
    const rules=Object.entries(kinds).map(([k,ws])=>({k,ws:(Array.isArray(ws)?ws:[ws]).map(w=>plain(w)).filter(Boolean)}));if(rules.some(r=>!r.ws.length))fail('Each kind lists at least one word.');const other=a.otherwise===undefined?'other':a.otherwise===null?null:String(a.otherwise);
-   const one=(v:unknown):{kind:string|null;kinds:string[];because:string[]}=>{const s=' '+plain(String(v??'').slice(0,200000))+' ';const hits=rules.map(r=>({k:r.k,found:r.ws.filter(w=>s.includes(' '+w+' ')||(w.length>3&&s.includes(' '+w+'s ')))})).filter(h=>h.found.length).sort((x,y)=>y.found.length-x.found.length);
+   const one=(v:unknown):{kind:string|null;kinds:string[];because:string[]}=>{const s=' '+plain(String(v??'').slice(0,200000))+' ';const hits=rules.map(r=>({k:r.k,found:r.ws.filter(w=>s.includes(' '+w+' ')||(w.length>3&&s.includes(' '+w+'s '))||(HAN.test(w)&&s.includes(w)))   /* Chinese writes no spaces: its word is found wherever it stands */})).filter(h=>h.found.length).sort((x,y)=>y.found.length-x.found.length);
     return {kind:hits[0]?.k??other,kinds:hits.map(h=>h.k),because:hits[0]?.found||[]};};
    if(a.rows!==undefined&&typeof a.field==='string'){const f=a.field as string,as=name(a,'as','kind');const counts=new Map<string,number>();const rows=rowsOf(a).map(r=>{const o=one(r[f]);counts.set(String(o.kind),(counts.get(String(o.kind))||0)+1);return {...r,[as]:a.all===true?o.kinds:o.kind,[as+'_because']:o.because};});return {rows,counts:Object.fromEntries(counts)};}
    const got=valuesOf(a).map(one);return {kinds:got.map(g=>a.all===true?g.kinds:g.kind),because:got.map(g=>g.because)};}},
