@@ -27,3 +27,11 @@ test('a file with headings in Chinese: the class suggested calls its fields by t
  const found=await call('class.find',{q:'张伟'});assert.deepEqual([found.groups[0].class,found.groups[0].labels.column_2],['person_row','城市'],'what is found says what its fields are called');
  const rows=(await call('person_row.list',{sort:'column_3'})).rows;assert.deepEqual(rows.map(x=>[x.column_1,x.column_3]),[['李娜',89.5],['张伟',1200]]);assert.notEqual(rows[0].id,rows[1].id);
 });
+test('the pages the library lays out for such a class are titled by what its fields are called',async()=>{
+ const lib=await call('page.library',{class:'person_row'});const fit=lib.rows.filter(r=>r.fits!==false&&r.ready!==false).map(r=>r.id);assert.ok(fit.length>3,'patterns fit: '+fit.length);
+ let n=0;const bad=[];
+ for(const id of fit.slice(0,40)){let r;try{r=await call('page.install',{id,params:{class:'person_row'},name:'pr'+(n++),reason:'to read its titles'});}catch{continue}
+  for(const pg of r.pages||r.made||[]){const got=await call('page.get',{id:pg.id||pg}),d=got.data||got;// ({column_1} in a title is where the object's own value goes, not a word shown)
+  const shown=t=>/column[ _]\d/i.test(String(t||'').replace(/\{[a-z0-9_]+\}/g,''));const walk=b=>{for(const x of b||[]){if(shown(x.title))bad.push(id+': '+x.title);walk(x.blocks)}};if(shown(d.title))bad.push(id+': '+d.title);walk(d.blocks);}}
+ assert.ok(n>3);assert.deepEqual(bad,[]);
+});
