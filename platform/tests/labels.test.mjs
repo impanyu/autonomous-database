@@ -40,3 +40,10 @@ test('the pages the library lays out for such a class are titled by what its fie
  }
  assert.ok(n>30,'installed '+n);assert.deepEqual(bad,[]);
 });
+test('a file headed by what the fields are called goes back into the class, wherever its columns stand — as the data page exports it',async()=>{
+ // the export: a UTF-8 mark, id first, the headings as the fields are called
+ const kept=await imp.keep(db,boss,{name:'export.csv',bytes:new TextEncoder().encode('\uFEFFid,金额,姓名,城市\n'+(await call('person_row.list',{sort:'column_3'})).rows.map(r=>[r.id,r.column_3+1000,r.column_1,r.column_2+'市'].join(',')).join('\n')+'\n')});
+ const dry=await call('person_row.import',{file:kept.id,reason:'back in',dry:true});assert.deepEqual([dry.updated,dry.created,dry.failed.length],[2,0,0]);assert.deepEqual(dry.fields_taken.slice().sort(),['column_1','column_2','column_3']);
+ await call('person_row.import',{file:kept.id,reason:'back in'});const rows=(await call('person_row.list',{sort:'column_3'})).rows;
+ assert.deepEqual(rows.map(x=>[x.column_1,x.column_2,x.column_3]),[['李娜','上海市',1089.5],['张伟','北京市',2200]]);
+});

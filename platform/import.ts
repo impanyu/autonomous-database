@@ -96,13 +96,18 @@ const canon=(v:unknown):string=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&
 // change nothing. origin goes into every change record, so each object says where it came from.
 export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:unknown;map?:unknown;reason?:unknown;dry?:unknown;origin:string;numbered:string;create?:unknown;match?:unknown;refs?:unknown;readers?:string[];prefix?:string;gone?:unknown}):Promise<Row>{
  const o=await import('./objects');const table=a.table,columns=columnsOf(table);
- const k=await o.describe(db,c,{name:String(a.class)}) as {class:string;fields:{key:string;type:string;ref?:string}[]};
+ const k=await o.describe(db,c,{name:String(a.class)}) as {class:string;fields:{key:string;type:string;label?:string;ref?:string}[]};
  const reason=String(a.reason||'').trim();if(reason.length<3)throw new Error('Say why (reason): every change names its reason.');
  const map={...(a.map&&typeof a.map==='object'&&!Array.isArray(a.map)?a.map:{})} as Record<string,string>;           // field ← column
  // A column may be named as the source wrote it (iso2Code, region.value): it is read as the table names it.
  const named=(col:string):string=>table.columns.includes(col)?col:keysOf([col])[0];
  for(const f of Object.keys(map))map[f]=named(String(map[f]));
- const fields=k.fields.filter(f=>f.key!=='id');const from=(f:string)=>map[f]||f;
+ // A column headed by what a field is called (called "…") is that field's, wherever it stands in the file: a heading
+ // not in Latin letters is keyed by its place (column_2), and the place may have moved since the class was made.
+ const called:Record<string,string>={},claimed=new Set(Object.values(map));{const heads=table.names||{};
+  for(const f of k.fields)if(f.key!=='id'&&f.label&&!map[f.key]){const col=table.columns.find(x=>!claimed.has(x)&&String(heads[x]??'').trim()===f.label);if(col){called[f.key]=col;claimed.add(col);}}}
+ // (a column so claimed is not also taken by the field that happens to bear its key)
+ const fields=k.fields.filter(f=>f.key!=='id');const from=(f:string)=>map[f]||called[f]||(Object.values(called).includes(f)?'':f);
  for(const [f,col] of Object.entries(map)){if(!fields.some(x=>x.key===f))throw new Error('map names "'+f+'", which is not a field of '+k.class+'.');if(!table.columns.includes(String(col)))throw new Error('map takes "'+f+'" from "'+col+'", which is not a column of what came in ('+table.columns.join(', ')+').');}
  const taken=fields.filter(f=>table.columns.includes(from(f.key)));
  if(!taken.length)throw new Error('No column of what came in is a field of '+k.class+'. Its fields: '+fields.map(f=>f.key).join(', ')+'; the columns: '+table.columns.join(', ')+'. Name them with {map: {<field>: "<column>"}}.');

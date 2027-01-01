@@ -152,7 +152,9 @@ function dataPage(){VIEW='data';$('nav').hidden=true;$('who').className='who';va
   fsel.addEventListener('change',hows);hows();if(!fs.length)return;dialog(L('Add a condition'),[el('div',{class:'dx-form'},[fsel,how,val])],[{text:L('Add'),run:function(){var v=val.value.trim();if(!v){val.focus();return false}S.conds.push({field:fsel.value,how:how.value,value:v});sync();load()}}])}
  function pickCols(){var boxes=[{key:'id'}].concat(fieldsOf()).map(function(f){var cb=el('input',{type:'checkbox',checked:S.cols.indexOf(f.key)>=0});return {key:f.key,cb:cb,node:el('label',{class:'ln'},[cb,el('span',{text:lab(f.key)})])}});
   dialog(L('Columns'),[el('p',{text:L('Choose the columns shown.')})].concat(boxes.map(function(b){return b.node})),[{text:L('Show'),run:function(){var k=boxes.filter(function(b){return b.cb.checked}).map(function(b){return b.key});if(!k.length)return false;S.cols=k;try{localStorage.setItem('adp_dcols_'+S.cls,JSON.stringify(k))}catch(e){}drawMid()}}])}
- function exportRows(rows){if(!rows.length)return;var cols=['id'].concat(fieldsOf().map(function(f){return f.key})),b=new Blob([csvOf(rows,cols)],{type:'text/csv'});saveAs({url:URL.createObjectURL(b)},S.cls+'.csv')}
+ function exportRows(rows){if(!rows.length)return;var fs=fieldsOf(),cols=['id'].concat(fs.map(function(f){return f.key})),heads=['id'].concat(fs.map(function(f){return f.label||f.key})),text=csvOf(rows,cols);text=csvText([heads],',')+text.slice(text.indexOf('\n')+1);
+  // (the mark at the start says the file is UTF-8: without it a spreadsheet reads Chinese as something else)
+  var b=new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'});saveAs({url:URL.createObjectURL(b)},S.cls+'.csv')}
  function reasonLine(){return el('input',{type:'text',placeholder:L('Why (every change says why)'),'aria-label':L('Why (every change says why)')})}
  function why(inp){var v=inp.value.trim();if(v.length<3){inp.focus();throw new Error(L('Say why, in a few words.'))}return v}
  // What a class is: what it means, its fields with what each is marked for, and what the listed objects hold in each.
