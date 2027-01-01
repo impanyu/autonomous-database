@@ -29,3 +29,9 @@ test('two Chinese texts are compared by their characters and their sentences; an
  const r=await t('text.readability',{values:['本季度北京门店销售额同比增长百分之十二，客流稳定。','The cat sat on the mat. It was warm.']});
  assert.deepEqual([r.texts[0].ease,r.texts[0].level],[null,null]);assert.match(r.texts[0].note,/Not an English text/);assert.equal(typeof r.texts[1].ease,'number');assert.equal(r.ease,r.texts[1].ease,'the average is of what was scored');
 });
+test('tools that go by letters say so when given Chinese, rather than answer nothing',async()=>{
+ const g=await t('text.terms',{texts:['北京门店销售额同比增长','上海门店冷柜温度偏高']});assert.deepEqual(g.terms,[]);assert.match(g.note,/text\.keywords/);
+ assert.equal((await t('text.terms',{texts:['The Bank of England met.']})).note,undefined);
+ const s=await t('text.suggest',{query:'北京 invioce',known:['invoice','inventory']});assert.equal(s.did_you_mean,'北京 invoice');assert.ok(s.words.filter(w=>/[北京]/.test(w.word)).every(w=>w.known&&!w.suggestions));assert.match(s.note,/text\.similar/);
+ assert.equal((await t('text.suggest',{query:'invioce',known:['invoice']})).note,undefined);
+});

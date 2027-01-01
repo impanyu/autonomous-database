@@ -208,10 +208,12 @@ export const FIND:Record<string,Tool>={
   run:a=>{const q=tokens(queryOf(a)).slice(0,50);if(!q.length)fail(NO_WORD);const top=whole(a.top,3,1,20,'top'),most=a.most===undefined||a.most===null?null:whole(a.most,2,1,3,'most');
    const vocab=new Map<string,number>();for(const v of sourceOf(a))for(const t of tokens(text(v)))vocab.set(t,(vocab.get(t)||0)+1);
    let changed=false;const fixed:string[]=[];
-   const words=q.map(w=>{if(vocab.has(w)||!/\p{L}/u.test(w)){fixed.push(w);return {word:w,known:true,...(vocab.has(w)?{uses:vocab.get(w)}:{})};}
+   // (a Chinese or Japanese character is not a misspelt word: it is left alone, and the answer says so)
+   const han=q.some(w=>CJK.test(w));
+   const words=q.map(w=>{if(vocab.has(w)||!/\p{L}/u.test(w)||CJK.test(w)){fixed.push(w);return {word:w,known:true,...(vocab.has(w)?{uses:vocab.get(w)}:{})};}
     const m=most??(w.length<=4?1:2),near:{word:string;distance:number;uses:number}[]=[];for(const [k,uses] of vocab){const d=edits(w,k,m);if(d<=m)near.push({word:k,distance:d,uses});}
     near.sort((x,y)=>x.distance-y.distance||y.uses-x.uses||(x.word<y.word?-1:x.word>y.word?1:0));if(near.length){changed=true;fixed.push(near[0].word);}else fixed.push(w);return {word:w,known:false,suggestions:near.slice(0,top)};});
-   return {words,did_you_mean:changed?fixed.join(' '):null,vocabulary:vocab.size};}},
+   return {words,did_you_mean:changed?fixed.reduce((t,w,i)=>t+(i&&!(CJK.test(w)&&CJK.test(fixed[i-1]))?' ':'')+w,''):null,vocabulary:vocab.size,...(han?{note:'Chinese and Japanese characters are left as they are: spelling by letters does not apply to them. For a name written slightly differently, text.similar finds the nearest.'}:{})};}},
  // Completions: the values that begin with what was typed, then those with a word that does; the most used first, then the shorter, then by the alphabet.
  'text.autocomplete':{args:'{prefix, known?, rows?, field?, weight?, top?}',title:'What someone is probably typing: the values that begin with {prefix} ("inv" → "Inventory", "Invoice") — and after them those with a later word that begins so ("Late invoice") — from {known: [...]} or from one field of rows ({rows, field: "name"}), the most used first: how often the value occurs, or with {weight} the sum of that field (sales, views), then the shorter, then by the alphabet. Values that differ only in capitals, accents or punctuation count as one, shown as first written. Comes back {top} completions (8 unless said, 100 at most), each with its uses and where it matched (at: "start" or "word"), and how many matched in all. For the list under a search box or a field being filled; text.suggest is for a word typed wrong, text.search for the rows themselves',
   run:a=>{const p=typeof a.prefix==='string'&&a.prefix.length<=200?plain(a.prefix):'';if(!p)fail('prefix is what has been typed so far, letters or digits: {prefix: "inv"} — up to 200 characters.');const top=whole(a.top,8,1,100,'top'),wf=opt(a,'weight');
