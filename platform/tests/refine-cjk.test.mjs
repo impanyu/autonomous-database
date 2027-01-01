@@ -54,3 +54,8 @@ test('Chinese quantities, amounts and names in order',async()=>{
  const m=(await t('text.extract',{values:['合同金额3.5万元，首付￥800，尾款1200元，另付 $50'],what:'money'})).found[0].money;assert.deepEqual(m,['3.5万元','￥800','1200元','$50']);
  const f=await at('formats');assert.deepEqual(['3.5万','1.2亿元','￥800','1,200元','¥1,200.50','12万人'].map(x=>f.numberOf(x)),[35000,120000000,800,1200,1200.5,null]);
 });
+test('Chinese dates written in characters are read, by the tools and on import',async()=>{
+ const d=(await t('date.parse',{values:['二〇二五年一月八日','二零二五年十二月三十一号','2025年3月','2025年11月20日','二〇二五年十三月一日','2025年3月5号']})).dates;
+ assert.deepEqual(d,['2025-01-08','2025-12-31','2025-03-01','2025-11-20',null,'2025-03-05']);
+ const f=await at('formats');assert.deepEqual(['二〇二五年一月八日','二〇二四年二月二十九日','2025年3月5号','二〇二五年二月三十日','一月八日'].map(x=>f.dateOf(x)),['2025-01-08','2024-02-29','2025-03-05',null,null]);
+});

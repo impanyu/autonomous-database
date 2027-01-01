@@ -66,13 +66,20 @@ export function numberOf(s:string,eu=false):number|null{
  return n===null||!Number.isFinite(n)?null:neg?-n:n;}
 const day=(y:number,m:number,d:number):string|null=>{if(!(y>=1000&&y<=9999&&m>=1&&m<=12&&d>=1&&d<=31))return null;const t=new Date(Date.UTC(y,m-1,d));return t.getUTCMonth()===m-1&&t.getUTCDate()===d?t.toISOString().slice(0,10):null;};
 // a day as written: 2026-01-05 (with a time, as it stands), 5/1/2026 or 1/5/2026 as the column writes them, 5.1.2026, Jan 5, 2026, 5 January 2026
-export function dateOf(s:string,order?:'dmy'|'mdy'):string|null{const t=s.trim();
+// A Chinese date written in characters (二〇二五年一月八日, 二零二五年十二月三十一号) in figures (2025年1月8日): the year
+// a figure for each character, the month and day by tens (十 10, 十一 11, 二十 20, 三十一 31). Anything else as it was.
+const ZH_D='〇一二三四五六七八九';
+const zhN=(w:string):string=>{const d=(c:string)=>c==='零'?0:ZH_D.indexOf(c);const i=w.indexOf('十');if(i<0)return [...w].map(c=>d(c)<0?c:String(d(c))).join('');
+ const tens=i===0?1:d(w[0]),ones=i===w.length-1?0:d(w[i+1]);return tens<0||ones<0||w.length>3?w:String(tens*10+ones);};
+export function zhDate(s:string):string{const m=/^\s*([〇零一二三四五六七八九]{2,4})\s*年\s*([一二三四五六七八九十]{1,3})\s*月(?:\s*([一二三四五六七八九十]{1,3})\s*[日号])?\s*$/.exec(s);
+ return m?[...m[1]].map(c=>zhN(c)).join('')+'年'+zhN(m[2])+'月'+(m[3]?zhN(m[3])+'日':''):s;}
+export function dateOf(s0:string,order?:'dmy'|'mdy'):string|null{const s=zhDate(s0),t=s.trim();
  if(DATE.test(t))return Number.isNaN(Date.parse(t))?null:t;
  let m=/^(\d{1,2})([\/.-])(\d{1,2})\2(\d{4})$/.exec(t);if(m){const a=Number(m[1]),b=Number(m[3]),y=Number(m[4]);const o=order||(m[2]==='.'?'dmy':a>12?'dmy':b>12?'mdy':undefined);return o==='dmy'?day(y,b,a):o==='mdy'?day(y,a,b):null;}
  m=/^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})$/.exec(t);if(m)return day(Number(m[1]),Number(m[2]),Number(m[3]));
  m=/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/.exec(t);if(m){const i=MONTHS.indexOf(m[1].slice(0,3).toLowerCase());return i<0?null:day(Number(m[3]),i+1,Number(m[2]));}
  m=/^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3,9})\.?,?[\s-]+(\d{4})$/.exec(t);if(m){const i=MONTHS.indexOf(m[2].slice(0,3).toLowerCase());return i<0?null:day(Number(m[3]),i+1,Number(m[1]));}
- m=/^(\d{4})年(\d{1,2})月(\d{1,2})日?$/.exec(t);if(m)return day(Number(m[1]),Number(m[2]),Number(m[3]));
+ m=/^(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]?$/.exec(t);if(m)return day(Number(m[1]),Number(m[2]),Number(m[3]));
  return null;}
 export function hintOf(values:unknown[]):Hint{const h:Hint={};let eu=0,us=0,dmy=0,mdy=0;
  for(const v of values){if(typeof v!=='string')continue;const c=bare(v).core;

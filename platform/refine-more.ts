@@ -2,6 +2,7 @@
 // putting in order, ranking, shares, running totals, change over time, bins, gaps filled, two lists compared, a line
 // fitted through several measures, groups found, what comes next, dates, words, places, ties. Each does one thing on
 // rows the caller already holds, reaches no layer, and asks no model.
+import {zhDate} from './formats';
 import {type Tool,type Row,fail,rowsOf,valuesOf,field,fields,numOf,dayOf,xOf,round,quantile,describe,grouped,aggregate,plain,place,km} from './refine';
 const has=(v:unknown)=>v!==null&&v!==undefined&&v!=='';
 const name=(a:Row,key:string,otherwise:string):string=>a[key]===undefined?otherwise:typeof a[key]==='string'&&/^[a-z][a-z0-9_]{0,39}$/.test(a[key] as string)?a[key] as string:fail(key+' is the name the new field takes: lowercase letters, digits, underscores.');
@@ -44,7 +45,7 @@ export function readDate(v:unknown,first='month'):string|null{
  if((m=s.match(/^(?:[A-Za-z]+,?\s+)?([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/))&&mon(m[1]))return iso(+m[3],mon(m[1]),+m[2]);
  if((m=s.match(/^(?:[A-Za-z]+,?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/))&&mon(m[2]))return iso(+m[3],mon(m[2]),+m[1]);
  if((m=s.match(/^([A-Za-z]{3,9})\.?,?\s+(\d{4})$/))&&mon(m[1]))return iso(+m[2],mon(m[1]),1);
- if((m=s.match(/^(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?$/)))return iso(+m[1],+m[2],+m[3]);
+ {const z=zhDate(s);if((m=z.match(/^(\d{4})\s*年\s*(\d{1,2})\s*月(?:\s*(\d{1,2})\s*[日号]?)?$/)))return iso(+m[1],+m[2],m[3]?+m[3]:1);}   // 2025年3月5日, 二〇二五年三月五日; with no day, the first of the month
  const t=Date.parse(s);return Number.isNaN(t)||!/\d{4}/.test(s)?null:new Date(t).toISOString().slice(0,10);}
 const dateOf=(v:unknown):Date|null=>{const d=readDate(v);return d?new Date(d+'T00:00:00Z'):null;};
 const UNITS:Record<string,number>={day:1,days:1,week:7,weeks:7};
