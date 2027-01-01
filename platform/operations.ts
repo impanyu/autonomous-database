@@ -56,7 +56,10 @@ export const PLATFORM_OPERATIONS:Record<string,Operation>={
   run:async(db,a,by)=>{const m=await import('./jobs');const job=await m.getJob(db,String(a.id||''));if(!job)throw new Error('No job "'+String(a.id||'')+'". job.list({}) lists the jobs.');
    if(by&&!by.writes.includes(job.layer))throw new Error('Job "'+job.id+'" belongs to the '+job.layer+' layer; you write '+by.writes.join(' and ')+'. Ask that layer with a request.');
    const args=(a.args&&typeof a.args==='object'&&!Array.isArray(a.args)?a.args:{}) as Record<string,Value>;
-   return (await m.runJob(db,job,{trigger:'manual',args:{trigger:'manual',message:null,...args},by:by?.by||'job'}))||{running:true,note:'The job is already running; task.list({where: {pool: "'+job.id+'"}, sort: "-started_at"}) shows its runs.'};}},
+   const r=await m.runJob(db,job,{trigger:'manual',args:{trigger:'manual',message:null,...args},by:by?.by||'job'});
+   // A run that paused at a wait has not failed: it goes on by itself when the replies are in.
+   if(r?.waiting){const {ok:_ok,...rest}=r;void _ok;return {...rest,paused:true,note:'The run paused to wait for '+r.waiting.ids.length+' repl'+(r.waiting.ids.length>1?'ies':'y')+' and goes on by itself when '+(r.waiting.ids.length>1?'they are':'it is')+' in. task.get({id: "'+r.runId+'"}) shows how it ended.'};}
+   return r||{running:true,note:'The job is already running; task.list({where: {pool: "'+job.id+'"}, sort: "-started_at"}) shows its runs.'};}},
  'message.traffic':{reads:true,layer:'work',args:'{days?}',title:'How the messages are flowing: what was sent by topic and sender, what waits in each queue and how long, what merged, what expired unread, the limits, and what to watch',
   run:async(db,a)=>(await import('./jobs')).traffic(db as never,Number(a.days)||1)},
  'message.send':{layer:'work',open:true,title:'Send a message ({topic, to?, target, body, priority}): published to every subscriber of the topic, or — when {to} names one — to a layer, an agent, or a program (its id, "layer.name": the message starts one run of it, told the body; what that run returns is the reply)',

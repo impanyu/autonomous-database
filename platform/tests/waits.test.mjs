@@ -73,3 +73,10 @@ test('who may start a program with a message; an agent that asked a program is g
  const came=again.payload.progress.at(-1);assert.deepEqual([came.of,came.ended,came.said],['data.tidy','done','{"tidied":"A3"}']);
  await queue.finish(db,again.id,'done',{summary:'the shelves are in order'});
 });
+
+test('a run by hand that pauses says so, and is not told as failed',async()=>{
+ const o=await at('objects'),layers=await at('layers');
+ const r=await o.callTool(db,layers.callerFor('work','user:admin'),'job.run',{id:'refine.outer',args:{n:2}});
+ assert.equal(r.paused,true);assert.equal('ok' in r,false);assert.match(r.note,/paused to wait for 1 reply and goes on by itself/);
+ await pump();assert.deepEqual((await task(r.runId)).result.returned.twice,4);
+});
