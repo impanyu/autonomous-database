@@ -20,8 +20,8 @@
 ### 3. 基础图表（12）
 条形图（bar）、柱状图（column）、堆叠条（stacked）、折线图（line）、面积图（area）、堆叠面积（layers）、占比环图（pie）、散点图（scatter）、气泡图（bubble）、热力图（heatmap）、迷你折线（sparklines）、小多图（multiples）
 
-### 4. 统计与分析图表（17）
-直方图（histogram）、箱线图（boxplot）、帕累托图（pareto）、控制图（control）、瀑布图（waterfall）、漏斗图（funnel）、雷达图（radar）、矩形树图（treemap）、马赛克图（marimekko）、双层环图（sunburst）、全年日历热力图（yearmap）、同期群网格（cohort）、排名变化（bump）、名次升降（ladder）、高低区间（range）、双侧对比（pyramid）、前后斜线（slope）、K 线图（candlestick）、词云（wordcloud）
+### 4. 统计与分析图表（22）
+直方图（histogram）、箱线图（boxplot）、帕累托图（pareto）、控制图（control）、瀑布图（waterfall）、漏斗图（funnel）、雷达图（radar）、矩形树图（treemap）、马赛克图（marimekko）、双层环图（sunburst）、全年日历热力图（yearmap）、同期群网格（cohort）、排名变化（bump）、名次升降（ladder）、高低区间（range）、双侧对比（pyramid）、前后斜线（slope）、K 线图（candlestick）、词云（wordcloud）、带区间的走势线（band）、平行坐标（parallel）、集合交叠（overlap）
 
 ### 5. 关系与结构（6）
 树（tree）、组织架构图（orgchart）、关系网络（network）、流向图（flow）、路径（path）、步骤（steps）
@@ -52,15 +52,15 @@
 
 ---
 
-## 二、网页（91 种做法）
+## 二、网页（94 种做法）
 
 每一种是“若干组件的排版 + 需要什么样的内容”。配上一个数据类就是一张网页；现有 232 个数据类，适用的搭配约 4400 张，用到哪张当场生成。
 
 ### 1. 浏览与查找（9）
 可搜索筛选的列表（browse）、单个对象的详情页（detail）、卡片目录（cards）、人员名录（directory）、图库（gallery）、文档阅读（reader）、常见问答（answers）、术语表 A–Z（glossary）、公告栏（notice_board）
 
-### 2. 总览与统计（12）
-数量与分类总览（overview）、前几名及集中度（top）、两个维度交叉（cross）、数值分布（spread）、每百个里各占多少（shares）、马赛克双占比（mosaic）、用小图标数出来（pictogram）、每项一张小图（small_charts）、各自对照目标（targets）、评分汇总（ratings）、星级（starred）、用白话写出的发现（findings）
+### 2. 总览与统计（15）
+数量与分类总览（overview）、前几名及集中度（top）、两个维度交叉（cross）、数值分布（spread）、每百个里各占多少（shares）、马赛克双占比（mosaic）、用小图标数出来（pictogram）、每项一张小图（small_charts）、各自对照目标（targets）、评分汇总（ratings）、星级（starred）、用白话写出的发现（findings）、两个数值的关系（relation）、多指标并排比较（profiles）、哪些标记一起出现（together）
 
 ### 3. 趋势与时间（9）
 数值随时间（trend）、按月（monthly）、是否在正常范围内（steady）、留存（retention）、排名超越（overtaking）、名次升降（standings）、时间线（timeline）、即将到来（upcoming）、起止日程（schedule）
