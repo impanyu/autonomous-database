@@ -5,7 +5,7 @@ import type {Db,Row} from './db';import type {Caller} from './layers';import typ
 // that finds a thing without knowing which class holds it. Nothing is kept for it, and no model is asked.
 const NOBODY:Caller={writes:[],sees:[],by:'?'} as never;
 export const SEEK_CLASSES=80,SEEK_EACH=20;
-type Described={class:string;layer:string;is?:string;means?:string;objects?:number;fields?:{key:string;type:string;searchable?:boolean}[]};
+type Described={class:string;layer:string;is?:string;means?:string;objects?:number;fields?:{key:string;type:string;label?:string;searchable?:boolean}[]};
 // a class with no word index is read through: above this many objects it is left out, and said
 export const SEEK_READ_MOST=100_000;
 export async function findAcross(db:Db,c:Caller,a:Row):Promise<unknown>{
@@ -25,7 +25,7 @@ export async function findAcross(db:Db,c:Caller,a:Row):Promise<unknown>{
   let r:{rows?:Row[];total?:number};try{r=await o.callTool(db as never,c,k.class+'.list',{q,limit:each,count:true}) as never;}catch{skipped.push(k.class);continue;}
   const rows=r.rows||[];if(!rows.length)continue;const n=typeof r.total==='number'?r.total:rows.length;total+=n;
   const title=(fields.find(f=>/^(name|title|label|subject)$/.test(f.key))||fields.find(f=>f.searchable)||fields.find(f=>f.type==='text'&&f.key!=='id'))?.key||'id';
-  groups.push({class:k.class,is:d.is||k.class,layer:d.layer,total:n,title,searched_in:texts.map(f=>f.key),rows});}
+  groups.push({class:k.class,is:d.is||k.class,layer:d.layer,total:n,title,searched_in:texts.map(f=>f.key),...(fields.some(f=>f.label)?{labels:Object.fromEntries(fields.filter(f=>f.label).map(f=>[f.key,f.label]))}:{}),rows});}
  groups.sort((x,y)=>Number(y.total)-Number(x.total)||String(x.class).localeCompare(String(y.class)));
  return {q,groups,total,searched,...(all.length>SEEK_CLASSES?{note:'Only the first '+SEEK_CLASSES+' classes were searched; name the ones meant with classes: [ … ].'}:{}),...(skipped.length?{skipped}:{}),...(large.length?{left_out:large,left_out_note:'These classes hold more than '+SEEK_READ_MOST.toLocaleString('en')+' objects and mark no field searchable: they were not read through. Mark a field searchable to find in them.'}:{})};}
 export const SEEK_OPERATIONS:Record<string,Operation>={

@@ -24,5 +24,6 @@ test('a file with headings in Chinese: the class suggested calls its fields by t
  const kept=await imp.keep(db,boss,{name:'人员.csv',bytes:new TextEncoder().encode('姓名,城市,金额\n张伟,北京,"1,200.00"\n李娜,上海,89.50\n合计,,"1,289.50"\n')});
  const ins=await call('file.inspect',{id:kept.id,class:'person_row'});assert.match(ins.definition,/column_1: text, called "姓名"\n  column_2: text, called "城市"\n  column_3: number, called "金额"/);assert.match(ins.left_out,/合计/);
  await call('class.define',{source:ins.definition,reason:'from the file'});const r=await call('person_row.import',{file:kept.id,reason:'rows'});assert.deepEqual([r.created,r.failed.length],[2,0]);
+ const found=await call('class.find',{q:'张伟'});assert.deepEqual([found.groups[0].class,found.groups[0].labels.column_2],['person_row','城市'],'what is found says what its fields are called');
  const rows=(await call('person_row.list',{sort:'column_3'})).rows;assert.deepEqual(rows.map(x=>[x.column_1,x.column_3]),[['李娜',89.5],['张伟',1200]]);assert.notEqual(rows[0].id,rows[1].id);
 });
