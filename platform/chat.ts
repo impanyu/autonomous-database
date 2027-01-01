@@ -40,7 +40,7 @@ async function opened(db:Db,c:Caller,text:string):Promise<Row>{
  const p=await o.callTool(db,c,'page.show',args) as Row;
  return {page:p.id,title:p.title,say:String(raw.say||'').slice(0,600),...(p.params?{params:p.params}:{}),...(narrowed?{block:args.block,...(raw.q?{q:String(raw.q)}:{}),...(raw.filters?{filters:raw.filters}:{})}:{})};
 }
-export async function answer(db:Db,who:Caller,a:{question?:unknown;history?:unknown}):Promise<Row>{
+export async function answer(db:Db,who:Caller,a:{question?:unknown;history?:unknown;about?:unknown}):Promise<Row>{
  const question=String(a.question||'').trim().slice(0,2000);if(!question)throw new Error('Ask something: {"question": "…"}.');
  if(!await available(db))throw Object.assign(new Error('No conversation here: no model is set up for it. Search and the pages are there.'),{status:503});
  const {think}=await import('./models');const {shell}=await import('./shell');const o=await import('./objects');const ag=await import('./agent');const {KEY_READS}=await import('./access');
@@ -49,6 +49,7 @@ export async function answer(db:Db,who:Caller,a:{question?:unknown;history?:unkn
  if(used>=PER_DAY())throw Object.assign(new Error('You have asked as much as a day allows here; search and the pages are there, and tomorrow there is more.'),{status:429});
  const c:Caller={...who,readonly:KEY_READS};const staff=who.writes.length>0;const maxTurns=6;
  const pages=((await o.callTool(db,c,'page.show',{}).catch(()=>({pages:[]}))) as {pages?:Row[]}).pages||[];
+ const about=typeof a.about==='string'&&/^[A-Za-z][A-Za-z0-9_.-]{0,119}$/.test(a.about)&&pages.some(p=>String(p.id)===a.about)?a.about:'';
  const system='You answer a person\'s question from the data of a data platform. You read as that person: what they may not read does not exist for you, and you change nothing.\n\n'
   +'You find out by writing a script in the platform\'s language; it is run and what it gives back is shown to you. Answer with exactly one of:\n'
   +'0. OPEN: {"page": "<page id>", "say": "one sentence: what the reader finds there"} — when one of the pages listed below already answers what is asked. Look there first: a page that is kept is better than one made now. '
@@ -61,7 +62,9 @@ export async function answer(db:Db,who:Caller,a:{question?:unknown;history?:unkn
   +ag.LANGUAGE+'\n\n'
   +'Pages (page.show({id: "…"}) gives a page\'s blocks with their rows; page.show({id, block: 0, q: "words", filters: {…}, offset: 50}) searches or narrows one block):\n'
   +(pages.length?pages.slice(0,60).map(p=>'- '+String(p.id)+': '+String(p.title||'')+(p.means?' — '+String(p.means).slice(0,160):'')+(p.params?' — takes params '+JSON.stringify(p.params)+', for example '+JSON.stringify(p.example||{})+': OPEN it with "params": {…}':'')).join('\n'):'(none)')
-  +(staff?'\n\n'+ag.TOOLS_NOTE+'\n\n'+await ag.surroundings(db,c):'\n\nYou reach the data through these pages only.');
+  +(staff?'\n\n'+ag.TOOLS_NOTE+'\n\n'+await ag.surroundings(db,c):'\n\nYou reach the data through these pages only.')
+  // asked from a page the reader is looking at: the question is about what that page shows
+  +(about?'\n\nThe reader asks while looking at the page "'+about+'": the question is about what that page shows. Read it first (page.show({id: "'+about+'"})), and answer from it where it holds the answer.':'');
  const history=(Array.isArray(a.history)?a.history:[]).slice(-6).flatMap(h=>{const x=(h&&typeof h==='object'?h:{}) as Row;return x.q&&x.a?[{role:'user',content:String(x.q).slice(0,2000)},{role:'assistant',content:'ANSWER: '+String(x.a).slice(0,4000)}]:[];});
  const messages:{role:string;content:string}[]=[{role:'system',content:system},...history,{role:'user',content:question}];
  const steps:Row[]=[];let model='',said='';let open:Row|null=null,wanted='';
