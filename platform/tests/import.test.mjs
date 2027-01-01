@@ -95,3 +95,9 @@ test('a table whose long quoted cells run past where the separator is judged is 
  assert.ok(csv.length>20000*6);assert.equal(fmt.separatorOf(csv),',');const t=fmt.readTable(new TextEncoder().encode(csv),'w.csv');assert.equal(t.rows.length,6);assert.deepEqual(t.columns,['no','title','text']);assert.equal(t.rows[5].title,'Warning, 5');
  assert.throws(()=>fmt.parseDelimited('a,b\n1,"never closed\n2,3\n',','),/opened and never closed/);
 });
+
+test('a file keeps the name its person gave it, in any script; what could be a path is replaced',async()=>{
+ const f=await upload(ivo,'订单（十二月）.csv','订单号,金额\nD1,12\n');assert.equal(f.status,200);assert.equal(f.file.name,'订单（十二月）.csv');
+ assert.equal((await upload(ivo,'Übersicht 2026.csv','a\n1\n')).file.name,'Übersicht 2026.csv');
+ assert.equal((await upload(ivo,'../etc/pass wd;rm.csv','a\n1\n')).file.name,'.._etc_pass wd_rm.csv');
+});

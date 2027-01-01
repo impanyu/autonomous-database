@@ -29,7 +29,9 @@ function distinct(text:string):string{
  return [...seen].join(' ');
 }
 // A file's name as it is kept by the source layer: no folders in it, plain letters.
-export const fileName=(n:unknown):string=>String(n||'').replace(/[\\/]/g,'_').replace(/[^\w.\- ()]/g,'_').slice(0,120)||'file';
+// A file keeps the name its person gave it, in whatever script: 订单.csv, Übersicht.xlsx. Only what could be taken
+// for a path or a command is replaced.
+export const fileName=(n:unknown):string=>String(n||'').normalize('NFC').replace(/[\\/]/g,'_').replace(/[^\p{L}\p{N}\p{M}_.\- ()（）·、，]/gu,'_').slice(0,120)||'file';
 // What a file's bytes say of themselves: the table they hold if any (format, rows) and the words they are found by —
 // those of the name and, for a text, a PDF or a Word file, those of the content.
 export async function saidBy(bytes:Uint8Array,name:string):Promise<{format?:string;rows?:number;words?:string}>{
