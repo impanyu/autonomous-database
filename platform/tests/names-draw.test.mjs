@@ -1,0 +1,43 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {scratch} from './_emit.mjs';
+// What a field is called (called "…") is what every component says: each one is drawn here from rows whose keys are
+// not words, and nothing drawn may show a key. The console's own script runs against a small stand-in for the DOM.
+const {at}=scratch('names-draw-test');const {CONSOLE_HTML}=await at('console'),{COMPONENTS}=await at('components');
+class El{constructor(tag){this.tagName=String(tag).toUpperCase();this.children=[];this.attrs={};this.on={};this.style={};this._text='';this.value='';this.disabled=false;this.hidden=false;this.parentNode=null}
+ get className(){return this.attrs.class||''}set className(v){this.attrs.class=String(v)}
+ setAttribute(k,v){this.attrs[k]=String(v)}getAttribute(k){return this.attrs[k]??null}removeAttribute(k){delete this.attrs[k]}
+ addEventListener(n,f){(this.on[n]=this.on[n]||[]).push(f)}
+ fire(n,e={}){e.preventDefault=e.preventDefault||(()=>{});e.target=e.target||this;(this.on[n]||[]).slice().forEach(f=>f.call(this,e))}click(){this.fire('click')}
+ appendChild(c){if(c.parentNode)c.parentNode.removeChild(c);c.parentNode=this;this.children.push(c);return c}
+ insertBefore(c,ref){if(c.parentNode)c.parentNode.removeChild(c);c.parentNode=this;const i=ref?this.children.indexOf(ref):-1;if(i<0)this.children.push(c);else this.children.splice(i,0,c);return c}
+ replaceChild(n,old){const i=this.children.indexOf(old);n.parentNode=this;old.parentNode=null;this.children[i]=n;return old}
+ removeChild(c){this.children=this.children.filter(x=>x!==c);c.parentNode=null;return c}remove(){if(this.parentNode)this.parentNode.removeChild(this)}
+ get firstChild(){return this.children[0]||null}get lastChild(){return this.children[this.children.length-1]||null}
+ set textContent(v){this.children=[];this._text=String(v)}get textContent(){return this._text+this.children.map(c=>c.textContent).join('')}
+ all(){return [this,...this.children.flatMap(c=>c.all())]}find(f){return this.all().filter(f)}has(c){return this.className.split(' ').includes(c)}
+ focus(){El.focused=this}blur(){}reset(){}scrollIntoView(){}querySelector(){return null}querySelectorAll(){return []}contains(x){return this.all().includes(x)}
+ getBoundingClientRect(){return {left:0,top:0,width:0,height:0}}}
+const byId={},document={createElement:t=>new El(t),createElementNS:(_n,t)=>new El(t),createTextNode:t=>{const e=new El('#text');e._text=String(t);return e},getElementById:id=>byId[id]||(byId[id]=new El('div')),body:new El('body'),head:new El('head'),documentElement:new El('html'),addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],cookie:'',title:''};
+const asked=[];const store=()=>({getItem:()=>null,setItem(){},removeItem(){}});
+const fetch=async(u,q)=>{const body=q&&q.body?JSON.parse(q.body):null;let j;
+ if(u==='/call'){asked.push(body);try{j={ok:true,result:{rows:[]}}}catch(e){j={ok:false,error:String(e.message||e)}}}else j={ok:false,error:'not here'};
+ j=JSON.parse(JSON.stringify(j));return {ok:true,status:200,json:async()=>j}};
+const ctx={document,fetch,location:{search:'',hash:'',href:'http://x/',pathname:'/',origin:'http://x',reload(){}},history:{replaceState(){},pushState(){ctx.location.hash=''}},localStorage:store(),sessionStorage:store(),navigator:{language:'en',languages:['en']},
+ setTimeout,clearTimeout,setInterval,clearInterval,console,getComputedStyle:()=>({getPropertyValue:()=>''}),matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},requestAnimationFrame:f=>setTimeout(f,0),scrollTo(){},innerWidth:1200,innerHeight:800,alert(){},confirm:()=>true};
+ctx.window=ctx;ctx.self=ctx;vm.createContext(ctx);
+const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1],END=/\nstart\(\);\n\}\)\(\);\s*$/;assert.match(script,END);
+vm.runInContext(script.replace(END,'\nwindow.T={DRAW:DRAW,labels:function(l){LABELS=l}};})();'),ctx);
+const LAB={zq_a:'Alpha',zq_b:'Beta',zq_c:'Gamma',zq_d:'Delta',zq_e:'Epsilon',zq_f:'Zeta'};
+const rows=Array.from({length:9},(_,i)=>({id:'r'+i,zq_a:'name '+i,zq_b:10+i*7,zq_c:100-i*9,zq_d:'2026-0'+(1+i%3)+'-1'+i,zq_e:['red','blue','green'][i%3],zq_f:i%2?-3-i:4+i}));
+// three ways to hand a component its columns: words first, numbers first, days first
+const ORDERS=[['zq_a','zq_b','zq_c','zq_e','zq_d','zq_f'],['zq_b','zq_c','zq_f','zq_a','zq_e','zq_d'],['zq_d','zq_b','zq_e','zq_c','zq_a','zq_f'],['zq_e','zq_f','zq_b','zq_a','zq_c','zq_d']];
+const said=n=>n.all().flatMap(x=>[x._text,x.attrs.title,x.attrs['aria-label'],x.attrs.placeholder]).filter(v=>typeof v==='string'&&v);
+test('no component shows a key where the field says what it is called',()=>{
+ const T=ctx.T,bad={};let drawn=0;
+ for(const [id,c] of Object.entries(COMPONENTS)){const d=T.DRAW[id];if(!d)continue;
+  for(const order of ORDERS){let i=0;const w={};for(const n of c.needs){if(n.what==='column')w[n.key]=order[i++%6];else if(n.what==='columns')w[n.key]=[order[i++%6],order[i++%6]];else if(n.what==='number')w[n.key]=3;else w[n.key]='Said so';}
+   T.labels(LAB);let fig;try{fig=d({rows:rows.map(r=>({...r})),labels:LAB,title:'T',class:'thing',block:0,with:w},w);}catch{continue}
+   if(!fig||!fig.all)continue;drawn++;
+   for(const t of said(fig))if(/zq[_ ][a-f]/i.test(t))(bad[id]=bad[id]||new Set()).add(t.slice(0,70));}}
+ T.labels(null);assert.ok(drawn>150,'drew '+drawn);
+ assert.deepEqual(Object.fromEntries(Object.entries(bad).map(([k,v])=>[k,[...v].slice(0,3)])),{});
+});
