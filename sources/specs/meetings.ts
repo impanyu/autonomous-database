@@ -3,7 +3,8 @@ import type {SourceSpec} from '../spec';
 // "List all recordings"; docs/integrations/oauth; docs/integrations/oauth-scopes-granular; docs/api/using-zoom-apis) —
 // no account: the live check has never run.
 // Not said on the pages read: the host the API answers at, in so many words (paths are written /v2/users/me/…;
-// api.zoom.us is used); the most a page may hold (the stated default, 30, is asked for); the units of a meeting's
+// api.zoom.us is used — asked without a token on 2027-01-01, /v2/users/me/meetings there answered HTTP 401
+// "Invalid access token": the address is there); the most a page may hold (the stated default, 30, is asked for); the units of a meeting's
 // duration (taken as minutes) and of a recording's size (taken as bytes); how many requests a minute "MEDIUM" allows.
 export const zoomSpec:SourceSpec={
  id:'zoom',name:'Zoom',publisher:'Zoom Communications, Inc.',firstHand:true,

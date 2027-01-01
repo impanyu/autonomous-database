@@ -3,7 +3,8 @@ import type {SourceSpec} from '../spec';
 // docs/api-versioning, docs/scopes; reference get-v1-token-info, get-v1-companies-company_id-employees,
 // get-v1-companies-company_id-payrolls) — no account: the live check has never run.
 // Not said on the pages read: the address of the production API in so many words (the sign-in is at api.gusto.com,
-// and the reference shows only the demo server) — api.gusto.com is used; the most employees a page may hold (the
+// and the reference shows only the demo server) — api.gusto.com is used (asked without a token on 2027-01-01,
+// api.gusto.com/v1/token_info answered HTTP 401: the address is there); the most employees a page may hold (the
 // stated default, 25, is asked for); how fast Gusto may be asked (its page on that was not found); whether a payroll's
 // totals come without being asked for (they are taken where they come).
 // What an application may read is set by Gusto when it reviews the application, not asked for at sign-in.

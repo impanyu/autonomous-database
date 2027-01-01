@@ -16,14 +16,14 @@ export async function news(db:Db,c:Caller,a:{days?:unknown;since?:unknown}):Prom
  const shared=(await db.query<{id:string;by:string;at:Date;data:Row}>(`select distinct on (c.object_id) c.object_id id, c.by, c.at, o.data from object_changes c join objects o on o.kind='file' and o.id=c.object_id
    where c.kind='file' and c.changes ? 'shared' and c.by<>$1 and c.at > now() - $2::int * interval '1 day' and (o.data->'shared' ? $3 or o.data->'shared' ? 'members') and coalesce(o.data->>'owner','')<>$3 and o.data->>'trashed' is null
    order by c.object_id, c.at desc limit 200`,[by,days,me])).rows;
- for(const s of shared)rows.push({what:'shared',at:new Date(s.at).toISOString(),title:String(s.data.name||s.id),says:String(s.by).replace(/^user:/,'')+' shared this '+(s.data.folder===true?'folder':'file')+' with you',file:s.id});
+ for(const s of shared)rows.push({what:'shared',at:new Date(s.at).toISOString(),title:String(s.data.name||s.id),says:String(s.by).replace(/^user:/,'')+' shared this '+(s.data.folder===true?'folder':'file')+' with you',by:String(s.by).replace(/^user:/,''),folder:s.data.folder===true,file:s.id});
  // what this person asked for that has ended
  const ended=(await db.query<{id:string;kind:string;pool:string;target:string;status:string;at:Date;payload:Row;result:Row|null}>(`select id::text, kind, pool, target, status, finished_at at, payload, result from work_tasks
    where requested_by in ($1, 'chat:'||$1) and status in ('done','failed','returned','cancelled') and finished_at > now() - $2::int * interval '1 day' order by finished_at desc limit 100`,[by,days])).rows;
  for(const t of ended){const p=t.payload||{},r=t.result||{},page=p.kind==='page'||String(t.target).startsWith('page:');
   const title=String(p.page_wanted||p.question||p.title||t.target||t.kind).replace(/\s+/g,' ').slice(0,200);
   const told=typeof r.summary==='string'?r.summary:typeof r.says==='string'?r.says:typeof r.error==='string'?r.error:'';
-  rows.push({what:page?'page':'request',at:new Date(t.at).toISOString(),title,says:(page?'The page you asked for: ':'What you asked of '+t.pool+': ')+ENDED[t.status]+(told?' — '+told.replace(/\s+/g,' ').slice(0,300):''),ended:t.status,request:t.id});}
+  rows.push({what:page?'page':'request',at:new Date(t.at).toISOString(),title,says:(page?'The page you asked for: ':'What you asked of '+t.pool+': ')+ENDED[t.status]+(told?' — '+told.replace(/\s+/g,' ').slice(0,300):''),ended:t.status,of:t.pool,...(told?{told:told.replace(/\s+/g,' ').slice(0,300)}:{}),request:t.id});}
  rows.sort((x,y)=>String(y.at).localeCompare(String(x.at)));
  return {days,total:rows.length,...(since?{new:rows.filter(r=>String(r.at)>since).length}:{}),rows:rows.slice(0,100)};
 }

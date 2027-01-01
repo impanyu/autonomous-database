@@ -15,7 +15,7 @@ test('a file shared with a person is new for them, not for the one who shared it
  assert.deepEqual(await call('bo','account.news'),{days:14,total:0,rows:[]});
  const plan=await send('amy','plan.md','# Plan\n'),all=await send('amy','rules.md','# Rules\n');
  await call('amy','file.share',{id:plan.id,with:['bo']});await call('amy','file.share',{id:all.id,with:'members'});
- const bo=await call('bo','account.news');assert.deepEqual(bo.rows.map(r=>[r.what,r.title,r.says,r.file]).sort(),[['shared','plan.md','amy shared this file with you',plan.id],['shared','rules.md','amy shared this file with you',all.id]]);
+ const bo=await call('bo','account.news');assert.deepEqual(bo.rows.map(r=>[r.what,r.title,r.says,r.by,r.folder,r.file]).sort(),[['shared','plan.md','amy shared this file with you','amy',false,plan.id],['shared','rules.md','amy shared this file with you','amy',false,all.id]]);
  assert.deepEqual((await call('cy','account.news')).rows.map(r=>r.title),['rules.md']);assert.equal((await call('amy','account.news')).total,0);
  await call('amy','file.share',{id:plan.id,with:[]});await call('amy','file.trash',{id:all.id,reason:'old'}).catch(()=>call('amy','file.trash',{id:all.id}));
  assert.equal((await call('bo','account.news')).total,0);
@@ -28,7 +28,7 @@ test('what a person asked for is new for them when it has ended, with how it end
   ('message','refine','old','done','{}'::jsonb,'user:bo','{}'::jsonb,now() - interval '40 days'),
   ('message','refine','hers','done','{}'::jsonb,'user:amy','{}'::jsonb,now())`,[JSON.stringify({kind:'page',page_wanted:'ships that are late',question:'which ships are late?'}),JSON.stringify({summary:'Made the page ships_late.'})]);
  const r=await call('bo','account.news');
- assert.deepEqual(r.rows.map(x=>[x.what,x.title,x.says,x.ended]),[['request','Why did March dip?','What you asked of refine: failed — No model answered.','failed'],['page','ships that are late','The page you asked for: done — Made the page ships_late.','done']]);
+ assert.deepEqual(r.rows.map(x=>[x.what,x.title,x.says,x.ended,x.of,x.told]),[['request','Why did March dip?','What you asked of refine: failed — No model answered.','failed','refine','No model answered.'],['page','ships that are late','The page you asked for: done — Made the page ships_late.','done','io_out','Made the page ships_late.']]);
  assert.equal((await call('bo','account.news',{since:new Date(Date.now()-90*60000).toISOString()})).new,1);assert.equal((await call('bo','account.news',{days:90})).total,3);
  await assert.rejects(()=>call('bo','account.news',{days:0}),/from 1 to 90/);await assert.rejects(()=>call('bo','account.news',{since:'yesterday'}),/since is a moment/);
 });
