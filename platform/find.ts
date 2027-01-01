@@ -22,9 +22,15 @@ export async function fieldsChanged(db:Db,kind:string,before:Field[],after:Field
  if(kept(before)!==kept(after))await db.query('update objects set data = data where kind = $1 or kind in (select name from object_kinds where parent = $1)',[kind]);
 }
 // The words a person typed, as a query on the word index: every word must be there, the last one may be its start.
+// A word of a script written without spaces (Chinese, Japanese, Thai) is indexed a character at a time (schema step 14):
+// it is asked as its characters one after another.
+const LONE=/[\u0E00-\u0E7F\u2E80-\u2FDF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/u;
 export function wordsOf(q:string):string|null{
  const words=String(q).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0,12);
- return words.length?words.map(w=>w+':*').join(' & '):null;
+ const ask=(w:string,last:boolean):string=>{const parts=w.split(new RegExp('('+LONE.source+')','u')).filter(Boolean).slice(0,40);
+  if(parts.length===1)return LONE.test(w)?w:w+':*';
+  return '('+parts.map((p,i)=>i===parts.length-1&&last&&!LONE.test(p)?p+':*':p).join(' <-> ')+')';};
+ return words.length?words.map((w,i)=>ask(w,i===words.length-1)).join(' & '):null;
 }
 export const isSearchable=(fields:Field[]):boolean=>fields.some(f=>f.searchable);
 

@@ -181,6 +181,45 @@ end $f$`,
   `alter table work_tasks add constraint work_tasks_status_check check (status in ('queued','running','waiting','done','failed','returned','cancelled'))`,
   `create index if not exists work_tasks_waits on work_tasks using gin ((payload->'waits'->'ids')) where status = 'waiting'`,
  ]},
+ {version:14,name:'words written without spaces between them are found by any part of them',statements:[
+  // Chinese, Japanese and Thai are written without spaces: the index kept a whole sentence as one word, and it was
+  // found only by its start. Each such character is now a word of its own, in the index and in what is asked
+  // (find.ts wordsOf asks for them one after another), so that any part of a sentence finds it.
+  `create or replace function adp_cut(t text) returns text language sql immutable as $c$
+   select regexp_replace(regexp_replace(t, '[!-/:-@\\[-\`{-~]+', ' ', 'g'), '([\\u0E00-\\u0E7F\\u2E80-\\u2FDF\\u3040-\\u30FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF])', ' \\1 ', 'g') $c$`,
+  `create or replace function adp_index() returns trigger language plpgsql as $f$
+declare f jsonb; fs jsonb; txt text := ''; v jsonb; a text; b text;
+begin
+ if tg_op <> 'INSERT' then delete from object_links where by_kind=old.kind and by_id=old.id; delete from object_search where kind=old.kind and id=old.id; end if;
+ if tg_op = 'DELETE' then delete from object_vectors where kind=old.kind and id=old.id; return old; end if;
+ if new.kind = 'link' then
+  a := new.data->>'from'; b := new.data->>'to';
+  if position(':' in coalesce(a,'')) > 1 and position(':' in coalesce(b,'')) > 1 then
+   insert into object_links values (new.kind, new.id, split_part(a,':',1), substr(a, position(':' in a)+1), coalesce(nullif(new.data->>'rel',''),'related'), split_part(b,':',1), substr(b, position(':' in b)+1)) on conflict do nothing;
+  end if;
+ end if;
+ with recursive up(name, fields, parent, n) as (select k.name, k.fields, k.parent, 0 from object_kinds k where k.name=new.kind
+   union all select k.name, k.fields, k.parent, up.n+1 from object_kinds k join up on k.name=up.parent where up.n < 8)
+  select jsonb_agg(e) into fs from up, jsonb_array_elements(up.fields) e;
+ if fs is null then return new; end if;
+ for f in select * from jsonb_array_elements(fs) loop
+  v := new.data->(f->>'key');
+  if v is null or jsonb_typeof(v)='null' then continue; end if;
+  if f->>'type'='ref' and jsonb_typeof(v)='string' and (v#>>'{}') <> '' then insert into object_links values (new.kind, new.id, new.kind, new.id, f->>'key', f->>'ref', v#>>'{}') on conflict do nothing; end if;
+  if coalesce((f->>'searchable')::boolean, false) then txt := txt||' '||(case when jsonb_typeof(v)='string' then v#>>'{}' else v::text end); end if;
+ end loop;
+ if txt <> '' then insert into object_search(kind, id, tsv) values (new.kind, new.id, to_tsvector('simple', adp_cut(new.id||' '||txt))); end if;
+ return new;
+end $f$`,
+  // The word index is made again from what is there, without writing the objects themselves.
+  `delete from object_search`,
+  `insert into object_search(kind, id, tsv)
+   select o.kind, o.id, to_tsvector('simple', adp_cut(o.id||' '||string_agg(case when jsonb_typeof(o.data->(e->>'key'))='string' then o.data->>(e->>'key') else (o.data->(e->>'key'))::text end, ' ')))
+   from objects o join lateral (with recursive up(name, fields, parent, n) as (select k.name, k.fields, k.parent, 0 from object_kinds k where k.name=o.kind
+     union all select k.name, k.fields, k.parent, up.n+1 from object_kinds k join up on k.name=up.parent where up.n < 8) select x from up, jsonb_array_elements(up.fields) x) f(e) on true
+   where coalesce((e->>'searchable')::boolean, false) and o.data->(e->>'key') is not null and jsonb_typeof(o.data->(e->>'key')) <> 'null'
+   group by o.kind, o.id on conflict (kind, id) do update set tsv=excluded.tsv`,
+ ]},
 ];
 export async function migratePlatform(db:Db):Promise<{applied:number[];version:number}>{
  await db.query('create table if not exists platform_schema(version integer primary key, name text not null, applied_at timestamptz not null default now())');
