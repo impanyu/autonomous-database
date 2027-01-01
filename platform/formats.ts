@@ -31,18 +31,55 @@ export function keysOf(names:string[]):string[]{
  return names.map((raw,i)=>{let k=String(raw??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40);
   if(!k)k='column_'+(i+1);if(!/^[a-z]/.test(k))k='c_'+k;const n=(seen.get(k)||0)+1;seen.set(k,n);return n>1?k+'_'+n:k;});
 }
-const NUM=/^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/,DATE=/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/,YES=['true','yes','y'],NO=['false','no','n'];
+const NUM=/^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/,DATE=/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/,YES=['true','yes','y','ja','oui','sí','si','是','✓'],NO=['false','no','n','nein','non','否','✗'];
+// How a column writes its numbers and its days, judged from all its values — one value alone cannot say whether
+// 1.234 is a thousand or one and a bit, nor whether 03/04/2026 is in March or in April.
+export type Hint={num?:'eu';date?:'dmy'|'mdy'};
+const MONEY=/^(?:[$€£¥₹]|(?:USD|EUR|GBP|CNY|RMB|JPY|CHF|CAD|AUD|INR)\b)\s*|\s*(?:[$€£¥₹%]|(?:USD|EUR|GBP|CNY|RMB|JPY|CHF|CAD|AUD|INR))$/gi;
+const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+// the figure inside what is written around it: a currency before or after, a per cent sign, a minus in front or behind, brackets for what is owed
+const bare=(s:string):{core:string;neg:boolean}=>{let t=s.trim(),neg=false;const br=/^\((.+)\)$/.exec(t);if(br){neg=true;t=br[1].trim();}
+ if(/^[-−]/.test(t)){neg=!neg;t=t.slice(1).trim();}else if(/[-−]$/.test(t)){neg=!neg;t=t.slice(0,-1).trim();}
+ t=t.replace(MONEY,'').trim();if(/^[-−]/.test(t)){neg=!neg;t=t.slice(1).trim();}
+ if(/^\d{1,3}([ \u00a0\u202f']\d{3})+([.,]\d+)?$/.test(t))t=t.replace(/[ \u00a0\u202f']/g,'');return {core:t,neg};};
+const EU=/^(\d+|\d{1,3}(\.\d{3})+),\d+$/,EU_WHOLE=/^\d{1,3}(\.\d{3})+$/;
+export function numberOf(s:string,eu=false):number|null{
+ if(/^-?(\d+\.?\d*|\.\d+)e[+-]?\d+$/i.test(s.trim()))return Number(s.trim());
+ const {core,neg}=bare(s);let n:number|null=null;
+ if(/^\d+$/.test(core))n=Number(core);
+ else if(eu)n=EU.test(core)||EU_WHOLE.test(core)?Number(core.replace(/\./g,'').replace(',','.')):/^\d+\.\d{1,2}$/.test(core)?Number(core):null;
+ else n=/^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(core)?Number(core.replace(/,/g,'')):/^\.\d+$|^\d+\.$/.test(core)?Number(core):EU.test(core)?Number(core.replace(/\./g,'').replace(',','.')):null;
+ return n===null||!Number.isFinite(n)?null:neg?-n:n;}
+const day=(y:number,m:number,d:number):string|null=>{if(!(y>=1000&&y<=9999&&m>=1&&m<=12&&d>=1&&d<=31))return null;const t=new Date(Date.UTC(y,m-1,d));return t.getUTCMonth()===m-1&&t.getUTCDate()===d?t.toISOString().slice(0,10):null;};
+// a day as written: 2026-01-05 (with a time, as it stands), 5/1/2026 or 1/5/2026 as the column writes them, 5.1.2026, Jan 5, 2026, 5 January 2026
+export function dateOf(s:string,order?:'dmy'|'mdy'):string|null{const t=s.trim();
+ if(DATE.test(t))return Number.isNaN(Date.parse(t))?null:t;
+ let m=/^(\d{1,2})([\/.-])(\d{1,2})\2(\d{4})$/.exec(t);if(m){const a=Number(m[1]),b=Number(m[3]),y=Number(m[4]);const o=order||(m[2]==='.'?'dmy':a>12?'dmy':b>12?'mdy':undefined);return o==='dmy'?day(y,b,a):o==='mdy'?day(y,a,b):null;}
+ m=/^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})$/.exec(t);if(m)return day(Number(m[1]),Number(m[2]),Number(m[3]));
+ m=/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/.exec(t);if(m){const i=MONTHS.indexOf(m[1].slice(0,3).toLowerCase());return i<0?null:day(Number(m[3]),i+1,Number(m[2]));}
+ m=/^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3,9})\.?,?[\s-]+(\d{4})$/.exec(t);if(m){const i=MONTHS.indexOf(m[2].slice(0,3).toLowerCase());return i<0?null:day(Number(m[3]),i+1,Number(m[1]));}
+ m=/^(\d{4})年(\d{1,2})月(\d{1,2})日?$/.exec(t);if(m)return day(Number(m[1]),Number(m[2]),Number(m[3]));
+ return null;}
+export function hintOf(values:unknown[]):Hint{const h:Hint={};let eu=0,us=0,dmy=0,mdy=0;
+ for(const v of values){if(typeof v!=='string')continue;const c=bare(v).core;
+  if(/,\d{1,2}$/.test(c)&&!/,\d{3}$/.test(c)||/\.\d{3},\d+$/.test(c)||/^\d{1,3}(\.\d{3}){2,}$/.test(c))eu++;else if(/,\d{3}\.\d+$/.test(c)||/^\d+\.\d{1,2}$/.test(c)||/^\d{1,3}(,\d{3}){2,}$/.test(c)||/\.\d{4,}$/.test(c))us++;
+  const m=/^(\d{1,2})[\/-](\d{1,2})[\/-]\d{4}$/.exec(v.trim());if(m){if(Number(m[1])>12)dmy++;else if(Number(m[2])>12)mdy++;}}
+ if(eu&&!us)h.num='eu';if(dmy&&!mdy)h.date='dmy';else if(mdy&&!dmy)h.date='mdy';return h;}
 const typeOf=(values:string[]):Column['type']=>{
- if(!values.length)return 'text';
+ if(!values.length)return 'text';const h=hintOf(values);
  if(values.every(v=>NUM.test(v))&&!values.some(v=>/^0\d/.test(v)))return 'number';           // a code that starts with 0 stays a text
- if(values.every(v=>DATE.test(v)&&!Number.isNaN(Date.parse(v))))return 'date';
+ if(values.every(v=>dateOf(v,h.date)!==null))return 'date';
  if(values.every(v=>YES.includes(v.toLowerCase())||NO.includes(v.toLowerCase())))return 'flag';
+ // written as money, per cent, or the continental way: a number all the same — when every value is one, and some value shows it is not a code
+ if(values.every(v=>numberOf(v,h.num==='eu')!==null)&&!values.some(v=>/^0\d/.test(bare(v).core))&&values.some(v=>!/^\d+$/.test(v)))return 'number';
  return 'text';
 };
-export function valueAs(v:unknown,type:Column['type']):unknown{
+export function valueAs(v:unknown,type:Column['type'],hint?:Hint):unknown{
  if(v===null||v===undefined)return undefined;if(typeof v!=='string')return v;const s=v.trim();if(s==='')return undefined;
  // 1,234,567 is grouped by thousands; 5,5 is five and a half written with a comma; anything else must be a number as it stands.
- if(type==='number')return NUM.test(s)?Number(s.replace(/,/g,'')):/^-?\d+,\d+$/.test(s)?Number(s.replace(',','.')):/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)?Number(s):s;if(type==='flag')return YES.includes(s.toLowerCase());return s;
+ if(type==='number'){if(!hint?.num&&NUM.test(s))return Number(s.replace(/,/g,''));if(!hint?.num&&/^-?\d+,\d+$/.test(s))return Number(s.replace(',','.'));const n=numberOf(s,hint?.num==='eu');return n===null?s:n;}
+ if(type==='date')return dateOf(s,hint?.date)??s;
+ if(type==='flag')return YES.includes(s.toLowerCase());return s;
 }
 export function readTable(bytes:Uint8Array,name='',sep?:string):Table{
  const src=text(bytes),lead=src.trimStart()[0];
@@ -74,8 +111,9 @@ function fromObjects(given:unknown[],format:'json'|'jsonl'):Table{
 export function columnsOf(t:Table):Column[]{
  return t.columns.map(key=>{const raw=t.rows.map(r=>r[key]).filter(v=>v!==null&&v!==undefined&&String(v).trim()!=='');
   const strings=raw.filter(v=>typeof v==='string').map(v=>(v as string).trim());
+  const hint=hintOf(strings);
   const type:Column['type']=raw.length&&raw.every(v=>typeof v==='number')?'number':raw.length&&raw.every(v=>typeof v==='boolean')?'flag':strings.length===raw.length?typeOf(strings):'text';
-  return {key,name:key,type,filled:raw.length,distinct:new Set(raw.map(v=>typeof v==='object'?JSON.stringify(v):String(v))).size,sample:raw.slice(0,3).map(v=>valueAs(v,type))};});
+  return {key,name:key,type,filled:raw.length,distinct:new Set(raw.map(v=>typeof v==='object'?JSON.stringify(v):String(v))).size,sample:raw.slice(0,3).map(v=>valueAs(v,type,hint))};});
 }
 // The column that names each row: filled in every row, different in every row; one called id (or ending in _id) first.
 export function keyColumn(t:Table,cols:Column[]):string|null{

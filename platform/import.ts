@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import type {Db,Row} from './db';import type {Caller} from './layers';import {fileStore} from './files';import {readTable,columnsOf,keyColumn,valueAs,keysOf,type Column,type Table} from './formats';
+import type {Db,Row} from './db';import type {Caller} from './layers';import {fileStore} from './files';import {readTable,columnsOf,keyColumn,valueAs,keysOf,hintOf,type Column,type Table} from './formats';
 // Files into objects, by program. The way in (io_in) keeps the file: its bytes in the file store, and an object of
 // class "file" that names them. The data layer decides what the file becomes: a class is defined (file.inspect
 // writes the definition for a person or an agent to read and change), and the class takes the rows in
@@ -126,6 +126,8 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
   for(let n=0;n<ids.length;n+=5000)for(const r of (await db.query<{id:string;data:Row}>('select id, data from objects where kind=$1 and id=any($2)',[k.class,ids.slice(n,n+5000)])).rows)have.set(r.id,r.data||{});}
  // Several rows with one key are one object: the last of them is taken (taking each in turn would write the object
  // again on every run), and how many were passed over is said — the key is then not what tells the rows apart.
+ // how each column writes its numbers and days, judged once from all its rows
+ const hints=new Map<string,ReturnType<typeof hintOf>>(),hintFor=(col:string)=>{let h=hints.get(col);if(!h){h=hintOf(table.rows.map(r=>r[col]));hints.set(col,h);}return h;};
  const lastOf=new Map<string,number>();table.rows.forEach((r,i)=>{const id=idFor(r,i);if(id)lastOf.set(id,i);});let duplicates=0;
  for(const [i,row] of table.rows.entries()){
   try{      // what belongs to a user is named after them and the source: two users' order 1001, or one user's in two shops, are different objects
@@ -134,7 +136,7 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
    if(lastOf.get(id)!==i){duplicates++;continue;}
    const data:Row={};for(const f of taken){
     const refs=refMaps.get(f.key);if(refs){const raw=row[from(f.key)];if(raw===undefined||raw===null||raw==='')continue;const to=refs.get(norm(raw));if(to)data[f.key]=to;else unresolved++;continue;}
-    let v=valueAs(row[from(f.key)],f.type==='number'?'number':f.type==='flag'?'flag':f.type==='date'?'date':'text');
+    let v=valueAs(row[from(f.key)],f.type==='number'?'number':f.type==='flag'?'flag':f.type==='date'?'date':'text',hintFor(from(f.key)));
     if(f.type==='text'&&(typeof v==='number'||typeof v==='boolean'))v=String(v);      // an order number 5001 kept as a text is "5001"
     if(v!==undefined){if(f.type==='number'&&!Number.isFinite(v as number))throw new Error('"'+String(row[from(f.key)])+'" is not a number ('+f.key+')');data[f.key]=v;}}
    const cur=have.get(id)||null;
