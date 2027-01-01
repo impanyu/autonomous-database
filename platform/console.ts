@@ -247,7 +247,7 @@ function table(rows,cols,pick,links,sorts,names){var t=el('table');if(!rows.leng
  cols=cols||Object.keys(rows.reduce(function(a,r){Object.keys(r).forEach(function(k){a[k]=1});return a},{})).slice(0,9);
  // an id that is a random string says nothing to a reader: it is left out when the row has more to show (the row still opens by it)
  if(cols.length>2&&cols.indexOf('id')>=0&&rows.every(function(r){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(r.id))}))cols=cols.filter(function(c){return c!=='id'});
- var head=function(c){return String(c).replace(/_/g,' ')},plainN=function(c){return /(^|_)(id|year|no|number|code|zip|postcode|lat|lon|lng|latitude|longitude|phone)$/.test(c)};
+ var head=function(c){return LABELS&&LABELS[c]?LABELS[c]:String(c).replace(/_/g,' ')},plainN=function(c){return /(^|_)(id|year|no|number|code|zip|postcode|lat|lon|lng|latitude|longitude|phone)$/.test(c)};
  var numc={};cols.forEach(function(c){var any=false,all=rows.every(function(r){var v=r[c];if(v===null||v===undefined)return true;any=true;return typeof v==='number'});numc[c]=any&&all});
  t.appendChild(el('tr',{},cols.map(function(c){if(!sorts)return el('th',{class:numc[c]?'n':null,text:head(c)});var on=sorts.by===c?' ↑':sorts.by==='-'+c?' ↓':'';return el('th',{class:'sortable'+(numc[c]?' n':''),title:'Sort by '+head(c),text:head(c)+on,on:{click:function(){sorts.go(sorts.by===c?'-'+c:c)}}})})));
  rows.forEach(function(r){t.appendChild(el('tr',{class:pick?'pick':null,on:pick?{click:function(){pick(r)}}:null},cols.map(function(c){var s=show(r[c]),isN=typeof r[c]==='number'&&isFinite(r[c]);if(isN&&r[c]%1!==0){var av=Math.abs(r[c]);s=av>=1?String(Math.round(r[c]*100)/100):String(Number(r[c].toPrecision(3)))}if(isN&&!plainN(c)&&Math.abs(r[c])>=1000)s=apart(Math.round(r[c]*100)/100);if(names&&names[c]&&names[c][s])s=names[c][s];var go=links&&links[c]&&s!==''?leadOn(links[c],r[c]):null;if(go)return el('td',{},[el('a',{text:s,on:{click:function(e){e.stopPropagation();go()}}})]);
@@ -297,7 +297,7 @@ var TABS=[['accounts','My accounts'],['classes','Classes and objects'],['files',
 var WAITS=0,WHO='';
 function waits(n){WAITS=n;$('who').textContent=WHO+(n?' · '+n+' waiting':'');$('who').title=n?n+' request'+(n===1?'':'s')+' wait'+(n===1?'s':'')+' for an administrator: see Activity':'';if(VIEW==='account')nav()}
 function nav(){var n=clear($('nav'));TABS.forEach(function(t){if((t[0]==='users'||t[0]==='agents')&&!ME.admin)return;if((t[0]==='shell'||t[0]==='files'||t[0]==='sources'||t[0]==='jobs')&&!ME.writes.length)return;n.appendChild(el('button',{text:L(t[1])+(t[0]==='activity'&&WAITS?' ('+WAITS+')':''),class:TAB===t[0]?'on':null,on:{click:function(){go(t[0])}}}))})}
-function go(tab){VIEW='account';window.onhashchange=function(){if(location.hash!==HASHAT&&fromHash())home()};TAB=tab;if((tab==='shell'||tab==='files'||tab==='sources'||tab==='jobs')&&!ME.writes.length)TAB='accounts';$('nav').hidden=false;$('who').className='who on';nav();var m=clear($('main'));m.className='';({shell:shellTab,files:filesTab,sources:sourcesTab,accounts:accountsTab,classes:classesTab,jobs:jobsTab,agents:agentsTab,activity:activityTab,users:usersTab})[TAB](m)}
+function go(tab){LABELS=null;VIEW='account';window.onhashchange=function(){if(location.hash!==HASHAT&&fromHash())home()};TAB=tab;if((tab==='shell'||tab==='files'||tab==='sources'||tab==='jobs')&&!ME.writes.length)TAB='accounts';$('nav').hidden=false;$('who').className='who on';nav();var m=clear($('main'));m.className='';({shell:shellTab,files:filesTab,sources:sourcesTab,accounts:accountsTab,classes:classesTab,jobs:jobsTab,agents:agentsTab,activity:activityTab,users:usersTab})[TAB](m)}
 
 // ── the shell ──
 var HIST=[];try{HIST=JSON.parse(localStorage.getItem('adp_hist')||'[]')}catch(e){}
@@ -359,7 +359,7 @@ function newClass(box,done){clear(box);box.appendChild(el('h3',{text:L('New clas
   out.appendChild(said('class.define({source, reason})'));
   call('class.define',{source:src.value,reason:why}).then(function(r){out.appendChild(el('pre',{text:pretty(r)}));if(r&&r.defined&&r.defined.length)done(r.defined[0].class||null)}).catch(function(e){fail(out,e)})}}})]));
  box.appendChild(out);addField();text()}
-function oneClass(box,name,redraw){clear(box);ask('/classes?name='+encodeURIComponent(name)).then(function(c){if(!c.ok)throw new Error(c.error);
+function oneClass(box,name,redraw){clear(box);ask('/classes?name='+encodeURIComponent(name)).then(function(c){if(!c.ok)throw new Error(c.error);LABELS=labelsOf((c.result||c).fields);
  box.appendChild(el('h3',{},[c.class,el('span',{class:'tag',text:c.layer}),el('span',{class:'tag',text:c.by==='agent'?'defined here':'the platform\'s'}),el('span',{class:'tag',text:(c.objects==null?'?':c.objects)+' objects'})]));
  if(c.means)box.appendChild(el('p',{class:'note',text:c.means}));
  // The pages that show this class: from the database's view to what readers see.
@@ -999,7 +999,7 @@ function block(id,b,holder,st,open){clear(holder);holder._fit=null;if(b.title)ho
       if(ops.every(function(x){return typeof x.value==='number'||/^\d{4}-\d\d(-\d\d)?([T ].*)?$/.test(String(x.value))})){inputs[f].placeholder=f+' (6, >= 6, 6..7)';return}var sel=el('select',{title:f},[el('option',{value:'',text:f+': all'})].concat(ops.map(function(x){return el('option',{value:String(x.value),text:show(x.value)+'  ('+fmt(x.n)+')'})})));
       sel.value=String(inputs[f].value||'');if(sel.value!==String(inputs[f].value||''))return;sel.addEventListener('change',function(){again(0)});inputs[f]=sel;clear(slot).appendChild(sel)}).catch(function(){})});
    row.push(el('button',{class:'act primary',text:L('Find'),on:{click:function(){again(0)}}}));holder.appendChild(el('div',{class:'row'},row))}
-  b.page=id;b.params=PAGEPR[id]||null;var d=b.show&&DRAW[b.show];if(d){
+  b.page=id;b.params=PAGEPR[id]||null;LABELS=b.labels||null;var d=b.show&&DRAW[b.show];if(d){
    var draw=function(){var n;CWAT=cellW(holder);CWUSED=false;try{n=d(b,b['with']||{})}catch(e){n=table(b.rows||[],null,null,b.links)}CWAT=0;return n},fig=draw(),at=cellW(holder)?cwOf(cellW(holder)):0;holder.appendChild(fig);
    if(CWUSED&&holder._cell)holder._fit=function(){var w=cellW(holder);if(!w||cwOf(w)===at||fig.parentNode!==holder)return;at=cwOf(w);var n=draw();holder.replaceChild(n,fig);fig=n}}
   else holder.appendChild(table(b.rows||[],null,b.open?function(r){var go=rowGo(b,r);if(go)go()}:(b.keys&&(b.yours||[]).some(Boolean))?function(r){var i=(b.rows||[]).indexOf(r);if(i>=0)editRow(b,i,holder)}:null,b.links,st.q?null:{by:st.sort||'',go:function(by){st.sort=by;again(0)}},b.names));
@@ -1009,7 +1009,10 @@ function block(id,b,holder,st,open){clear(holder);holder._fit=null;if(b.title)ho
   if(b.more){var off=Number(String(b.more).replace(/\D+/g,''))||0;foot.push(el('button',{class:'act',text:L('More'),on:{click:function(){again(off)}}}))}
   if(foot.length)holder.appendChild(el('div',{class:'row'},foot))}
 // ── what a reader puts in. Every one of these calls page.enter: the page says which fields, the reader gives the values. ──
-function lab(k){k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)}
+// The words above a field: those its class gives it (the block being drawn says them), else its key made readable.
+var LABELS=null;
+function labelsOf(fields){var m=null;(fields||[]).forEach(function(f){if(f&&f.label){m=m||{};m[f.key]=f.label}});return m}
+function lab(k){if(LABELS&&LABELS[k])return LABELS[k];k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)}
 function inputFor(f,val){var i,t=f.type;
  if(f.choices){i=el('select',{},[el('option',{value:'',text:L('—')})].concat(f.choices.map(function(c){return el('option',{value:String(c),text:String(c)})})));if(val!=null)i.value=String(val);return {node:i,get:function(){return i.value===''?undefined:(t==='number'?Number(i.value):i.value)}}}
  if(t==='flag'){i=el('input',{type:'checkbox'});i.checked=val===true;return {node:i,flag:true,get:function(){return i.checked}}}

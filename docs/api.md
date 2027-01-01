@@ -197,7 +197,7 @@ the classes the caller reaches. There are no files, no network, no modules and n
     }
 
 Given to `class.define({source, reason})`, each field and method on a line of its own. Field types: `text`, `number`, `flag`, `date`, `list`, `json`,
-`ref <class>`, `place` (`{lat, lon}` in degrees; `"48.85, 2.35"` is read too). Marks: `required`, `unique`, `indexed`, `searchable`, `semantic`. A field `by <layer>` is a yes/no
+`ref <class>`, `place` (`{lat, lon}` in degrees; `"48.85, 2.35"` is read too). Marks: `required`, `unique`, `indexed`, `searchable`, `semantic`. `called "…"` gives the words the field is shown under where the key cannot be those words (`column_1: text, called "姓名"`). A field `by <layer>` is a yes/no
 that only that layer sets, cleared whenever the object changes; `needed_for <method>` refuses the method until it
 is true — for the class and every class that extends it. A class with objects changes where its objects allow it: a field is added at
 any time; it is removed, or changes its type, once no object holds a value in it (`update({where: {f: {empty:

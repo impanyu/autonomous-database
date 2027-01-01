@@ -20,7 +20,7 @@
 //
 // In a method: the parameters are variables, `this` is the object's fields, `self` is the class (so an inherited
 // method acts on the class it was called on). Dependency-free (tests transpile this file alone).
-export type FieldDef={key:string;type:string;means?:string;required?:boolean;unique?:boolean;indexed?:boolean;searchable?:boolean;semantic?:boolean;ref?:string;by?:string;needed_for?:string[]};
+export type FieldDef={key:string;type:string;means?:string;label?:string;required?:boolean;unique?:boolean;indexed?:boolean;searchable?:boolean;semantic?:boolean;ref?:string;by?:string;needed_for?:string[]};
 export type MethodDef={name:string;means:string;script:string;static?:boolean;params?:string[]};
 export type ClassDef={name:string;extends?:string;layer?:string;title?:string;means?:string;history?:string;entries?:string;fields:FieldDef[];methods:MethodDef[]};
 export type JobDef={id:string;title:string;triggers:{every?:string;on?:string;action?:string;field?:string}[];script:string};
@@ -47,16 +47,18 @@ export function parseDefs(src:string):Defs{
  const restOfLine=()=>{const s=i;while(i<src.length&&src[i]!=='\n')i++;return src.slice(s,i);};
 
  const field=(key:string,spec:string,at:number):FieldDef=>{
-  let means:string|undefined;const m=/"((?:[^"\\]|\\.)*)"\s*$/.exec(spec);if(m){means=m[1].replace(/\\(.)/g,'$1');spec=spec.slice(0,m.index);}
+  let means:string|undefined;const m=/"((?:[^"\\]|\\.)*)"\s*$/.exec(spec);if(m&&!/\bcalled\s*$/.test(spec.slice(0,m.index))){means=m[1].replace(/\\(.)/g,'$1');spec=spec.slice(0,m.index);}
+  // called "…": the words people see above the field, where the key cannot be those words (a key is plain lowercase letters)
+  let label:string|undefined;const cm=/,\s*called\s+"((?:[^"\\]|\\.)*)"\s*(?=,|$)/.exec(spec);if(cm){label=cm[1].replace(/\\(.)/g,'$1').trim();spec=spec.slice(0,cm.index)+spec.slice(cm.index+cm[0].length);if(!label||label.length>60)fail('field "'+key+'": called "…" is the words shown for the field, 1 to 60 characters',at);}
   const parts=spec.split(',').map(s=>s.trim()).filter(Boolean);if(!parts.length)fail('field "'+key+'" needs a type: '+TYPES.join(', '),at);
   const [type,to]=parts[0].split(/\s+/);if(!TYPES.includes(type))fail('field "'+key+'": type is one of '+TYPES.join(', ')+' (got "'+type+'")',at);
-  const f:FieldDef={key,type,...(means?{means}:{})};
+  const f:FieldDef={key,type,...(means?{means}:{}),...(label?{label}:{})};
   if(type==='ref'){if(!to)fail('field "'+key+'": name the class it points to, for example "ref city"',at);f.ref=to;}
   for(const p of parts.slice(1)){const [w,...more]=p.split(/\s+/);
    if(w==='required')f.required=true;else if(w==='unique')f.unique=true;else if(w==='indexed')f.indexed=true;else if(w==='searchable')f.searchable=true;else if(w==='semantic')f.semantic=true;
    else if(w==='by'&&more.length===1)f.by=more[0];
    else if(w==='needed_for'&&more.length)f.needed_for=more;
-   else fail('field "'+key+'": "'+p+'" is not understood (required, unique, indexed, searchable, semantic, by <layer>, needed_for <action> …)',at);}
+   else fail('field "'+key+'": "'+p+'" is not understood (required, unique, indexed, searchable, semantic, called "…", by <layer>, needed_for <action> …)',at);}
   return f;};
 
  const klass=()=>{

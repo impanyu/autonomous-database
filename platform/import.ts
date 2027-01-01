@@ -72,8 +72,8 @@ async function tableOf(db:Db,c:Caller,fileId:unknown,how:unknown=undefined){
  const h=(how||{}) as Row;const extra=Object.keys(h).filter(k=>!['format','read','table','sheet','entry','rows','separator'].includes(k));if(extra.length)throw new Error('how has format, read, table, sheet, entry, rows and separator; "'+extra[0]+'" is not one of them.');
  const table=await (await import('./readers')).read(bytes,String(f.name),h as never);return {file:f,table,columns:columnsOf(table)};
 }
-// a column whose heading is not in Latin letters keeps it as what the field means: the key alone (column_1) would say nothing
-const fieldLine=(c:Column,_key:string|null)=>'  '+c.key+': '+c.type+(c.name&&c.name!==c.key&&/[^\x00-\x7f]/.test(c.name)?' "'+c.name.replace(/["\\\n\r]/g,' ').slice(0,120)+'"':'');
+// a column whose heading is not in Latin letters keeps it as the words the field is shown under: the key alone (column_1) would say nothing
+const fieldLine=(c:Column,_key:string|null)=>'  '+c.key+': '+c.type+(c.name&&c.name!==c.key&&/[^\x00-\x7f]/.test(c.name)?', called "'+c.name.replace(/["\\\n\r]/g,' ').trim().slice(0,60)+'"':'');
 // What a file holds: its columns with their types, the column that names each row, and a class definition written
 // from them — a starting point, to be read and changed before it is defined.
 export async function inspect(db:Db,c:Caller,a:{id?:unknown;class?:unknown;how?:unknown}):Promise<unknown>{

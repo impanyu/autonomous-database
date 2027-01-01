@@ -114,7 +114,7 @@ function dataPage(){VIEW='data';$('nav').hidden=true;$('who').className='who';va
  function markOn(){Array.prototype.forEach.call(mid.querySelectorAll('[data-id]'),function(n){n.classList.toggle('on',n.getAttribute('data-id')===S.id)})}
  function openRow(r){S.id=String(r.id);sync();drawRight();markOn()}
  function fieldsOf(){return S.c.fields.filter(function(f){return f.key!=='id'})}
- function drawMid(){clear(mid);mid.appendChild(headOf());
+ function drawMid(){LABELS=S.c?labelsOf(S.c.fields):null;clear(mid);mid.appendChild(headOf());
   if(!S.c){mid.appendChild(el('div',{style:'margin-top:var(--sp4)'},[emptyState(L(S.classes.length?'Choose a class on the left.':'No class is open to you here yet.'))]));if(S.classes.length&&!S.cls)mid.appendChild(el('div',{class:'tiles',style:'margin-top:var(--sp4)'},S.classes.filter(function(c){return layerOf(c)==='data'}).slice(0,60).map(function(c){return el('div',{class:'tile',on:{click:function(){S.cls=c.class;sync();openClass()}}},[el('b',{text:c.is||lab(c.class)}),el('small',{text:c.means||''})])})));return}
   if(S.c.means)mid.appendChild(el('p',{class:'dx-means',text:S.c.means}));
   var q=el('input',{class:'grow',type:'text',value:S.q,placeholder:L('Search this class'),'aria-label':L('Search this class')});q.addEventListener('keydown',function(e){if(e.key==='Enter'){S.q=q.value.trim();sync();load()}});q.addEventListener('search',function(){S.q=q.value.trim();sync();load()});
