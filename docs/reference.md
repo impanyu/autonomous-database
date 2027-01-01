@@ -672,7 +672,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `text.terms` | `{texts?, rows?, field?, least?, top?}` | The terms texts keep using, for a glossary |
 | `text.unlinked` | `{rows, field, title, id?, aliases?}` | Where a page names another page without linking to it |
 
-### Components (143)
+### Components (146)
 
 | Component | Shows | Fits |
 |---|---|---|
@@ -724,6 +724,9 @@ What is at hand before anything is written. Each is asked about in full where it
 | `gauge` | A half ring filled as far as a value has come toward its top, with the figure in the middle; one a row, up to 8. | One figure against a limit or a goal: used of allowed, raised of wanted. |
 | `funnel` | Steps one under the other, each as wide as how many are left, with its share of the first and of the step before. | How many get through each stage of something (applied, interviewed, hired); sort the block in the order of the steps. |
 | `treemap` | A rectangle cut into tiles, each as large as its value; larger values are darker. | Parts of a whole when there are many (10 to 100) and their sizes differ widely: spending by item, size by country. |
+| `band` | A line over an ordered axis with a shaded band around it, from a low value to a high one. | A figure with how far it may be off: a forecast with its interval, a mean with its spread, a target with its tolerance. Where a row has no low or high the line goes on without the band. |
+| `parallel` | One upright scale a measure, each with its own range; a row is a line crossing them all at its values. | Comparing up to 40 things on 2 to 8 measures of different units at once (price, weight, rating), and seeing which go together. |
+| `overlap` | How many rows carry each combination of marks: a bar for each combination, and under it dots showing which marks it is made of. | What goes together: which tags, symptoms, features or channels come alone and which in pairs or threes. The marks are the values of a list field, or several yes/no fields. |
 | `radar` | Spokes around a centre, one a row; each measure is a shape drawn across them. Up to 4 measures, 3 to 12 rows. | A profile across several aspects, or two or three profiles laid over each other (the measures share one scale). |
 | `pareto` | Bars from the largest down, each as its share of the whole, with a line of the running share and a mark at 80%. | Which few make most of it: defects by kind, sales by product, complaints by cause. |
 | `control` | A number over time with the line of what is usual and limits three typical swings above and below it; what falls outside is marked. | Whether a process is steady: a defect rate by day, a temperature by hour, waiting time by week. With {base: 30} the usual range comes from the first 30 rows, so a later change shows. |

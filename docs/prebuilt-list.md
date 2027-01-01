@@ -9,7 +9,7 @@
 
 ---
 
-## 一、组件（143 个）
+## 一、组件（146 个）
 
 ### 1. 列表与记录（13）
 表格（table）、列表（list）、卡片（cards）、单条记录（record）、并排对比（compare）、交叉表（crosstab）、标签（tags）、人员名录（people）、链接集（links）、文件夹（folder）、文件列表（files）、问答折叠（faq）、引语（quote）

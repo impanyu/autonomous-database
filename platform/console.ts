@@ -801,6 +801,43 @@ DRAW.slope=function(b,w){var ys=ysOf(w),rows=(b.rows||[]).slice(0,14);if(!rows.l
   label(g,x0-10,free('l',ya)+4,show(r[w.x]).slice(0,24)+'  '+fmt(num(r[a])),'end',11,'var(--fg)');label(g,x1+10,free('r',yz)+4,fmt(num(r[z]))+'  '+show(r[w.x]).slice(0,24),'start',11,'var(--fg)');
   tipOn(g,show(r[w.x])+' — '+a+': '+full(r[a])+' → '+z+': '+full(r[z]));svg.appendChild(g)});
  return el('div',{class:'fig'},[legend(['Went up','Went down']),el('div',{class:'line'},[svg]),asTable(b)])};
+// A line with a shaded band from a low value to a high one: a forecast with its interval.
+DRAW.band=function(b,w){var rows=(b.rows||[]).filter(function(r){return has(r[w.x])&&given(r[w.y])});if(!rows.length)return none();if(rows.length<2||(!w.low&&!w.high))return DRAW.line(b,w);
+ var lo=w.low||w.y,hi=w.high||w.y,ok=function(r){return given(r[lo])&&given(r[hi])},rg=nice(range(rows,[w.y])),rr=rows.filter(ok);if(rr.length){var r2=range(rr,[lo,hi]);rg=nice([Math.min(rg[0],r2[0]),Math.max(rg[1],r2[1])])}
+ var W=CW(),H=280,Lm=48,R=14,T=12,B=28,pw=W-Lm-R,ph=H-T-B,px=function(i){return Lm+pw*i/(rows.length-1)},py=function(v){return T+ph-(v-rg[0])/(rg[1]-rg[0])*ph};
+ var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':b.title||'line with its range'});
+ for(var k=0;k<=4;k++){var v=rg[0]+(rg[1]-rg[0])*k/4;svg.appendChild(sv('line',{x1:Lm,x2:W-R,y1:py(v),y2:py(v),stroke:'var(--line)','stroke-width':1}));label(svg,Lm-6,py(v)+4,fmt(v),'end')}
+ // the band, in runs: a row without its low or high ends one
+ var run=[];function flush(){if(run.length>1){var top=run.map(function(i){return px(i)+','+py(num(rows[i][hi]))}),bot=run.slice().reverse().map(function(i){return px(i)+','+py(num(rows[i][lo]))});svg.appendChild(sv('polygon',{points:top.concat(bot).join(' '),fill:C[0],'fill-opacity':.18,stroke:'none'}))}
+  else if(run.length===1){var i=run[0];svg.appendChild(sv('line',{x1:px(i),x2:px(i),y1:py(num(rows[i][hi])),y2:py(num(rows[i][lo])),stroke:C[0],'stroke-opacity':.35,'stroke-width':6,'stroke-linecap':'round'}))}run=[]}
+ rows.forEach(function(r,i){if(ok(r))run.push(i);else flush()});flush();
+ svg.appendChild(sv('polyline',{points:rows.map(function(r,i){return px(i)+','+py(num(r[w.y]))}).join(' '),fill:'none',stroke:C[0],'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ [0,Math.floor((rows.length-1)/2),rows.length-1].filter(function(i,at,a){return a.indexOf(i)===at}).forEach(function(i){label(svg,px(i),H-8,show(rows[i][w.x]).slice(0,16),i===0?'start':i===rows.length-1?'end':'middle')});
+ var step=pw/(rows.length-1);rows.forEach(function(r,i){var g=sv('g',{});g.appendChild(sv('rect',{x:px(i)-step/2,y:T,width:step,height:ph,fill:'transparent'}));g.appendChild(sv('circle',{cx:px(i),cy:py(num(r[w.y])),r:rows.length>60?0:3,fill:C[0],stroke:'var(--bg)','stroke-width':1.5}));
+  tipOn(g,show(r[w.x])+' — '+String(w.y).replace(/_/g,' ')+': '+full(r[w.y])+(ok(r)?' ('+full(r[lo])+' – '+full(r[hi])+')':''));svg.appendChild(g)});
+ return el('div',{class:'fig'},[legend([String(w.y)]),el('div',{class:'line'},[svg]),asTable(b)])};
+// Scales side by side, one a measure, each with its own range; a row is a line across them.
+DRAW.parallel=function(b,w){var ys=ysOf(w).filter(Boolean).slice(0,8),rows=(b.rows||[]).filter(function(r){return ys.every(function(y){return given(r[y])})}).slice(0,40);if(!rows.length)return none();if(ys.length<2)return DRAW.bar(b,w);
+ var W=CW(),H=300,Lm=30,R=30,T=30,B=22,pw=W-Lm-R,ph=H-T-B,ax=function(j){return Lm+pw*j/(ys.length-1)},rgs=ys.map(function(y){return nice(range(rows,[y]))}),py=function(j,v){return T+ph-(v-rgs[j][0])/(rgs[j][1]-rgs[j][0])*ph};
+ var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':b.title||'side-by-side scales'}),lines=[];
+ rows.forEach(function(r,i){var g=sv('g',{class:'pl-row'}),col=rows.length<=C.length?C[i]:C[0];g.appendChild(sv('polyline',{points:ys.map(function(y,j){return ax(j)+','+py(j,num(r[y]))}).join(' '),fill:'none',stroke:col,'stroke-width':rows.length>12?1.2:2,'stroke-opacity':rows.length>12?.55:.9,'stroke-linejoin':'round'}));
+  g.appendChild(sv('polyline',{points:ys.map(function(y,j){return ax(j)+','+py(j,num(r[y]))}).join(' '),fill:'none',stroke:'transparent','stroke-width':10}));
+  tipOn(g,(w.x?show(r[w.x])+' — ':'')+ys.map(function(y){return String(y).replace(/_/g,' ')+': '+full(r[y])}).join(', '));lines.push(g);svg.appendChild(g)});
+ ys.forEach(function(y,j){svg.appendChild(sv('line',{x1:ax(j),x2:ax(j),y1:T,y2:T+ph,stroke:'var(--muted)','stroke-width':1}));var an=j===0?'start':j===ys.length-1?'end':'middle';
+  label(svg,ax(j),14,String(y).replace(/_/g,' ').slice(0,16),an,12,'var(--fg)');label(svg,ax(j),T-4,fmt(rgs[j][1]),an);label(svg,ax(j),H-6,fmt(rgs[j][0]),an)});
+ return el('div',{class:'fig'},[rows.length<=C.length&&w.x?legend(rows.map(function(r){return show(r[w.x])})):null,el('div',{class:'line'},[svg]),asTable(b)])};
+// How many rows carry each combination of marks: bars over a grid of dots.
+DRAW.overlap=function(b,w){var rows=b.rows||[],ys=w.y?ysOf(w).filter(Boolean):[],marksOf=function(r){if(ys.length)return ys.filter(function(y){var v=r[y];return v===true||/^(yes|true|1)$/i.test(String(v==null?'':v).trim())});var v=r[w.x];return (Array.isArray(v)?v:has(v)?String(v).split(/[,;|]/):[]).map(function(s){return String(s).trim()}).filter(Boolean)};
+ var combos={},total={};rows.forEach(function(r){var m=marksOf(r).filter(function(s,i,a){return a.indexOf(s)===i}).sort();if(!m.length)return;m.forEach(function(s){total[s]=(total[s]||0)+1});var k=m.join('\u0001');combos[k]=(combos[k]||0)+1});
+ var marks=Object.keys(total).sort(function(p,q){return total[q]-total[p]||(p<q?-1:1)}).slice(0,8),keep={};marks.forEach(function(s){keep[s]=1});
+ var list=Object.keys(combos).map(function(k){return {m:k.split('\u0001'),n:combos[k]}}).filter(function(c){return c.m.every(function(s){return keep[s]})}).sort(function(p,q){return q.n-p.n||p.m.length-q.m.length}).slice(0,14);if(!list.length)return none();
+ var W=CW(),Lm=Math.min(150,Math.round(W*.28)),R=10,T=18,bh=140,rh=22,gh=marks.length*rh,H=T+bh+14+gh+8,cw=(W-Lm-R)/list.length,max=list[0].n,svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':b.title||'overlaps'});
+ marks.forEach(function(s,i){var y=T+bh+14+i*rh+rh/2;if(i%2===0)svg.appendChild(sv('rect',{x:0,y:y-rh/2,width:W,height:rh,fill:'var(--soft)','fill-opacity':.5}));label(svg,Lm-10,y+4,s.replace(/_/g,' ').slice(0,20)+'  '+total[s],'end',11,'var(--fg)')});
+ list.forEach(function(c,j){var cx=Lm+cw*j+cw/2,h=Math.max(2,c.n/max*bh),g=sv('g',{});g.appendChild(sv('rect',{x:cx-Math.min(16,cw*.35),y:T+bh-h,width:Math.min(32,cw*.7),height:h,rx:3,fill:C[0]}));label(g,cx,T+bh-h-5,String(c.n),'middle',11,'var(--fg)');
+  var on=marks.map(function(s){return c.m.indexOf(s)>=0}),first=on.indexOf(true),last=on.lastIndexOf(true);if(last>first)g.appendChild(sv('line',{x1:cx,x2:cx,y1:T+bh+14+first*rh+rh/2,y2:T+bh+14+last*rh+rh/2,stroke:'var(--fg)','stroke-width':2}));
+  marks.forEach(function(s,i){g.appendChild(sv('circle',{cx:cx,cy:T+bh+14+i*rh+rh/2,r:5,fill:on[i]?'var(--fg)':'var(--line)'}))});
+  g.appendChild(sv('rect',{x:cx-cw/2,y:T,width:cw,height:H-T,fill:'transparent'}));tipOn(g,c.m.join(' + ')+': '+c.n);svg.appendChild(g)});
+ return el('div',{class:'fig'},[el('div',{class:'line'},[svg]),el('details',{class:'asdata'},[el('summary',{text:L('As a table')}),table(list.map(function(c){return {marks:c.m.join(' + '),rows:c.n}}))])])};
 DRAW.code=function(b){var rows=(b.rows||[]).slice(0,5);if(!rows.length)return none();
  return el('div',{class:'fig'},rows.map(function(r){var k=Object.keys(r).filter(function(x){return x!=='id'})[0]||'id',v=r[k],s;if(typeof v==='string'){try{s=/^\s*[\[{]/.test(v)?JSON.stringify(JSON.parse(v),null,2):v}catch(e){s=v}}else s=v===null||v===undefined?'':JSON.stringify(v,null,2);return el('pre',{class:'codeb',text:s})}))};
 DRAW.crosstab=function(b,w){var rows=b.rows||[];if(!rows.length)return none();var xs=[],ys=[],at={};rows.forEach(function(r){var a=show(r[w.x]),c=show(r[w.y]);if(xs.indexOf(a)<0)xs.push(a);if(ys.indexOf(c)<0)ys.push(c);at[c+'\u0001'+a]=(at[c+'\u0001'+a]||0)+num(r[w.value])});inOrder(xs);xs=xs.slice(0,24);ys=ys.slice(0,200);

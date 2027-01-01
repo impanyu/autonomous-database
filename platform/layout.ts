@@ -13,7 +13,7 @@ export const DEPTH=4,LEAVES=40,WIDE=12;
 const of=(n:number,ids:string):Record<string,number>=>Object.fromEntries(ids.split(' ').map(id=>[id,n]));
 export const SPAN:Record<string,number>={
  ...of(4,'gauge progress pie waffle stars countdown qr barcode rate slider poll counter timer keypad vcard pictogram tags quick'),
- ...of(6,'bar column stacked line area scatter heatmap ranking histogram boxplot funnel treemap radar pareto control waterfall candlestick bubble range pyramid slope layers marimekko sunburst bump wordcloud flow sparklines bullet list record spec prices lights ladder faq steps check scatter3d bars3d surface'),
+ ...of(6,'bar column stacked line area scatter heatmap ranking histogram boxplot funnel treemap radar pareto control waterfall candlestick bubble range pyramid slope band parallel overlap layers marimekko sunburst bump wordcloud flow sparklines bullet list record spec prices lights ladder faq steps check scatter3d bars3d surface'),
  ...of(12,'numbers change table cards compare timeline calendar month week board gallery map density clusters countries gridmap track shapes flows globe form survey grid crosstab cohort multiples gantt text'),
 };
 const obj=(b:unknown):b is Row=>!!b&&typeof b==='object'&&!Array.isArray(b);

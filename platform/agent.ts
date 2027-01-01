@@ -135,7 +135,7 @@ A block is drawn by a component. It is a table unless show names another, told w
   in three dimensions, turned with the mouse: bars3d (a number across two kinds) · surface (a height over two numbers) · globe (places on a globe)
   countries (each country shaded by a number: rows name a country or its ISO code) · gridmap (places counted in squares)
   how values are spread: histogram, boxplot, range (from low to high, a mark between) · two groups back to back: pyramid · against a goal: gauge, change (now and before) · steps and parts: funnel, waterfall, pareto (which few make most),
-  treemap, layers (stacked area) · several at once: radar, bubble (three measures), slope (before and after), sparklines (a small
+  treemap, layers (stacked area) · several at once: radar, bubble (three measures), slope (before and after), parallel (2 to 8 measures on scales side by side), band (a line with a low–high range around it: a forecast), overlap (which marks of a list field come together), sparklines (a small
   line a kind), crosstab (exact figures of two kinds) · time: gantt (bars from start to end), candlestick (prices), control (a number with its usual range, what is outside marked) · wordcloud,
   links (tiles that open other sites), code (a JSON value or a script as it is)
 component.list({}) gives each with what it suits (fits), what "with" must say (needs) and an example block — read it

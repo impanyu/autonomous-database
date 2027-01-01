@@ -65,7 +65,7 @@ The standard library, listed in full in [docs/reference.md](docs/reference.md#th
   and pages that decide, hand over or hang up — approvals, two dates set together, a week by the hour, a number pad, a scale of marks, status lights, a price list, tickets, labels to scan, seats, standings, ticks and crosses, a notice board.
   and pages worked by hand or read as a picture — a pin on a map, tags put on, dates put off, a stopwatch, an order made by hand, rows pasted at once, lines that add up to a bill, a conversation, shares of a hundred, stars, before and after, who reports to whom.
   and pages read as shares, places and courses, or as a document — a mosaic of two shares, cohorts that stay, who overtook whom, a pictogram, one small chart for each, letters, certificates, methods step by step, contact cards, a changelog, a glossary, plans to choose between.
-- **Components** — 143 ways to show a block — tables, charts, maps, 3D, media, files, records — and to take input: form, quick entry, rating, checklist, file upload, writing desk;
+- **Components** — 146 ways to show a block — tables, charts, maps, 3D, media, files, records — and to take input: form, quick entry, rating, checklist, file upload, writing desk;
   a block that shows rows may let their owner change or delete them (`edit`, `remove`). Everything entered goes through `page.enter`, as the person looking.
 
 From nothing to pages, without an agent:
