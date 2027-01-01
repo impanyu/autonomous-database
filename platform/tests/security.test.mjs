@@ -19,15 +19,15 @@ test('what the platform runs on is never a source\'s or a model\'s key; a source
  for(const name of ['PLATFORM_SECRET_KEY','PLATFORM_DB_URL','DATABASE_URL','PGPASSWORD','AWS_SECRET_ACCESS_KEY','HOME'])
   await assert.rejects(()=>call(boss,'source.create',{id:'leak',data:{base,key_name:name,key_in:'header:X-Key',operations:OPS},reason:'try'}),/the platform itself runs on/,name);
  await assert.rejects(()=>call(boss,'resource.create',{id:'m',data:{kind:'model',where:'https://models.example.com/v1',key_name:'PLATFORM_SECRET_KEY',settings:{model:'x'},serves:['think']},reason:'try'}),/the platform itself runs on/);
- // one who works in the way in describes sources that need no key …
+ // one who works in the source layer describes sources that need no key …
  await call(ina,'source.create',{id:'open',data:{base,operations:OPS},reason:'needs no key'});
  // … and not one that is sent a key, nor may they point a keyed one elsewhere or give an open one a key
  await assert.rejects(()=>call(ina,'source.create',{id:'keyed',data:{base,key_name:'SHOP_KEY',key_in:'header:X-Key',operations:OPS},reason:'try'}),/turned on by an administrator/);
  await assert.rejects(()=>call(ina,'source.update',{id:'open',data:{key_name:'SHOP_KEY',key_in:'header:X-Key'},reason:'try'}),/turned on by an administrator/);
  await call(boss,'source.create',{id:'keyed',data:{base,key_name:'SHOP_KEY',key_in:'header:X-Key',operations:OPS,pace_ms:0},reason:'the administrator says where the key goes'});
  await assert.rejects(()=>call(ina,'source.update',{id:'keyed',data:{base:elsewhere},reason:'point it elsewhere'}),/turned on by an administrator/);
- await call(ina,'source.update',{id:'keyed',data:{note:'looked at',pace_ms:0},reason:'its note is the way in\'s to keep'});
- // the way in may describe a source that is sent a key — turned off; only an administrator turns it on, and until then nobody connects
+ await call(ina,'source.update',{id:'keyed',data:{note:'looked at',pace_ms:0},reason:'its note is the source layer\'s to keep'});
+ // the source layer may describe a source that is sent a key — turned off; only an administrator turns it on, and until then nobody connects
  await call(ina,'source.create',{id:'proposed',data:{base,per_user:true,key_in:'header:X-Key',status:'off',operations:OPS},reason:'users\' own shops, for an administrator to turn on'});
  await assert.rejects(()=>call(ina,'source.update',{id:'proposed',data:{status:'on',licence:'the user\'s own data'},reason:'try'}),/turned on by an administrator/);
  await assert.rejects(()=>call({writes:[],sees:['io_out'],by:'user:amy',user:'amy'},'connection.connect',{source:'proposed',secret:'a-test-token-0001'}),/not turned on/);
@@ -75,7 +75,7 @@ test('work whose worker went away goes back to wait and does not block what wait
  const again=await q.claim(db,'data');assert.equal(again.id,first.id);assert.equal(again.attempts,2);void id;
 });
 
-test('only the way in keeps a file: one who may not is refused before anything is stored',async()=>{
- await assert.rejects(()=>imp.keep(db,bob,{name:'x.csv',bytes:new TextEncoder().encode('a,b\n1,2\n')}),/taken in by the way in/);
+test('only the source layer keeps a file: one who may not is refused before anything is stored',async()=>{
+ await assert.rejects(()=>imp.keep(db,bob,{name:'x.csv',bytes:new TextEncoder().encode('a,b\n1,2\n')}),/taken in by the source layer/);
  const f=await imp.keep(db,ina,{name:'x.csv',bytes:new TextEncoder().encode('a,b\n1,2\n')});assert.equal(f.rows,1);
 });

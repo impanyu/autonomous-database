@@ -2,7 +2,7 @@ import {randomBytes} from 'node:crypto';
 import type {Db,Row} from './db';import type {Caller} from './layers';import type {Operation} from './application';import {fileStore,maxFileBytes} from './files';import {kindOf as servedAs} from './components';
 // Files as each person has them: a root of their own, folders under it, and the ways in beside it. Nothing new is
 // kept for this: a file is an object of class "file" (import.ts), and where it sits is said by fields of it —
-//   owner    whose it is (left out for what the way in took: those are the "sources")
+//   owner    whose it is (left out for what the source layer took: those are the "sources")
 //   parent   the folder it is in (a file object with folder: true); left out at the root
 //   trashed  when it was put in the bin;   shared  who else reads it (a shared folder shares what is in it)
 // A file is its id: renaming and moving change where it is found, not what it is. Every change goes through the
@@ -10,7 +10,7 @@ import type {Db,Row} from './db';import type {Caller} from './layers';import typ
 // of a file's key is the list of its versions: bytes are kept under their hash and never changed, so an old version
 // is still there to be read or brought back.
 // Five ways in:  mine · shared (by others, with me) · attached (files that records I may read name in a field —
-// worked out when asked, nothing kept) · sources (what the way in took; for those who read the way in) · bin.
+// worked out when asked, nothing kept) · sources (what the source layer took; for those who read the source layer) · bin.
 // A member acts on their own files and reads what is shared with them; an administrator may open anyone's.
 export const MAX_DEPTH=12,PAGE_MOST=200,TREE_MOST=2000,MANY=5000;
 export const ENTRANCES=['mine','shared','attached','sources','bin'] as const;
@@ -46,9 +46,9 @@ function nameOf(v:unknown):string{
 // ───────────── who asks ─────────────
 const personOf=(c:Caller):string=>c.user||(c.by.startsWith('user:')?c.by.slice(5):'');
 const admin=(c:Caller):boolean=>c.writes.includes('work');
-// Those who read the way in (its own people, the data layer, the audit, the administrators): they see the sources.
+// Those who read the source layer (its own people, the data layer, the audit, the administrators): they see the sources.
 const wayIn=(c:Caller):boolean=>c.writes.length>0&&c.sees.includes('io_in');
-// The platform's hand: a change to a file is the way in's own write, made for whoever was found to have the right.
+// The platform's hand: a change to a file is the source layer's own write, made for whoever was found to have the right.
 const hand=(c:Caller):Caller=>({writes:['io_in'],sees:['io_in','data'],by:c.by,...(c.task?{task:c.task}:{})});
 const mayChange=(c:Caller):void=>{if(c.readonly)throw new Error('This key only reads: it changes nothing. Use a key of the same user that is not read-only.');};
 const no=(id:string):Error=>new Error('There is no file "'+id.slice(0,120)+'" for you.');
@@ -56,7 +56,7 @@ const no=(id:string):Error=>new Error('There is no file "'+id.slice(0,120)+'" fo
 function whose(c:Caller,of:unknown):string{
  const me=personOf(c),o=word(of,'of');
  if(o&&o!==me){if(!admin(c))throw new Error('Only an administrator opens another person\'s files: leave out "of" to open your own.');return o;}
- if(!me)throw new Error('Files of one\'s own belong to a person who signed in. What the way in took is under at: "sources".');return me;
+ if(!me)throw new Error('Files of one\'s own belong to a person who signed in. What the source layer took is under at: "sources".');return me;
 }
 
 // ───────────── reading ─────────────
@@ -86,7 +86,7 @@ const topShared=(line:F[],who:string):number=>{let top=-1;line.forEach((x,i)=>{i
 const reach=(who:string):string=>`with recursive sh(id) as (select id from objects where kind='file' and (data->'shared' ? ${who} or data->'shared' ? 'members') and ${OWNER}<>${who} and ${LIVE}
   union select o.id from objects o join sh on o.data->>'parent'=sh.id where o.kind='file' and o.data->>'trashed' is null)`;
 // What a caller may do with a file: change it (its owner, an administrator), or read it — shared with them, taken in
-// by the way in they read, or named by a record they may read. null: it is not there for them.
+// by the source layer they read, or named by a record they may read. null: it is not there for them.
 type Right={write:boolean;at:'mine'|'shared'|'sources'|'attached';line:F[];top:number};
 async function rightTo(db:Db,c:Caller,f:F):Promise<Right|null>{
  const me=personOf(c),owner=ownerOf(f);
@@ -99,7 +99,7 @@ async function rightTo(db:Db,c:Caller,f:F):Promise<Right|null>{
 async function open(db:Db,c:Caller,id:unknown,forWrite=false):Promise<{f:F;right:Right}>{
  const name=word(id,'id');if(!name)throw new Error('Name the file or folder: {id: "…"} (file.browse({}) lists them).');
  const f=await one(db,name),right=f?await rightTo(db,c,f):null;if(!f||!right)throw no(name);
- if(forWrite){mayChange(c);if(!right.write)throw new Error(right.at==='sources'?'"'+String(f.data.name||f.id)+'" was taken in by the way in and belongs to no one: it is changed there (file.update, file.delete), not here.':'"'+String(f.data.name||f.id)+'" is not yours to change: you may read it.');}
+ if(forWrite){mayChange(c);if(!right.write)throw new Error(right.at==='sources'?'"'+String(f.data.name||f.id)+'" was taken in by the source layer and belongs to no one: it is changed there (file.update, file.delete), not here.':'"'+String(f.data.name||f.id)+'" is not yours to change: you may read it.');}
  return {f,right};
 }
 // May this caller read this file's bytes (GET /files/<id>)? — beside those who read the class "file" itself.
@@ -118,7 +118,7 @@ export async function browse(db:Db,c:Caller,a:{at?:unknown;folder?:unknown;of?:u
  const me=personOf(c),folder=word(a.folder,'folder'),params:unknown[]=[],p=(v:unknown)=>{params.push(v);return '$'+params.length;};
  let conds:string[],pre='',path:Row[]=[],who='',write=false;
  if(at==='sources'){
-  if(!wayIn(c))throw new Error('What the way in took is opened by those who read the way in: its own people, the data layer, the audit and the administrators.');
+  if(!wayIn(c))throw new Error('What the source layer took is opened by those who read the source layer: its own people, the data layer, the audit and the administrators.');
   if(folder)throw no(folder);conds=[`${OWNER}=''`,LIVE];
  }else if(at==='shared'){
   who=whose(c,a.of);
@@ -197,15 +197,15 @@ const moment=(v:unknown):string=>{const t=typeof v==='string'&&/^\d{4}-\d{2}-\d{
  if(!Number.isFinite(t))throw new Error('changed is told in dates written year first: {gte: "2026-01-31"} or {lte: "2026-01-31T12:00:00Z"}.');return new Date(t).toISOString();};
 const bytesOf=(v:unknown):number=>{if(typeof v!=='number'||!Number.isFinite(v)||v<0)throw new Error('size is told in bytes: {gte: 1000000}.');return v;};
 // Files and folders found among what the caller may see — their own, what is shared with them, and the sources for
-// those who read the way in — by the words of the name or of what a file says, narrowed by kind, owner, time, size.
-// Each says where it sits (the way in and the folders down to it), so that it can be gone to.
+// those who read the source layer — by the words of the name or of what a file says, narrowed by kind, owner, time, size.
+// Each says where it sits (the source layer and the folders down to it), so that it can be gone to.
 export async function find(db:Db,c:Caller,a:{q?:unknown;type?:unknown;owner?:unknown;at?:unknown;changed?:unknown;size?:unknown;sort?:unknown;limit?:unknown;offset?:unknown}):Promise<Row>{
  const me=personOf(c),at=among(a.at,['mine','shared','sources'] as const,'','at'),owner=word(a.owner,'owner'),limit=whole(a.limit,'limit',50,1,PAGE_MOST),offset=whole(a.offset,'offset',0,0,1e9),order=orderOf(a.sort);
  if(a.q!==undefined&&a.q!==null&&typeof a.q!=='string')throw new Error('q is the words to look for: a text.');const q=String(a.q||'').trim().slice(0,200);
  const types=a.type===undefined||a.type===null?[]:(Array.isArray(a.type)?a.type:[a.type]);
  for(const t of types)if(typeof t!=='string'||!TYPE_NAMES.includes(t))throw new Error('type names kinds of file: '+TYPE_NAMES.join(', ')+'.');
  const changed=between(a.changed,'changed',moment),size=between(a.size,'size',bytesOf);
- if(at==='sources'&&!wayIn(c))throw new Error('What the way in took is opened by those who read the way in: its own people, the data layer, the audit and the administrators.');
+ if(at==='sources'&&!wayIn(c))throw new Error('What the source layer took is opened by those who read the source layer: its own people, the data layer, the audit and the administrators.');
  if((at==='mine'||at==='shared')&&!me)whose(c,undefined);
  const params:unknown[]=[me],p=(v:unknown)=>{params.push(v);return '$'+params.length;};
  const seen:string[]=[];
@@ -512,9 +512,9 @@ export function checkFile(next:Row):void{
 const NOBODY:Caller={writes:[],sees:[],by:'?'};
 const op=(title:string,args:string,run:(db:Db,a:Row,c:Caller)=>Promise<unknown>,more:Partial<Operation>={}):Operation=>({layer:'io_in',open:true,personal:true,title,args,run:(db,a,by)=>run(db,a as Row,by||NOBODY),...more});
 export const DRIVE_OPERATIONS:Record<string,Operation>={
- 'file.browse':op('What one folder of your files holds ({at: "mine" | "shared" | "attached" | "sources" | "bin", folder: <a folder\'s id>}; with nothing, the top of your own): the path that leads there, then folders first and files by name, each with its size, kind, when it changed, whose it is and with whom it is shared. sort: name, changed or size ("-changed": newest first); limit (200 at most) and offset page through. "shared" is what others share with you; "attached" the files that records you may read name, by class and record; "sources" what the way in took, for those who read the way in; an administrator opens another person\'s with {of: <user>}','{at?, folder?, of?, sort?, limit?, offset?}',(db,a,c)=>browse(db,c,a),{reads:true}),
+ 'file.browse':op('What one folder of your files holds ({at: "mine" | "shared" | "attached" | "sources" | "bin", folder: <a folder\'s id>}; with nothing, the top of your own): the path that leads there, then folders first and files by name, each with its size, kind, when it changed, whose it is and with whom it is shared. sort: name, changed or size ("-changed": newest first); limit (200 at most) and offset page through. "shared" is what others share with you; "attached" the files that records you may read name, by class and record; "sources" what the source layer took, for those who read the source layer; an administrator opens another person\'s with {of: <user>}','{at?, folder?, of?, sort?, limit?, offset?}',(db,a,c)=>browse(db,c,a),{reads:true}),
  'file.tree':op('The folders alone ({at: "mine" | "shared"}), each with the folder it is in, for a tree beside the list: 2,000 at most','{at?, of?}',(db,a,c)=>tree(db,c,a),{reads:true}),
- 'file.find':op('Find files and folders among those you may see — your own, what is shared with you, and the sources for those who read the way in ({q: words of the name or of what a file says}); narrowed by {type: ["image", "pdf", …]} (table, text, image, pdf, doc, sheet, slides, audio, video, geo, model, archive, code, other, folder), {owner}, {at}, {changed: {gte, lte}} and {size: {gte, lte}} in bytes. Each says where it sits (at, path), so it can be gone to','{q?, type?, owner?, at?, changed?, size?, sort?, limit?, offset?}',(db,a,c)=>find(db,c,a),{reads:true}),
+ 'file.find':op('Find files and folders among those you may see — your own, what is shared with you, and the sources for those who read the source layer ({q: words of the name or of what a file says}); narrowed by {type: ["image", "pdf", …]} (table, text, image, pdf, doc, sheet, slides, audio, video, geo, model, archive, code, other, folder), {owner}, {at}, {changed: {gte, lte}} and {size: {gte, lte}} in bytes. Each says where it sits (at, path), so it can be gone to','{q?, type?, owner?, at?, changed?, size?, sort?, limit?, offset?}',(db,a,c)=>find(db,c,a),{reads:true}),
  'file.folder':op('Make a folder ({name}; {parent: <a folder\'s id>} puts it in that folder, else it is at the top of your files). A name already taken there gets " (2)"','{name, parent?, of?}',(db,a,c)=>folder(db,c,a)),
  'file.rename':op('Give a file or folder of yours another name ({id, name}). A name already taken in its folder gets " (2)"','{id, name}',(db,a,c)=>rename(db,c,a),{id:'required'}),
  'file.move':op('Move a file or folder of yours into another of your folders ({id, to: <a folder\'s id>}), or to the top ({id} alone). A folder is not moved into itself or into what is inside it','{id, to?}',(db,a,c)=>move(db,c,a),{id:'required'}),

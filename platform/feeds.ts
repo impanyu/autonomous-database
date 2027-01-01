@@ -1,5 +1,5 @@
 import type {Db,Row} from './db';import type {Caller} from './layers';
-// Feeds: how a class of the data layer gets its data from the sources. A source (the way in) only knows how to be
+// Feeds: how a class of the data layer gets its data from the sources. A source (the source layer) only knows how to be
 // asked; which class its rows become, which column is which field, which column names the object, how often — that
 // is said here, by the data layer, one feed per (class, source operation). A class may have many feeds (several
 // sources filling one class), and one source operation may feed many classes.

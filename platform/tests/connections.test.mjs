@@ -49,7 +49,7 @@ test('a feed through a connection: the objects are the user\'s alone to read and
  const rows=(await db.query(`select id, readers, data->>'buyer' buyer from objects where kind='order' order by id`)).rows;
  assert.deepEqual(rows.map(r=>[r.id,r.readers,r.buyer]),[['amy:shop:1001',['amy'],'Kim'],['amy:shop:1002',['amy'],'Lee'],['bob:shop:1001',['bob'],'Max']]);
  assert.deepEqual(await call(dana,'feed.run',{id:'orders-amy'}).then(r=>[r.created,r.same]),[0,2]);
- // at the way out each user reads only their own
+ // at the presentation layer each user reads only their own
  const out=id=>({writes:[],sees:['io_out','data'],by:'user:'+id,user:id});
  assert.deepEqual((await o.list(db,out('amy'),{class:'order',sort:'id'})).rows.map(r=>r.id),['amy:shop:1001','amy:shop:1002']);
  assert.deepEqual((await o.list(db,out('bob'),{class:'order',sort:'id'})).rows.map(r=>r.id),['bob:shop:1001']);

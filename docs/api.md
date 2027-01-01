@@ -33,15 +33,15 @@ What a file holds is read by the platform, whatever it is: `file.inspect({id})` 
 
 ### A person's own files
 
-Everyone signed in has files of their own, in folders, beside what the way in takes (`platform/drive.ts`). They are
+Everyone signed in has files of their own, in folders, beside what the source layer takes (`platform/drive.ts`). They are
 objects of the class `file` like any other — a folder is a file with `folder: true` and no bytes; `owner`, `parent`,
 `trashed`, `shared` say whose it is and where it sits — reached through calls that decide for themselves what the
-caller may see: a member acts on their own files and reads what is shared with them, those who read the way in also
+caller may see: a member acts on their own files and reads what is shared with them, those who read the source layer also
 see what it took (`sources`), an administrator opens anyone's with `of`. A key that only reads only reads.
 
 | Call | Told | Answers |
 |---|---|---|
-| `file.browse` | `{at?: "mine" \| "shared" \| "attached" \| "sources" \| "bin", folder?, of?, sort?: "name" \| "-name" \| "changed" \| "-changed" \| "size" \| "-size", limit? (100; 200 at most), offset?}` | `{at, of?, folder, path: [{id, name}], rows: [file], total, limit, offset, next?, write}` — folders first, then by name; `path` starts at the way in (`id: null`) |
+| `file.browse` | `{at?: "mine" \| "shared" \| "attached" \| "sources" \| "bin", folder?, of?, sort?: "name" \| "-name" \| "changed" \| "-changed" \| "size" \| "-size", limit? (100; 200 at most), offset?}` | `{at, of?, folder, path: [{id, name}], rows: [file], total, limit, offset, next?, write}` — folders first, then by name; `path` starts at the source layer (`id: null`) |
 | `file.tree` | `{at?: "mine" \| "shared", of?}` | `{at, root: {id: null, name}, rows: [{id, name, parent, shared}], total, cut?}` — folders only, 2,000 at most |
 | `file.find` | `{q?, type?: [kinds], owner?, at?: "mine" \| "shared" \| "sources", changed?: {gte, lte}, size?: {gte, lte}, sort?, limit? (50), offset?}` | `{q, rows: [file + {at, of?, path, match?: "name" \| "content"}], total, limit, offset, next?}` |
 | `file.folder` | `{name, parent?, of?}` | the new folder (a file) |
@@ -79,7 +79,7 @@ name (table, text, image, pdf, doc, sheet, slides, audio, video, geo, model, arc
     POST /files?name=report.pdf&folder=<id>        … in that folder (&of=<user>: an administrator, for that person)
     POST /files?replace=<id>                       the body is new content of that file: the same file, one version on
     GET  /files/<id>                               its bytes: the owner, those it is shared with (itself or a folder above it),
-                                                   those who may read a record that names it, the administrators, those who read the way in
+                                                   those who may read a record that names it, the administrators, those who read the source layer
     GET  /files/<id>?version=<n>                   its content at an earlier version      ?download=1   to save, not to show
 
 A name already taken in a folder is never refused or written over: the newcomer gets ` (2)`, ` (3)` … before its
@@ -297,7 +297,7 @@ What people are shown is a `page` (the io_out layer): a title and blocks, each o
         {title: "Drugs by form", class: "drug", group: ["form"], agg: {n: "count"}}]}})
 
 `audience` is `administrators` (when left out), `staff` (everyone who works in a layer) or `members` (everyone signed
-in). A page for staff or members shows classes of the data layer and of the way out; an object that names its readers
+in). A page for staff or members shows classes of the data layer and of the presentation layer; an object that names its readers
 is shown to them only. The reader may type words where a block says `search: true` and narrow by the fields in
 `filters` — nothing else: not the class, the fields or the rule. People open pages in the console (Pages), or a
 program of theirs with `page.show({id})` and `page.show({id, block: 0, q: "semaglutide", filters: {form: "tablet"}})`;
@@ -328,7 +328,7 @@ from their own objects.
 
 ### What is worked out enters the data layer through a feed
 
-The way out does not read the refinery. A feed of the data layer takes from a class of the refinery as it would from a
+The presentation layer does not read the refinery. A feed of the data layer takes from a class of the refinery as it would from a
 source, and pages show the data layer's class:
 
     feed.create({id: "port-trends", reason: "trends to show", data: {class: "port_trend", from: "finding",

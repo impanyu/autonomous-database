@@ -1,5 +1,5 @@
 import type {Db,Row} from './db';import type {Caller} from './layers';import {readTable,columnsOf,type Table} from './formats';import {read as readAs,KINDS,READS} from './readers';
-// Sources: where data comes from outside. A source is an object of the way in (class "source"): where it is, under
+// Sources: where data comes from outside. A source is an object of the source layer (class "source"): where it is, under
 // what licence its data may be used, and its operations — each a described way of asking it for a table (a path,
 // its parameters, where the rows are in the answer). A source knows how to be asked and nothing else: what its
 // data becomes is the data layer's business (feeds, below in feeds.ts).
@@ -61,7 +61,7 @@ export async function checkSource(id:string,next:Row,cur:Row|null=null,c:Caller|
  // key goes decides who gets it. (Others describe sources that need none, and ask the work layer for the rest.)
  const keyed=(r:Row|null)=>!!r&&(!!r.key_name||r.per_user===true||!!r.sign_in);
  if((keyed(next)||keyed(cur))&&c&&!c.writes.includes('work')&&['base','key_name','key_in','sign_in','per_user'].some(k=>canon(next[k]??null)!==canon(cur?.[k]??null)))
-  {// Who decides where a key goes decides who gets it. The way in may describe such a source — turned off; it is an
+  {// Who decides where a key goes decides who gets it. The source layer may describe such a source — turned off; it is an
    // administrator, a person, who turns it on, having read where the key would go.
    if(String(next.status||'trial')!=='off')throw new Error('A source that is sent a key — the platform\'s or a user\'s — is turned on by an administrator, who reads where the key would go. Describe it with status: "off" and say so in your answer (the address, where the key goes): an administrator turns it on in the console (Sources), or with source.update({id, data: {status: "on"}, reason}).');}
  if(keyed(next)&&c&&!c.writes.includes('work')&&cur&&String(cur.status||'trial')==='off'&&String(next.status||'trial')!=='off')

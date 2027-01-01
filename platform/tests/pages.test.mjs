@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {scratch} from './_emit.mjs';
-// Pages (objects.ts): what the way out shows people. One class; audience says who may open it; a block is a fixed read
+// Pages (objects.ts): what the presentation layer shows people. One class; audience says who may open it; a block is a fixed read
 // of a class that the reader may search and narrow where the block allows — never choosing the class, the fields or the rule.
 const {at}=scratch('pages-test');
 const {openDb}=await at('open'),o=await at('objects'),layers=await at('layers'),access=await at('access');
@@ -11,7 +11,7 @@ await call('drug.create',{items:[{id:'d1',data:{name:'Ozempic',ingredient:'semag
 await call('drug.create',{id:'d4',data:{name:'Private trial drug',ingredient:'semaglutide',form:'tablet'},readers:['mona'],reason:'hers alone'});
 const page=(id,data,c=out)=>call('page.create',{id,data,reason:'a page to try'},c);
 
-test('the way out makes a page; who may open it is its audience; a reader searches and narrows only where a block allows',async()=>{
+test('the presentation layer makes a page; who may open it is its audience; a reader searches and narrows only where a block allows',async()=>{
  await page('lookup',{title:'Drug lookup',means:'Find a drug',audience:'members',blocks:[{title:'Find a drug',class:'drug',fields:['name','ingredient','form'],search:true,filters:['form'],sort:'name',limit:2},{title:'By form',class:'drug',group:['form'],agg:{n:'count'}}]});
  await page('desk',{title:'Desk',audience:'staff',blocks:[{title:'All drugs',class:'drug',fields:['name']}]});
  await page('queue',{title:'Waiting work',blocks:[{title:'Tasks',class:'task',fields:['kind','status']}]});
@@ -33,8 +33,8 @@ test('the way out makes a page; who may open it is its audience; a reader search
  const tried=await call('page.show',{id:'lookup',block:0,q:'humira'},layers.callerFor('io_out','agent:io_out'));assert.deepEqual(tried.blocks[0].rows.map(r=>r.name),['Humira']);
  await assert.rejects(call('page.show',{id:'queue'},layers.callerFor('io_out','agent:io_out')),/no page "queue" for you/);assert.equal((await call('page.show',{id:'desk'},layers.callerFor('audit','agent:audit'))).blocks.length,1);
 });
-test('a page is checked when it is saved; a page for staff or members shows nothing administrative, and only the way out makes one',async()=>{
- await assert.rejects(page('bad1',{title:'x',audience:'members',blocks:[{title:'Tasks',class:'task'}]}),/"task" is of the work layer\. A page for members shows classes of the data layer and of the way out/);
+test('a page is checked when it is saved; a page for staff or members shows nothing administrative, and only the presentation layer makes one',async()=>{
+ await assert.rejects(page('bad1',{title:'x',audience:'members',blocks:[{title:'Tasks',class:'task'}]}),/"task" is of the work layer\. A page for members shows classes of the data layer and of the presentation layer/);
  await assert.rejects(page('bad2',{title:'x',audience:'everyone',blocks:[{title:'t',class:'drug'}]}),/audience is who may open the page/);
  await assert.rejects(page('bad3',{title:'x',blocks:[{title:'t',class:'drug',filters:['colour']}]}),/no field "colour" to narrow by/);
  await assert.rejects(page('bad4',{title:'x',blocks:[{title:'t',class:'drug',group:['form'],agg:{n:'count'},search:true}]}),/search needs a list/);
@@ -78,7 +78,7 @@ test('a block is drawn by a component, told which columns to draw; words stand a
  await call('page.create',{id:'findings',data:{title:'Findings',audience:'members',layout:'slides',blocks:[{title:'Report',class:'report',where:{id:'r1'},fields:['body'],show:'text'}]},reason:'the report'},out);
  const f=await call('page.show',{id:'findings'},member);assert.equal(f.blocks[0].show,'text');assert.equal(f.layout,'slides');assert.deepEqual(f.blocks[0].rows,[{body:'# Findings\nTwo forms.'}]);
 });
-test('the components are kept as objects to choose from; every example of the platform\'s own is a block that works; the way out keeps its own',async()=>{
+test('the components are kept as objects to choose from; every example of the platform\'s own is a block that works; the presentation layer keeps its own',async()=>{
  await (await at('jobs')).syncBuiltins(db);await db.query(`update jobs set status='paused' where owner in ('platform','project')`);
  const comps=await at('components');
  // each of the platform's components, tried with its own example on a class that has such columns
@@ -160,7 +160,7 @@ test('a file\'s bytes are opened by whoever reads files, and by whoever is shown
  await call('class.define',{reason:'things with files',source:'class paper {\n  @layer data\n  name: text\n  scan: text\n}'});
  await call('paper.create',{id:'p1',data:{name:'One',scan:f.id},reason:'for all'});await call('paper.create',{id:'p2',data:{name:'Hers',scan:g.id},readers:['mona'],reason:'hers alone'});
  await call('page.create',{id:'papers',data:{title:'Papers',audience:'members',blocks:[{title:'Scans',class:'paper',fields:['scan','name'],show:'gallery',with:{image:'scan',title:'name'}},{title:'Names',class:'paper',fields:['name','scan']}]},reason:'shows scans'},out);
- // the way in reads files; a member does not, but is shown this one on the page
+ // the source layer reads files; a member does not, but is shown this one on the page
  assert.equal((await o.openFile(db,clerk,{id:f.id})).type,'image/png');
  await assert.rejects(o.openFile(db,member,{id:f.id}),/There is no file/);
  const got=await o.openFile(db,member,{id:f.id,page:'papers',block:0});assert.equal(got.name,'scan.png');assert.deepEqual([...got.bytes],[137,80,78,71]);

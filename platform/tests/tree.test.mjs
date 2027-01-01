@@ -121,7 +121,7 @@ test('a component is only a way of drawing: a page that tries "use" and a compon
 
 test('a page for members shows nothing administrative, however deep it sits; links and open lead on from any depth',async()=>{
  await assert.rejects(page('hidden',{title:'Hidden',audience:'members',blocks:[{show:'grid',blocks:[leaf('Fine'),{show:'card',title:'c',blocks:[{show:'fold',title:'f',blocks:[{title:'Notes',class:'note',fields:['text']}]}]}]}]}),
-  /blocks\[0\]\.blocks\[1\]\.blocks\[0\]\.blocks\[0\]: "note" is of the refine layer\. A page for members shows classes of the data layer and of the way out/);
+  /blocks\[0\]\.blocks\[1\]\.blocks\[0\]\.blocks\[0\]: "note" is of the refine layer\. A page for members shows classes of the data layer and of the presentation layer/);
  await page('hidden',{title:'Hidden',blocks:[{show:'grid',blocks:[{show:'card',title:'c',blocks:[{show:'fold',title:'f',blocks:[{title:'Notes',class:'note',fields:['text']}]}]}]}]});
  await assert.rejects(call('page.show',{id:'hidden'},member),/no page "hidden" for you/);assert.equal((await call('page.show',{id:'hidden'})).blocks[0].blocks[0].blocks[0].blocks[0].class,'note');
  // a link names the block it narrows by its number among the leaves of the page it leads to

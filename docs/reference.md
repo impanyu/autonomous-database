@@ -154,7 +154,7 @@ Layer: io_in. A user's own account at a source that is asked per user (their sho
 
 ### `file` — File
 
-Layer: io_in. A file that came in: its name, the key of its bytes in the file store, its size, and what kind of table it holds if any. The way in keeps it; the data layer decides what it becomes (file.inspect, then <class>.import). A person's own files have an owner and sit in folders (file.browse, file.find): a folder is a file with no bytes, and where a file sits is said by its parent.
+Layer: io_in. A file that came in: its name, the key of its bytes in the file store, its size, and what kind of table it holds if any. The source layer keeps it; the data layer decides what it becomes (file.inspect, then <class>.import). A person's own files have an owner and sit in folders (file.browse, file.find): a folder is a file with no bytes, and where a file sits is said by its parent.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|
@@ -166,7 +166,7 @@ Layer: io_in. A file that came in: its name, the key of its bytes in the file st
 | `rows` | number |  | How many rows it holds, when it holds a table. |
 | `note` | text | searchable | What it is, in a few words. |
 | `words` | text | searchable | The different words of its content, when it is a text (txt, md, csv, json, html, xml…; the first 20,000): what file.list({q: "…"}) finds it by. Left out of list unless named in fields. |
-| `owner` | text |  | Whose it is (a user id), when it is a person's own; left out for what the way in took in. |
+| `owner` | text |  | Whose it is (a user id), when it is a person's own; left out for what the source layer took in. |
 | `parent` | text |  | The folder it sits in (the id of a file that is a folder); left out at the top. |
 | `folder` | flag |  | Yes: it is a folder — it holds files and has no bytes. |
 | `trashed` | date |  | When it was put in the bin; left out while it is in use. |
@@ -178,9 +178,9 @@ Layer: io_in. A file that came in: its name, the key of its bytes in the file st
 | Action | Does | On |
 |---|---|---|
 | `file.inspect` | What a file holds ({id}; {how: {sheet\|table\|entry\|rows\|read}} names a part of a workbook, a page, a Word file, a zip): its columns with their types, the column that names each row, and a class definition written from them to read and change; then <class>.import({file, reason}) takes the rows in. A file is named by its id (that one, as it was sent) or by its name (the newest sent under it — what a job that keeps a class in step with a file names) | one object ({id}) |
-| `file.browse` | What one folder of your files holds ({at: "mine" \| "shared" \| "attached" \| "sources" \| "bin", folder: <a folder's id>}; with nothing, the top of your own): the path that leads there, then folders first and files by name, each with its size, kind, when it changed, whose it is and with whom it is shared. sort: name, changed or size ("-changed": newest first); limit (200 at most) and offset page through. "shared" is what others share with you; "attached" the files that records you may read name, by class and record; "sources" what the way in took, for those who read the way in; an administrator opens another person's with {of: <user>} | the whole class |
+| `file.browse` | What one folder of your files holds ({at: "mine" \| "shared" \| "attached" \| "sources" \| "bin", folder: <a folder's id>}; with nothing, the top of your own): the path that leads there, then folders first and files by name, each with its size, kind, when it changed, whose it is and with whom it is shared. sort: name, changed or size ("-changed": newest first); limit (200 at most) and offset page through. "shared" is what others share with you; "attached" the files that records you may read name, by class and record; "sources" what the source layer took, for those who read the source layer; an administrator opens another person's with {of: <user>} | the whole class |
 | `file.tree` | The folders alone ({at: "mine" \| "shared"}), each with the folder it is in, for a tree beside the list: 2,000 at most | the whole class |
-| `file.find` | Find files and folders among those you may see — your own, what is shared with you, and the sources for those who read the way in ({q: words of the name or of what a file says}); narrowed by {type: ["image", "pdf", …]} (table, text, image, pdf, doc, sheet, slides, audio, video, geo, model, archive, code, other, folder), {owner}, {at}, {changed: {gte, lte}} and {size: {gte, lte}} in bytes. Each says where it sits (at, path), so it can be gone to | the whole class |
+| `file.find` | Find files and folders among those you may see — your own, what is shared with you, and the sources for those who read the source layer ({q: words of the name or of what a file says}); narrowed by {type: ["image", "pdf", …]} (table, text, image, pdf, doc, sheet, slides, audio, video, geo, model, archive, code, other, folder), {owner}, {at}, {changed: {gte, lte}} and {size: {gte, lte}} in bytes. Each says where it sits (at, path), so it can be gone to | the whole class |
 | `file.folder` | Make a folder ({name}; {parent: <a folder's id>} puts it in that folder, else it is at the top of your files). A name already taken there gets " (2)" | the whole class |
 | `file.rename` | Give a file or folder of yours another name ({id, name}). A name already taken in its folder gets " (2)" | one object ({id}) |
 | `file.move` | Move a file or folder of yours into another of your folders ({id, to: <a folder's id>}), or to the top ({id} alone). A folder is not moved into itself or into what is inside it | one object ({id}) |
@@ -250,7 +250,7 @@ Layer: io_out. A way of drawing one block of a page — a table, a chart, cards,
 
 ### `page` — Page
 
-Layer: io_out. What people are shown: a title and blocks, each block one read of a class (a list, or counts by group) drawn as a table, which the reader may search and narrow where the block allows. The way out keeps it; the platform draws it (the console's Pages) and reads for whoever opens it. audience says who may open it: administrators, staff (everyone who works in a layer) or members (everyone signed in); a page for staff or members shows classes of the data layer and of the way out, never what is administrative.
+Layer: io_out. What people are shown: a title and blocks, each block one read of a class (a list, or counts by group) drawn as a table, which the reader may search and narrow where the block allows. The presentation layer keeps it; the platform draws it (the console's Pages) and reads for whoever opens it. audience says who may open it: administrators, staff (everyone who works in a layer) or members (everyone signed in); a page for staff or members shows classes of the data layer and of the presentation layer, never what is administrative.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|
@@ -310,7 +310,7 @@ Layer: work. One change to one object: which fields, from what to what, who, why
 
 ### `layer` — Layer
 
-Layer: work. A layer of the platform: what it is for, what it writes, the agent that works in it. The way in, the analysis and the way out (io_in, refine, io_out) read themselves, the data layer, and the audit and work layers — never each other; data, audit and work read every layer. Kept by the platform.
+Layer: work. A layer of the platform: what it is for, what it writes, the agent that works in it. The source layer, the analysis and the presentation layer (io_in, refine, io_out) read themselves, the data layer, and the audit and work layers — never each other; data, audit and work read every layer. Kept by the platform.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|

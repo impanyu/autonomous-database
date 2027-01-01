@@ -20,7 +20,7 @@ test('the library lists its pages, shows one, and says which fit a class',async(
 });
 
 test('a whole set of pages for a class, laid out from its fields, that lead to one another',async()=>{
- await assert.rejects(call('page.install',{id:'site',params:{class:'peak'}},data),/Pages are kept by the way out/);
+ await assert.rejects(call('page.install',{id:'site',params:{class:'peak'}},data),/Pages are kept by the presentation layer/);
  const r=await call('page.install',{id:'site',params:{class:'peak'},audience:'members'},out);
  assert.deepEqual(r.made.map(m=>m.id),['peak_page','peak_list','peak_overview','peak_map','peak_world','peak_timeline']);
  // the page of one, named after it: its facts, its picture, its text, its place

@@ -44,7 +44,7 @@ test('a page that is kept is opened before one is made: as it is, or narrowed wh
  script=['OPEN: {"page":"inside"}','ANSWER: Nothing here answers that.'];
  const no=await chat.answer(db,amy,{question:'users?'});assert.equal(no.open,undefined);assert.equal(no.answer,'Nothing here answers that.');assert.match(seen.at(-1).messages.at(-1).content,/cannot be opened — .*no page "inside" for you/);
 });
-test('no page is made here: when none answers, the answer is in words and the way out is asked for the page, in its own time',async()=>{
+test('no page is made here: when none answers, the answer is in words and the presentation layer is asked for the page, in its own time',async()=>{
  await call(boss,'agent.update',{id:'io_out',data:{status:'active'},reason:'at work'}).catch(()=>call(boss,'agent.create',{id:'io_out',data:{works_in:['io_out'],status:'active'},reason:'at work'}));
  script=['```\nreturn page.show({id: "cities", block: 0}).blocks[0].rows\n```','ANSWER: Omaha is the larger of the two.\nPAGE WANTED: Cities ranked by population, largest first.'];
  const r=await chat.answer(db,amy,{question:'Which city is larger?'});

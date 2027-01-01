@@ -4,7 +4,7 @@ import type {Db} from './db';import {authored} from './db';import type {Caller} 
 //   POST /run   {source, args?}   a text in the platform's language (the shell): define classes, make objects, anything
 //   POST /call  {method, args?}   one method of one class: "city.list", "account.deposit"
 //   GET  /classes[?name=…]        what classes there are, or one class with its fields and methods
-//   POST /files?name=…            a file, sent as the body: kept by the way in (then file.inspect and <class>.import);
+//   POST /files?name=…            a file, sent as the body: kept by the source layer (then file.inspect and <class>.import);
 //                                 with &at=mine or &folder=<id> it is the sender's own (drive.ts), with &replace=<id> new content of a file
 //   GET  /files/<id>              its bytes, for whoever may read it (?version=<n>: an earlier content; ?download=1: to save, not to show)
 //   GET  /me                      who the key stands for and which layers it works in
@@ -70,7 +70,7 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
     const version=url.searchParams.get('version'),save=['1','true'].includes(url.searchParams.get('download')||'');
     let f;try{f=await o.openFile(db,caller,{id,...(version?{version}:{}),...(page?{page,block:Number(url.searchParams.get('block')),params:Object.fromEntries([...url.searchParams].filter(([k])=>k.startsWith('p.')).map(([k,v])=>[k.slice(2),/^-?\d+(\.\d+)?$/.test(v)?Number(v):v]))}:{})});}catch(e){return send(404,{ok:false,error:(e as Error).message});}
     res.writeHead(200,{'content-type':f.type,'content-length':String(f.bytes.length),'content-disposition':(save||f.type==='application/octet-stream'?'attachment':'inline')+"; filename*=UTF-8''"+encodeURIComponent(f.name),'cache-control':'private, no-store','x-content-type-options':'nosniff','content-security-policy':"sandbox; default-src 'none'",'referrer-policy':'no-referrer'});return res.end(Buffer.from(f.bytes));}
-   // A file sent as it is (the body is the file; its name in ?name=): kept by the way in.
+   // A file sent as it is (the body is the file; its name in ?name=): kept by the source layer.
    if(req.method==='POST'&&url.pathname==='/files'){const chunks:Buffer[]=[];let size=0;const {maxFileBytes}=await import('./files');
     if(caller.readonly){req.resume();return send(403,{ok:false,error:'This key only reads: it takes in no file.'});}
     // sent through a page, by the person looking at it: taken where the page takes files, and theirs
@@ -83,7 +83,7 @@ export function serve(db:Db,o:{port?:number;host?:string;runJobs?:boolean}={}):P
      for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}
      const runId='run_'+randomBytes(9).toString('base64url');
      return send(200,{ok:true,file:await authored({by:caller.by,task:runId},()=>import('./drive').then(d=>d.upload(db,{...caller,task:runId},{name:q('name'),folder:q('folder'),of:q('of'),replace:q('replace'),bytes:new Uint8Array(Buffer.concat(chunks))}))),run:runId});}
-    if(!caller.writes.includes('io_in')&&!caller.writes.includes('work')){req.resume();return send(403,{ok:false,error:'Files are taken in by the way in (the io_in layer).'});}
+    if(!caller.writes.includes('io_in')&&!caller.writes.includes('work')){req.resume();return send(403,{ok:false,error:'Files are taken in by the source layer (the io_in layer).'});}
     if(/^multipart\//i.test(String(req.headers['content-type']||''))){req.resume();return send(400,{ok:false,error:'Send the file itself as the body, with its name in the address: POST /files?name=sales.csv (curl --data-binary @sales.csv), not as a form.'});}
     for await(const ch of req){size+=(ch as Buffer).length;if(size>maxFileBytes())return send(413,{ok:false,error:'The file is larger than a single file may be.'});chunks.push(ch as Buffer);}
     return send(200,{ok:true,file:await (await import('./import')).keep(db,caller,{name:url.searchParams.get('name')||'file',bytes:new Uint8Array(Buffer.concat(chunks))})});}

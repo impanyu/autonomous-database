@@ -1,9 +1,9 @@
 import {createHash} from 'node:crypto';
 import type {Db,Row} from './db';import type {Caller} from './layers';import {fileStore} from './files';import {readTable,columnsOf,keyColumn,valueAs,keysOf,hintOf,type Column,type Table} from './formats';
-// Files into objects, by program. The way in (io_in) keeps the file: its bytes in the file store, and an object of
+// Files into objects, by program. The source layer (io_in) keeps the file: its bytes in the file store, and an object of
 // class "file" that names them. The data layer decides what the file becomes: a class is defined (file.inspect
 // writes the definition for a person or an agent to read and change), and the class takes the rows in
-// (<class>.import). Nothing goes from the way in straight to anywhere else: the import is the data layer's own
+// (<class>.import). Nothing goes from the source layer straight to anywhere else: the import is the data layer's own
 // write, and every object it makes says in its change record which file it came from.
 // An id made of a key's value. A value too long to be an id whole (a long address) keeps its beginning and ends in a
 // mark of all of it, so that two that begin alike stay two.
@@ -28,7 +28,7 @@ function distinct(text:string):string{
  for(const m of text.matchAll(/[\p{L}\p{N}]{2,40}/gu)){const w=m[0].toLowerCase();if(seen.has(w))continue;seen.add(w);size+=w.length+1;if(seen.size>=20000||size>200_000)break;}
  return [...seen].join(' ');
 }
-// A file's name as it is kept by the way in: no folders in it, plain letters.
+// A file's name as it is kept by the source layer: no folders in it, plain letters.
 export const fileName=(n:unknown):string=>String(n||'').replace(/[\\/]/g,'_').replace(/[^\w.\- ()]/g,'_').slice(0,120)||'file';
 // What a file's bytes say of themselves: the table they hold if any (format, rows) and the words they are found by —
 // those of the name and, for a text, a PDF or a Word file, those of the content.
@@ -49,7 +49,7 @@ export async function keep(db:Db,c:Caller,a:{name:string;bytes:Uint8Array;note?:
  const {create,get}=await import('./objects');
  const name=fileName(a.name);
  if(!a.bytes.byteLength)throw new Error('The file is empty.');
- if(!c.writes.includes('io_in')&&!c.writes.includes('work'))throw new Error('Files are taken in by the way in (the io_in layer).');
+ if(!c.writes.includes('io_in')&&!c.writes.includes('work'))throw new Error('Files are taken in by the source layer (the io_in layer).');
  const stored=await (await fileStore()).put(a.bytes);const id=(idOf(name.replace(/\.[A-Za-z0-9]+$/,'')).replace(/^[^A-Za-z0-9]+/,'')||'file')+'-'+stored.key.slice(0,8)+(a.owner?'-'+(await import('node:crypto')).createHash('sha256').update(a.owner).digest('hex').slice(0,6):'');
  const had=await get(db,c,{class:'file',id}).catch(()=>null) as Row|null;if(had)return {...had,already:true};
  // (what a person sent through a page is theirs: it sits at the root of their own files)

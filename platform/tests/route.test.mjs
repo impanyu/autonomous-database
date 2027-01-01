@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createServer} from 'node:http';import {scratch} from './_emit.mjs';
 // The front page's box (route.ts), against stand-in models: the nearest pages are found, the router names one of them
-// or none, and when none a page is asked for from the way out. A fixed flow with a model as one step — not an agent.
+// or none, and when none a page is asked for from the presentation layer. A fixed flow with a model as one step — not an agent.
 const {at}=scratch('route-test');
 const {openDb}=await at('open'),o=await at('objects'),layers=await at('layers'),{route}=await at('route');
 const db=await openDb({memory:true});
@@ -50,7 +50,7 @@ test('with no model for meaning, the router is shown more pages, each more brief
  for(let i=0;i<14;i++)await call(boss,'page.delete',{id:'filler'+i,reason:'done'});
  await call(boss,'resource.update',{id:'light',data:{serves:['extract','embed']},reason:'vectors again'});
 });
-test('when the router names none, the way out is asked for the page — once — and the reader is told it is being prepared',async()=>{
+test('when the router names none, the presentation layer is asked for the page — once — and the reader is told it is being prepared',async()=>{
  says=['{"page":null}'];const off=await route(db,amy,{q:'rainfall by month'});assert.deepEqual([off.page,off.preparing],[null,false]);assert.match(off.why,/no agent is at work/);
  process.env.PLATFORM_AGENTS='on';says=['{"page":null}'];
  const r=await route(db,amy,{q:'rainfall by month'});assert.deepEqual([r.page,r.preparing,r.why],[null,true,undefined]);assert.ok(r.candidates.length>=1);

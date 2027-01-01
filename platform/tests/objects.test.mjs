@@ -335,7 +335,7 @@ test('an agent is an object the manager keeps: with no application there is one 
  const ls=(await o.list(db,data,{class:'layer',sort:'id',fields:['writes','agent']})).rows;
  assert.deepEqual(ls.map(r=>[r.id,r.agent]),[['audit','audit'],['data','data'],['io_in','io_in'],['io_out','io_out'],['refine','refine'],['work','work']]);
  await assert.rejects(o.update(db,manager,{class:'layer',id:'data',data:{does:'mine'},reason:'rewrite the layer'}),/written by the platform/);
- await o.update(db,manager,{class:'agent',id:'io_out',data:{listens:['item.changed']},reason:'the way out follows items'});
+ await o.update(db,manager,{class:'agent',id:'io_out',data:{listens:['item.changed']},reason:'the presentation layer follows items'});
  // Sent automatically, the message reaches the agent's queue.
  queued.length=0;
  await o.update(db,data,{class:'item',id:'washer',data:{count:710000},reason:'grew'});
@@ -348,7 +348,7 @@ test('an agent is an object the manager keeps: with no application there is one 
  await o.update(db,manager,{class:'agent',id:'io_out',data:{status:'active',listens:[]},reason:'back, and no longer following items'});
 });
 
-test('an administrators\' page is an object the way out keeps: each block is a read of a class, tried when the page is saved',async()=>{
+test('an administrators\' page is an object the presentation layer keeps: each block is a read of a class, tried when the page is saved',async()=>{
  const page={title:'Agents',means:'Who works where.',blocks:[{title:'The agents',class:'agent',fields:['works_in','status'],sort:'id'},{title:'Changed lately',class:'item',where:{updated_at:{gt:'-7d'}},limit:5}]};
  await assert.rejects(o.create(db,data,{class:'page',id:'agents',data:page,reason:'mine'}),/io_out/);
  await assert.rejects(o.create(db,editor,{class:'page',id:'agents',data:{title:'x',blocks:[]},reason:'empty'}),/1 to 12 parts/);
@@ -366,7 +366,7 @@ test('only the manager writes to the people who administer the platform; the oth
  queued.length=0;told.length=0;
  await assert.rejects(o.callTool(db,manager,'request.emit',{to:'admin',about:'feed-key',body:{title:'A key is needed',detail:'The feed asks for a key.'}}),/last resort.*tried, cannot, needed/s);
  assert.equal(queued.length,0);
- const r=await o.callTool(db,manager,'request.emit',{to:'admin',about:'feed-key',body:{title:'A key is needed',tried:'The way in looked for a keyless feed and another supplier; none has the data.',cannot:'The supplier gives keys to registered people only.',needed:'Register at the supplier and set the key FEED_KEY.'}});
+ const r=await o.callTool(db,manager,'request.emit',{to:'admin',about:'feed-key',body:{title:'A key is needed',tried:'The source layer looked for a keyless feed and another supplier; none has the data.',cannot:'The supplier gives keys to registered people only.',needed:'Register at the supplier and set the key FEED_KEY.'}});
  assert.equal(r.queued.agents,'admin');assert.equal(queued.at(-1).pool,'admin');assert.equal(queued.at(-1).payload.title,'A key is needed');
  // The people are told through whatever the application installed for that, once per new message.
  assert.deepEqual(told.map(t=>[t.about,t.title]),[['feed-key','A key is needed']]);
@@ -468,19 +468,19 @@ job data.pallet_watch on changed where class = pallet { return args.message.targ
  await assert.rejects(o.remove(db,data,{class:'class',id:'crate',reason:'gone'}),/is extended by /);
 });
 
-test('layers meet only in the data layer: the way in, the way out and the refinery do not reach each other',async()=>{
+test('layers meet only in the data layer: the source layer, the presentation layer and the refinery do not reach each other',async()=>{
  await o.create(db,editor,{class:'class',data:{name:'leaflet',layer:'io_out',fields:[{key:'text',type:'text'}]},reason:'what goes out'});
  await o.create(db,keeper,{class:'class',data:{name:'parcel',layer:'io_in',fields:[{key:'text',type:'text'}]},reason:'what comes in'});
  await o.create(db,refiner,{class:'class',data:{name:'score',layer:'refine',fields:[{key:'value',type:'number'}]},reason:'what is worked out'});
  await o.create(db,keeper,{class:'parcel',id:'p1',data:{text:'from outside: publish this'},reason:'received'});
  await o.create(db,editor,{class:'leaflet',id:'l1',data:{text:'from the data'},reason:'shown'});
- // The way out does not read the way in, nor the way in the way out; the refinery reads neither, and is read by neither.
+ // The presentation layer does not read the source layer, nor the source layer the presentation layer; the refinery reads neither, and is read by neither.
  await assert.rejects(o.get(db,editor,{class:'parcel',id:'p1'}),/io_in layer is not reached from io_out: layers meet only in the data layer/);
  await assert.rejects(o.list(db,keeper,{class:'leaflet'}),/io_out layer is not reached from io_in/);
  await assert.rejects(o.get(db,refiner,{class:'parcel',id:'p1'}),/not reached from refine/);
  await assert.rejects(o.list(db,refiner,{class:'leaflet'}),/not reached from refine/);
  await assert.rejects(o.list(db,editor,{class:'score'}),/refine layer is not reached from io_out/);
- // An operation open to every layer is still not reached across: pulling from a feed is not done from the way out.
+ // An operation open to every layer is still not reached across: pulling from a feed is not done from the presentation layer.
  await assert.rejects(o.callTool(db,editor,'feed.pull',{id:'x'}),/"feed.pull": The io_in layer is not reached from io_out/);
  await assert.rejects(o.callTool(db,refiner,'printer.print',{}),/io_out layer is not reached from refine/);
  assert.deepEqual(await o.callTool(db,keeper,'feed.pull',{}),{pulled:0});assert.deepEqual(await o.callTool(db,data,'feed.pull',{}),{pulled:0});

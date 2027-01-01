@@ -43,7 +43,7 @@ class savings extends account {
  await assert.rejects(o.callTool(db,data,'account.deposit',{id:'a1',amount:-1}),/amount must be positive/);
  // Every write left a change record; the object goes back to what it was.
  const h=await o.history(db,data,{class:'account',id:'a1'});assert.equal(h.versions.length,2);
- // The layer rule holds with no application: the way out does not write the data layer, and the way in does not read the way out.
+ // The layer rule holds with no application: the presentation layer does not write the data layer, and the source layer does not read the presentation layer.
  await assert.rejects(o.callTool(db,layers.callerFor('io_out','x:1'),'account.create',{id:'a2',data:{owner:'Cy'},reason:'not mine'}),/belongs to the data layer/);
 });
 
@@ -81,7 +81,7 @@ test('messages stay few: a piece of work asks others only so often, a subscripti
  // nothing thinks here yet (no model): whoever sends work to an agent is told it will wait
  assert.match(over.waits??(await jobs.send(db,{topic:'request',to:'refine',target:'first',body:{what:'x'},from:'user:1'})).waits,/No model serves "think" yet.*resource\.create/);
  // the people may still be told
- assert.equal((await jobs.send(db,{topic:'request',to:'admin',target:'key',body:{title:'A key is needed',tried:'Asked the way in to connect, twice.',cannot:'No agent holds the key of that service.',needed:'Enter the key of the service in the console.'},from:'agent:work',parent})).queued.created,true);
+ assert.equal((await jobs.send(db,{topic:'request',to:'admin',target:'key',body:{title:'A key is needed',tried:'Asked the source layer to connect, twice.',cannot:'No agent holds the key of that service.',needed:'Enter the key of the service in the console.'},from:'agent:work',parent})).queued.created,true);
  // a subscription that takes only what matters
  assert.match((await jobs.setJob(db,{id:'work.loud',layer:'work',script:'return 1',triggers:[{on:'job.failed',least:0}],by:'work'})).problems.join(' '),/"least" is the lowest priority/);
  assert.equal((await jobs.setJob(db,{id:'work.loud',layer:'work',script:'return 1',triggers:[{on:'thing.happened',least:60,merge:'none'}],by:'work'})).ok,true);

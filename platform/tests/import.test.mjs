@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {scratch} from './_emit.mjs';
-// Files into objects, by program and with no model (formats.ts, import.ts): the way in keeps the file; the data
+// Files into objects, by program and with no model (formats.ts, import.ts): the source layer keeps the file; the data
 // layer defines the class and takes the rows in.
 const {at}=scratch('import-test');
 const {openDb}=await at('open'),{serve}=await at('server'),access=await at('access'),layers=await at('layers'),fmt=await at('formats'),o=await at('objects');
@@ -29,7 +29,7 @@ test('a table is read by program: separator, quotes, header, the type of each co
 
 const CSV='part_no,name,qty,unit_price,arrived,supplier\nB-1,Bolt,40,0.25,2026-11-03,Acme\nN-7,Nut,3,0.10,2026-11-04,Acme\nW-2,Washer,120,0.05,2026-11-04,Bolt & Co\n';
 let fileId;
-test('the way in keeps a file once; who is not of the way in cannot send one',async()=>{
+test('the source layer keeps a file once; who is not of the source layer cannot send one',async()=>{
  const up=await upload(ivo,'parts 2026.csv',CSV);assert.equal(up.ok,true,JSON.stringify(up));fileId=up.file.id;
  assert.match(fileId,/^parts_2026-[0-9a-f]{8}$/);assert.equal(up.file.format,'csv');assert.equal(up.file.rows,3);assert.equal(up.file.size,CSV.length);assert.match(up.file.key,/^[0-9a-f]{64}$/);
  assert.equal((await upload(ivo,'parts 2026.csv',CSV)).file.already,true);                                              // the same bytes: the same file
@@ -41,7 +41,7 @@ test('inspect writes the class from the columns; the data layer defines it and t
  const seen=(await call(dana,'file.inspect',{id:fileId,class:'part'})).result;
  assert.equal(seen.rows,3);assert.equal(seen.key,'part_no');assert.deepEqual(seen.columns.map(c=>[c.key,c.type]),[['part_no','text'],['name','text'],['qty','number'],['unit_price','number'],['arrived','date'],['supplier','text']]);
  assert.equal(seen.definition,'class part {\n  @layer data\n  @means "Rows of the file parts 2026.csv"\n  part_no: text\n  name: text\n  qty: number\n  unit_price: number\n  arrived: date\n  supplier: text\n}');
- // the way in cannot make the class or take the rows in: that is the data layer's
+ // the source layer cannot make the class or take the rows in: that is the data layer's
  assert.equal((await call(ivo,'part.import',{file:fileId,reason:'bring them in'})).ok,false);
  const def=await call(dana,'class.define',{source:seen.definition.replace('  supplier: text\n',''),reason:'parts from the file'});assert.equal(def.ok,true,JSON.stringify(def));
  const dry=(await call(dana,'part.import',{file:fileId,reason:'look first',dry:true})).result;assert.equal(dry.created,3);assert.equal((await call(dana,'part.list',{})).result.rows.length,0);

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {scratch} from './_emit.mjs';
 // A person's own files (drive.ts): a root of their own with folders under it, what others share with them, the files
-// records name, what the way in took, and a bin — over the class "file", through the calls everything goes through.
+// records name, what the source layer took, and a bin — over the class "file", through the calls everything goes through.
 const {at}=scratch('drive-test');
 const {openDb}=await at('open'),{serve}=await at('server'),access=await at('access'),layers=await at('layers'),o=await at('objects'),files=await at('files'),drive=await at('drive');
 const store=files.memoryStore();files.useFileStore(store);
@@ -80,16 +80,16 @@ test('a member acts on their own files only; staff see the sources; an administr
  assert.equal((await fetchFile('bo',plan.id)).status,404);
  assert.match((await api('bo','file.browse',{of:'amy'})).error,/Only an administrator opens another person's files/);assert.match((await api('bo','file.tree',{of:'amy'})).error,/Only an administrator/);
  assert.match((await api('bo','file.folder',{name:'hers',of:'amy'})).error,/Only an administrator/);assert.deepEqual(names(await call('bo','file.browse',{of:'bo'})),[]);
- assert.match((await api('bo','file.browse',{at:'sources'})).error,/opened by those who read the way in/);
+ assert.match((await api('bo','file.browse',{at:'sources'})).error,/opened by those who read the source layer/);
  // a key that only reads: reads, changes nothing
  assert.ok(names(await call('amyReads','file.browse')).includes('Docs'));assert.equal((await call('amyReads','file.browse')).write,false);assert.ok((await call('amyReads','file.find',{q:'plan'})).total>=1);
  assert.match((await api('amyReads','file.folder',{name:'no'})).error,/This key only reads/);assert.match((await api('amyReads','file.trash',{id:plan.id})).error,/This key only reads/);
  assert.equal((await send('amyReads','x.txt','x',{at:'mine'})).status,403);assert.equal((await fetchFile('amyReads',plan.id)).status,200);
- // the way in still takes files as it did: no owner, among the sources
+ // the source layer still takes files as it did: no owner, among the sources
  const src=await send('ivo','ports 2026.csv','port,ships\nHull,40\nDover,90\n');assert.equal(src.status,200);assert.match(src.file.id,/^ports_2026-[0-9a-f]{8}$/);assert.equal(src.file.owner,undefined);assert.equal(src.file.format,'csv');
- assert.equal((await send('amy','ports.csv','a,b\n1,2\n')).status,403);                             // a member with no folder named: the way in, as before
+ assert.equal((await send('amy','ports.csv','a,b\n1,2\n')).status,403);                             // a member with no folder named: the source layer, as before
  for(const who of ['ivo','dana','admin']){const r=await call(who,'file.browse',{at:'sources'});assert.deepEqual([names(r),r.write,r.rows[0].owner],[['ports 2026.csv'],false,null],who);}
- assert.match((await api('rita','file.browse',{at:'sources'})).error,/opened by those who read the way in/);              // the refinery does not reach the way in
+ assert.match((await api('rita','file.browse',{at:'sources'})).error,/opened by those who read the source layer/);              // the refinery does not reach the source layer
  assert.match((await api('ivo','file.rename',{id:src.file.id,name:'mine.csv'})).error,/belongs to no one: it is changed there/);
  // staff have a root of their own like anyone, and do not see into a member's
  assert.deepEqual(names(await call('dana','file.browse')),[]);assert.match((await api('dana','file.browse',{folder:docs.id})).error,/There is no file/);
@@ -199,9 +199,9 @@ test('find: by the words of the name or the content, narrowed by kind, owner, pl
  const his=await call('bo','file.find',{q:'lighthouse'});assert.deepEqual(his.rows.map(r=>[r.name,r.at,r.owner,r.path.map(p=>p.name)]),[['notes.txt','shared','amy',['Shared with me','Docs','2026']]]);
  assert.equal((await call('bo','file.find',{q:'odd'})).total,0);assert.equal((await call('cy','file.find',{q:'lighthouse'})).total,0);
  assert.deepEqual((await call('bo','file.find',{at:'shared',owner:'amy',type:['folder']})).rows.map(r=>r.name).sort(),['2026','Docs']);assert.equal((await call('bo','file.find',{at:'mine'})).total,0);
- // the sources are found by those who read the way in; an administrator finds a person's files by naming them
+ // the sources are found by those who read the source layer; an administrator finds a person's files by naming them
  assert.deepEqual((await call('dana','file.find',{q:'ports'})).rows.map(r=>[r.name,r.at,r.type]),[['ports 2026.csv','sources','table']]);assert.equal((await call('amy','file.find',{q:'ports'})).total,0);
- assert.match((await api('amy','file.find',{at:'sources'})).error,/opened by those who read the way in/);
+ assert.match((await api('amy','file.find',{at:'sources'})).error,/opened by those who read the source layer/);
  assert.equal((await call('admin','file.find',{q:'lighthouse'})).total,0);
  const adm=await call('admin','file.find',{q:'lighthouse',owner:'amy'});assert.deepEqual(adm.rows.map(r=>[r.name,r.at,r.of]),[['notes.txt','mine','amy']]);
  assert.equal((await call('bo','file.find',{q:'odd',owner:'amy'})).total,0);

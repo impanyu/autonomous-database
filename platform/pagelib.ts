@@ -908,7 +908,7 @@ export async function library(db:Db,c:Caller,a:{q?:unknown;id?:unknown;class?:un
 }
 export async function install(db:Db,c:Caller,a:{id?:unknown;params?:unknown;name?:unknown;audience?:unknown;share?:unknown;renew?:unknown;reason?:unknown}):Promise<Row>{
  const o=await import('./objects');const p=PATTERNS[String(a.id||'')];if(!p)throw new Error('The library has no page "'+String(a.id||'')+'". page.library({}) lists them.');
- if(!c.writes.includes('io_out')&&!c.writes.includes('work'))throw new Error('Pages are kept by the way out; you write '+(c.writes.join(' and ')||'no layer')+'. Ask it with a request (emit request({to: "io_out", …})).');
+ if(!c.writes.includes('io_out')&&!c.writes.includes('work'))throw new Error('Pages are kept by the presentation layer; you write '+(c.writes.join(' and ')||'no layer')+'. Ask it with a request (emit request({to: "io_out", …})).');
  const given=(a.params&&typeof a.params==='object'&&!Array.isArray(a.params)?a.params:{}) as Row;
  const unknown=Object.keys(given).filter(k=>k!=='example'&&!p.params.some(x=>x.key===k));if(unknown.length)throw new Error('"'+p.id+'" is not told '+unknown.join(', ')+'. It is told: '+p.params.map(x=>x.key+(x.required?'':'?')+' ('+x.means+')').join(' ')+'.');
  const cls=String(given.class||'');if(!NAME.test(cls))throw new Error('"'+p.id+'" needs class: '+CLASS.means);

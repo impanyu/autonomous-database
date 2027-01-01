@@ -16,7 +16,7 @@ function read(answer:string):{script?:string;answer?:string;open?:string;wanted?
  if(m&&m[1].trim())return {script:m[1].trim()};
  return {};
 }
-// Pages are made by the way out, not here: when no kept page answers and one would serve readers again, the layer that
+// Pages are made by the presentation layer, not here: when no kept page answers and one would serve readers again, the layer that
 // keeps the pages is asked for it — a request in its queue, taken up in its own time. The same page is asked for once
 // a day at most, and a person's questions ask for a few a day; the page is for those the asker stands for, never wider.
 const WANTED_PER_DAY=()=>Math.max(0,Number(process.env.PLATFORM_CHAT_PAGES_PER_DAY)||5);

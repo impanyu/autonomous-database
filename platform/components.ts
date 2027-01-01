@@ -1,8 +1,8 @@
 // The components a page is put together from: each one way of drawing what a block reads. They are kept as objects of
-// class "component" (the way out's layer), so whoever makes a page reads what there is and chooses; the drawing itself
+// class "component" (the presentation layer's layer), so whoever makes a page reads what there is and chooses; the drawing itself
 // is the platform's own (the console). A component says what it suits (fits) and what it must be told (needs): which of
 // the block's columns it draws. A page's block names one with show and tells it with "with".
-// The way out may also keep components of its own: a few blocks put together once, with parameters, used again by name.
+// The presentation layer may also keep components of its own: a few blocks put together once, with parameters, used again by name.
 export type Need={key:string;what:'column'|'columns'|'number'|'words';required?:boolean;most?:number;means:string;media?:boolean};
 const SRC='an https address, or the id of a file kept here';
 export type Component={title:string;means:string;fits:string;needs:Need[];example:Record<string,unknown>;many?:boolean;input?:boolean;file?:boolean};
@@ -183,7 +183,7 @@ export function checkWith(id:string,c:{needs:Need[]},w:unknown,cols:string[]|nul
    if(!cols)throw new Error('"'+id+'" draws named columns: give the block fields, or group with agg.');
    if(!cols.includes(f))throw new Error('"'+id+'" is told to draw "'+f+'", which the block does not read. It reads: '+cols.join(', ')+'.');}}
 }
-// A component the way out made: blocks with "$name" where a parameter goes. Using it puts those blocks into the page.
+// A component the presentation layer made: blocks with "$name" where a parameter goes. Using it puts those blocks into the page.
 // "$today" in what a block reads (where: {due: {gte: "$today"}}) is the day the page is opened, by the clock of the world (UTC).
 export function dated(blocks:unknown,day=new Date().toISOString().slice(0,10)):unknown{
  if(blocks==='$today')return day;if(!blocks||typeof blocks!=='object'||!JSON.stringify(blocks).includes('"$today"'))return blocks;   // (what does not say it is given back as it is, not copied)

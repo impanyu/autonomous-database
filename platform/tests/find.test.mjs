@@ -74,7 +74,7 @@ test('who points to whom: ref fields and links, both ways, some steps away, only
  await call(dana,'part.update',{id:'m3',data:{supplier:'acme'},reason:'moved supplier'});assert.deepEqual((await call(dana,'supplier.related',{id:'boltco',direction:'in'})).rows.map(r=>r.id),['g2']);
  await call(dana,'link.delete',{id:'n7-fits-b1',reason:'not so'});assert.deepEqual((await call(dana,'part.related',{id:'b1',direction:'in'})).rows,[]);
  assert.equal((await sql(`select count(*)::int n from object_links where by_kind='link'`))[0].n,0);
- // a layer that does not read a class is not led into it (the way out reads data, audit and work — not the way in)
+ // a layer that does not read a class is not led into it (the presentation layer reads data, audit and work — not the source layer)
  await call(boss,'class.define',{reason:'where it came from',source:'class intake {\n  @layer io_in\n  title: text\n  part: ref part\n}'});await call(boss,'intake.create',{id:'f1',data:{title:'price list',part:'b1'},reason:'a feed'});
  assert.deepEqual((await call(dana,'part.related',{id:'b1',direction:'in'})).rows.map(r=>r.class),['intake']);
  assert.deepEqual((await call(olga,'part.related',{id:'b1',direction:'in'})).rows,[]);

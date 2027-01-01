@@ -1,12 +1,12 @@
 import type {Db,Row} from './db';import type {Caller} from './layers';import {LAYERS} from './layers';
 // The front page's box is a way to a page, not a conversation (that is chat.ts, on a page of its own). One fixed flow,
-// part of the way out, with a language model as one of its steps — a router, not an agent: it runs no scripts, keeps
+// part of the presentation layer, with a language model as one of its steps — a router, not an agent: it runs no scripts, keeps
 // nothing and decides one thing.
 //   1. the pages the reader may open, each with a summary of what it shows (title, what it means, its parts);
 //   2. the ten nearest in meaning to what was typed (vectors kept beside the pages, brought up to date here); when no
 //      model serves "embed", up to forty by their words, each told more briefly — words know nothing of meaning;
 //   3. the router is shown those ten and names the one that shows what was asked — or none;
-//   4. none: the way out is asked for the page (a request in its queue), and the reader is told it is being prepared.
+//   4. none: the presentation layer is asked for the page (a request in its queue), and the reader is told it is being prepared.
 // With no model to route, the page named exactly so is opened and otherwise the nearest are offered.
 // Beside the pages that are here stand those the page library could make at once (ready): for each class of the data
 // layer here, and each class of the class library that people enter into, the pages whose pattern fits it. One of
@@ -95,7 +95,7 @@ export async function route(db:Db,who:Caller,a:{q?:unknown;make?:unknown}):Promi
  if(hit?.ready){const made=await make(hit);if(made)return {q,page:made,made:true,candidates:near.filter(p=>p.id!==hit.id).slice(0,6).map(tile),model:said.model};}
  else if(hit){const words=hit.block>=0&&typeof said.value.q==='string'?said.value.q.trim().slice(0,200):'';
   return {q,page:tile(hit),...(words?{block:hit.block,search:words}:{}),candidates:near.map(tile),model:said.model};}
- // 4. none: the way out is asked for the page, in its own time
+ // 4. none: the presentation layer is asked for the page, in its own time
  const {agentsOn}=await import('./agent');
  const asked=agentsOn()?await (await import('./chat')).want(db,who,q,q.slice(0,400)):{asked:false,why:'no agent is at work here to make pages'};
  return {q,page:null,preparing:asked.asked===true,...(asked.asked?{}:{why:asked.why}),candidates:near.slice(0,6).map(tile),model:said.model};

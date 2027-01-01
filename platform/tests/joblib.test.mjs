@@ -52,7 +52,7 @@ test('the auditor\'s patterns end as a failed check when the bar is not met',asy
 });
 test('what the refinery worked out enters the data layer through a feed, and only from there is it shown',async()=>{
  const out=layers.callerFor('io_out','user:otto'),clerk=layers.callerFor('io_in','user:ina');
- // the way out does not read the refinery
+ // the presentation layer does not read the refinery
  await assert.rejects(call('finding.list',{},out),/not reached from io_out/);
  await call('class.define',{reason:'trends to show',source:'class output_trend {\n  @layer data\n  @means "How a maker\'s output moves"\n  says: text, searchable\n  maker: text, indexed\n  slope: number\n  points: number\n}'});
  await assert.rejects(call('feed.create',{id:'trends',data:{class:'output_trend',from:'maker'},reason:'to show trends'},data),/from names a class of the refine layer/);
@@ -65,7 +65,7 @@ test('what the refinery worked out enters the data layer through a feed, and onl
  // a series that is no longer found leaves the data layer too
  await call('output.delete',{where:{maker:'m3'},reason:'withdrawn'});await run('refine.trend_output',refine);
  const again=await call('feed.run',{id:'trends'},data);assert.equal(again.removed,1);assert.equal((await call('output_trend.list',{},out)).rows.length,1);
- // the data layer's and the way out's own patterns
+ // the data layer's and the presentation layer's own patterns
  await call('job.install',{id:'data.refresh',params:{class:'output_trend'}},data);const up=await run('data.refresh_output_trend',data);assert.equal(up.error,undefined,JSON.stringify(up).slice(0,500));assert.deepEqual(up.returned.ran.map(x=>x.feed),['trends']);assert.equal(up.returned.objects,1);
  {const lib=c=>call('job.library',{class:c},data).then(r=>r.rows.find(x=>x.id==='data.refresh'));assert.deepEqual([(await lib('output_trend')).ready,(await lib('firm')).fits],[true,false]);}
  await call('job.install',{id:'data.refresh',params:{class:'firm'}},data);assert.match(JSON.stringify(await run('data.refresh_firm',data)),/firm has no feed/);

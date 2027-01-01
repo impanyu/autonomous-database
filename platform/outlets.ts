@@ -2,7 +2,7 @@ import type {Db,Row} from './db';import type {Caller} from './layers';
 // Outlets: where the platform sends word out — a channel of a chat (Slack, Discord), an address that takes a POST
 // (a webhook), or letters by mail (SMTP). An outlet is a resource of kind outlet that an administrator sets up, and
 // it is a fixed place: who receives is written in the outlet, never given by the one who sends. So a job or an agent
-// of the way out can say something to "the owners" or "the sales channel" and to no one else.
+// of the presentation layer can say something to "the owners" or "the sales channel" and to no one else.
 //   - chat and webhook: the address to post to is itself a secret, so it is kept where the platform is started and
 //     the outlet names it (key_name); provider says how the words are put: slack, discord, or webhook (plain JSON).
 //   - mail: where is the mail server (smtps://smtp.example.com:465, or smtp://…:587 which is made secure before

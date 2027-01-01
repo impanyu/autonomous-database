@@ -19,7 +19,7 @@ const FINDING=`class finding {
   detail: json "The numbers and ids behind it"
   found_by: text, indexed "The job that found it"
 }`;
-// What the refinery found, as the data layer keeps it for the way out.
+// What the refinery found, as the data layer keeps it for the presentation layer.
 const INSIGHT=`class insight {
   @layer data
   @means "Something the refinery worked out, kept in the data layer so that pages show it and outlets send it: of what kind, about which class and object, said in a sentence"
@@ -98,7 +98,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
   params:[{key:'source',type:'ref',of:'source',means:'The source to watch.',required:true},{key:'operation',type:'text',means:'Which of its operations.',required:true},{key:'params',type:'json',means:'The parameters it is asked with.',default:{}},{key:'least',type:'number',means:'The fewest rows it should give.',default:1},{key:'columns',type:'list',means:'Columns that must be there.',default:[]}],
   script:`let got = null\ntry { got = source.ask({id: p.source, operation: p.operation, params: p.params, limit: 500}) } catch (e) { stop(p.source + "." + p.operation + " does not answer: " + str(e), {source: p.source}) }\nlet have = []\nif (len(got.rows) > 0) { have = keys(got.rows[0]) }\nlet missing = []\nfor (c of p.columns) { if (!contains(have, c)) { push(missing, c) } }\nif (len(got.rows) < p.least) { stop(p.source + "." + p.operation + " gave " + str(len(got.rows)) + " rows, fewer than " + str(p.least), {columns: have}) }\nif (len(missing) > 0) { stop(p.source + "." + p.operation + " no longer gives " + join(missing, ", "), {columns: have}) }\nreturn {rows: len(got.rows), columns: have}`},
  {id:'data.insights',layer:'data',every:'1d',classes:INSIGHT,title:'What the refinery found, kept in the data layer',
-  means:'Brings the refinery\'s findings into the data layer as the class insight — customers to win back, items to order again, outliers, trends — so that pages show them and outlets send them: the way out reads the data layer only. What the refinery no longer finds is taken away. (The numbers behind one kind of finding come in by a feed of their own: {from: "finding", where: {kind: …}, map: {…: "detail.…"}}.)',
+  means:'Brings the refinery\'s findings into the data layer as the class insight — customers to win back, items to order again, outliers, trends — so that pages show them and outlets send them: the presentation layer reads the data layer only. What the refinery no longer finds is taken away. (The numbers behind one kind of finding come in by a feed of their own: {from: "finding", where: {kind: …}, map: {…: "detail.…"}}.)',
   params:[],
   script:`let have = feed.list({where: {class: "insight"}, limit: 5}).rows\nif (len(have) == 0) {\n  feed.create({id: "insights", data: {class: "insight", from: "finding", map: {kind: "kind", about: "about", subject: "subject", says: "says"}, removes: true}, reason: "what the refinery found, kept for pages and outlets"})\n}\nlet r = feed.run({id: "insights"})\nif (r.ok == false) { stop("the findings could not be brought in: " + str(r.problem), {}) }\nreturn {created: r.created, updated: r.updated, same: r.same, insights: insight.list({count: true, limit: 1}).total}`},
  {id:'data.read_links',layer:'data',on:[{on:'{{class}}.changed',action:'create'},{on:'{{class}}.changed',action:'update',field:'{{url}}'}],title:'Each address kept is read and summed up',

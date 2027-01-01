@@ -6,7 +6,7 @@ import type {Db,Row} from './db';import type {Caller,Layer} from './layers';
 // no network, no database. What a run gives back is shown to it, and it goes on until it says the work is done or
 // gives it back.
 //
-// It is the same for every layer: what makes an agent the data layer's or the way in's is the layers it works in.
+// It is the same for every layer: what makes an agent the data layer's or the source layer's is the layers it works in.
 // With no model serving "think", or with agents turned off (PLATFORM_AGENTS is not "on"), no agent takes work: the
 // queue waits, and the platform goes on as a system of programs and people.
 export const LANGUAGE=`The platform's language, in short:
@@ -45,7 +45,7 @@ A class that people fill in by hand on a page (a request logged, a note, a signa
 A class gets data from a source through a feed, an object of class feed:
   feed.create({id: "holiday-jp", data: {class: "holiday", source: "nager_date", operation: "holidays", params: {country: "JP", year: 2026}, key: "date", map: {on_day: "date"}, every: "30d"}, reason: "…"})
   feed.run({id: "holiday-jp"})                                        // map is field ← column, where the names differ
-What the refinery works out (objects of its own classes, such as finding) is not read by the way out: it enters the
+What the refinery works out (objects of its own classes, such as finding) is not read by the presentation layer: it enters the
 data layer the same way, through a feed of the data layer that takes from the refinery's class —
   feed.create({id: "port-trends", data: {class: "port_trend", from: "finding", where: {kind: "trend"}, map: {port: "subject", slope: "detail.slope"}, removes: true, every: "1d"}, reason: "…"})
 — and pages show the data layer's class. So: refine works out, data takes it in (a class and a feed), io_out shows it.
@@ -82,7 +82,7 @@ the data), io_out (what people and programs outside are given), audit (checks th
 Work in small steps and look at what each did: after a class is defined, read it; after a feed has run, count
 (<class>.list({count: true, limit: 1})). Say what is missing rather than make something up: a value that no source
 gave is left empty.`;
-// What only the way in does: finding, describing and trying sources, and reading files.
+// What only the source layer does: finding, describing and trying sources, and reading files.
 const WAY_IN=`source.library({q: "ports"}) finds sources already studied and source.install({ids: ["…"]}) brings one in: look there first.
 A source that is not in the library is described, not programmed (the io_in layer): where it is, under what licence,
 and its operations — each an address and what it answers. The platform asks it and reads the answer as rows:
@@ -119,7 +119,7 @@ means the newest sent under it: a job that keeps a class in step with a file nam
 (job.install({id: "data.from_file", params: {class: "order", file: "orders.csv", key: "order_no"}}) is that job;
 for a workbook, one a sheet: params {…, how: {sheet: "Invoices"}}, name: "invoices").`;
 const NOT_WAY_IN=`Sources and files are kept by the io_in layer: what must come in from outside that no source here gives is asked of it (a request).`;
-// What only the way out does: pages.
+// What only the presentation layer does: pages.
 const WAY_OUT=`What people are shown is a page (the io_out layer): blocks, each one read of a class, which the reader may search and narrow:
   page.create({id: "drug_lookup", reason: "staff look drugs up", data: {title: "Drug lookup", means: "Find an approved drug by name, ingredient or maker", audience: "staff", blocks: [
     {title: "Find a drug", class: "drug", fields: ["name", "ingredient", "maker", "approved"], search: true, filters: ["form"], sort: "name", limit: 50},

@@ -37,8 +37,8 @@ test('an outlet is a fixed place an administrator sets up; what may not be said 
  assert.equal(JSON.stringify(l).includes('127.0.0.1'),false);assert.equal(l.rows[1].receivers,2);      // what each is for, never where it goes
 });
 
-test('word is sent out by the way out only, in the form each place takes, and no more than its ceiling a day',async()=>{
- await assert.rejects(()=>call(refine,'outlet.send',{to:'sales_channel',subject:'x',text:'y'}),/io_out|way out|not open|layer/);
+test('word is sent out by the presentation layer only, in the form each place takes, and no more than its ceiling a day',async()=>{
+ await assert.rejects(()=>call(refine,'outlet.send',{to:'sales_channel',subject:'x',text:'y'}),/io_out|presentation layer|not open|layer/);
  await assert.rejects(()=>call(out,'outlet.send',{to:'nobody',subject:'x',text:'y'}),/No outlet "nobody"/);
  await assert.rejects(()=>call(out,'outlet.send',{to:'sales_channel',subject:'',text:'y'}),/subject is what it is about/);
  await assert.rejects(()=>call(out,'outlet.send',{to:'sales_channel',subject:'x'}),/nothing to send/);
@@ -88,7 +88,7 @@ test('ready-made jobs send a class\'s rows — and what the refinery found, once
  posted.length=0;const wk=await call(out,'job.run',{id:'io_out.weekly_today'});assert.equal(wk.error,undefined,JSON.stringify(wk).slice(0,500));assert.equal(wk.returned.rows,2);assert.deepEqual(posted[0].body.rows.map(x=>x.title),['new one','older']);assert.match(posted[0].body.text,/^2 shown, from \d{4}-\d\d-\d\d to \d{4}-\d\d-\d\d\.$/);
  const o1=await call(out,'outlet.send',{to:'ops_hook2',subject:'Quake',text:'M6 near Lima',once:'quake us7000'});const o2=await call(out,'outlet.send',{to:'ops_hook2',subject:'Quake',text:'M6 near Lima',once:'quake us7000'});assert.deepEqual([o1.sent,o2.sent,posted.length],[true,false,2]);
  posted.length=1;
- // what the refinery found reaches the way out through the data layer: kept there as insights, then sent like any rows
+ // what the refinery found reaches the presentation layer through the data layer: kept there as insights, then sent like any rows
  const data=layers.callerFor('data','agent:data');
  await call(boss,'finding.create',{reason:'found',items:[{id:'w1',data:{kind:'win back',about:'customer',subject:'c1',says:'Ana has not bought for 90 days (usually every 30)'}},{id:'t1',data:{kind:'trend',about:'sale',subject:'all',says:'sales rise'}}]});
  await assert.rejects(()=>call(out,'finding.list',{}),/not reached|no class|layer/);

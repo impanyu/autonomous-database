@@ -24,7 +24,7 @@ test.after(async()=>{server.close();await db.close();});
 const OPS={stock:{path:'/v1/stock',means:'What is in stock',rows:'data.items',params:[{name:'min',means:'Only with at least this many'}]},one:{path:'/v1/stock/{code}',rows:'data.items',params:[{name:'code',required:true}]},
  makers:{path:'/v1/makers.csv',format:'csv'},many:{path:'/v1/many'},hidden:{path:'/private/list'},broken:{path:'/v1/broken'}};
 
-test('a source is described by the way in: its address, its licence, its operations — and what may not be said is refused',async()=>{
+test('a source is described by the source layer: its address, its licence, its operations — and what may not be said is refused',async()=>{
  const bad=(data,re)=>assert.rejects(()=>call(ina,'source.create',{id:'bad',data,reason:'a source'}),re);
  await bad({base:'http://example.org'},/reached over https/);
  await bad({base:'https://user:pw@example.org'},/an address only/);
@@ -35,7 +35,7 @@ test('a source is described by the way in: its address, its licence, its operati
  await bad({base:'https://example.org',operations:{list:{path:'/a/{id}'}}},/names \{id\}, which is not among its params/);
  const r=await call(boss,'source.create',{id:'warehouse',data:{title:'Warehouse stock',base,operations:OPS,pace_ms:0,fresh_s:0,key_name:'TEST_SOURCE_KEY',key_in:'header:X-Api-Key'},reason:'the warehouse answers over the web'});
  assert.equal(r.created,true);
- await assert.rejects(()=>call(dana,'source.create',{id:'mine',data:{base:'https://example.org'},reason:'not my layer'}),/layer/);          // the data layer does not write the way in
+ await assert.rejects(()=>call(dana,'source.create',{id:'mine',data:{base:'https://example.org'},reason:'not my layer'}),/layer/);          // the data layer does not write the source layer
 });
 test('asking a source: rows with where they came from; parameters are checked; nothing is stored by asking',async()=>{
  const r=await call(dana,'source.ask',{id:'warehouse',operation:'stock'});
@@ -75,7 +75,7 @@ test('a feed, written by the data layer, says which class the rows become; runni
  await bad({class:'part',source:'warehouse',operation:'stock',map:{label:'title'}},/"label", which is not a field of part/);
  await bad({class:'part',source:'warehouse',operation:'stock',every:'sometimes'},/how often it runs/);
  await bad({class:'source',source:'warehouse',operation:'stock'},/fills a class of the data layer/);
- await assert.rejects(()=>call(ina,'feed.create',{id:'x',data:{class:'part',source:'warehouse',operation:'stock'},reason:'not my layer'}),/layer/);   // the way in does not say what its rows become
+ await assert.rejects(()=>call(ina,'feed.create',{id:'x',data:{class:'part',source:'warehouse',operation:'stock'},reason:'not my layer'}),/layer/);   // the source layer does not say what its rows become
  await call(dana,'feed.create',{id:'part-from-warehouse',data:{class:'part',source:'warehouse',operation:'stock',map:{name:'title'},key:'code',every:'1h'},reason:'parts come from the warehouse'});
  const dry=await call(dana,'feed.run',{id:'part-from-warehouse',dry:true});assert.equal(dry.ok,true,JSON.stringify(dry));assert.equal(dry.created,2);assert.equal((await call(dana,'part.list',{})).rows.length,0);
  const first=await call(dana,'feed.run',{id:'part-from-warehouse'});assert.deepEqual([first.ok,first.created,first.updated,first.same],[true,2,0,0],JSON.stringify(first));
@@ -126,7 +126,7 @@ test('a library brings sources written in code: installed on request, answered t
   const r=await exits.http.json(base+'/v1/stock',{noCache:true});return {source:'Depot stock',rows:r.data.items.filter(x=>x.count<params.below).map(x=>({code:x.code,title:x.title,left:x.count}))};}}}});
  const lib=await call(dana,'source.library',{});assert.deepEqual(lib.rows.map(r=>[r.id,r.installed,r.operations]),[['depot',false,['low']]]);
  assert.equal((await call(dana,'source.library',{q:'nothing like it'})).total,0);
- await assert.rejects(()=>call(dana,'source.install',{ids:['depot']}),/layer|not one of|cannot/i);                                        // the way in installs its sources
+ await assert.rejects(()=>call(dana,'source.install',{ids:['depot']}),/layer|not one of|cannot/i);                                        // the source layer installs its sources
  await assert.rejects(()=>call(ina,'source.install',{ids:['nope']}),/The library has no source "nope"/);
  assert.deepEqual(await call(ina,'source.install',{ids:['depot']}),{created:1,updated:0,same:0});assert.deepEqual(await call(ina,'source.install',{ids:['depot']}),{created:0,updated:0,same:1});
  assert.equal((await call(dana,'source.library',{})).rows[0].installed,true);
