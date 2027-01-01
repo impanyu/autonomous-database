@@ -40,6 +40,8 @@ function termsOf(text:string):string[]{const out:string[]=[];
   if(CJK.test(part)){const cs=[...part];if(cs.length===1){if(!ZH_STOP.has(cs[0]))out.push(cs[0]);}else for(let i=0;i+1<cs.length;i++)if(!ZH_STOP.has(cs[i])&&!ZH_STOP.has(cs[i+1]))out.push(cs[i]+cs[i+1]);}
   else if(part.length>1&&!STOP.has(part)&&!/^\d+$/.test(part))out.push(part);}
  return out;}
+// A name and a word of saying, just before a quotation.
+const SAID=new RegExp('(?:^|[\\s,，.。;；!！?？(（”"」』»])(?:((?:\\p{Lu}[\\p{L}.\'’-]*)(?: \\p{Lu}[\\p{L}.\'’-]*){0,3}) (?:said|says|wrote|writes|added|adds|asked|asks|replied|notes|noted)[,:]?|(['+C+']{2,12}?)(?:说道|表示|指出|认为|写道|强调|补充说|补充|回答|说|称)[，,:：])[ \\t]*$','u');
 const counted=(list:string[]):Map<string,number>=>{const m=new Map<string,number>();for(const w of list)m.set(w,(m.get(w)||0)+1);return m;};
 // Code is not prose: what stands in ``` fences or `ticks` is blanked (the lines and places of the rest kept).
 const noCode=(t:string):string=>t.replace(/```[\s\S]*?```|`[^`\n]*`/g,m=>m.replace(/[^\n]/g,' '));
@@ -184,7 +186,7 @@ export const KNOW:Record<string,Tool>={
      tasks.push({text:ids[i],line:n+1,task:body,done:isDone,depth:Math.floor(m[1].replace(/\t/g,'  ').length/2)+1,under:under[n],due,who:[...new Set(who)],tags:[...new Set(tags)]});});});
    return {tasks,n:tasks.length,done,open:tasks.length-done,share_done:tasks.length?round(done/tasks.length,4):null,...(today!==null?{overdue}:{})};}},
  // What a text quotes: the words inside “ ”, " ", 「 」, 『 』 or « », and markdown blockquotes (> lines), with the name after a dash.
- 'text.quotes':{args:'{text?, texts?, rows?, field?, id?, least?}',title:'What texts quote: the passages inside quotation marks (“…”, "…", 「…」, 『…』, «…») and the markdown blockquotes (lines beginning with >), in the order written, each with who said it when a dash and a name follow ("— Ada Lovelace", on the same line or as the last line of the blockquote; null when none does) and the text it is in. A passage of fewer than {least} letters (8 unless said; a Chinese character counts as two) is taken for a word in quotes and left. For the sayings in an article gathered as rows — the words exactly as written, nothing reworded',
+ 'text.quotes':{args:'{text?, texts?, rows?, field?, id?, least?}',title:'What texts quote: the passages inside quotation marks (“…”, "…", 「…」, 『…』, «…») and the markdown blockquotes (lines beginning with >), in the order written, each with who said it when a dash and a name follow ("— Ada Lovelace", on the same line or as the last line of the blockquote) or a name and a word of saying stand just before (Ada Lovelace said, "…"; 王经理说：“…”) — null when neither does and the text it is in. A passage of fewer than {least} letters (8 unless said; a Chinese character counts as two) is taken for a word in quotes and left. For the sayings in an article gathered as rows — the words exactly as written, nothing reworded',
   run:a=>{const {texts,ids}=textsOf(a),least=whole(a.least,8,1,1000,'least'),out:Row[]=[];
    const long=(s:string)=>[...s].reduce((n,c)=>n+(CJK.test(c)?2:1),0)>=least,dash=/^\s*(?:[—–―]{1,2}|--)\s*(.+?)\s*$/,name=(s:string)=>s.replace(/[*_]/g,'').trim();
    texts.forEach((t,i)=>{const lines=t.split(/\r?\n/),hits:{at:number;quote:string;who:string|null;kind:string}[]=[];let off=0,block:string[]|null=null,blockAt=0;const rest:string[]=[];
@@ -192,7 +194,9 @@ export const KNOW:Record<string,Tool>={
     for(const l of lines){const m=/^\s{0,3}>+\s?(.*)$/.exec(l);if(m){if(!block){block=[];blockAt=off;}block.push(m[1].replace(/^(?:>\s?)+/,''));rest.push(' '.repeat(l.length));}else{close();rest.push(l);}off+=l.length+1;}close();
     const plainText=rest.join('\n');
     for(const m of plainText.matchAll(/“([^“”]{1,2000})”|"([^"\n]{1,2000})"|「([^「」]{1,2000})」|『([^『』]{1,2000})』|«([^«»]{1,2000})»/g)){const quote=(m[1]??m[2]??m[3]??m[4]??m[5]).replace(/\s+/g,' ').trim();if(!long(quote))continue;
-     const after=/^[,，.。]?[ \t]*(?:[—–―]{1,2}|--)[ \t]*([^\n,，.。;；:：()（）]{1,60})/.exec(plainText.slice((m.index as number)+m[0].length,(m.index as number)+m[0].length+80));hits.push({at:m.index as number,quote,who:after?name(after[1])||null:null,kind:'inline'});}
+     const after=/^[,，.。]?[ \t]*(?:[—–―]{1,2}|--)[ \t]*([^\n,，.。;；:：()（）]{1,60})/.exec(plainText.slice((m.index as number)+m[0].length,(m.index as number)+m[0].length+80));// …or when a name and a word of saying stand just before it: Ada Lovelace said, "…" — 王经理说：“…”
+     const lead=after?null:SAID.exec(plainText.slice(Math.max(0,(m.index as number)-80),m.index as number));
+     hits.push({at:m.index as number,quote,who:after?name(after[1])||null:lead?name(lead[1]??lead[2])||null:null,kind:'inline'});}
     for(const h of hits.sort((x,y)=>x.at-y.at))out.push({text:ids[i],quote:h.quote,who:h.who,kind:h.kind});});
    return {quotes:out,n:out.length,with_a_name:out.filter(q=>q.who).length};}},
  // The names a set of texts keeps using: runs of capitalised words, acronyms (with what they stand for where the text says), titles in 《》.

@@ -43,3 +43,7 @@ test('Chinese words sort texts into kinds, widen a query, and Chinese dates and 
  const e=(await t('text.extract',{values:['电话13812345678，2027年1月10日到货，另见 2026-12-01 和 555-123-4567，编号202701101234567'],what:['phone','date']})).found[0];
  assert.deepEqual(e.date,['2027年1月10日','2026-12-01']);assert.ok(e.phone.includes('13812345678')&&e.phone.some(p=>p.includes('123-4567')));assert.ok(!e.phone.some(p=>/^2027/.test(p)),'a long number is not a phone: '+e.phone);
 });
+test('who said a quote, when a name and a word of saying stand before it',async()=>{
+ const q=(await t('text.quotes',{text:'会后，王经理说：“本月客流稳定，销售额同比增长。”李娜表示：“冷柜下周检修完毕。”\nAda Lovelace said, "The engine weaves algebraic patterns." Then came "a quote with nobody before it" and “a saying of some length” — Grace Hopper'})).quotes;
+ assert.deepEqual(q.map(x=>x.who),['王经理','李娜','Ada Lovelace',null,'Grace Hopper']);
+});

@@ -71,7 +71,7 @@ test('a page\'s contents, its sections, its head, its tasks',()=>{
 
 test('what a text quotes, a table written in it',()=>{
  const q=t('text.quotes',{text:'“The best way to predict the future is to invent it.” — Alan Kay\n\nHe said "ok" and left.\n\n> Simplicity is prerequisite\n> for reliability.\n> — *Edsger Dijkstra*\n\n孔子说：「学而时习之」。'});
- assert.deepEqual(q,{quotes:[{text:1,quote:'The best way to predict the future is to invent it.',who:'Alan Kay',kind:'inline'},{text:1,quote:'Simplicity is prerequisite for reliability.',who:'Edsger Dijkstra',kind:'block'},{text:1,quote:'学而时习之',who:null,kind:'inline'}],n:3,with_a_name:2});
+ assert.deepEqual(q,{quotes:[{text:1,quote:'The best way to predict the future is to invent it.',who:'Alan Kay',kind:'inline'},{text:1,quote:'Simplicity is prerequisite for reliability.',who:'Edsger Dijkstra',kind:'block'},{text:1,quote:'学而时习之',who:'孔子',kind:'inline'}],n:3,with_a_name:3});
  assert.equal(t('text.quotes',{text:'He said "ok" and left.',least:2}).quotes[0].quote,'ok');
  assert.throws(()=>t('text.quotes',{text:'x',least:0}),/least is a whole number/);
  const m=t('text.table',{text:'Prices:\n\n| Item | Price | Code |\n|:--|--:|---|\n| Tea | 3.5 | 007 |\n| 咖啡 | 1,200 | |\n\nand\n\n| a | b |\n|---|---|\n| 1 | x \\| y |'});
