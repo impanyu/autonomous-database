@@ -94,6 +94,12 @@ export function valueAs(v:unknown,type:Column['type'],hint?:Hint):unknown{
  if(type==='date')return dateOf(s,hint?.date)??s;
  if(type==='flag')return YES.includes(s.toLowerCase());return s;
 }
+// The last line of a table, when it adds the table up — it begins "Total" (合计, Summe …) and holds
+// a number: taken off the rows, and said. Two rows are too few to tell.
+export function closing(body:unknown[][]):string|undefined{
+ const last=body[body.length-1];if(body.length<3||!last)return undefined;const cell=(c:unknown)=>c===null||c===undefined?'':String(c).trim();
+ const f=last.findIndex(c=>cell(c)!=='');if(f<0||f>1||!TOTAL.test(cell(last[f]))||!last.some((c,i)=>i!==f&&(typeof c==='number'||numberOf(cell(c))!==null)))return undefined;
+ body.pop();return 'The last line ("'+cell(last[f])+'") adds the table up and is not taken as a row.';}
 export function readTable(bytes:Uint8Array,name='',sep?:string):Table{
  const src=text(bytes),lead=src.trimStart()[0];
  if(lead==='['||(lead==='{'&&!/\.(jsonl|ndjson)$/i.test(name)&&!/^\s*\{[^\n]*\}\s*\n\s*\{/.test(src))){
@@ -109,7 +115,7 @@ export function readTable(bytes:Uint8Array,name='',sep?:string):Table{
  const first=cells[0],header=!first.some(c=>NUM.test(c.trim()))&&first.some(c=>c.trim()!=='');
  const columns=keysOf(header?first:first.map(()=>'')),body=header?cells.slice(1):cells;
  // A last line that begins "Total" and leaves cells empty adds the table up: it is passed over, and said.
- let left:string|undefined;{const last=body[body.length-1];if(body.length>=3&&last){const f=last.findIndex(c=>c.trim()!=='');if(f>=0&&f<=1&&TOTAL.test(last[f].trim())&&last.some((c,i)=>i!==f&&NUM.test(c.trim().replace(/^[$€£¥]/,'')))){left='The last line ("'+last[f].trim()+'") adds the table up and is not taken as a row.';body.pop();}}}
+ const left=closing(body);
  return {format:'csv',separator,columns,rows:body.map(r=>Object.fromEntries(columns.map((k,i)=>[k,r[i]??'']))),...(left?{left_out:left}:{}),...(header?{names:Object.fromEntries(columns.map((k,i)=>[k,String(first[i]??'').trim()]))}:{})};
 }
 // A row that holds objects is laid flat: {region: {id, value}} gives the columns region_id and region_value (three
@@ -127,7 +133,9 @@ export function columnsOf(t:Table):Column[]{
  return t.columns.map(key=>{const raw=t.rows.map(r=>r[key]).filter(v=>v!==null&&v!==undefined&&String(v).trim()!=='');
   const all=raw.filter(v=>typeof v==='string').map(v=>(v as string).trim()),said=all.filter(v=>!NOTHING.test(v)),strings=said.length?said:all,given=raw.length-(all.length-strings.length);
   const hint=hintOf(strings);
-  const type:Column['type']=raw.length&&raw.every(v=>typeof v==='number')?'number':raw.length&&raw.every(v=>typeof v==='boolean')?'flag':strings.length===given?typeOf(strings):'text';
+  // what stands for nothing (a dash, N/A) among values a sheet already keeps as numbers or yes/no does not make the column a text
+  const typed=raw.filter(v=>!(typeof v==='string'&&NOTHING.test(v.trim())&&said.length<all.length)),some=typed.length>0;
+  const type:Column['type']=some&&typed.every(v=>typeof v==='number')?'number':some&&typed.every(v=>typeof v==='boolean')?'flag':strings.length===given?typeOf(strings):'text';
   return {key,name:t.names?.[key]||key,type,filled:raw.length,distinct:new Set(raw.map(v=>typeof v==='object'?JSON.stringify(v):String(v))).size,sample:raw.slice(0,3).map(v=>valueAs(v,type,hint))};});
 }
 // The column that names each row: filled in every row, different in every row; one called id (or ending in _id) first.

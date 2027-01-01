@@ -8,7 +8,7 @@
 //   pdf, docx, text    the words, line by line (a table of a Word file too)
 //   zip, gz            what is inside, read in turn
 // No model is asked, and nothing is run: bytes in, rows out.
-import {readTable,type Table} from './formats';
+import {readTable,closing,type Table} from './formats';
 import {inflateRawSync,gunzipSync} from 'node:zlib';
 type Row=Record<string,unknown>;
 export const KINDS=['csv','json','jsonl','xml','xlsx','html','pdf','docx','text','zip'] as const;
@@ -87,8 +87,9 @@ function fromGrid(grid:unknown[][],format:string):Table{
  const first=grid[hi],header=first.every(c=>typeof c!=='number'&&!(c instanceof Date))&&filled(first)>0&&grid.slice(hi+1).some(r=>filled(r)>0);   // a header has rows under it
  const names=Array.from({length:width},(_,i)=>header?String(first[i]??'').trim():'');
  const body=(header?grid.slice(hi+1):grid.slice(hi)).filter(r=>filled(r)>0);
+ const left=closing(body);
  const t=ofObjects(body.map(r=>Object.fromEntries(names.map((n,i)=>[n||'column_'+(i+1),r[i]??null]))),format);
- return t;
+ return left?{...t,left_out:left}:t;
 }
 
 // ── xlsx: a zip of XML — the sheets, the texts they share, and which cells are dates ──

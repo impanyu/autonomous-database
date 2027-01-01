@@ -142,3 +142,12 @@ test('a source that is only described reads pages, feeds, workbooks, zips and PD
  await assert.rejects(o.callTool(db,layers.callerFor('io_in','user:ina'),'source.create',{id:'poster',data:{base,operations:{x:{path:'/x',post:{}}}},reason:'to try'}),/posts is described by an administrator/);
  assert.ok(await o.callTool(db,layers.callerFor('io_in','user:ina'),'source.create',{id:'reader',data:{base,operations:{x:{path:'/list',read:'links',pages:{param:'page'}}}},reason:'to try'}));
 });
+test('a sheet headed in Chinese with a title above and a total below: the headings are kept, the total is not a row, a dash is nothing',async()=>{
+ const f=await at('formats');const s=t=>'<c t="inlineStr"><is><t>'+t+'</t></is></c>',n=(v,st)=>'<c'+(st?' s="1"':'')+'><v>'+v+'</v></c>',row=cs=>'<row>'+cs.join('')+'</row>';
+ const wb=zip([['[Content_Types].xml','<Types/>'],['xl/workbook.xml','<workbook xmlns:r="x"><sheets><sheet name="销售" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+  ['xl/_rels/workbook.xml.rels','<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'],['xl/styles.xml','<styleSheet><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>'],
+  ['xl/worksheets/sheet1.xml','<worksheet><sheetData>'+row([s('2026年一季度销售报表')])+row([s('门店'),s('日期'),s('销售额'),s('备注')])+row([s('北京店'),n(46027,1),n(1200.5),s('N/A')])+row([s('上海店'),n(46028,1),n(900),s('促销')])+row([s('广州店'),n(46029,1),s('-'),s('—')])+row([s('合计'),'<c/>',n(2100.5),'<c/>'])+'</sheetData></worksheet>']]);
+ const t=await r.read(wb,'销售.xlsx'),c=f.columnsOf(t);
+ assert.deepEqual(c.map(x=>[x.key,x.name,x.type]),[['column_1','门店','text'],['column_2','日期','date'],['column_3','销售额','number'],['column_4','备注','text']]);
+ assert.equal(t.rows.length,3);assert.match(t.left_out,/合计/);assert.deepEqual(c[2].sample,[1200.5,900,undefined]);
+});
