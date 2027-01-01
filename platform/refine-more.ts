@@ -56,6 +56,7 @@ void UNITS;
 // ── words ──
 const STOP=new Set('a an and are as at be been but by can could did do does for from had has have he her his i if in into is it its may me more most my no nor not of on or our out she so some such than that the their them then there these they this those to too was we were what when where which who why will with would you your about above after again all also am any because before being below between both down during each few further here how itself just off once only other over own same should through under until up very while s t don now than'.split(' '));
 const wordsIn=(s:string):string[]=>plain(s).split(' ').filter(Boolean);
+const HAN=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,HAN_RUNS=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+|[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu,HAN_STOP=new Set([...'的了是在和也就都而及与或着吗呢吧啊把被这那我你他她它们']);
 const FIND:Record<string,RegExp>={
  email:/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g,
  url:/https?:\/\/[^\s<>"')\]]+[^\s<>"')\].,;:!?]/g,
@@ -311,7 +312,13 @@ export const MORE:Record<string,Tool>={
     return s.replace(/[ \t\u00a0]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim();};
    if(a.rows!==undefined&&typeof a.field==='string'){const f=a.field as string;return {rows:rowsOf(a).map(r=>({...r,[f]:one(r[f])}))};}return {texts:valuesOf(a).map(one)};}},
  'text.keywords':{args:'{values?, rows?, field?, top?, words?, by?}',title:'The words a set of texts is about: the commonest words (little words such as "the" and "of" left out), with how many texts each is in — or pairs of words ({words: 2}) or triples. With rows and {by}, the words that mark each group out from the others',
-  run:a=>{const top=int(a,'top',20,1,200),nw=int(a,'words',1,1,3);const terms=(v:unknown):Set<string>=>{const w=wordsIn(String(v??'').slice(0,200000)).filter(x=>x.length>1&&!/^\d+$/.test(x));const out=new Set<string>();
+  run:a=>{const top=int(a,'top',20,1,200),nw=int(a,'words',1,1,3);const terms=(v:unknown):Set<string>=>{const out=new Set<string>();
+     // Chinese and Japanese write no spaces: a run of them is read as every two characters that stand together (four for
+     // pairs of words, six for triples), those with a particle in them left out — as text.distinctive reads them.
+     const w:string[]=[];for(const x of wordsIn(String(v??'').slice(0,200000)))for(const part of x.match(HAN_RUNS)||[]){
+      if(!HAN.test(part)){w.push(part);continue;}const cs=[...part],n=nw*2;for(let i=0;i+n<=cs.length;i++){const g=cs.slice(i,i+n);if(!g.some(ch=>HAN_STOP.has(ch)))out.add(g.join(''));}}
+     const ws=w.filter(x=>x.length>1&&!/^\d+$/.test(x));return latin(ws,out);};
+    const latin=(w:string[],out:Set<string>):Set<string>=>{
      for(let i=0;i+nw<=w.length;i++){const g=w.slice(i,i+nw);if(STOP.has(g[0])||STOP.has(g[nw-1])||(nw===1&&g[0].length<3))continue;out.add(g.join(' '));}return out;};
    const count=(vs:unknown[]):Map<string,number>=>{const m=new Map<string,number>();for(const v of vs)for(const t of terms(v))m.set(t,(m.get(t)||0)+1);return m;};
    if(a.by!==undefined){const by=fields(a,'by'),f=field(a,'field'),rows=rowsOf(a);const all=count(rows.map(r=>r[f])),N=rows.length;

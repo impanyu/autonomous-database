@@ -71,8 +71,12 @@ const snip=(s:string,order:string[],size:number,open:string,close:string):{snipp
  for(let i=0;i<hits.length;i++){while(j<hits.length&&(j===i||hits[j].end<=hits[i].at+size)){c.set(hits[j].w,(c.get(hits[j].w)||0)+1);j++;}
   const sc=c.size*1e6+(j-i);if(sc>bestScore){bestScore=sc;best=i;bestJ=j;}const w=hits[i].w,n=(c.get(w)||0)-1;if(n<=0)c.delete(w);else c.set(w,n);}
  const first=hits[best],last=hits[bestJ-1],span=Math.max(size,last.end-first.at);let start=Math.max(0,first.at-Math.floor((span-(last.end-first.at))/2)),end=Math.min(s.length,start+span);start=Math.max(0,Math.min(start,end-span));
- while(start>0&&start<first.at&&!/\s/.test(s[start-1]))start++;while(end<s.length&&end>last.end&&!/\s/.test(s[end]))end--;
- let out='',at=start,n=0;const seen=new Set<string>();for(const h of hits)if(h.at>=start&&h.end<=end){out+=s.slice(at,h.at)+open+s.slice(h.at,h.end)+close;at=h.end;n++;seen.add(h.w);}out+=s.slice(at,end);
+ // cut at whole words — in a script written without spaces every character is one, so the passage is cut anywhere
+ const lone=(i:number):boolean=>i>0&&i<s.length&&(CJK.test(s[i-1])||CJK.test(s[i])||/[\u3000-\u303F\uFF00-\uFFEF]/.test(s[i-1]));
+ while(start>0&&start<first.at&&!/\s/.test(s[start-1])&&!lone(start))start++;while(end<s.length&&end>last.end&&!/\s/.test(s[end])&&!lone(end))end--;
+ let out='',at=start,n=0;const seen=new Set<string>();let inMark=false;for(const h of hits)if(h.at>=start&&h.end<=end){
+  // (words found that stand side by side — the characters of a Chinese word — are marked as one)
+  if(inMark&&h.at===at)out+=s.slice(h.at,h.end);else{if(inMark)out+=close;out+=s.slice(at,h.at)+open+s.slice(h.at,h.end);inMark=true;}at=h.end;n++;seen.add(h.w);}if(inMark)out+=close;out+=s.slice(at,end);
  return {snippet:(start>0?'…':'')+out.trim()+(end<s.length?'…':''),found:order.filter(w=>seen.has(w)),hits:n,from:start};};
 
 // Names by their sound. Soundex: the first letter, then three digits for the consonants after it (b f p v 1, c g j k q
