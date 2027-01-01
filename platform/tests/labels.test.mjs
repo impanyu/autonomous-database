@@ -28,10 +28,15 @@ test('a file with headings in Chinese: the class suggested calls its fields by t
  const rows=(await call('person_row.list',{sort:'column_3'})).rows;assert.deepEqual(rows.map(x=>[x.column_1,x.column_3]),[['李娜',89.5],['张伟',1200]]);assert.notEqual(rows[0].id,rows[1].id);
 });
 test('the pages the library lays out for such a class are titled by what its fields are called',async()=>{
- const lib=await call('page.library',{class:'person_row'});const fit=lib.rows.filter(r=>r.fits!==false&&r.ready!==false).map(r=>r.id);assert.ok(fit.length>3,'patterns fit: '+fit.length);
+ // a class of every kind of field, none of whose keys is a word
+ await call('class.define',{reason:'wide',source:'class wide_row {\n  @layer data\n  column_1: text, required, searchable, called "名称"\n  column_2: text, indexed, called "类别"\n  column_3: number, called "金额"\n  column_4: number, called "数量"\n  column_5: date, indexed, called "日期"\n  column_6: flag, called "已完成"\n  column_7: place, called "位置"\n  column_8: list, called "标签"\n  column_9: text, called "说明"\n}'});
+ await call('wide_row.create',{reason:'rows',items:Array.from({length:8},(_,i)=>({id:'w'+i,data:{column_1:'第'+i+'项',column_2:['甲','乙','丙'][i%3],column_3:100+i*13,column_4:3+i,column_5:'2026-0'+(1+i%4)+'-1'+i,column_6:i%2===0,column_7:{lat:30+i,lon:110+i},column_8:['a','b'],column_9:'这是一段比较长的说明文字，用来让需要长文字的页面也适用。'.repeat(3)}}))});
  let n=0;const bad=[];
- for(const id of fit.slice(0,40)){let r;try{r=await call('page.install',{id,params:{class:'person_row'},name:'pr'+(n++),reason:'to read its titles'});}catch{continue}
+ for(const cls of ['person_row','wide_row']){
+ const lib=await call('page.library',{class:cls});const fit=lib.rows.filter(r=>r.fits!==false&&r.ready!==false).map(r=>r.id);assert.ok(fit.length>3,'patterns fit: '+fit.length);
+ for(const id of fit){let r;try{r=await call('page.install',{id,params:{class:cls},name:'pr'+(n++),reason:'to read its titles'});}catch{continue}
   for(const pg of r.pages||r.made||[]){const got=await call('page.get',{id:pg.id||pg}),d=got.data||got;// ({column_1} in a title is where the object's own value goes, not a word shown)
-  const shown=t=>/column[ _]\d/i.test(String(t||'').replace(/\{[a-z0-9_]+\}/g,''));const walk=b=>{for(const x of b||[]){if(shown(x.title))bad.push(id+': '+x.title);walk(x.blocks)}};if(shown(d.title))bad.push(id+': '+d.title);walk(d.blocks);}}
- assert.ok(n>3);assert.deepEqual(bad,[]);
+  const shown=t=>/column[ _]\d/i.test(String(t||'').replace(/\{[a-z0-9_]+\}/g,''));const WORDS=['title','text','note','empty','label','hint','caption','placeholder','button','means'];const walk=b=>{for(const x of b||[]){for(const k of WORDS)if(shown(x[k]))bad.push(id+' '+k+': '+String(x[k]).slice(0,80));if(x.with&&typeof x.with==='object')for(const k of WORDS)if(typeof x.with[k]==='string'&&/\s/.test(x.with[k])&&shown(x.with[k]))bad.push(id+' with.'+k+': '+x.with[k].slice(0,80));walk(x.blocks)}};if(shown(d.title))bad.push(id+': '+d.title);walk(d.blocks);}}
+ }
+ assert.ok(n>30,'installed '+n);assert.deepEqual(bad,[]);
 });
