@@ -2,6 +2,15 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
+import {PLYLoader} from 'three/addons/loaders/PLYLoader.js';
+// A model is told by how its bytes begin, not by its name: glTF binary, PLY, OBJ (lines of text that begin with v), else STL.
+function modelOf(buf){const head=new TextDecoder().decode(new Uint8Array(buf,0,Math.min(buf.byteLength,4096)));const solid=g=>new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:!!g.attributes.color}));
+ if(head.startsWith('glTF')||head.trimStart().startsWith('{'))return new Promise((ok,no)=>new GLTFLoader().parse(buf,'',g=>ok(g.scene),no));
+ if(head.startsWith('ply'))return Promise.resolve(solid(new PLYLoader().parse(buf)));
+ if(!/^\s*solid\b/.test(head)&&/^v\s+-?[\d.]/m.test(head)&&!/[\x00-\x08]/.test(head))return Promise.resolve(new OBJLoader().parse(new TextDecoder().decode(buf)));
+ return Promise.resolve(solid(new STLLoader().parse(buf)));}
 const tone=(n,fallback)=>{const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return /^#[0-9a-f]{6}$/i.test(v)?v:fallback;};
 const num=v=>{const n=typeof v==='number'?v:Number(v);return isFinite(n)?n:0;};
 function stage(holder){const box=document.createElement('div');box.className='spacebox';holder.appendChild(box);const W=box.clientWidth||720,H=box.clientHeight||440;
@@ -47,11 +56,11 @@ export function scatter3d(holder,b,w,h){const rows=(b.rows||[]).slice(0,20000);i
 export function model(holder,b,w,h){const rows=(b.rows||[]).filter(r=>r[w.src]!==null&&r[w.src]!==undefined&&h.show(r[w.src])!=='').slice(0,4);if(!rows.length)return say(holder,'Nothing here.');
  for(const r of rows){const wrap=document.createElement('div');wrap.className='docwrap';holder.appendChild(wrap);if(w.title){const t=document.createElement('b');t.textContent=h.show(r[w.title]);wrap.appendChild(t);}
   const st=stage(wrap);const src=h.isUrl(r[w.src])?Promise.resolve(h.show(r[w.src])):h.bytesOf(b,r[w.src]).then(f=>f.url);
-  src.then(url=>new GLTFLoader().loadAsync(url)).then(g=>{const obj=g.scene,box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),mid=box.getCenter(new THREE.Vector3()),s=1.6/(Math.max(size.x,size.y,size.z)||1);
+  src.then(url=>fetch(url)).then(r=>{if(!r.ok)throw new Error('not there');return r.arrayBuffer();}).then(modelOf).then(obj=>{const box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),mid=box.getCenter(new THREE.Vector3()),s=1.6/(Math.max(size.x,size.y,size.z)||1);
    // a model that names no colour is white, and one without normals is flat: give it shading, and a tone that shows on the page
    obj.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();for(const m of [].concat(o.material)){m.side=THREE.DoubleSide;if(m.flatShading!==undefined&&!o.geometry.index)m.flatShading=true;if(!m.map&&m.color&&m.color.getHex()===0xffffff&&!o.geometry.attributes.color)m.color.set(0x8fa3b8);m.needsUpdate=true;}});
    obj.position.sub(mid);const hold=new THREE.Group();hold.add(obj);hold.scale.setScalar(s);st.scene.add(hold);})
-   .catch(()=>{st.box.remove();say(wrap,'This model cannot be shown (a .glb file is shown).');});}}
+   .catch(()=>{st.box.remove();say(wrap,'This model cannot be shown (.glb, .stl, .obj and .ply files are shown).');});}}
 
 // Columns standing on a floor: one for each pair of two kinds, as tall as its number.
 export function bars3d(holder,b,w,h){const rows=b.rows||[];if(!rows.length)return say(holder,'Nothing here.');
