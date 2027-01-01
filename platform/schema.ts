@@ -175,6 +175,12 @@ end $f$`,
   `create index if not exists model_jobs_waiting on model_jobs(model, created_at) where status='queued'`,
   `create table if not exists model_workers(id text primary key, models text[] not null default '{}', paths text[] not null default '{}', info jsonb not null default '{}', last_seen timestamptz not null default now())`,
  ]},
+ // A run of a program that waits for replies is neither waiting to start nor running: it holds nothing until they are in.
+ {version:13,name:'a piece of work may wait for the replies to what it asked',statements:[
+  'alter table work_tasks drop constraint if exists work_tasks_status_check',
+  `alter table work_tasks add constraint work_tasks_status_check check (status in ('queued','running','waiting','done','failed','returned','cancelled'))`,
+  `create index if not exists work_tasks_waits on work_tasks using gin ((payload->'waits'->'ids')) where status = 'waiting'`,
+ ]},
 ];
 export async function migratePlatform(db:Db):Promise<{applied:number[];version:number}>{
  await db.query('create table if not exists platform_schema(version integer primary key, name text not null, applied_at timestamptz not null default now())');

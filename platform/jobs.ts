@@ -1,5 +1,5 @@
 import {authored,type Db as EntityDb,type Queryable} from './db';
-import {check,run,type RunResult,type Value} from './language/interpreter';
+import {check,run,type RunResult,type Value,type Journal} from './language/interpreter';
 import {callerFor,LAYERS,type Layer} from './layers';import {installed,operationsFor,agentsOf,queuesOf} from './application';
 // Jobs: stored scripts with triggers. One runner and one dispatcher serve the platform's own programs
 // (./builtin.ts) and the scripts agents write. Three ways a job starts:
@@ -131,7 +131,7 @@ export async function jobQueue(db:EntityDb,id:string){
 // an agent finishes, the result is a message too (task.done / task.failed), so the sender — or any job — can follow up.
 // A message carries the chain that caused it; a chain longer than MAX_CHAIN is refused (a loop).
 export const MAX_CHAIN=8;
-export type Sent={topic:string;message?:number;queued:{agents?:string;task?:string;created?:boolean};jobs:boolean;refused?:string;waits?:string};
+export type Sent={topic:string;message?:number;queued:{agents?:string;program?:string;task?:string;created?:boolean};jobs:boolean;refused?:string;waits?:string};
 // Two ways to send, one message either way:
 //   · no receiver: the message is published; the router delivers a copy to every queue subscribed to its topic
 //     (the agents of the layer that does that kind of work, every job listening) — one to many, by the subscriptions;
@@ -157,11 +157,26 @@ export async function expireMessages(db:EntityDb):Promise<{expired:number}>{
   body:{what:'Messages waited past their time and were taken out of the queues unread ('+KEEP_DAYS.platform+' days for the platform\'s, '+KEEP_DAYS.request+' for requests between agents). Decide what it means: an agent that has too much to do (give it more workers, or less work), or messages that should not be sent.',expired:gone.slice(0,40)}}).catch(()=>null);
  return {expired};
 }
-export async function send(db:Queryable,m:{topic:string;to?:string;target?:string;body?:Row;priority?:number;from?:string;chain?:number;notWithinDays?:number;parent?:string|null}):Promise<Sent>{
+export async function send(db:Queryable,m:{topic:string;to?:string;target?:string;body?:Row;priority?:number;from?:string;chain?:number;notWithinDays?:number;parent?:string|null;writes?:readonly string[]}):Promise<Sent>{
  const topic=String(m.topic||'').trim();if(!/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/.test(topic))throw new Error('A message topic is lowercase words joined by dots or underscores, for example data.changed or class_fields.');
  const chain=Number(m.chain||0)+1;if(chain>MAX_CHAIN)return {topic,queued:{},jobs:false,refused:'this message is the '+chain+'th in a chain of messages causing each other (a loop?)'};
  const target=String(m.target||'');const body=m.body||{};const out:Sent={topic,queued:{},jobs:true};
  const kind=(await installed()).workKinds[topic];
+ // to: a program (its id has a dot: layer.name). The message starts one run of it — each message a run of its own, so
+ // the same program asked twice at once runs twice, each run answering the request that started it. The run is told
+ // {trigger: "call", message: {topic, target, from}, …body}; what it returns is the reply. A program takes messages from
+ // those who write its layer, and from anyone on a topic it listens to ({on: topic} among its triggers).
+ if(m.to&&String(m.to).includes('.')){
+  const job=await getJob(db as EntityDb,String(m.to));if(!job)throw new Error('No program "'+String(m.to)+'". job.list({}) lists the programs.');
+  if(job.status!=='active')throw new Error('The program "'+job.id+'" is paused and takes no messages: nothing was sent.');
+  if(m.writes&&!m.writes.includes(job.layer)&&!job.triggers.some(t=>t.on&&matches(t.on,topic)))throw new Error('The program "'+job.id+'" belongs to the '+job.layer+' layer and does not listen to "'+topic+'": it takes messages from those who write that layer, or on a topic among its triggers ({on: "'+topic+'"}).');
+  const {currentAuthor}=await import('./db');const within=m.parent??currentAuthor()?.task;const parentId=within&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(String(within))?String(within):null;
+  const message=await record(db,{topic,about:target,body,from:m.from||'message',priority:m.priority});
+  const id=String((await db.query<{id:string}>(`insert into work_tasks(kind,pool,target,priority,payload,parent_id,requested_by,messages) values ('call',$1,$2,$3,$4::jsonb,$5::uuid,$6,jsonb_build_array($7::bigint)) returning id`,
+   [job.id,'call:'+message,m.priority??50,JSON.stringify({topic,about:target,body,chain}),parentId,m.from||'message',message])).rows[0].id);
+  if(jobsOn())setTimeout(()=>{void dispatch(db as EntityDb).catch(()=>{});},0);
+  return {topic,message,queued:{program:job.id,task:id,created:true},jobs:true};
+ }
  if(m.to){
   // to: a layer (its agent), one agent by its id, or the people who administer the platform ("admin": a queue no agent
   // takes from; the admin page shows it and an administrator answers there). Only the manager writes to the people.
@@ -176,7 +191,7 @@ export async function send(db:Queryable,m:{topic:string;to?:string;target?:strin
   const {enqueue}=await import('./queue');const own=kind&&kind.pool===pool;
   // What an agent asks for while it works on a piece of work belongs to that piece: when it ends, the asker goes on.
   const {currentAuthor}=await import('./db');const within=m.parent??currentAuthor()?.task;const parentId=within&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(String(within))?String(within):null;
-  if(parentId&&pool!==ADMIN){const asked=Number((await db.query<{n:number}>(`select count(*)::int n from work_tasks where parent_id=$1::uuid`,[parentId])).rows[0]?.n||0);
+  if(parentId&&pool!==ADMIN&&!String(m.from||'').startsWith('job:')){const asked=Number((await db.query<{n:number}>(`select count(*)::int n from work_tasks where parent_id=$1::uuid`,[parentId])).rows[0]?.n||0);
    if(asked>=MAX_ASKS)return {topic,queued:{},jobs:false,refused:'this piece of work has already asked '+asked+' things of others (the most is '+MAX_ASKS+'): end it now and say what was done and what is left'};}
   const message=await record(db,{topic,about:target,body,from:m.from||'message',priority:m.priority});
   const r=await enqueue(db,own?{kind:topic,pool,target,priority:m.priority,payload:{...body,chain},requestedBy:m.from||'message',message,parentId}
@@ -274,8 +289,10 @@ export async function syncBuiltins(db:EntityDb):Promise<{jobs:number;problems:st
 // ───────────── running ─────────────
 const active=new Set<string>();
 const clean=(v:unknown):Value=>v===undefined?null:JSON.parse(JSON.stringify(v??null)) as Value;
+// How much a paused run keeps of what it was told (see Journal in the interpreter).
+const MAX_KEPT=4_000_000;
 // Run a job now and store its report. Returns the report (and null when the job is already running).
-export async function runJob(db:EntityDb,job:Job,o:{trigger:'timer'|'message'|'manual';detail?:Row;args?:Value;by?:string;task?:string;held?:boolean}):Promise<(RunResult&{runId:string})|null>{
+export async function runJob(db:EntityDb,job:Job,o:{trigger:'timer'|'message'|'manual'|'call';detail?:Row;args?:Value;by?:string;task?:string;held?:boolean;journal?:Value[]}):Promise<(RunResult&{runId:string})|null>{
  // (held: the dispatcher already holds the job for this process, see dispatch)
  const got=(await db.query(`update jobs set running_until=now()+interval '10 minutes', last_run_at=now() where id=$1 and ($2::boolean or running_until is null or running_until < now()) returning id`,[job.id,o.held===true])).rows[0];
  if(!got){active.delete(job.id);return null;}
@@ -286,22 +303,43 @@ export async function runJob(db:EntityDb,job:Job,o:{trigger:'timer'|'message'|'m
  const runId=o.task||String((await db.query(`insert into work_tasks(kind,pool,target,status,payload,requested_by,started_at,attempts,messages) values ($2,$1,'','running',$3::jsonb,$4,now(),1,jsonb_build_array($5::bigint)) returning id`,
   [job.id,o.trigger,JSON.stringify({...(o.detail||{}),...(o.by?{by:o.by}:{})}),o.by||o.trigger,await record(db,{topic:o.trigger,about:job.id,body:(o.detail||{}) as Row,from:o.by||'platform'})])).rows[0].id);
  const lease=setInterval(()=>{void db.query(`update jobs set running_until=now()+interval '10 minutes' where id=$1`,[job.id]).catch(()=>{});},120_000);
+ const journal:Journal={entries:o.journal||[],at:0};
  const {callTool,scriptTools,methodParams}=await import('./objects');const tools=await scriptTools(db,job.layer);
  // One caller for the whole run: it remembers what the run has read, which bounds who may read what it writes.
  const caller={...callerFor(job.layer,'job:'+job.id),seen:{readers:null},task:runId};
  let report:RunResult;
  try{
+  const q=await import('./queue');
   report=await authored({task:runId,by:'job:'+job.id},()=>run(job.script,{tools,
    call:async(tool,args)=>clean(await callTool(db,caller,tool,(args&&typeof args==='object'&&!Array.isArray(args)?args:{}) as Record<string,unknown>)),
-   job:async id=>(await getJob(db,id))?.script??null,params:tool=>methodParams(db,tool)},
-   {args:o.args??null,budget:job.budget}));
+   job:async id=>(await getJob(db,id))?.script??null,params:tool=>methodParams(db,tool),
+   // A message from the run: to a program ("layer.name"), an agent, a layer, the administrators (a request, when no
+   // topic is said). The request it makes belongs to this run, which may wait for its reply.
+   send:async m=>{const to=String(m.to||'');const r=await callTool(db,caller,'message.send',{to,topic:String(m.topic||'request'),target:String(m.about??m.target??''),body:(m.body&&typeof m.body==='object'&&!Array.isArray(m.body)?m.body:m.body===null||m.body===undefined?{}:{value:m.body}) as Record<string,unknown>,...(m.priority===undefined||m.priority===null?{}:{priority:m.priority})}) as Sent;
+    if(r.refused||!r.queued?.task)throw new Error('it was not taken: '+(r.refused||'nobody takes "'+r.topic+'" there'));return r.queued.task;},
+   replies:ids=>q.repliesOf(db,runId,ids) as never,
+   cancel:async id=>clean(await q.cancelDown(db,runId,id))},
+   {args:o.args??null,budget:job.budget,journal}));
  }catch(e){report={ok:false,error:{line:0,message:String((e as Error).message)},calls:0,steps:0,ms:0,log:[],prints:[]};}
  finally{clearInterval(lease);active.delete(job.id);}
+ // Paused at a wait: the run is put by — what it was told so far with it — and holds nothing. It goes back to the
+ // program's queue when the replies are in, or when its time is up (queue.wake), and is gone on with from there.
+ if(report.waiting){const kept=JSON.stringify(journal.entries);
+  if(kept.length>MAX_KEPT)report={...report,waiting:undefined,error:{line:0,message:'This run was told more than '+Math.round(MAX_KEPT/1e6)+' MB before it waited, which is more than a paused run keeps: wait before reading that much, or read it after.'}};
+  else{
+   await db.query(`update work_tasks set status='waiting', target=split_part(target,'#wait:',1)||'#wait:'||id::text,
+     payload=payload||jsonb_build_object('journal',$2::jsonb,'waits',$3::jsonb,'args',$4::jsonb,'trigger',$5::text) where id=$1::uuid`,[runId,kept,JSON.stringify(report.waiting),JSON.stringify(o.args??null),o.trigger]);
+   await db.query(`update jobs set running_until=null where id=$1`,[job.id]);
+   await (await import('./queue')).wake(db,report.waiting.ids[0]);        // (a reply that came in meanwhile)
+   setTimeout(()=>{void dispatch(db).catch(()=>{});},0);
+   return {...report,runId};}}
  const status=report.ok?'ok':report.stopped?'stopped':'failed';
  const stored={...report,log:report.log.slice(-200),prints:report.prints.slice(-100)};
- await db.query(`update work_tasks set status=$2, result=$3::jsonb, finished_at=now() where id=$1::uuid`,[runId,report.ok?'done':'failed',JSON.stringify(stored)]);
+ await db.query(`update work_tasks set status=$2, result=$3::jsonb, finished_at=now(), payload=payload-'journal'-'waits' where id=$1::uuid`,[runId,report.ok?'done':'failed',JSON.stringify(stored)]);
  await db.query(`update jobs set running_until=null, last_status=$2 where id=$1`,[job.id,status]);
  await emit(db,report.ok?'job.done':'job.failed',{job:job.id,layer:job.layer,status,run:runId});
+ // Whoever waits for this run — the run of a program that called it, the work of an agent that asked — goes on.
+ await (await import('./queue')).ended(db,runId);
  // What is still waiting in its queue does not wait for the next heartbeat.
  if(o.task)setTimeout(()=>{void dispatch(db).catch(()=>{});},0);
  if(!report.ok)await reportFailure(db,job,status,report,runId).catch(e=>console.error('[jobs] report failed',(e as Error).message));
@@ -337,6 +375,8 @@ export async function dispatch(db:EntityDb,limit=Math.max(1,Number(process.env.J
  if(dispatching){again=true;return {started:[]};}dispatching=true;const started:string[]=[];
  try{
   if(!synced){await syncBuiltins(db);synced=true;}
+  // Runs whose time to wait ran out go back to their queues: their wait fails there, where the script may take it.
+  await (await import('./queue')).wake(db).catch(()=>0);
   const jobs=(await db.query(`select ${COLS} from jobs where status='active' and (running_until is null or running_until < now()) order by last_run_at nulls first`)).rows.map(toJob);
   const now=Date.now();
   for(const job of jobs){
@@ -345,6 +385,16 @@ export async function dispatch(db:EntityDb,limit=Math.max(1,Number(process.env.J
    // With several processes on one database, a job is held by one of them before its messages are touched: taking
    // them first would let a second process put back a message the first is already working on.
    if(!(await db.query(`update jobs set running_until=now()+interval '1 minute' where id=$1 and (running_until is null or running_until < now()) returning id`,[job.id])).rows[0])continue;
+   // First, what was asked of this program by name (a call) and its own runs that can go on (their replies are in).
+   // One cut off by a restart goes back to wait: it is gone on with from where it last paused.
+   await db.query(`update work_tasks set status=case when attempts>=3 then 'failed' else 'queued' end, finished_at=case when attempts>=3 then now() else null end where pool=$1 and status='running' and (kind='call' or payload ? 'journal')`,[job.id]);
+   const next=(await db.query<{id:string;payload:Row;requested_by:string}>(`update work_tasks set status='running', started_at=coalesce(started_at,now()), attempts=attempts+1
+    where id=(select id from work_tasks where pool=$1 and status='queued' and (kind='call' or payload ? 'journal') order by priority desc, created_at limit 1) returning id::text, payload, requested_by`,[job.id])).rows[0];
+   if(next){const p=next.payload,again=Array.isArray(p.journal);
+    started.push(job.id);active.add(job.id);
+    void runJob(db,job,again?{trigger:(p.trigger as 'call')||'call',args:clean(p.args),task:next.id,held:true,journal:p.journal as Value[]}
+     :{trigger:'call',args:clean({trigger:'call',message:{topic:p.topic||'request',target:p.about||'',from:next.requested_by},...((p.body&&typeof p.body==='object'?p.body:{}) as Row)}),task:next.id,held:true}).catch(e=>console.error('[jobs]',job.id,'crashed',(e as Error).message));
+    continue;}
    const taken=await takeMessages(db,job);
    if(taken.length){trigger='message';task=taken[0].id;
     // The consumer gets one message, already merged: `targets` are the objects it covers, `items` what each arrival said.

@@ -60,6 +60,11 @@ another layer, ask it with a request rather than define the like again.
 A job is a script of your layer that runs by itself:
   job.create({id: "data.refresh_ports", data: {title: "…", script: "feed.run({id: \"ports\"})", triggers: [{every: "1d"}]}, reason: "…"})
 triggers [{on: "port.changed"}] runs it when objects of a class change; [] is by hand: job.run({id: "…"}).
+A job may ask others and wait: let id = send({to: "<a job, an agent, a layer>", body: {…}}) sends a message and gives
+the id of the request; wait(id, {within: "2h"}) is the reply (what a job returned, what an agent ended with). The run
+pauses there and goes on when the reply is in; a request that failed or was too slow fails at the wait (try/catch).
+wait([ids]) is every reply, wait([ids], {any: true}) the first; cancel(id) calls one off. You start a job of another
+layer the same way when it listens: emit request({to: "<layer.name>", body: {…}}) — your work comes back with its answer.
 A job that works on what another job brings in follows it by that trigger ({on: "<class>.changed"}), not by a timer
 of its own: two timers side by side let the second run on what is stale or half-arrived when the first is late or failed.
 job.library({}) offers jobs made ready for work done again and again (keeping a class up to date from its feeds, watching

@@ -30,7 +30,17 @@ type Tok={t:'num'|'str'|'id'|'op'|'eof';v:string;line:number};
 type Node={k:string;line:number;[more:string]:unknown};
 export type CallLog={line:number;tool:string;ms:number;ok:boolean;summary?:string;error?:string};
 export type Budget={maxCalls:number;maxSteps:number;maxMs:number};
-export type RunResult={ok:boolean;returned?:Value;stopped?:{reason:string;evidence?:Value};error?:{line:number;message:string};calls:number;steps:number;ms:number;log:CallLog[];prints:string[]};
+export type RunResult={ok:boolean;returned?:Value;stopped?:{reason:string;evidence?:Value};error?:{line:number;message:string};calls:number;steps:number;ms:number;log:CallLog[];prints:string[];
+ // The run paused at a wait(): which requests it waits for, whether one reply is enough, and until when.
+ waiting?:Waiting};
+export type Waiting={ids:string[];any:boolean;until:number};
+// What a request came to: still open, or ended — done with what it gave back, or failed (cancelled, refused) with why.
+export type Reply={id:string;status:'open'|'done'|'failed';result?:Value;error?:string};
+// What a run that can pause keeps: everything it was told from outside, in order — the answer of each tool call, each
+// reading of the clock, each request sent, each reply waited for. A run that paused goes on by running again from its
+// first line and being told the same things again, up to where it paused; from there it is live. (Entries: ["c", tool,
+// ok, answer as JSON | why it failed], ["t", milliseconds], ["u", until], ["w", replies | null].)
+export type Journal={entries:Value[];at:number};
 export type Host={
  // Run one tool. Throwing fails the call (the script may catch it).
  call(tool:string,args:Value,line:number):Promise<Value>;
@@ -40,6 +50,12 @@ export type Host={
  job?(id:string):Promise<string|null>;
  // The names of a method's parameters, in order (for arguments given by position); null when it has none declared.
  params?(tool:string):Promise<string[]|null>|string[]|null;
+ // Messages. send: a message to a program, an agent, a layer or the administrators; gives the id of the request it
+ // made there. replies: how each of these requests stands now. cancel: a request, and what it asked of others, is
+ // called off. (Only a program's own run has these.)
+ send?(m:{[k:string]:Value},line:number):Promise<string>;
+ replies?(ids:string[]):Promise<Reply[]>;
+ cancel?(id:string):Promise<Value>;
 };
 const MAX_MADE=5_000_000;
 export const DEFAULT_BUDGET:Budget={maxCalls:2000,maxSteps:20_000_000,maxMs:30*60_000};
@@ -182,7 +198,7 @@ export function parse(src:string):Node[]{
 
 // The dotted name of a callee ("data.write"), or '' when it is not a plain path.
 const pathOf=(n:Node):string=>n.k==='var'?String(n.name):n.k==='member'?(()=>{const o=pathOf(n.object as Node);return o?o+'.'+String(n.name):'';})():'';
-const BUILTINS=['len','range','keys','values','str','num','round','floor','ceil','abs','min','max','sum','contains','join','split','lower','upper','trim','slice','sort','unique','push','now','today','print','stop','run','type','entries','json','parse','int','isList','ms','day','weekday'];
+const BUILTINS=['len','range','keys','values','str','num','round','floor','ceil','abs','min','max','sum','contains','join','split','lower','upper','trim','slice','sort','unique','push','now','today','print','stop','run','type','entries','json','parse','int','isList','ms','day','weekday','send','wait','cancel'];
 // The same things under the names other languages give them.
 const ALSO:Record<string,string>={'Object.keys':'keys','Object.values':'values','Object.entries':'entries','Math.round':'round','Math.floor':'floor','Math.ceil':'ceil','Math.abs':'abs','Math.min':'min','Math.max':'max',
  'JSON.stringify':'json','JSON.parse':'parse','console.log':'print','Number':'num','String':'str','parseFloat':'num','parseInt':'int','Array.isArray':'isList','Date.now':'ms'};
@@ -226,7 +242,7 @@ export function check(src:string,tools:readonly string[]):{ok:boolean;problems:s
 }
 
 class Closure{constructor(public params:string[],public body:Node[],public scope:unknown){}toJSON(){return '[function]';}}
-class Signal{constructor(public kind:'break'|'continue'|'return'|'stop',public value?:Value,public reason?:string){}}
+class Signal{constructor(public kind:'break'|'continue'|'return'|'stop'|'wait',public value?:Value,public reason?:string){}}
 type Fn={params:string[];body:Node[]};
 class Scope{vars=new Map<string,Value>();constructor(public parent:Scope|null){}
  find(n:string):Scope|null{return this.vars.has(n)?this:this.parent?this.parent.find(n):null;}}
@@ -236,12 +252,27 @@ const typeOf=(v:Value)=>(v as unknown) instanceof Closure?'function':v===null?'n
 const same=(a:Value,b:Value):boolean=>a===b||(a!==null&&b!==null&&typeof a==='object'&&typeof b==='object'&&JSON.stringify(a)===JSON.stringify(b));
 const brief=(v:Value):string=>{const s=JSON.stringify(v);return s===undefined?'':s.length>300?s.slice(0,300)+'…':s;};
 
-export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial<Budget>;signal?:AbortSignal;depth?:number}={}):Promise<RunResult>{
+// "2h", "30m", "3d", "45s" as milliseconds (at least a second, at most 30 days); null when it is not a length of time.
+export function spanMs(v:unknown):number|null{const m=/^(\d+(?:\.\d+)?)\s*(s|m|h|d)$/.exec(String(v??'').trim());return m?Math.min(30*86400_000,Math.max(1000,Number(m[1])*{s:1000,m:60_000,h:3600_000,d:86400_000}[m[2] as 's'|'m'|'h'|'d'])):null;}
+export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial<Budget>;signal?:AbortSignal;depth?:number;journal?:Journal}={}):Promise<RunResult>{
  const budget={...DEFAULT_BUDGET,...(opts.budget||{})};const t0=Date.now();
  const state={calls:0,steps:0};const log:CallLog[]=[];const prints:string[]=[];
  const result=(more:Partial<RunResult>):RunResult=>({ok:false,calls:state.calls,steps:state.steps,ms:Date.now()-t0,log,prints,...more});
  let ast:Node[];try{ast=parse(src);}catch(e){const x=e as ScriptError;return result({error:{line:x.line||1,message:x.message}});}
  const fns=new Map<string,Fn>();
+ // Told again, or told now and kept (see Journal). `told` gives the next entry while the run is still being told what
+ // it was told before; `keep` adds what it is told live.
+ const jr=opts.journal;
+ const told=(kind:string,name:string,line:number):Value[]|null=>{if(!jr||jr.at>=jr.entries.length)return null;const e=jr.entries[jr.at] as Value[];
+  if(!Array.isArray(e)||e[0]!==kind||(kind==='c'&&e[1]!==name))throw new ScriptError('This run paused under a different script: it cannot go on from where it waited.',line);jr.at++;return e;};
+ const keep=(e:Value[])=>{if(jr){jr.entries.push(e);jr.at=jr.entries.length;}};
+ const clock=(line:number):number=>{const had=told('t','',line);if(had)return Number(had[1]);const t=Date.now();keep(['t',t]);return t;};
+ // Something the host does for the run that is not a tool (send, cancel): told again like a tool call.
+ const hosted=async(name:string,line:number,doIt:()=>Promise<Value>):Promise<Value>=>{const had=told('c',name,line);
+  if(had){if(had[2])return JSON.parse(String(had[3])) as Value;throw new ScriptError(String(had[3]),line);}
+  try{const v=(await doIt())??null;keep(['c',name,true,JSON.stringify(v)]);return v;}
+  catch(e){if(e instanceof Signal)throw e;const message=name+': '+String((e as Error)?.message||e).slice(0,1000);keep(['c',name,false,message]);throw new ScriptError(message,line);}};
+ let pausing=false;
  const tick=(line:number)=>{
   if(++state.steps>budget.maxSteps)throw new ScriptError('The run passed its budget of '+budget.maxSteps+' steps (a loop that does not end?).',line);
   if((state.steps&255)===0){if(Date.now()-t0>budget.maxMs)throw new ScriptError('The run passed its time budget of '+Math.round(budget.maxMs/1000)+' seconds.',line);
@@ -284,23 +315,52 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
    case 'json':return JSON.stringify(a[0]??null);
    case 'parse':{try{return JSON.parse(text(a[0])) as Value;}catch{throw new ScriptError('parse: the text is not JSON.',line);}}
    case 'int':{const v=typeof a[0]==='number'?a[0]:Number(String(a[0]??'').replace(/,/g,''));return Number.isFinite(v)?Math.trunc(v):null;}
-   case 'isList':return Array.isArray(a[0]);case 'ms':{if(a[0]===undefined||a[0]===null)return Date.now();const t=typeof a[0]==='number'?a[0]:Date.parse(String(a[0]));return Number.isNaN(t)?null:t;}   // now, or a date's moment, in milliseconds
+   case 'isList':return Array.isArray(a[0]);case 'ms':{if(a[0]===undefined||a[0]===null)return clock(line);const t=typeof a[0]==='number'?a[0]:Date.parse(String(a[0]));return Number.isNaN(t)?null:t;}   // now, or a date's moment, in milliseconds
    case 'push':{const l=list(a[0]);if(l.length>=1_000_000)throw new ScriptError('push: a list holds at most 1,000,000 items.',line);l.push(a[1]??null);return l;}
-   case 'now':return new Date().toISOString();case 'today':return new Date().toISOString().slice(0,10);
+   case 'now':return new Date(clock(line)).toISOString();case 'today':return new Date(clock(line)).toISOString().slice(0,10);
    // day(x, n?): the day (YYYY-MM-DD, UTC) of a date or of a moment in milliseconds, moved n days when n is given;
    // weekday(x): its day of the week ("Monday").
-   case 'day':case 'weekday':{const t=a[0]===undefined||a[0]===null?Date.now():typeof a[0]==='number'?a[0]:Date.parse(String(a[0]));if(Number.isNaN(t))return null;const d=new Date(t+(nm==='day'?Math.round(Number(a[1])||0)*86400_000:0));
+   case 'day':case 'weekday':{const t=a[0]===undefined||a[0]===null?clock(line):typeof a[0]==='number'?a[0]:Date.parse(String(a[0]));if(Number.isNaN(t))return null;const d=new Date(t+(nm==='day'?Math.round(Number(a[1])||0)*86400_000:0));
     return nm==='day'?d.toISOString().slice(0,10):['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getUTCDay()];}
    case 'type':return typeOf(a[0]??null);
    case 'print':{if(prints.length<200)prints.push(a.map(x=>typeof x==='string'?x:brief(x)).join(' ').slice(0,1000));return null;}
    case 'stop':throw new Signal('stop',a[1]??null,String(a[0]??'stopped'));
    case 'run':{const id=String(a[0]||'');const depth=opts.depth||0;if(depth>=5)throw new ScriptError('Jobs call each other more than 5 deep.',line);
     const other=host.job?await host.job(id):null;if(other===null)throw new ScriptError('No job "'+id+'".',line);
-    const r=await run(other,{...host,call:(t,x,l)=>call(t,x,line,'run('+id+'):'+l)},{args:a[1]??null,budget:{maxCalls:budget.maxCalls-state.calls,maxSteps:budget.maxSteps-state.steps,maxMs:Math.max(1000,budget.maxMs-(Date.now()-t0))},signal:opts.signal,depth:depth+1});
+    const r=await run(other,{...host,call:(t,x,l)=>call(t,x,line,'run('+id+'):'+l)},{args:a[1]??null,budget:{maxCalls:budget.maxCalls-state.calls,maxSteps:budget.maxSteps-state.steps,maxMs:Math.max(1000,budget.maxMs-(Date.now()-t0))},signal:opts.signal,depth:depth+1,journal:jr});
     state.steps+=r.steps;for(const x of r.prints)if(prints.length<200)prints.push(x);
+    if(r.waiting){pausing=true;throw new Signal('wait',r.waiting as unknown as Value);}
     if(r.stopped)throw new Signal('stop',r.stopped.evidence??null,r.stopped.reason);
     if(!r.ok)throw new ScriptError('Job "'+id+'" failed at its line '+(r.error?.line||0)+': '+(r.error?.message||''),line);
     return r.returned??null;}
+   // send({to, topic?, about?, body?, priority?}) or send(to, body): a message to a program, an agent, a layer or the
+   // administrators. Gives the id of the request: wait(id) is its reply.
+   case 'send':{if(!host.send||!jr)throw new ScriptError('send works in a program\'s own run.',line);
+    const m=a[0]&&typeof a[0]==='object'&&!Array.isArray(a[0])?a[0] as {[k:string]:Value}:{to:a[0]??null,body:a[1]??null};
+    if(typeof m.to!=='string'||!m.to)throw new ScriptError('send: say who it is to — send({to: "<a program, an agent, a layer>", body: {…}}).',line);
+    return hosted('send',line,()=>host.send!(JSON.parse(JSON.stringify(m)),line));}
+   case 'cancel':{if(!host.cancel||!jr)throw new ScriptError('cancel works in a program\'s own run.',line);const id=String(a[0]??'');return hosted('cancel',line,()=>host.cancel!(id));}
+   // wait(id, {within?}): the reply to one request — what it gave back; a request that failed, was cancelled or did not
+   // answer in time fails here (try/catch takes it). wait([ids], {within?}): every reply, in the order asked.
+   // wait([ids], {any: true}): the first to end, as {id, ok, result, error}. The run pauses here and goes on when the
+   // replies are in: nothing is held meanwhile. Every wait has an end (within: "2h"; a day when not said; 30 days at most).
+   case 'wait':{if(!host.replies||!jr)throw new ScriptError('wait works in a program\'s own run.',line);
+    const one=typeof a[0]==='string',ids=(one?[a[0]]:Array.isArray(a[0])?a[0]:[]).map(x=>String(x));const o=(a[1]&&typeof a[1]==='object'&&!Array.isArray(a[1])?a[1]:{}) as {[k:string]:Value};
+    if(!ids.length||ids.length>200)throw new ScriptError('wait takes the id of a request, or a list of 1 to 200 of them (what send gave).',line);
+    const span=o.within===undefined||o.within===null?86400_000:spanMs(o.within);if(span===null)throw new ScriptError('wait: within is a length of time — "30m", "2h", "3d".',line);
+    const any=o.any===true;let until:number;{const had=told('u','',line);if(had)until=Number(had[1]);else{until=Date.now()+span;keep(['u',until]);}}
+    let got:Reply[]|null;const had=told('w','',line);
+    if(had)got=had[1]===null?null:JSON.parse(String(had[1])) as Reply[];
+    else{const now=await host.replies(ids),by=new Map(now.map(r=>[r.id,r]));const all=ids.map(id=>by.get(id)||{id,status:'failed' as const,error:'there is no such request'});
+     const ended=any?all.some(r=>r.status!=='open'):all.every(r=>r.status!=='open');
+     if(ended){got=all;keep(['w',JSON.stringify(all)]);}
+     else if(Date.now()>=until){got=null;keep(['w',null]);}
+     else{pausing=true;throw new Signal('wait',{ids,any,until});}}
+    if(got===null)throw new ScriptError('wait: no reply within '+(o.within===undefined||o.within===null?'a day':String(o.within))+'.',line);
+    const bad=(r:Reply)=>new ScriptError('wait: the request '+r.id+' failed: '+(r.error||'no reason given'),line);
+    if(any){const r=got.find(x=>x.status!=='open')!;return {id:r.id,ok:r.status==='done',result:r.result??null,error:r.status==='done'?null:r.error||'failed'};}
+    for(const r of got)if(r.status!=='done')throw bad(r);
+    return one?got[0].result??null:got.map(r=>r.result??null);}
   }
   void sc;throw new ScriptError('"'+nm+'" is not a function.',line);
  };
@@ -311,10 +371,14 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
   if(Date.now()-t0>budget.maxMs)throw new ScriptError('The run passed its time budget of '+Math.round(budget.maxMs/1000)+' seconds.',line);
   if(opts.signal?.aborted)throw new ScriptError('The run was cancelled.',line);
   const s=Date.now();
+  // Told before (the run is going on from where it paused): the same answer, and nothing is asked again.
+  const had=told('c',tool,line);
+  if(had){if(had[2])return JSON.parse(String(had[3])) as Value;throw new ScriptError(tool+' failed: '+String(had[3]),line);}
   // What leaves the run is data: a function among the arguments goes as the text "[function]".
   try{const out=await host.call(tool,JSON.parse(JSON.stringify(args??null)) as Value,line);const v=(out===undefined?null:out) as Value;
+   if(jr)keep(['c',tool,true,JSON.stringify(v)]);
    if(log.length<2000)log.push({line,tool:via?tool+' ('+via+')':tool,ms:Date.now()-s,ok:true,summary:brief(v)});return v;}
-  catch(e){const message=String((e as Error)?.message||e).slice(0,1000);if(log.length<2000)log.push({line,tool,ms:Date.now()-s,ok:false,error:message});throw new ScriptError(tool+' failed: '+message,line);}
+  catch(e){const message=String((e as Error)?.message||e).slice(0,1000);if(jr)keep(['c',tool,false,message]);if(log.length<2000)log.push({line,tool,ms:Date.now()-s,ok:false,error:message});throw new ScriptError(tool+' failed: '+message,line);}
  };
  // The objects this run holds: which class each is of, and its id. (Kept beside the values, so it never reaches the data.)
  const marks=new WeakMap<object,{cls:string;id:string}>();
@@ -493,7 +557,7 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
      const x=e as ScriptError;if(/passed its (budget|time budget)|was cancelled/.test(String(x?.message)))throw e;
      const inner=new Scope(sc);if(n.err)inner.vars.set(String(n.err),{message:String(x?.message||e),line:Number(x?.line||n.line)});
      await execBlock(n.handler as Node[],inner);}
-    finally{if(n.fin)await execBlock(n.fin as Node[],new Scope(sc));}
+    finally{if(n.fin&&!pausing)await execBlock(n.fin as Node[],new Scope(sc));}   // (a run that pauses has not left the block: it comes back to it)
     return;
    case 'fn':return;
   }
@@ -507,6 +571,7 @@ export async function run(src:string,host:Host,opts:{args?:Value;budget?:Partial
   if(e instanceof Signal){
    if(e.kind==='return')return result({ok:true,returned:e.value??null});
    if(e.kind==='stop')return result({ok:false,stopped:{reason:e.reason||'stopped',evidence:e.value??null}});
+   if(e.kind==='wait')return result({ok:false,waiting:e.value as unknown as Waiting});
    return result({error:{line:0,message:'"'+e.kind+'" outside a loop.'}});}
   const x=e as ScriptError;return result({error:{line:Number(x?.line||0),message:String(x?.message||e)}});
  }

@@ -66,8 +66,57 @@ export async function finish(db:Queryable,id:string,status:'done'|'failed'|'retu
   returning kind, target, pool, requested_by, payload->>'chain' chain`,[id,status,JSON.stringify(result)])).rows[0];
  // The outcome is a message too: whoever asked, or any job, can follow up on task.done / task.failed.
  if(t&&(status==='done'||status==='failed'||status==='returned')){const {emit}=await import('./jobs');
-  await emit(db as Db,'task.'+(status==='done'?'done':'failed'),{task:id,kind:t.kind,target:t.target,queue:t.pool,agent:t.pool,from:t.requested_by,status,chain:Number(t.chain)||0});
-  await resume(db,id);}
+  await emit(db as Db,'task.'+(status==='done'?'done':'failed'),{task:id,kind:t.kind,target:t.target,queue:t.pool,agent:t.pool,from:t.requested_by,status,chain:Number(t.chain)||0});}
+ if(t&&status!=='queued')await ended(db,id);
+}
+// ───────────── replies ─────────────
+// A request is a message as it lies in one recipient's queue: a row here, with how it stands and what came of it. The
+// reply to it is nothing sent anywhere: it is what the request ended with, and whoever waits for it is found by the
+// request's id — the one run of a program that paused at a wait(), or the one piece of an agent's work that asked.
+// Called whenever a request ends, however it ended.
+export async function ended(db:Queryable,id:string):Promise<void>{
+ await resume(db,id).catch(e=>console.error('[queue] giving work again failed',(e as Error).message));
+ await wake(db,id).catch(e=>console.error('[queue] waking failed',(e as Error).message));
+}
+const OPEN="('queued','running','waiting')";
+// The runs that wait for this request go back to their program's queue when what they wait for is in: every reply, or
+// the first when one is enough. (With no id: every waiting run is looked at — the ones whose time ran out among them.)
+export async function wake(db:Queryable,id?:string):Promise<number>{
+ const ws=(await db.query<{id:string;ids:string[];any:boolean;until:number}>(`select id::text, payload->'waits'->'ids' ids, coalesce((payload->'waits'->>'any')::boolean,false) "any", coalesce((payload->'waits'->>'until')::float8,0) until
+  from work_tasks where status='waiting' and ($1::text is null or payload->'waits'->'ids' ? $1)`,[id??null])).rows;
+ let woke=0;
+ for(const w of ws){const ids=(Array.isArray(w.ids)?w.ids:[]).filter(x=>UUID.test(String(x)));
+  const c=(await db.query<{open:number}>(`select count(*) filter (where status in ${OPEN})::int open from work_tasks where id=any($1::uuid[])`,[ids])).rows[0];
+  const open=Number(c?.open||0);                                       // (a request that is gone counts as ended: the wait says so)
+  if(!(Number(w.until)<=Date.now()||(w.any?open<ids.length:open===0)))continue;
+  woke+=(await db.query(`update work_tasks set status='queued' where id=$1::uuid and status='waiting' returning id`,[w.id])).rows.length;}
+ if(woke)setTimeout(()=>{void import('./jobs').then(j=>j.dispatch(db as never)).catch(()=>{});},0);
+ return woke;
+}
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const short=(v:unknown,n=1200):string=>{const s=typeof v==='string'?v:JSON.stringify(v??null);return (s||'').slice(0,n);};
+// How the requests one piece of work made stand now (only its own: `of` is the work that asked).
+export async function repliesOf(db:Queryable,of:string,ids:string[]):Promise<{id:string;status:'open'|'done'|'failed';result?:unknown;error?:string}[]>{
+ const rows=(await db.query<{id:string;status:string;result:Record<string,unknown>|null;pool:string}>(`select id::text, status, result, pool from work_tasks where id=any($1::uuid[]) and parent_id=$2::uuid`,[ids.filter(x=>UUID.test(x)),of])).rows;
+ const by=new Map(rows.map(r=>[r.id,r]));
+ return ids.map(id=>{const r=by.get(id);if(!r)return {id,status:'failed' as const,error:'there is no such request of this run'};
+  const program=r.pool.includes('.'),res=r.result||{};
+  if(r.status==='done')return {id,status:'done' as const,result:program?(res.returned??null):res};
+  if(r.status==='queued'||r.status==='running'||r.status==='waiting')return {id,status:'open' as const};
+  const stopped=res.stopped as {reason?:string}|undefined,err=res.error as {message?:string;line?:number}|undefined;
+  const why=r.status==='cancelled'?'it was cancelled'+(res.note?' ('+short(res.note,300)+')':''):program?(stopped?'it stopped: '+short(stopped.reason,600):err?'line '+(err.line??'?')+': '+short(err.message,600):'it failed'):short(res.summary??res.note??res.error??(r.status==='returned'?'it was given back undone':'it failed'),600);
+  return {id,status:'failed' as const,error:why};});
+}
+// A request is called off by the one that made it, with everything it asked of others in turn: what has not begun, or
+// waits, is cancelled; what is being worked on at this moment is left to end (its result then goes nowhere).
+export async function cancelDown(db:Queryable,of:string,id:string):Promise<{cancelled:number;running:number}>{
+ if(!UUID.test(id)||!(await db.query(`select 1 from work_tasks where id=$1::uuid and parent_id=$2::uuid`,[id,of])).rows.length)throw new Error('There is no request "'+id+'" made by this run.');
+ const all=(await db.query<{id:string;status:string}>(`with recursive down(id) as (select $1::uuid union select t.id from work_tasks t join down d on t.parent_id=d.id)
+  select t.id::text, t.status from work_tasks t join down d on d.id=t.id`,[id])).rows;
+ const off=all.filter(t=>t.status==='queued'||t.status==='waiting').map(t=>t.id);
+ if(off.length)await db.query(`update work_tasks set status='cancelled', finished_at=now(), worker=null, lease_until=null, payload=payload-'journal', result=coalesce(result,'{}'::jsonb)||'{"note":"called off by the one that asked"}'::jsonb where id=any($1::uuid[]) and status in ('queued','waiting')`,[off]);
+ for(const x of off)await wake(db,x);
+ return {cancelled:off.length,running:all.filter(t=>t.status==='running').length};
 }
 // Work goes on when what it asked for comes back. A piece of work an agent asked for while working on another belongs
 // to that other: when it ends, the asker is given its own work again — the same goal, with what was asked and what
@@ -79,7 +128,7 @@ async function resume(db:Queryable,childId:string):Promise<void>{
   `select c.pool, c.kind, c.target, c.status, c.result, c.payload, p.id pid, p.pool ppool, p.kind pkind, p.target ptarget, p.payload ppayload, p.result presult, p.status pstatus, p.parent_id pparent, p.requested_by pby, p.priority ppriority
    from work_tasks c join work_tasks p on p.id=c.parent_id where c.id=$1::uuid`,[childId])).rows[0];
  if(!r||r.ppool.includes('.')||r.ppool==='admin')return;                       // (a job's run, or the people: nothing to give again)
- const came={asked:String(r.payload.what??r.payload.title??r.target).slice(0,600),of:r.pool,ended:r.status,said:String(r.result?.summary??'').slice(0,1200),at:new Date().toISOString()};
+ const came={asked:String(r.payload.what??r.payload.title??r.target).slice(0,600),of:r.pool,ended:r.status,said:String(r.result?.summary??(r.pool.includes('.')&&r.result?(r.result.returned!==undefined?JSON.stringify(r.result.returned):JSON.stringify(r.result.stopped??r.result.error??'')):'')).slice(0,1200),at:new Date().toISOString()};
  const {requests:_r,progress:had,round:was,...goal}=r.ppayload as Record<string,unknown>&{progress?:unknown[];round?:number};void _r;
  const round=(Number(was)||0)+1;if(round>MAX_ROUNDS)return;
  const mine=r.pstatus==='running'||!r.presult?.summary?[]:[{you_said:String(r.presult.summary).slice(0,1200)}];

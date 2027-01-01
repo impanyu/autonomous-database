@@ -155,6 +155,17 @@ the classes the caller reaches. There are no files, no network, no modules and n
   `min`, `max`, `sum`, `contains`, `join`, `split`, `lower`, `upper`, `trim`, `slice`, `sort`, `unique`, `push`,
   `type`, `isList`, `json`, `parse`, `now()` (this moment, ISO 8601), `today()`, `ms()` (milliseconds), `day(x, n)` (the day of a date, moved n days), `weekday(x)`,
   `print`, `stop("why", evidence)` (ends the run as stopped), `run("<job id>", args)` (runs a job's script).
+- Messages, in a program's own run. `send({to, body, topic?, about?, priority?})` (or `send(to, body)`) sends a message
+  to a program (its id, `"layer.name"`: the message starts one run of it, told `{trigger: "call", message: {topic,
+  target, from}, …body}`), to an agent, to a layer, or to the administrators, and gives the id of the **request** it
+  made there. `wait(id, {within?})` is the reply to it: what the program returned, or what the agent ended its work
+  with. The run pauses at the wait — it holds nothing meanwhile, and the same program may have many runs paused at
+  once — and goes on from there when the reply is in; each reply finds the one run that waits for it by the request's
+  id. A request that failed, was cancelled, or did not answer in time (`within: "30m" | "2h" | "3d"`; a day when not
+  said, 30 days at most) fails at the wait, where `try`/`catch` takes it. `wait([ids])` gives every reply in the order
+  asked; `wait([ids], {any: true})` the first to end, as `{id, ok, result, error}`. `cancel(id)` calls a request off,
+  with everything it asked of others in turn. A paused run keeps what it was told so far (at most 4 MB) and is told it
+  again when it goes on: what it did before the wait is not done twice.
   The usual names are read as these: `Object.keys`, `Math.round`, `JSON.stringify`, `JSON.parse`, `console.log`,
   `Number`, `String`, `parseInt`, `parseFloat`, `Array.isArray`, `Date.now`. There is no `Date`, `Math.random`,
   `fetch` or `require`.

@@ -186,3 +186,76 @@ test('a list is weighed once and then by what it grows: filling one item by item
  const bad=await run('let all = []\nfor (i of range(20000)) { all = all.concat([i]) }\nreturn len(all)',host(),{budget:{maxSteps:50_000_000}});
  assert.equal(bad.ok,false);assert.match(bad.error.message,/more than one run may hold/);
 });
+
+// ── messages: send, wait, cancel; a run that pauses and goes on ──
+// A stand-in for the platform: requests are numbered r1, r2…; `done` says how each stands.
+const post=(impl={},jobs={})=>{const h=host(impl,jobs),sent=[],done={};let n=0;
+ return Object.assign(h,{sent,done,send:async m=>{sent.push(m);return 'r'+(++n);},replies:async ids=>ids.map(id=>done[id]?{id,...done[id]}:{id,status:'open'}),cancel:async id=>{done[id]={status:'failed',error:'cancelled'};return {cancelled:[id]};}});};
+const go=(src,h,journal)=>run(src,h,{journal});
+
+test('a run that waits pauses, holding nothing, and goes on from there when the reply is in: what it did before is not done again',async()=>{
+ const h=post({'data.read':()=>({rows:[{iso3:'FRA'}]}),'data.write':a=>({wrote:a.n})});
+ const src=`let c = data.read({class: "country"})
+let id = send({to: "refine.clean", body: {iso3: c.rows[0].iso3}})
+let got = wait(id, {within: "2h"})
+data.write({n: got.count})
+return {id: id, count: got.count}`;
+ const j={entries:[],at:0};const a=await go(src,h,j);
+ assert.equal(a.ok,false);assert.deepEqual(a.waiting.ids,['r1']);assert.equal(a.waiting.any,false);assert.ok(a.waiting.until>Date.now()+7100_000&&a.waiting.until<=Date.now()+7200_000,'until two hours from now');
+ assert.deepEqual(h.calls.map(c=>c.tool),['data.read']);assert.deepEqual(h.sent,[{to:'refine.clean',body:{iso3:'FRA'}}]);
+ // kept as plain data: it goes to the database and comes back
+ const kept=JSON.parse(JSON.stringify(j.entries));
+ // not yet answered: it pauses again, at the same wait, with the same end, and nothing is asked or sent twice
+ const b=await go(src,h,{entries:kept,at:0});assert.deepEqual(b.waiting,a.waiting);assert.equal(h.calls.length,1);assert.equal(h.sent.length,1);
+ h.done.r1={status:'done',result:{count:7}};
+ const c=await go(src,h,{entries:kept,at:0});assert.equal(c.ok,true);assert.deepEqual(c.returned,{id:'r1',count:7});
+ assert.deepEqual(h.calls.map(x=>[x.tool,x.args]),[['data.read',{class:'country'}],['data.write',{n:7}]],'read once, written once');assert.equal(h.sent.length,1);
+});
+
+test('a request that failed, or did not answer in time, fails at the wait, where try/catch takes it; a finally is not run by pausing',async()=>{
+ const h=post({'data.write':a=>a});
+ const src=`let id = send("io_in", {what: "fetch"})
+try { wait(id, {within: "1s"}) } catch (e) { data.write({said: e.message}) } finally { data.write({said: "after"}) }
+return "over"`;
+ const j={entries:[],at:0};const a=await go(src,h,j);assert.ok(a.waiting);assert.equal(h.calls.length,0,'finally waits too');
+ h.done.r1={status:'failed',error:'the source is down'};
+ const b=await go(src,h,{entries:JSON.parse(JSON.stringify(j.entries)),at:0});assert.equal(b.returned,'over');
+ assert.deepEqual(h.calls.map(c=>c.args.said),['wait: the request r1 failed: the source is down','after']);
+ // in time: the end is the one set when it first waited, however often the run is gone on with
+ const h2=post({'data.write':a=>a}),j2={entries:[],at:0};const first=await go(src,h2,j2);const late=JSON.parse(JSON.stringify(j2.entries));
+ const u=late.find(e=>e[0]==='u');assert.equal(u[1],first.waiting.until);u[1]=Date.now()-1;
+ const c=await go(src,h2,{entries:late,at:0});assert.equal(c.returned,'over');assert.deepEqual(h2.calls.map(x=>x.args.said),['wait: no reply within 1s.','after']);
+});
+
+test('several requests: all of them in the order asked, or the first to end; cancel calls one off',async()=>{
+ const h=post();
+ const all=`let ids = [send("a.one", {}), send("a.two", {})]
+return wait(ids)`;
+ const j={entries:[],at:0};assert.deepEqual((await go(all,h,j)).waiting.ids,['r1','r2']);
+ h.done.r2={status:'done',result:'two'};assert.ok((await go(all,h,{entries:JSON.parse(JSON.stringify(j.entries)),at:0})).waiting,'one is not all');
+ h.done.r1={status:'done',result:'one'};assert.deepEqual((await go(all,h,{entries:JSON.parse(JSON.stringify(j.entries)),at:0})).returned,['one','two']);
+ const any=`let ids = [send("a.one", {}), send("a.two", {})]
+let first = wait(ids, {any: true})
+let rest = cancel(first.id == ids[0] ? ids[1] : ids[0])
+return {first: first, rest: rest}`;
+ const h2=post(),j2={entries:[],at:0};assert.equal((await go(any,h2,j2)).waiting.any,true);
+ h2.done.r2={status:'failed',error:'no'};const r=await go(any,h2,{entries:JSON.parse(JSON.stringify(j2.entries)),at:0});
+ assert.deepEqual(r.returned,{first:{id:'r2',ok:false,result:null,error:'no'},rest:{cancelled:['r1']}});
+});
+
+test('a run that goes on is told the time it was told before; a wait inside a program it runs pauses the whole run; a changed script cannot go on',async()=>{
+ const h=post({},{'refine.inner':'let id = send("data", {q: args.q})\nreturn wait(id)'});
+ const src=`let t = ms()
+let d = now()
+let got = run("refine.inner", {q: 1})
+return {t: t, d: d, same: ms(d) == t, got: got}`;
+ const j={entries:[],at:0};const a=await go(src,h,j);assert.deepEqual(a.waiting.ids,['r1']);const t=j.entries[0][1];
+ await new Promise(r=>setTimeout(r,15));h.done.r1={status:'done',result:'inner done'};
+ const b=await go(src,h,{entries:JSON.parse(JSON.stringify(j.entries)),at:0});assert.deepEqual(b.returned,{t,d:new Date(j.entries[1][1]).toISOString(),same:j.entries[1][1]===t,got:'inner done'});assert.equal(h.sent.length,1);
+ const other=await go('let x = data.read({})\nreturn wait(send("data", {}))',h,{entries:JSON.parse(JSON.stringify(j.entries)),at:0});
+ assert.match(other.error.message,/paused under a different script/);
+ // outside a program's own run there is nothing to wait with
+ assert.match((await run('return wait("r1")',host())).error.message,/works in a program's own run/);
+ assert.match((await go('return wait([])',post(),{entries:[],at:0})).error.message,/1 to 200/);assert.match((await go('return wait("r1", {within: "soon"})',post(),{entries:[],at:0})).error.message,/length of time/);
+ assert.match((await go('return send({body: {}})',post(),{entries:[],at:0})).error.message,/who it is to/);
+});
