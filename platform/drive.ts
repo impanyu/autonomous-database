@@ -418,8 +418,16 @@ export async function drivesOf(db:Db,c:Caller):Promise<Row>{
  const {DRIVES,drivesAllowed}=await import('./drives');const me=personOf(c),allowed=drivesAllowed();
  const mine=new Set((await db.query<{s:string}>(`select data->>'source' as s from objects where kind='connection' and data->>'user'=$1 and coalesce(data->>'status','on')='on'`,[me])).rows.map(r=>r.s));
  return {rows:Object.values(DRIVES).map(d=>({id:d.source,title:d.title,allowed:allowed.includes(d.source),signed_in:mine.has(d.source),most:d.most})),note:allowed.length?undefined:'No drive is allowed yet: the operator names them in PLATFORM_DRIVES_OUT where the platform is started.'};}
-export async function send(db:Db,c:Caller,a:{id?:unknown;to?:unknown}):Promise<Row>{
- mayChange(c);const me=personOf(c);if(!me)throw new Error('A file is sent out by the person it belongs to, signed in.');
+export async function send(db:Db,c0:Caller,a:{id?:unknown;to?:unknown}):Promise<Row>{
+ // A program sends a file too, for the person it belongs to — through that person's own sign-in, and only when they
+ // have said this program may (connection.let_write). It then acts as that person for this one sending, under its own name.
+ let c=c0;const program=!personOf(c0)?/^job:(.+)$/.exec(c0.by)?.[1]:undefined;
+ if(program){const name=word(a.id,'id'),f0=name?await one(db,name):null,owner=f0?ownerOf(f0):'';if(!f0||!owner)throw no(name||'');
+  const to0=String(a.to||(f0.data.out as Row|undefined)?.drive||'');
+  const let_=(await db.query(`select 1 from objects where kind='connection' and data->>'source'=$1 and data->>'user'=$2 and coalesce(data->>'status','on')='on' and data->'writers' ? $3 limit 1`,[to0,owner,program])).rows.length;
+  if(!let_)throw new Error('The program "'+program+'" may not send files to '+owner+'\'s '+(to0||'drive')+': that person says which programs may, with connection.let_write({id: "<their connection>", programs: ["'+program+'"]}).');
+  c={...c0,user:owner};}
+ mayChange(c);const me=personOf(c);if(!me)throw new Error('A file is sent out by the person it belongs to, signed in — or by a program that person lets write to their drive (connection.let_write).');
  const {f,right}=await open(db,c,a.id,true);const name=String(f.data.name||f.id);if(isFolder(f))throw new Error('"'+name+'" is a folder: a file is sent, one at a time.');
  if(ownerOf(f)!==me)throw new Error('A file is sent to the drive of the person it belongs to: "'+name+'" is '+ownerOf(f)+'\'s.');
  if(f.data.trashed)throw new Error('"'+name+'" is in the bin: put it back first (file.put_back).');
@@ -432,7 +440,7 @@ export async function send(db:Db,c:Caller,a:{id?:unknown;to?:unknown}):Promise<R
  const token=await driveToken(db,c,to,d.title);const again=was&&was.drive===to&&typeof was.id==='string'?was.id:undefined;
  let sent;try{sent=await d.put(driveNet(),token,name,bytes,typeOf(name),again);}catch(e){if(again&&/no longer has that file/.test(String((e as Error).message)))sent=await d.put(driveNet(),token,name,bytes,typeOf(name));else throw e;}
  const out={drive:to,id:sent.id,rev:sent.rev,url:sent.url,at:new Date().toISOString(),version:f.version+1};
- await change(db,c,f.id,{out},'sent to '+d.title+' by its owner');return {...await again_(db,f.id),out};
+ await change(db,c,f.id,{out:program?{...out,by:program}:out},program?'sent to '+d.title+' by the program '+program+', which its owner lets write there':'sent to '+d.title+' by its owner');return {...await again_(db,f.id),out};
 }
 export async function fetchBack(db:Db,c:Caller,a:{id?:unknown}):Promise<Row>{
  mayChange(c);const me=personOf(c);const {f}=await open(db,c,a.id,true);const name=String(f.data.name||f.id);const out=(f.data.out||null) as Row|null;

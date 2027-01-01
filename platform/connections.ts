@@ -74,6 +74,17 @@ export async function disconnect(db:Db,c:Caller,a:{id?:unknown}):Promise<Row>{
 // database or an advertising account that is the business's own is shared with named colleagues, or with everyone
 // here ({with: "everyone"}) — what is then brought in is ordinary data of the platform, shown by pages to whom the
 // pages are for. Only the user of the connection says this, never an administrator, a program or an agent.
+// Which programs may write through a connection (send files to its user's drive): said by its user alone, in person.
+export async function letWrite(db:Db,c:Caller,a:{id?:unknown;programs?:unknown}):Promise<Row>{
+ const o=await import('./objects');const {w,row}=await mineOrThrow(db,c,String(a.id||''));const me=personOf(c);
+ if(!me||row.user!==me)throw new Error('Only the user of a connection says which programs may write through it.');
+ const v=a.programs;if(!Array.isArray(v)||v.length>50||!v.every(x=>typeof x==='string'&&/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/.test(x)))throw new Error('programs is the list of programs that may write through this connection, by their ids: ["data.nightly_report"] (an empty list: none again).');
+ const known=new Set((await db.query<{id:string}>(`select id from jobs where id=any($1::text[])`,[v])).rows.map(r=>r.id));const no=(v as string[]).filter(x=>!known.has(x));
+ if(no.length)throw new Error('No program '+no.join(', ')+' here (job.list({}) lists them).');
+ const writers=[...new Set(v as string[])];
+ await o.update(db,w,{class:'connection',id:String(row.id),data:{writers},reason:'which programs may write through it'});
+ return {id:row.id,source:row.source,writers,note:writers.length?'These programs may now send your files to this drive, where the operator allows the drive. Every sending is kept in the file\'s history with the program\'s name.':'No program writes through this connection.'};
+}
 export async function share(db:Db,c:Caller,a:{id?:unknown;with?:unknown}):Promise<Row>{
  const o=await import('./objects');const {w,row}=await mineOrThrow(db,c,String(a.id||''));const me=personOf(c);
  if(!me||row.user!==me)throw new Error('Only the user of a connection says who else reads what comes through it.');

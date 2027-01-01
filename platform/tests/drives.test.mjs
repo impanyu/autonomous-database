@@ -73,3 +73,28 @@ test('what is marked to stay is not sent, nor what lies in a folder that is; oth
  const mine=await up('bo','own.txt','x');await assert.rejects(call('bo','file.send',{id:mine.id,to:'dropbox'}),plainly(/You have not signed in to Dropbox/));
  assert.equal(asked.length,before,'no refused call asked a drive anything');
 });
+
+test('a program sends a person\'s file to their drive only when that person named the program on their connection; nobody else can name it',async()=>{
+ process.env.PLATFORM_DRIVES_OUT='dropbox';const jobs=await at('jobs');const data=layers.callerFor('data','agent:data');
+ const report=await up('amy','nightly.csv','a,b\n1,2');
+ assert.equal((await jobs.setJob(db,{id:'data.nightly',layer:'data',script:'return file.send({id: args.id, to: "dropbox"}).out.url',triggers:[],by:'data'})).ok,true);
+ const job=await jobs.getJob(db,'data.nightly');const run=()=>jobs.runJob(db,job,{trigger:'manual',args:{id:report.id}});
+ // not named: refused, and nothing is asked of the drive
+ let n0=asked.length,r=await run();assert.equal(r.ok,false);assert.match(JSON.stringify(r),/may not send files to amy's dropbox/);assert.equal(asked.length,n0);
+ // nobody but the person themself names a program: not a layer's agent, not an administrator, not another user
+ const conn=c1.id||c1.connection||(await call('amy','connection.mine',{})).rows.find(x=>x.source==='dropbox').id;
+ await assert.rejects(o.callTool(db,data,'connection.let_write',{id:conn,programs:['data.nightly']}),/./);
+ await assert.rejects(o.callTool(db,layers.callerFor('io_in','agent:io_in'),'connection.update',{id:conn,data:{writers:['data.nightly']},reason:'an agent tries to let a program write'}),/./);
+ await assert.rejects(o.callTool(db,boss,'connection.update',{id:conn,data:{writers:['data.nightly']},reason:'an administrator tries to let a program write'}),/./);
+ await assert.rejects(call('bo','connection.let_write',{id:conn,programs:['data.nightly']}),/./);
+ await assert.rejects(call('amy','connection.let_write',{id:conn,programs:['data.nowhere']}),/No program data.nowhere/);
+ r=await run();assert.equal(r.ok,false,'still refused');
+ // named by amy: sent, under the program's name, kept in the file's history
+ assert.deepEqual((await call('amy','connection.let_write',{id:conn,programs:['data.nightly']})).writers,['data.nightly']);
+ n0=asked.length;r=await run();assert.equal(r.ok,true,JSON.stringify(r).slice(0,300));assert.match(String(r.returned),/^https:\/\/www\.dropbox\.com/);assert.equal(asked.length,n0+1);
+ const ch=(await db.query(`select by, reason from object_changes where kind='file' and object_id=$1 order by version desc limit 1`,[report.id])).rows[0];assert.match(ch.reason,/by the program data\.nightly, which its owner lets write there/);assert.equal(ch.by,'job:data.nightly','the record names the program');
+ // bo's file is not sent through amy's sign-in; a file marked to stay is not sent; taken back, refused again
+ const bos=await up('bo','bo.csv','x');assert.equal((await jobs.runJob(db,job,{trigger:'manual',args:{id:bos.id}})).ok,false);
+ await call('amy','file.stay',{id:report.id,stays:true});assert.match(JSON.stringify(await run()),/marked to stay/);await call('amy','file.stay',{id:report.id,stays:false});
+ await call('amy','connection.let_write',{id:conn,programs:[]});assert.equal((await run()).ok,false);
+});

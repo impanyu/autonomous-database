@@ -135,6 +135,7 @@ Layer: io_in. A user's own account at a source that is asked per user (their sho
 | `shared_with` | list |  | Who else reads what comes through it: user ids, or ["everyone"] (a business's own shop or database). Said by its user alone (connection.share). |
 | `source` | ref → source | required | The source the account is at. |
 | `user` | text | required | Whose account it is. |
+| `writers` | list |  | The programs that may write through it (send its user's files to that drive): program ids. Said by its user alone (connection.let_write). |
 | `settings` | json |  | Plain names of the account the address needs: {"shop": "my-shop"}. |
 | `status` | text |  | on, or off: ended. |
 | `origin` | text |  | The address the key was given for: it is sent nowhere else. |
@@ -146,6 +147,7 @@ Layer: io_in. A user's own account at a source that is asked per user (their sho
 | `connection.connect` | Connect your own account at a source that is asked per user ({source, secret: the key or token it gave you, settings: {"shop": "…"} where its address needs one}); the key is kept sealed and never shown again | the whole class |
 | `connection.finish` | Complete a sign-in you began ({state, code}, as the source sent you back with; {given}: what else it said in that address, where the source names the account there): the connection is made | the whole class |
 | `connection.begin` | Connect your own account at a source by signing in there ({source}): gives the address to visit; you are sent back and the connection is made | the whole class |
+| `connection.let_write` | Say which programs may write through your connection ({id, programs: ["data.nightly_report"]}): a program named here may send your own files to that drive for you (file.send), where the operator allows the drive; {programs: []}: none again. Only its user says this, in person; every sending is kept in the file's history with the program's name | one object ({id}) |
 | `connection.share` | Say who else reads what comes through your connection ({id, with: ["<user>", …]} or {with: "everyone"} for a shop or database that is the business's own; {with: []}: you alone again). Only its user says this | one object ({id}) |
 | `connection.disconnect` | End a connection ({id}): its key is thrown away; what was taken in stays its user's | one object ({id}) |
 | `connection.mine` | Your own connections (an administrator sees everyone's); never the keys | the whole class |
