@@ -27,3 +27,11 @@ test('what was there before the step is indexed again by it',async()=>{
  const S=await at('schema');await db.query('delete from platform_schema where version=14');await db.query(`update object_search set tsv=to_tsvector('simple','x') where kind='memo'`);assert.deepEqual(await ids('北京'),[]);
  const r=await S.migratePlatform(db);assert.deepEqual(r.applied,[14]);assert.deepEqual(await ids('销售额'),['n1']);
 });
+test('one search across the classes reads a class that marks nothing searchable too, through its texts',async()=>{
+ await call('class.define',{reason:'shops',source:'class shop {\n  @layer data\n  name: text\n  city: text\n  size: number\n}\nclass tally {\n  @layer data\n  n: number\n}'});
+ await call('shop.create',{reason:'two',items:[{id:'s1',data:{name:'朝阳大悦城店',city:'北京',size:300}},{id:'s2',data:{name:'Harbour Cafe',city:'Leeds',size:80}}]});
+ const f=async q=>(await call('class.find',{q})).groups.map(g=>[g.class,g.rows.map(r=>r.id).join(','),g.searched_in.join(',')]);
+ assert.deepEqual(await f('大悦城'),[['shop','s1','name,city']]);assert.deepEqual(await f('harbour'),[['shop','s2','name,city']]);
+ assert.deepEqual((await f('北京')).sort(),[['memo','n1','title,body'],['shop','s1','name,city']]);
+ const r=await call('class.find',{q:'深圳'});assert.equal(r.groups.length,0);
+});
