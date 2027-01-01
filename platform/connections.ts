@@ -172,12 +172,13 @@ export async function begin(db:Db,c:Caller,a:{source?:unknown;settings?:unknown;
  const {randomBytes,createHash}=await import('node:crypto');const state=randomBytes(24).toString('base64url'),verifier=randomBytes(48).toString('base64url');
  await db.query(`delete from secrets where id like 'signin:%' and at < now() - interval '15 minutes'`);
  await db.query('insert into secrets(id,sealed) values ($1,$2)',['signin:'+state,await seal(JSON.stringify({source:s.id,user,settings,verifier,by:c.by}))]);
- // What is asked for is what will be used: leave to write there is asked only where the operator lets files be sent to
- // that drive (PLATFORM_DRIVES_OUT). Allowed later, its user signs in again and is asked for that too.
- const writes=si.write_scopes?.length&&(await import('./drives')).drivesAllowed().includes(String(s.id))?si.write_scopes:[],scopes=[...(si.scopes||[]),...writes];
+ // Leave to read and to write is asked for at once, so that nobody signs in a second time when sending files to the drive
+ // is allowed later. Having leave is not using it: nothing is sent unless the operator allows the drive, and then only
+ // by the person, or by a program that person named.
+ const writes=si.write_scopes||[],scopes=[...(si.scopes||[]),...writes];
  const u=new URL(si.authorize.replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(settings[k]??'')));
  for(const [k,v] of Object.entries({...(si.extra||{}),response_type:'code',client_id:cl.id,redirect_uri:back,state,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256',...(scopes.length?{scope:scopes.join(' ')}:{})}))u.searchParams.set(k,v);
- return {visit:u.toString(),note:'Open this address, sign in there and allow it; you are sent back here and the connection is made. It is good for 10 minutes.'+(si.write_scopes?.length?(writes.length?' You are asked for leave to read your files and to write them, since files may be sent to this drive from here.':' You are asked for leave to read your files only: sending files to this drive is not allowed here.'):'')};
+ return {visit:u.toString(),note:'Open this address, sign in there and allow it; you are sent back here and the connection is made. It is good for 10 minutes.'+(writes.length?' You are asked for leave to read your files and to write them. Nothing is written there unless you send a file yourself, or name a program that may (connection.let_write)'+((await import('./drives')).drivesAllowed().includes(String(s.id))?'.':' — and sending files to this drive is not allowed here at present.'):'')};
 }
 // Where the source sends the person back. The state, given out once by begin and good for ten minutes, says who —
 // and only that person, signed in to the platform, completes it: a link started by someone else and passed on connects

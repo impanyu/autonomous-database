@@ -324,7 +324,7 @@ test('google drive: files are listed by page token, the bin left out; a data fil
 
 test('onedrive: signed in to at Microsoft; a folder is listed page by page only at Graph; a file is read from the address Graph gives, without the token',async()=>{
  const d=all.onedrive.describe;assert.deepEqual([d.per_user,d.key_name,d.sign_in.client_id,new URL(d.sign_in.authorize).host,d.sign_in.scopes],[true,'ONEDRIVE_ACCESS_TOKEN','ONEDRIVE_CLIENT_ID','login.microsoftonline.com',['Files.Read','offline_access']]);
- assert.deepEqual(d.sign_in.write_scopes,['Files.ReadWrite'],'leave to write is kept apart: asked for only where files may be sent there');
+ assert.deepEqual(d.sign_in.write_scopes,['Files.ReadWrite'],'leave to write is named apart, and asked for with the rest');
  const item=(i,more={})=>({id:'ITEM'+i,name:'f'+i+'.csv',size:12,lastModifiedDateTime:'2026-12-01T00:00:00Z',createdDateTime:'2026-11-01T00:00:00Z',file:{mimeType:'text/csv'},parentReference:{id:'ROOT1'},lastModifiedBy:{user:{displayName:'Ada'}},webUrl:'https://onedrive.live.com/x',...more});
  const x=exitsOf({key:'graph.fake',keyName:'ONEDRIVE_ACCESS_TOKEN',
   json:async url=>{const u=new URL(url);if(u.pathname.endsWith('/children'))return u.searchParams.get('$skiptoken')?{value:[item(3)],'@odata.nextLink':'https://elsewhere.example/steal'}:{value:[item(1,{file:undefined,folder:{childCount:4}}),item(2)],'@odata.nextLink':'https://graph.microsoft.com/v1.0/me/drive/root/children?$skiptoken=p2'};
