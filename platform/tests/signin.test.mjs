@@ -94,3 +94,14 @@ test('a source that wants the sign-in as a JSON object is sent one, with the pla
  const done=await call(amy,'connection.finish',{state:u.searchParams.get('state'),code:'code-json'});assert.equal(done.connected.id,'pay.amy');
  assert.match(kinds.at(-1),/^application\/json/);assert.deepEqual([asked.at(-1).grant_type,asked.at(-1).code,asked.at(-1).client_id,asked.at(-1).client_secret!==undefined],['authorization_code','code-json','client-123',true]);
 });
+
+test('leave to write to a drive is asked for only where the operator lets files be sent to it',async()=>{
+ const was=process.env.PLATFORM_DRIVES_OUT;delete process.env.PLATFORM_DRIVES_OUT;
+ try{await call(boss,'source.create',{id:'dropbox',data:{base,licence:'the user\'s own files',status:'on',per_user:true,operations:{files:{path:'/files',rows:'files'}},sign_in:{...signIn,write_scopes:['files.write']}},reason:'a drive that can be written to'});}
+ catch(e){if(!/library/.test(e.message))throw e;await call(boss,'source.install',{ids:['dropbox']});}
+ const scope=async()=>{const r=await call(amy,'connection.begin',{source:'dropbox'});return [new URL(r.visit).searchParams.get('scope'),r.note];};
+ let [s,note]=await scope();assert.ok(!/write/i.test(s),'not asked for: '+s);assert.match(note,/to read your files only/);
+ process.env.PLATFORM_DRIVES_OUT='dropbox';[s,note]=await scope();assert.match(s,/write/i);assert.match(note,/to read your files and to write them/);
+ if(was===undefined)delete process.env.PLATFORM_DRIVES_OUT;else process.env.PLATFORM_DRIVES_OUT=was;
+ await assert.rejects(()=>call(boss,'source.create',{id:'bad9',data:{base,licence:'x',status:'on',per_user:true,operations:{files:{path:'/files',rows:'files'}},sign_in:{...signIn,write_scopes:'files.write'}},reason:'a drive'}),/sign_in.write_scopes is a list of words/);
+});

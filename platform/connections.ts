@@ -148,7 +148,7 @@ type Tokens={access:string;refresh?:string;expires_at?:number};
 // secret_in "header": the platform's own id and secret go to the token address as HTTP Basic (what some sources ask for)
 // rather than in the form; "json": the whole request goes as a JSON object instead of a form. takes: settings of the account the source itself says when it sends the user back
 // ({"realm": "realmId"}: the setting, and the name it comes back under) — the user is not asked for those.
-type SignIn={authorize:string;token:string;scopes?:string[];client_id:string;client_secret?:string;extra?:Record<string,string>;secret_in?:string;takes?:Record<string,string>};
+type SignIn={authorize:string;token:string;scopes?:string[];write_scopes?:string[];client_id:string;client_secret?:string;extra?:Record<string,string>;secret_in?:string;takes?:Record<string,string>};
 const here=()=>{const u=String(process.env.PLATFORM_URL||'').replace(/\/+$/,'');if(!/^https?:\/\//.test(u))throw new Error('Signing in needs the platform\'s own public address: PLATFORM_URL, set where it is started.');return u+'/connect/back';};
 function clientOf(si:SignIn):{id:string;secret?:string}{const id=process.env[si.client_id];if(!id)throw new Error('The platform is not registered at this source yet: '+si.client_id+' is not set where the platform is started.');
  return {id,secret:si.client_secret?process.env[si.client_secret]:undefined};}
@@ -172,9 +172,12 @@ export async function begin(db:Db,c:Caller,a:{source?:unknown;settings?:unknown;
  const {randomBytes,createHash}=await import('node:crypto');const state=randomBytes(24).toString('base64url'),verifier=randomBytes(48).toString('base64url');
  await db.query(`delete from secrets where id like 'signin:%' and at < now() - interval '15 minutes'`);
  await db.query('insert into secrets(id,sealed) values ($1,$2)',['signin:'+state,await seal(JSON.stringify({source:s.id,user,settings,verifier,by:c.by}))]);
+ // What is asked for is what will be used: leave to write there is asked only where the operator lets files be sent to
+ // that drive (PLATFORM_DRIVES_OUT). Allowed later, its user signs in again and is asked for that too.
+ const writes=si.write_scopes?.length&&(await import('./drives')).drivesAllowed().includes(String(s.id))?si.write_scopes:[],scopes=[...(si.scopes||[]),...writes];
  const u=new URL(si.authorize.replace(/\{([a-z][a-z0-9_]*)\}/g,(_,k)=>String(settings[k]??'')));
- for(const [k,v] of Object.entries({...(si.extra||{}),response_type:'code',client_id:cl.id,redirect_uri:back,state,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256',...(si.scopes?.length?{scope:si.scopes.join(' ')}:{})}))u.searchParams.set(k,v);
- return {visit:u.toString(),note:'Open this address, sign in there and allow it; you are sent back here and the connection is made. It is good for 10 minutes.'};
+ for(const [k,v] of Object.entries({...(si.extra||{}),response_type:'code',client_id:cl.id,redirect_uri:back,state,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256',...(scopes.length?{scope:scopes.join(' ')}:{})}))u.searchParams.set(k,v);
+ return {visit:u.toString(),note:'Open this address, sign in there and allow it; you are sent back here and the connection is made. It is good for 10 minutes.'+(si.write_scopes?.length?(writes.length?' You are asked for leave to read your files and to write them, since files may be sent to this drive from here.':' You are asked for leave to read your files only: sending files to this drive is not allowed here.'):'')};
 }
 // Where the source sends the person back. The state, given out once by begin and good for ten minutes, says who —
 // and only that person, signed in to the platform, completes it: a link started by someone else and passed on connects
