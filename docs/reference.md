@@ -271,7 +271,7 @@ Layer: io_out. What people are shown: a title and blocks, each block one read of
 
 ### `agent` — Agent
 
-Layer: work. An agent of the platform: the layers it works in, what it is there for, and the messages it listens to. A message it listens to is put in its queue when it is sent. Kept by the work (manager) layer.
+Layer: work. An agent of the platform: the layers it works in, what it is there for, and the messages it listens to. A message it listens to is put in its queue when it is sent; a burst of changes of one class is one piece of work, its objects listed in payload.objects (200 at most, then another begins). An agent has no timer: a program with one sends it a request. Kept by the work (manager) layer.
 
 | Field | Type | Marks | Means |
 |---|---|---|---|
