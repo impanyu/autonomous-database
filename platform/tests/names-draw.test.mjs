@@ -75,3 +75,8 @@ test('a board that holds only some of the rows says its counts are of those: 2+,
  assert.ok(said(ctx.T.DRAW.board({rows,total:9},w)).includes('2+'),'part of the rows');
  const all=said(ctx.T.DRAW.board({rows,total:3},w));assert.ok(all.includes('2')&&!all.includes('2+'),'all of them: '+all.join(' | '));
 });
+test('a board says what it leaves out: the columns past eight, the cards past thirty',()=>{
+ const rows=[];for(let c=0;c<10;c++)rows.push({k:'col'+c,t:'x'+c});for(let i=0;i<34;i++)rows.push({k:'col0',t:'y'+i});
+ const texts=said(ctx.T.DRAW.board({rows,total:rows.length},{by:'k',title:'t'})).join(' | ');
+ assert.match(texts,/\+2 more columns/,texts.slice(-200));assert.match(texts,/\+5 more/,'col0 has 35 cards, 30 shown');
+});
