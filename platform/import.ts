@@ -78,7 +78,9 @@ async function tableOf(db:Db,c:Caller,fileId:unknown,how:unknown=undefined){
 // A column of words that says the same few things over and over — a kind, a status, a customer — is what rows are
 // narrowed and grouped by: it is indexed, so the pages that count by a field (a board, shares, stages) fit at once.
 const KINDS=(c:Column,key:string|null):boolean=>c.type==='text'&&c.key!==key&&c.name!==key&&c.filled>=8&&c.distinct>=2&&c.distinct<=40&&c.distinct*3<=c.filled&&c.sample.every(v=>String(v??'').length<=40);
-const fieldLine=(c:Column,_key:string|null)=>'  '+c.key+': '+c.type+(KINDS(c,_key)?', indexed':'')+(c.name&&c.name!==c.key&&/[^\x00-\x7f]/.test(c.name)?', called "'+c.name.replace(/["\\\n\r]/g,' ').trim().slice(0,60)+'"':'');
+// A column of words that is not a few kinds — a name, a number of an order, a note — is what a row is looked up by:
+// it is searchable, so a list of the rows has a box to type into.
+const fieldLine=(c:Column,_key:string|null)=>'  '+c.key+': '+c.type+(KINDS(c,_key)?', indexed':c.type==='text'&&c.filled>=8?', searchable':'')+(c.name&&c.name!==c.key&&/[^\x00-\x7f]/.test(c.name)?', called "'+c.name.replace(/["\\\n\r]/g,' ').trim().slice(0,60)+'"':'');
 // What a file holds: its columns with their types, the column that names each row, and a class definition written
 // from them — a starting point, to be read and changed before it is defined.
 export async function inspect(db:Db,c:Caller,a:{id?:unknown;class?:unknown;how?:unknown}):Promise<unknown>{
