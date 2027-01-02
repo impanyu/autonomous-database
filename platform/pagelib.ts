@@ -289,7 +289,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
  {id:'overview',title:'How many, and of what kinds',means:'The class at a glance: how many objects it holds, their counts by each field it is indexed by (the largest groups, as bars and as shares), the top few by its first number, and what changed last.',params:[CLASS],
   makes:c=>{const s=c.s;const agg:Row={[things(s).replace(/[^a-z0-9]+/g,'_').slice(0,30)||'objects']:'count'};for(const n of s.sums.slice(0,2)){agg['total_'+n]='sum:'+n;}   // (a price or a rate is not added up)
    return [{id:c.ids.overview,title:cap(things(s))+' at a glance',means:'How many '+things(s)+' there are, and of what kinds.',blocks:[{title:'In all',class:s.cls,group:[],agg,show:'numbers'},
-    ...s.kinds.slice(0,3).map((k,i)=>({title:'By '+say(k),class:s.cls,group:[k],agg:{n:'count'},sort:'-n',limit:i===0?12:6,show:i===1?'pie':'bar',with:{x:k,y:'n'},...(c.ids.browse_made&&s.narrow.includes(k)?{links:{[k]:{page:c.ids.browse,block:0,filter:k}}}:{})})),
+    ...s.kinds.slice(0,3).map((k,i)=>({title:'By '+say(k),class:s.cls,group:[k],agg:{n:'count'},sort:'-n',limit:i===0?12:i===1?60:6,show:i===1?'pie':'bar',with:{x:k,y:'n'},...(c.ids.browse_made&&s.narrow.includes(k)?{links:{[k]:{page:c.ids.browse,block:0,filter:k}}}:{})})),
     ...(s.numbers.length&&s.name!=='id'?[leading(c,{title:'The top by '+say(s.numbers[0]),class:s.cls,fields:[s.name,s.numbers[0]],where:{[s.numbers[0]]:{gt:0}},sort:'-'+s.numbers[0],limit:10,show:'ranking',with:{x:s.name,y:s.numbers[0]}})]:[]),
     leading(c,{title:'Changed last',class:s.cls,fields:['updated_at',...s.listed.slice(0,3)],sort:'-updated_at',limit:8})]}];}},
  {id:'cards',title:'A directory of cards',means:'The objects of a class as cards — its name, a line under it, a few facts — for things people recognise by name: people, organisations, products, places. Narrowed by the fields the class is indexed by.',params:[CLASS],needs:s=>s.name==='id'?no('no field that names its objects.')(s):null,
@@ -531,7 +531,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
    return [{id:c.ids.dashboard,title:cap(things(s))+': the dashboard',means:'The '+things(s)+' on one screen.',layout:'grid',blocks:[
     ...[{title:cap(things(s)),class:s.cls,group:[],agg:{count:'count'},show:'numbers'},...nums.map(n=>({title:'Total '+say(n),class:s.cls,group:[],agg:{['total_'+n]:'sum:'+n},show:'numbers'}))].map((b,_i,all)=>({...b,span:12/all.length})),
     ...(d?[{title:(v?cap(say(v)):'How many')+' over time',class:s.cls,group:[d],agg,sort:d,limit:400,show:'line',with:{x:d,y}}]:[]),
-    ...s.kinds.slice(0,2).map((k,i)=>({title:'By '+say(k),class:s.cls,group:[k],agg,sort:'-'+y,limit:i?6:12,show:i?'pie':'bar',with:{x:k,y},...to(k)})),
+    ...s.kinds.slice(0,2).map((k,i)=>({title:'By '+say(k),class:s.cls,group:[k],agg,sort:'-'+y,limit:i?60:12,show:i?'pie':'bar',with:{x:k,y},...to(k)})),
     ...(v&&s.name!=='id'?[leading(c,{title:'The largest by '+say(v),class:s.cls,fields:[s.name,v],where:{[v]:{gt:0}},sort:'-'+v,limit:10,show:'ranking',with:{x:s.name,y:v}})]:[]),
     leading(c,{title:'Changed last',class:s.cls,fields:['updated_at',...s.listed.slice(0,4)],sort:'-updated_at',limit:10})]}];}},
  {id:'master_detail',title:'A list, and the one chosen beside it',means:'One page for going through a class: the list in a side column, to search and click, and beside it everything kept about the one clicked — its fields, its long text, its picture, where it is. The address names the one shown, so it can be sent to someone.',params:[CLASS],
