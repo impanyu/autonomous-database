@@ -121,7 +121,7 @@ test('by country, alone and after the list: its bars lead to the list only when 
 const TOLD={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'},targets:{target:'rating'},upcoming:{date:'day'},tally:{count:'amount'},
  approvals:{decision:'role'},periods:{start:'day',end:'ended'},timetable:{start:'day'},keyed:{amount:'amount'},survey_scale:{scores:['amount','rating']},status_board:{state:'kind'},price_list:{price:'amount'},tickets:{code:'head'},labels:{code:'head'},seating:{seat:'role',taken:'done'},standings:{was:'rating',value:'amount'},matrix:{flags:['done']},notice_board:{body:'body'},
  tagging:{tags:'words'},postpone:{date:'day'},timed:{minutes:'amount'},ordering:{order:'amount'},bill:{amount:'amount',of:'head'},conversation:{text:'says',by:'role',date:'day'},shares:{by:'kind'},starred:{score:'rating'},before_after:{before:'photo',after:'receipt'},reporting:{parent:'above'},
- mosaic:{x:'kind',by:'country'},retention:{cohort:'kind',period:'rating',value:'amount'},overtaking:{x:'day',value:'amount'},pictogram:{value:'amount'},small_charts:{by:'kind',value:'amount',x:'day'},letters:{to:'role'},certificates:{for:'role',date:'day'},methods:{steps:'body'},contact_cards:{phone:'head'},changelog:{version:'head'},glossary:{term:'name'},plans:{price:'amount'}};
+ mosaic:{x:'kind',by:'country'},retention:{cohort:'kind',period:'rating',value:'amount'},overtaking:{x:'day',value:'amount'},pictogram:{value:'amount'},small_charts:{by:'kind',value:'amount',x:'day'},letters:{to:'role'},certificates:{for:'role',date:'day'},methods:{steps:'body'},contact_cards:{phone:'head'},changelog:{version:'head'},glossary:{term:'name'},plans:{price:'amount'},moved:{before:'rating',after:'amount'}};
 test('every page of the library is made on its own, on a class with nothing else made for it, and shows',async()=>{
  const lib=await at('pagelib');const told=TOLD;
  for(const id of Object.keys(lib.PATTERNS)){const cls='solo_'+id;
@@ -547,4 +547,14 @@ test('a page of the library that names no layout goes on the grid when it has bl
 test('when an object was created is told to a listing that asks for it by name, and only then',async()=>{
  const asked=(await call('peak.list',{fields:['name','created_at'],limit:2})).rows;assert.ok(asked.length&&asked.every(r=>/^\d{4}-\d\d-\d\dT/.test(String(r.created_at))),'created_at comes as a moment');
  const plain=(await call('peak.list',{limit:2})).rows;assert.ok(plain.every(r=>!('created_at' in r)),'a listing that did not ask is as before');
+});
+
+test('a number held at two moments: the page "moved" finds the two by their names and joins each across',async()=>{
+ await call('class.define',{reason:'two moments',source:'class shop_score {\n  @layer data\n  name: text, required\n  region: text, indexed\n  before: number\n  after: number\n}\nclass price_step {\n  @layer data\n  name: text, required\n  old_price: number\n  new_price: number\n}\nclass lone_number {\n  @layer data\n  name: text, required\n  after: number\n}'});
+ await call('shop_score.create',{reason:'three',items:[{id:'a',data:{name:'A',region:'n',before:50,after:70}},{id:'b',data:{name:'B',region:'s',before:60,after:55}},{id:'c',data:{name:'C',region:'n',before:40,after:40}}]});
+ const fit=async cls=>(await call('page.library',{class:cls})).rows.find(r=>r.id==='moved');
+ assert.equal((await fit('shop_score')).fits,true);assert.equal((await fit('price_step')).fits,true);assert.equal((await fit('lone_number')).fits,false);
+ const made=await call('page.install',{id:'moved',params:{class:'shop_score'},reason:'before and after'});assert.deepEqual(made.made.map(m=>m.id),['shop_score_moved']);
+ const p=await call('page.show',{id:'shop_score_moved'});const slope=p.blocks.find(b=>b.show==='slope');assert.deepEqual(slope.with.y,['before','after']);assert.deepEqual(slope.rows.map(r=>r.name),['A','B','C']);
+ assert.deepEqual(p.blocks[0].rows[0],{total_before:150,total_after:165});assert.ok(p.blocks.some(b=>b.title==='By region'&&b.show==='slope'));
 });

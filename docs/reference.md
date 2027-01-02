@@ -825,7 +825,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `marks` | A picture with numbered marks on it, a row a mark, each placed by how far across and how far down it is (0 to 100, in hundredths of the picture's width and height), and a list under it saying what each is. One's own marks are dragged — or moved with the arrow keys — and kept where they are left, when edit names the two fields. | Things pointed at on a plan, a photograph or a drawing: snags on a floor plan, damage on a vehicle, parts of a diagram, findings on a scan. Rows that name the same picture stand on it together. |
 | `annotate` | A picture to click where a mark goes — or the arrow keys move the mark, or the two figures are typed; where it is goes in two number fields as how far across and how far down (0 to 100), the other fields say what it is, and a button adds the object. Marks on a picture, beside it, shows them all. | Pointing at a spot and saying something about it: a snag on a plan, damage on a photograph, where it hurts on a body chart, a comment on a design. |
 
-### Pages made ready (94)
+### Pages made ready (95)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -879,6 +879,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `questionnaire` | class, fields? | The fields put to the reader one by one, with how far along they are, and what they answered before underneath. For a class that takes entries: a survey, an intake, an application. |
 | `directory` | class | Each one a card with a round picture — or initials where there is none — a line under the name and a few details, to search and narrow. For a class of people: staff, members, contacts, customers, authors. |
 | `upcoming` | class, date? | Each thing with the days left until its date, large, the soonest first — deadlines, renewals, launches, expiry dates — and the same on a calendar. For a class with a date. |
+| `moved` | class, before?, after? | For a class whose objects each hold a number at two moments — before and after a change, last year and this, the old price and the new: the two totals, the few that stand highest joined across from the one to the other so that it shows which rose, which fell and which changed places, and the list. |
 | `targets` | class, value?, target? | A bar for what each reached with a mark where its target stands, and how far above or below — sales against quota, spend against budget, progress against a goal. For a class with a number and the number it is held against. |
 | `answers` | class | Each a line that opens to its text — help, policies, how-tos, definitions — to search. For a class with a name and a long text. |
 | `voices` | class | Each text as a quotation with who said it — testimonials, feedback, comments, excerpts. For a class with a text to read and a name. |
