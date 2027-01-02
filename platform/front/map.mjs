@@ -15,6 +15,7 @@ function mend(g){if(!g||(g.type!=='Polygon'&&g.type!=='MultiPolygon'))return g;c
 for(const f of LAND.features)f.geometry=mend(f.geometry);
 import CODES from 'i18n-iso-countries/codes.json';
 import EN from 'i18n-iso-countries/langs/en.json';
+import ZH from 'i18n-iso-countries/langs/zh.json';
 let ready=false;
 function setUp(){if(ready)return;ready=true;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);ml.setWorkerUrl('/lib/map-worker.js');}
 const tone=(n,fallback)=>{const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return /^#[0-9a-f]{3,8}$/i.test(v)?v:fallback;};
@@ -132,9 +133,12 @@ const plain=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').to
 let KNOWN=null;
 function known(){if(KNOWN)return KNOWN;KNOWN=new Map();const onMap=new Map();LAND.features.forEach((f,i)=>{f.properties.k=i;if(f.id!==undefined&&f.id!==null)onMap.set(String(f.id).padStart(3,'0'),i);KNOWN.set(plain(f.properties.name),i);});
  for(const [a2,a3,n] of CODES){const i=onMap.get(String(n).padStart(3,'0'));if(i===undefined)continue;KNOWN.set(a2.toLowerCase(),i);KNOWN.set(a3.toLowerCase(),i);KNOWN.set(String(n),i);KNOWN.set(String(Number(n)),i);
-  const names=EN.countries[a2];for(const nm of Array.isArray(names)?names:[names])if(nm)KNOWN.set(plain(nm),i);}
+  const names=EN.countries[a2];for(const nm of Array.isArray(names)?names:[names])if(nm)KNOWN.set(plain(nm),i);
+  // a country named in Chinese is known as it is written (the short names people write are added below)
+  const zh=ZH.countries[a2];for(const nm of Array.isArray(zh)?zh:[zh])if(nm)KNOWN.set(String(nm).trim().toLowerCase(),i);}
  const a3=new Map();for(const [,c3,n] of CODES){const i=onMap.get(String(n).padStart(3,'0'));if(i!==undefined)a3.set(c3,i);}
  for(const [nm,c] of [['united states','USA'],['america','USA'],['uk','GBR'],['great britain','GBR'],['britain','GBR'],['russia','RUS'],['south korea','KOR'],['korea','KOR'],['north korea','PRK'],['iran','IRN'],['syria','SYR'],['vietnam','VNM'],['laos','LAO'],['tanzania','TZA'],['bolivia','BOL'],['venezuela','VEN'],['moldova','MDA'],['czech republic','CZE'],['czechia','CZE'],['ivory coast','CIV'],['cote d ivoire','CIV'],['dr congo','COD'],['drc','COD'],['democratic republic of the congo','COD'],['congo kinshasa','COD'],['republic of the congo','COG'],['congo brazzaville','COG'],['turkey','TUR'],['turkiye','TUR'],['burma','MMR'],['swaziland','SWZ'],['macedonia','MKD'],['cape verde','CPV'],['east timor','TLS'],['brunei','BRN'],['palestine','PSE'],['taiwan','TWN'],['the bahamas','BHS'],['the gambia','GMB'],['uae','ARE'],['holland','NLD'],['the netherlands','NLD'],['micronesia','FSM'],['st lucia','LCA']])if(a3.has(c))KNOWN.set(nm,a3.get(c));
+ for(const [nm,c] of [['美国','USA'],['英国','GBR'],['韩国','KOR'],['朝鲜','PRK'],['俄罗斯','RUS'],['中国大陆','CHN'],['台湾','TWN'],['中国台湾','TWN'],['越南','VNM'],['老挝','LAO'],['伊朗','IRN'],['叙利亚','SYR'],['玻利维亚','BOL'],['委内瑞拉','VEN'],['坦桑尼亚','TZA'],['摩尔多瓦','MDA'],['捷克','CZE'],['阿联酋','ARE'],['沙特','SAU'],['刚果（金）','COD'],['刚果（布）','COG'],['文莱','BRN'],['荷兰','NLD'],['新西兰','NZL'],['南非','ZAF']])if(a3.has(c))KNOWN.set(nm,a3.get(c));
  return KNOWN;}
 export function countries(holder,b,w,h){const rows=b.rows||[],K=known(),got=new Map(),lost=[];const link=(b.links||{})[w.country];
  for(const [i,r] of rows.entries()){const raw=r[w.country];if(raw===null||raw===undefined||raw==='')continue;const k=K.get(plain(raw))??K.get(String(raw).trim().toLowerCase());if(k===undefined){if(lost.length<200&&!lost.includes(h.show(raw)))lost.push(h.show(raw));continue;}

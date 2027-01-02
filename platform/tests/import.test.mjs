@@ -133,3 +133,8 @@ test('a column that names another row of the same file points to the class\'s ow
  const rows=(await call(dana,'org_person.list',{limit:20})).result.rows,by=Object.fromEntries(rows.map(x=>[x.name,x]));
  assert.equal(by['李一'].reports_to,by['钱经理'].id,'the one above is kept as its id');assert.equal(by['钱经理'].reports_to,by['赵总'].id);assert.ok(!by['赵总'].reports_to,'the top has none above');
 });
+test('the two ends of a tie and a country are found by the names a Chinese heading gives them',async()=>{
+ const up=await upload(ivo,'pay.csv','付款方,收款方,金额\n甲公司,乙公司,100\n乙公司,丙公司,50\n丙公司,甲公司,70\n甲公司,丙公司,20\n');
+ const seen=(await call(dana,'file.inspect',{id:up.file.id,class:'payment_tie'})).result;
+ assert.match(seen.definition,/payer: text/);assert.match(seen.definition,/payee: text/);assert.doesNotMatch(seen.definition,/ref payment_tie/,'a payer is not a row of the file');
+});

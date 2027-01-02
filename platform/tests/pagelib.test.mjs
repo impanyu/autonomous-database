@@ -15,7 +15,7 @@ await call('reading.create',{items:[{id:'r1',data:{taken:'2024-01-01',level:3}},
 test('the library lists its pages, shows one, and says which fit a class',async()=>{
  const l=await call('page.library',{},out);assert.equal(l.total,Object.keys(lib.PATTERNS).length);assert.ok(l.total>=13);assert.deepEqual(l.rows.find(r=>r.id==='site').params,['class']);
  assert.deepEqual((await call('page.library',{q:'numbered circles'},out)).rows.map(r=>r.id),['map']);assert.match((await call('page.library',{id:'detail'},out)).means,/serves every object/);
- const fit=Object.fromEntries((await call('page.library',{class:'tie'},out)).rows.map(r=>[r.id,r]));assert.equal(fit.browse.fits,true);assert.equal(fit.map.fits,false);assert.match(fit.map.note,/nothing says where/);assert.equal(fit.timeline.fits,false);assert.match(fit.network.note,/It is told from and to/);
+ const fit=Object.fromEntries((await call('page.library',{class:'tie'},out)).rows.map(r=>[r.id,r]));assert.equal(fit.browse.fits,true);assert.equal(fit.map.fits,false);assert.match(fit.map.note,/nothing says where/);assert.equal(fit.timeline.fits,false);assert.equal(fit.network.fits,true,'a buyer and a seller are the two ends of a tie, found by their names');
  await assert.rejects(call('page.library',{id:'nope'},out),/has no page "nope"/);
 });
 
@@ -44,14 +44,14 @@ test('each pattern fits the classes it is for, and says so when it does not',asy
  const ok=async(id,params,name)=>{const r=await call('page.install',{id,params,audience:'staff',...(name?{name}:{})},out);for(const m of r.made){const p=await call('page.show',{id:m.id,...(m.params?{params:{id:params.example||(params.class==='memo'?'m1':'p1')}}:{})},boss);assert.ok(p.blocks.length>=1,m.id);}return r.made.map(m=>m.id);};
  assert.deepEqual(await ok('cards',{class:'peak'}),['peak_cards']);assert.deepEqual(await ok('gallery',{class:'peak'}),['peak_gallery']);assert.deepEqual(await ok('board',{class:'peak',by:'kind'}),['peak_board']);
  assert.deepEqual(await ok('trend',{class:'reading'}),['reading_trend']);assert.deepEqual(await ok('reader',{class:'memo'}),['memo_reader_one','memo_reader']);
- assert.deepEqual(await ok('network',{class:'tie',from:'buyer',to:'seller',value:'amount'}),['tie_web']);assert.deepEqual(await ok('tree',{class:'unit',parent:'part_of'}),['unit_tree']);
+ assert.deepEqual(await ok('network',{class:'tie',from:'buyer',to:'seller',value:'amount'}),['tie_web']);assert.deepEqual(await ok('network',{class:'tie'},'tie_found'),['tie_found_web'],'the ends are found by their names when none is told');assert.deepEqual(await ok('tree',{class:'unit',parent:'part_of'}),['unit_tree']);
  assert.deepEqual(await ok('browse',{class:'tie'},'deals'),['deals_list']);assert.deepEqual(await ok('detail',{class:'unit',example:'co'}),['unit_page']);
  // a list made after the page of one leads to it
  const b=await call('page.install',{id:'browse',params:{class:'unit'},audience:'staff'},out);assert.deepEqual((await call('page.show',{id:b.made[0].id},boss)).blocks[0].open,{page:'unit_page',param:'id'});
  const reader=await call('page.show',{id:'memo_reader_one',params:{id:'m1'}},boss);assert.equal(reader.title,'On peaks');assert.equal(reader.blocks[0].show,'text');
  await assert.rejects(call('page.install',{id:'map',params:{class:'tie'}},out),/does not fit: "tie" has no field of type place.*page\.library\(\{class: "tie"\}\)/);
  await assert.rejects(call('page.install',{id:'timeline',params:{class:'peak',date:'height'}},out),/"height" is a field of type number; this is a field of type date/);
- await assert.rejects(call('page.install',{id:'network',params:{class:'tie',from:'buyer'}},out),/needs to:/);
+ await assert.rejects(call('page.install',{id:'network',params:{class:'tie',from:'buyer'}},out),/no two fields that hold the ends of a tie/);
  await assert.rejects(call('page.install',{id:'board',params:{class:'peak',by:'colour'}},out),/"peak" has no field "colour"/);
  await assert.rejects(call('page.install',{id:'browse',params:{class:'nothing'}},out),/There is no class "nothing"/);
  await assert.rejects(call('page.install',{id:'browse',params:{class:'peak',colour:'red'}},out),/is not told colour/);
