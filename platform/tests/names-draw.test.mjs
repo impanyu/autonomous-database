@@ -25,7 +25,7 @@ const ctx={document,fetch,location:{search:'',hash:'',href:'http://x/',pathname:
  setTimeout,clearTimeout,setInterval,clearInterval,console,getComputedStyle:()=>({getPropertyValue:()=>''}),matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},requestAnimationFrame:f=>setTimeout(f,0),scrollTo(){},innerWidth:1200,innerHeight:800,alert(){},confirm:()=>true};
 ctx.window=ctx;ctx.self=ctx;vm.createContext(ctx);
 const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1],END=/\nstart\(\);\n\}\)\(\);\s*$/;assert.match(script,END);
-vm.runInContext(script.replace(END,'\nwindow.T={DRAW:DRAW,labels:function(l){LABELS=l},lab:lab,fieldWords:fieldWords,PT:PT,lang:function(l){LANG=l}};})();'),ctx);
+vm.runInContext(script.replace(END,'\nwindow.T={DRAW:DRAW,labels:function(l){LABELS=l},lab:lab,fieldWords:fieldWords,PT:PT,show:show,lang:function(l){LANG=l}};})();'),ctx);
 const LAB={zq_a:'Alpha',zq_b:'Beta',zq_c:'Gamma',zq_d:'Delta',zq_e:'Epsilon',zq_f:'Zeta'};
 const rows=Array.from({length:9},(_,i)=>({id:'r'+i,zq_a:'name '+i,zq_b:10+i*7,zq_c:100-i*9,zq_d:'2026-0'+(1+i%3)+'-1'+i,zq_e:['red','blue','green'][i%3],zq_f:i%2?-3-i:4+i}));
 // three ways to hand a component its columns: words first, numbers first, days first
@@ -70,6 +70,7 @@ test('the words of a ready-made page are said in Chinese where they are a known 
   assert.equal(P('How many 工单 are open, how many came and how many were done month by month, and which have been open longest.'),'有多少工单未结，每月进来和完成多少，哪些未结最久。');
   assert.equal(P('工单: opened one by one'),'工单：逐个点开','what stands after the colon is read whole before any wider shape');
   assert.equal(P('What changed among the 版本, 版本号 by 版本号, the newest first.'),'版本的变更，逐版本号，最新在前。');assert.equal(P('A sentence, with a comma, by someone.'),'A sentence, with a comma, by someone.','the widest shape takes no sentence with a comma in it');
+  assert.equal(P('套餐: side by side, to choose'),'套餐：并排选择');assert.equal(P('Notes: written by hand by Amy'),'Notes: written by hand by Amy','a title of several words around by is left');
   for(const own of ['Hello: world','A note by Amy','第三季度复盘','Orders: write-offs'])assert.equal(P(own),own,'what someone wrote stays: '+own);
  }finally{T.lang('en')}
 });
@@ -82,4 +83,9 @@ test('a board says what it leaves out: the columns past eight, the cards past th
  const rows=[];for(let c=0;c<10;c++)rows.push({k:'col'+c,t:'x'+c});for(let i=0;i<34;i++)rows.push({k:'col0',t:'y'+i});
  const texts=said(ctx.T.DRAW.board({rows,total:rows.length},{by:'k',title:'t'})).join(' | ');
  assert.match(texts,/\+2 more columns/,texts.slice(-200));assert.match(texts,/\+5 more/,'col0 has 35 cards, 30 shown');
+});
+
+test('a yes or a no is shown as the word, in the language read: never true or false',()=>{
+ const T=ctx.T;T.lang('en');assert.deepEqual([T.show(true),T.show(false),T.show(null),T.show(0)],['yes','no','','0']);
+ T.lang('zh');try{assert.deepEqual([T.show(true),T.show(false)],['是','否'])}finally{T.lang('en')}
 });

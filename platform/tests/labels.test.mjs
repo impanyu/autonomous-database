@@ -47,3 +47,9 @@ test('a file headed by what the fields are called goes back into the class, wher
  await call('person_row.import',{file:kept.id,reason:'back in'});const rows=(await call('person_row.list',{sort:'amount'})).rows;
  assert.deepEqual(rows.map(x=>[x.name,x.city,x.amount]),[['李娜','上海市',1089.5],['张伟','北京市',2200]]);
 });
+test('a block people write into says those words too: a form is headed by what the class calls its fields',async()=>{
+ await call('class.define',{reason:'visits',source:'class visit_note {\n  @layer data\n  @entries members\n  store: text, required, called "门店"\n  tidy: number, called "整洁度"\n  seen: flag\n}'});
+ const made=await call('page.install',{id:'entry',params:{class:'visit_note'},reason:'a form'});const id=(made.made||[])[0].id;
+ const p=await call('page.show',{id});const form=p.blocks.find(b=>Array.isArray(b.inputs));assert.ok(form,'a block with inputs');
+ assert.deepEqual(form.labels,{store:'门店',tidy:'整洁度'});
+});
