@@ -825,7 +825,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `marks` | A picture with numbered marks on it, a row a mark, each placed by how far across and how far down it is (0 to 100, in hundredths of the picture's width and height), and a list under it saying what each is. One's own marks are dragged — or moved with the arrow keys — and kept where they are left, when edit names the two fields. | Things pointed at on a plan, a photograph or a drawing: snags on a floor plan, damage on a vehicle, parts of a diagram, findings on a scan. Rows that name the same picture stand on it together. |
 | `annotate` | A picture to click where a mark goes — or the arrow keys move the mark, or the two figures are typed; where it is goes in two number fields as how far across and how far down (0 to 100), the other fields say what it is, and a button adds the object. Marks on a picture, beside it, shows them all. | Pointing at a spot and saying something about it: a snag on a plan, damage on a photograph, where it hurts on a body chart, a comment on a design. |
 
-### Pages made ready (99)
+### Pages made ready (103)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -884,6 +884,10 @@ What is at hand before anything is written. Each is asked about in full where it
 | `candles` | class, date?, open?, high?, low?, close? | For a class whose objects are the prices of a day — where it opened, the highest, the lowest and where it closed: the days as candlesticks, the close as a line, what was traded as columns where the class has a volume, and the figures. |
 | `days` | class, date? | A year laid out as its days, each shaded by how many objects of a class fall on it — orders, visits, entries, incidents — and by the sum of its first number where it has one: which days and weeks are busy, which are empty. |
 | `ranges` | class, low?, high? | For a class whose objects each hold a low and a high — a price band, a salary range, the least and the most of a measure: a bar for each from its low to its high, with what lies between marked where the class has it, and the list. |
+| `breakdown` | class, by?, then? | For a class indexed by two kinds where the second divides the first — spending by department and then by item, orders by region and then by product: the whole as rings, the inner ring the first kind and the outer its parts, by how many and by the sum of its first number; then the parts as tiles sized by their share. |
+| `completion` | class, done?, of? | For a class whose objects each hold how far they are — a percentage done, or what is done beside the whole: a bar for each filled as far as it has come, the average as a gauge, and the same by kind. |
+| `two_sides` | class, left?, right?, band? | For a class whose objects each hold two numbers that stand against each other — women and men by age, imports and exports by month, bought and returned by product: a bar to the left and a bar to the right for each, the two totals, and the list. |
+| `route` | class, date?, by? | For a class whose objects are places in time — the stops of a trip, the fixes of a vehicle, the visits of a day: the path on the map in the order of its dates, a line for each of up to four kinds, and the stops as a list from the first to the last. |
 | `targets` | class, value?, target? | A bar for what each reached with a mark where its target stands, and how far above or below — sales against quota, spend against budget, progress against a goal. For a class with a number and the number it is held against. |
 | `answers` | class | Each a line that opens to its text — help, policies, how-tos, definitions — to search. For a class with a name and a long text. |
 | `voices` | class | Each text as a quotation with who said it — testimonials, feedback, comments, excerpts. For a class with a text to read and a name. |

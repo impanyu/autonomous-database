@@ -146,3 +146,8 @@ test('a file named in Chinese gives its class those words to be shown under, and
  for(const id of lib){const r=await call(admin,'page.install',{id,params:{class:'repair_slip'},renew:true,reason:'every page that fits'});assert.equal(r.ok,true,id+': '+JSON.stringify(r).slice(0,300));}
  const en=await upload(ivo,'orders.csv','no,status\n1,open\n2,done\n');assert.doesNotMatch((await call(dana,'file.inspect',{id:en.file.id,class:'order_x'})).result.definition,/@title/);
 });
+test('a heading that means a stage over words is how far over numbers',async()=>{
+ const a=await upload(ivo,'进度表.csv','项目,进度\n甲,40\n乙,75\n丙,100\n'),b=await upload(ivo,'状态表.csv','项目,进度\n甲,进行中\n乙,已完成\n丙,进行中\n');
+ assert.match((await call(dana,'file.inspect',{id:a.file.id,class:'prog_a'})).result.definition,/progress: number, called "进度"/);
+ assert.match((await call(dana,'file.inspect',{id:b.file.id,class:'prog_b'})).result.definition,/stage: text.*called "进度"/);
+});

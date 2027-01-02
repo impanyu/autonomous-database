@@ -121,7 +121,7 @@ test('by country, alone and after the list: its bars lead to the list only when 
 const TOLD={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'},targets:{target:'rating'},upcoming:{date:'day'},tally:{count:'amount'},
  approvals:{decision:'role'},periods:{start:'day',end:'ended'},timetable:{start:'day'},keyed:{amount:'amount'},survey_scale:{scores:['amount','rating']},status_board:{state:'kind'},price_list:{price:'amount'},tickets:{code:'head'},labels:{code:'head'},seating:{seat:'role',taken:'done'},standings:{was:'rating',value:'amount'},matrix:{flags:['done']},notice_board:{body:'body'},
  tagging:{tags:'words'},postpone:{date:'day'},timed:{minutes:'amount'},ordering:{order:'amount'},bill:{amount:'amount',of:'head'},conversation:{text:'says',by:'role',date:'day'},shares:{by:'kind'},starred:{score:'rating'},before_after:{before:'photo',after:'receipt'},reporting:{parent:'above'},
- mosaic:{x:'kind',by:'country'},retention:{cohort:'kind',period:'rating',value:'amount'},overtaking:{x:'day',value:'amount'},pictogram:{value:'amount'},small_charts:{by:'kind',value:'amount',x:'day'},letters:{to:'role'},certificates:{for:'role',date:'day'},methods:{steps:'body'},contact_cards:{phone:'head'},changelog:{version:'head'},glossary:{term:'name'},plans:{price:'amount'},moved:{before:'rating',after:'amount'},funnel:{step:'kind'},candles:{open:'amount',high:'amount',low:'rating',close:'rating'},ranges:{low:'rating',high:'amount'}};
+ mosaic:{x:'kind',by:'country'},retention:{cohort:'kind',period:'rating',value:'amount'},overtaking:{x:'day',value:'amount'},pictogram:{value:'amount'},small_charts:{by:'kind',value:'amount',x:'day'},letters:{to:'role'},certificates:{for:'role',date:'day'},methods:{steps:'body'},contact_cards:{phone:'head'},changelog:{version:'head'},glossary:{term:'name'},plans:{price:'amount'},moved:{before:'rating',after:'amount'},funnel:{step:'kind'},candles:{open:'amount',high:'amount',low:'rating',close:'rating'},ranges:{low:'rating',high:'amount'},completion:{done:'rating'},two_sides:{left:'rating',right:'amount'}};
 test('every page of the library is made on its own, on a class with nothing else made for it, and shows',async()=>{
  const lib=await at('pagelib');const told=TOLD;
  for(const id of Object.keys(lib.PATTERNS)){const cls='solo_'+id;
@@ -572,4 +572,21 @@ test('a funnel, the prices of a day, the days of a year and a low beside a high 
  const d=await show('days','lead_x');assert.equal(d.blocks[0].show,'yearmap');assert.deepEqual(d.blocks[0].rows.map(r=>r.n).sort(),[1,2]);
  const k=await show('candles','quote_day');assert.deepEqual(k.blocks[0].with,{date:'date',open:'open',high:'high',low:'low',close:'close'});assert.equal(k.blocks[0].rows.length,2);assert.ok(k.blocks.some(b=>b.title==='Volume'));
  const r=await show('ranges','pay_band');assert.deepEqual(r.blocks[0].with,{x:'name',low:'salary_min',high:'salary_max'});assert.deepEqual(r.blocks[0].rows.map(x=>x.name),['Senior','Junior']);
+});
+
+test('a whole divided twice, how far each has come, two sides and a route are each found by what the class holds',async()=>{
+ await call('class.define',{reason:'four more',source:'class spend_x {\n  @layer data\n  name: text, required\n  department: text, indexed\n  item: text, indexed\n  amount: number\n}\nclass project_x {\n  @layer data\n  name: text, required\n  progress: number\n}\nclass batch_x {\n  @layer data\n  name: text, required\n  completed: number\n  planned: number\n}\nclass age_x {\n  @layer data\n  name: text, required\n  female: number\n  male: number\n}\nclass stop_x {\n  @layer data\n  name: text, required\n  vehicle: text, indexed\n  at: date\n  lat: number\n  lon: number\n}'});
+ await call('spend_x.create',{reason:'rows',items:[['a','it','laptops',5],['b','it','phones',3],['c','hr','training',2]].map(([id,department,item,amount])=>({id,data:{name:id,department,item,amount}}))});
+ await call('batch_x.create',{reason:'rows',items:[{id:'a',data:{name:'A',completed:3,planned:10}},{id:'b',data:{name:'B',completed:9,planned:10}}]});
+ await call('age_x.create',{reason:'rows',items:[{id:'a',data:{name:'0-9',female:5,male:6}},{id:'b',data:{name:'10-19',female:7,male:4}}]});
+ await call('stop_x.create',{reason:'rows',items:[{id:'a',data:{name:'One',vehicle:'v1',at:'2026-03-02',lat:31.2,lon:121.5}},{id:'b',data:{name:'Two',vehicle:'v1',at:'2026-03-01',lat:30.3,lon:120.2}}]});
+ const fits=async cls=>Object.fromEntries((await call('page.library',{class:cls})).rows.map(r=>[r.id,r.fits]));
+ assert.deepEqual([(await fits('spend_x')).breakdown,(await fits('project_x')).completion,(await fits('batch_x')).completion,(await fits('age_x')).two_sides,(await fits('stop_x')).route],[true,true,true,true,true]);
+ assert.deepEqual([(await fits('project_x')).breakdown,(await fits('spend_x')).completion,(await fits('spend_x')).two_sides,(await fits('spend_x')).route],[false,false,false,false]);
+ const show=async(id,cls)=>{const m=await call('page.install',{id,params:{class:cls},reason:'to see'});return call('page.show',{id:m.made[0].id});};
+ const b=await show('breakdown','spend_x');assert.deepEqual(b.blocks[0].with,{x:'department',by:'item',value:'amount'});assert.equal(b.blocks[0].rows.length,3);
+ const c=await show('completion','batch_x');assert.deepEqual(c.blocks[0].with,{x:'name',y:'completed',target:'planned'});assert.deepEqual(c.blocks[1].rows[0],{done:12,whole:20});
+ const pc=await show('completion','project_x');assert.deepEqual(pc.blocks[0].with,{x:'name',y:'progress',max:100});
+ const t2=await show('two_sides','age_x');assert.deepEqual(t2.blocks[0].with,{x:'name',y:['female','male']});assert.deepEqual(t2.blocks[1].rows[0],{total_female:12,total_male:10});
+ const r=await show('route','stop_x');assert.equal(r.blocks[0].show,'track');assert.equal(r.blocks[0].with.by,'vehicle');assert.deepEqual(r.blocks[0].rows.map(x=>x.name),['Two','One'],'in the order of the dates');
 });
