@@ -68,6 +68,7 @@ test('the words of a ready-made page are said in Chinese where they are a known 
   assert.equal(P('The 订单 with their 单价, by 品类.'),'订单及其单价，按品类。','the narrower phrase is tried before the wider');
   assert.equal(P('Least left (at or below 5)'),'剩余最少（不超过 5）');assert.equal(P('How many 订单 there are, and of what kinds.'),'共有多少订单，各是什么种类。');
   assert.equal(P('How many 工单 are open, how many came and how many were done month by month, and which have been open longest.'),'有多少工单未结，每月进来和完成多少，哪些未结最久。');
+  assert.equal(P('工单: opened one by one'),'工单：逐个点开','what stands after the colon is read whole before any wider shape');
   for(const own of ['Hello: world','A note by Amy','第三季度复盘','Orders: write-offs'])assert.equal(P(own),own,'what someone wrote stays: '+own);
  }finally{T.lang('en')}
 });

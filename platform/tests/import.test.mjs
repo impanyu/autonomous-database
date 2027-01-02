@@ -118,3 +118,9 @@ test('a column of words that repeats a few things — a kind, a status — is pr
  const def=await call(dana,'class.define',{source:seen.definition,reason:'rows with kinds'});assert.equal(def.ok,true,JSON.stringify(def));
  const few=await upload(ivo,'few.csv','a,b\nx,1\nx,2\ny,3\n');assert.doesNotMatch((await call(dana,'file.inspect',{id:few.file.id,class:'few_row'})).result.definition,/indexed|searchable/,'three rows say nothing about kinds');
 });
+
+test('ten digits or more, each as long as the next, are a code — a telephone is not a number to add up',async()=>{
+ const lines=['姓名,电话,年龄'];for(let i=0;i<9;i++)lines.push('人'+i+',1380000'+(1000+i)+','+(20+i));
+ const up=await upload(ivo,'phones.csv',lines.join('\n')+'\n');const seen=(await call(dana,'file.inspect',{id:up.file.id,class:'phone_row'})).result;
+ assert.match(seen.definition,/phone: text, searchable, called "电话"/,seen.definition);assert.match(seen.definition,/age: number, called "年龄"/);
+});
