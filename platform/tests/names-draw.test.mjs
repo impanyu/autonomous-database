@@ -70,3 +70,8 @@ test('the words of a ready-made page are said in Chinese where they are a known 
   for(const own of ['Hello: world','A note by Amy','第三季度复盘','Orders: write-offs'])assert.equal(P(own),own,'what someone wrote stays: '+own);
  }finally{T.lang('en')}
 });
+test('a board that holds only some of the rows says its counts are of those: 2+, not 2',()=>{
+ const rows=[{k:'a',t:'x'},{k:'a',t:'y'},{k:'b',t:'z'}],w={by:'k',title:'t'};
+ assert.ok(said(ctx.T.DRAW.board({rows,total:9},w)).includes('2+'),'part of the rows');
+ const all=said(ctx.T.DRAW.board({rows,total:3},w));assert.ok(all.includes('2')&&!all.includes('2+'),'all of them: '+all.join(' | '));
+});
