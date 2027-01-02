@@ -86,6 +86,12 @@ export function hintOf(values:unknown[]):Hint{const h:Hint={};let eu=0,us=0,dmy=
   if(/,\d{1,2}$/.test(c)&&!/,\d{3}$/.test(c)||/\.\d{3},\d+$/.test(c)||/^\d{1,3}(\.\d{3}){2,}$/.test(c))eu++;else if(/,\d{3}\.\d+$/.test(c)||/^\d+\.\d{1,2}$/.test(c)||/^\d{1,3}(,\d{3}){2,}$/.test(c)||/\.\d{4,}$/.test(c))us++;
   const m=/^(\d{1,2})[\/-](\d{1,2})[\/-]\d{4}$/.exec(v.trim());if(m){if(Number(m[1])>12)dmy++;else if(Number(m[2])>12)mdy++;}}
  if(eu&&!us)h.num='eu';if(dmy&&!mdy)h.date='dmy';else if(mdy&&!dmy)h.date='mdy';return h;}
+// A quantity written with its unit ("15公斤", "12 kg", "3 件"): the figure, and the unit under one name however it is
+// written. A column is a number when every value is such a quantity in the one same unit — mixed units (g and kg) are
+// left as the text they are, since the figures would not mean the same.
+const SAME_UNIT:Record<string,string>={kg:'kg',kgs:'kg','公斤':'kg','千克':'kg',g:'g','克':'g',t:'t','吨':'t',lb:'lb',lbs:'lb',oz:'oz',m:'m','米':'m',cm:'cm','厘米':'cm','公分':'cm',mm:'mm','毫米':'mm',km:'km','公里':'km','千米':'km',l:'l','升':'l',ml:'ml','毫升':'ml',
+ pcs:'pcs',pc:'pcs','件':'件','个':'个','箱':'箱','台':'台','只':'只','瓶':'瓶','包':'包','袋':'袋','张':'张','套':'套','本':'本','辆':'辆','人':'人','次':'次','天':'天','日':'天',days:'天',day:'天','小时':'h',h:'h',hrs:'h',hours:'h','分钟':'min',min:'min',mins:'min'};
+export const quantityOf=(s:string,eu=false):{n:number;unit:string}|null=>{const m=/^(-?[\d.,\s]*\d)\s*([A-Za-z]{1,5}|[\u4e00-\u9fff]{1,2})$/.exec(s.trim());if(!m)return null;const unit=SAME_UNIT[m[2].toLowerCase()];if(!unit)return null;const n=numberOf(m[1],eu);return n===null?null:{n,unit};};
 const typeOf=(values:string[]):Column['type']=>{
  if(!values.length)return 'text';const h=hintOf(values);
  if(values.every(v=>NUM.test(v))&&!values.some(v=>/^0\d/.test(v)))return 'number';           // a code that starts with 0 stays a text
@@ -93,13 +99,14 @@ const typeOf=(values:string[]):Column['type']=>{
  if(values.every(v=>YES.includes(v.toLowerCase())||NO.includes(v.toLowerCase())))return 'flag';
  // written as money, per cent, or the continental way: a number all the same — when every value is one, and some value shows it is not a code
  if(values.every(v=>numberOf(v,h.num==='eu')!==null)&&!values.some(v=>/^0\d/.test(bare(v).core))&&values.some(v=>!/^\d+$/.test(v)))return 'number';
+ {const q=values.map(v=>quantityOf(v,h.num==='eu')??(NUM.test(v)?{n:Number(v.replace(/,/g,'')),unit:''}:null));const units=new Set(q.filter(x=>x&&x.unit).map(x=>x!.unit));if(q.every(Boolean)&&units.size===1&&!values.some(v=>/^0\d/.test(v)))return 'number';}
  return 'text';
 };
 export function valueAs(v:unknown,type:Column['type'],hint?:Hint):unknown{
  if(v===null||v===undefined)return undefined;if(typeof v!=='string')return v;const s=v.trim();if(s==='')return undefined;
  // 1,234,567 is grouped by thousands; 5,5 is five and a half written with a comma; anything else must be a number as it stands.
  if(type!=='text'&&NOTHING.test(s))return undefined;      // N/A, a dash, NULL: nothing, where a number, a day or a yes is expected
- if(type==='number'){if(!hint?.num&&NUM.test(s))return Number(s.replace(/,/g,''));if(!hint?.num&&/^-?\d+,\d+$/.test(s))return Number(s.replace(',','.'));const n=numberOf(s,hint?.num==='eu');return n===null?s:n;}
+ if(type==='number'){if(!hint?.num&&NUM.test(s))return Number(s.replace(/,/g,''));if(!hint?.num&&/^-?\d+,\d+$/.test(s))return Number(s.replace(',','.'));const n=numberOf(s,hint?.num==='eu');return n===null?(quantityOf(s,hint?.num==='eu')?.n??s):n;}
  if(type==='date')return dateOf(s,hint?.date)??s;
  if(type==='flag')return YES.includes(s.toLowerCase());return s;
 }

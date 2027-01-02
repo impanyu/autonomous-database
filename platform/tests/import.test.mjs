@@ -101,3 +101,10 @@ test('a file keeps the name its person gave it, in any script; what could be a p
  assert.equal((await upload(ivo,'Übersicht 2026.csv','a\n1\n')).file.name,'Übersicht 2026.csv');
  assert.equal((await upload(ivo,'../etc/pass wd;rm.csv','a\n1\n')).file.name,'.._etc_pass wd_rm.csv');
 });
+
+test('a column of quantities in one same unit is a number; mixed units stay the text they are',async()=>{
+ const t=fmt.readTable(bytes('编号,数量,重量,箱数,码\nA1,15公斤,500g,3 箱,12kg\nA2,12kg,2kg,10箱,007\nA3,"1,200 公斤",1.5kg,,8kg\n'));
+ const cols=fmt.columnsOf(t);assert.deepEqual(cols.map(c=>c.type),['text','number','text','number','text']);
+ assert.deepEqual([fmt.valueAs('15公斤','number'),fmt.valueAs('12kg','number'),fmt.valueAs('1,200 公斤','number'),fmt.valueAs('3 箱','number')],[15,12,1200,3]);
+ assert.equal(fmt.quantityOf('DD0012'),null);assert.equal(fmt.quantityOf('3 apples'),null);
+});
