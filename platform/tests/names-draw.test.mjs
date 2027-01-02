@@ -25,7 +25,7 @@ const ctx={document,fetch,location:{search:'',hash:'',href:'http://x/',pathname:
  setTimeout,clearTimeout,setInterval,clearInterval,console,getComputedStyle:()=>({getPropertyValue:()=>''}),matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},requestAnimationFrame:f=>setTimeout(f,0),scrollTo(){},innerWidth:1200,innerHeight:800,alert(){},confirm:()=>true};
 ctx.window=ctx;ctx.self=ctx;vm.createContext(ctx);
 const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1],END=/\nstart\(\);\n\}\)\(\);\s*$/;assert.match(script,END);
-vm.runInContext(script.replace(END,'\nwindow.T={DRAW:DRAW,labels:function(l){LABELS=l},lab:lab,fieldWords:fieldWords};})();'),ctx);
+vm.runInContext(script.replace(END,'\nwindow.T={DRAW:DRAW,labels:function(l){LABELS=l},lab:lab,fieldWords:fieldWords,PT:PT,lang:function(l){LANG=l}};})();'),ctx);
 const LAB={zq_a:'Alpha',zq_b:'Beta',zq_c:'Gamma',zq_d:'Delta',zq_e:'Epsilon',zq_f:'Zeta'};
 const rows=Array.from({length:9},(_,i)=>({id:'r'+i,zq_a:'name '+i,zq_b:10+i*7,zq_c:100-i*9,zq_d:'2026-0'+(1+i%3)+'-1'+i,zq_e:['red','blue','green'][i%3],zq_f:i%2?-3-i:4+i}));
 // three ways to hand a component its columns: words first, numbers first, days first
@@ -57,4 +57,16 @@ test('a ranking names each row, and a figure of a field\'s month reads by the fi
  const texts=said(fig);
  assert.ok(texts.includes('清茗茶行')&&texts.includes('和韵茶业'),'the names are drawn: '+texts.join(' | '));
  ctx.T.labels({column_1:'订单号',column_2:'下单日期',column_9:'付款日期'});assert.equal(ctx.T.lab('column_2_month'),'下单日期 month');assert.equal(ctx.T.lab('column_9_year'),'付款日期 year');assert.equal(ctx.T.lab('column_7_month'),'Column 7 month');ctx.T.labels(null);
+});
+
+test('the words of a ready-made page are said in Chinese where they are a known phrase; anything else is shown as written',()=>{
+ const T=ctx.T,P=s=>T.PT(s);T.lang('en');assert.equal(P('Orders at a glance'),'Orders at a glance','in English nothing is touched');
+ T.lang('zh');
+ try{
+  assert.equal(P('订单 at a glance'),'订单概览');assert.equal(P('订单: the dashboard'),'订单仪表盘');assert.equal(P('订单: the board'),'订单：看板');
+  assert.equal(P('订单: shares by 品类'),'订单：按品类的占比');assert.equal(P('Total 金额'),'金额合计');assert.equal(P('In all'),'合计');
+  assert.equal(P('The 订单 with their 单价, by 品类.'),'订单及其单价，按品类。','the narrower phrase is tried before the wider');
+  assert.equal(P('Least left (at or below 5)'),'剩余最少（不超过 5）');assert.equal(P('How many 订单 there are, and of what kinds.'),'共有多少订单，各是什么种类。');
+  for(const own of ['Hello: world','A note by Amy','第三季度复盘','Orders: write-offs'])assert.equal(P(own),own,'what someone wrote stays: '+own);
+ }finally{T.lang('en')}
 });
