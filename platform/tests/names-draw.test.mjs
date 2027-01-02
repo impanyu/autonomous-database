@@ -47,3 +47,14 @@ test('a figure worked out of a field reads by what the field is called',()=>{
  assert.equal(ctx.T.lab('total_column_3'),'Total 金额');assert.equal(ctx.T.fieldWords('average_column_31'),'average 数量');assert.equal(ctx.T.lab('column_3'),'金额');
  assert.equal(ctx.T.lab('total_column_9'),'Total column 9');assert.equal(ctx.T.lab('total'),'Grand');ctx.T.labels(null);assert.equal(ctx.T.lab('total_column_3'),'Total column 3');
 });
+
+test('no two functions of the console share a name: the later would silently take the place of the earlier',()=>{
+ const names=[...script.matchAll(/^function ([A-Za-z_$][\w$]*)\(/gm)].map(m=>m[1]);const twice=[...new Set(names.filter((n,i)=>names.indexOf(n)!==i))];
+ assert.deepEqual(twice,[]);
+});
+test('a ranking names each row, and a figure of a field\'s month reads by the field\'s words',()=>{
+ ctx.T.labels(null);const fig=ctx.T.DRAW.ranking({rows:[{who:'清茗茶行',amt:30},{who:'和韵茶业',amt:12}]},{x:'who',y:'amt'});
+ const texts=said(fig);
+ assert.ok(texts.includes('清茗茶行')&&texts.includes('和韵茶业'),'the names are drawn: '+texts.join(' | '));
+ ctx.T.labels({column_2:'下单日期'});assert.equal(ctx.T.lab('column_2_month'),'下单日期 month');ctx.T.labels(null);
+});

@@ -1019,9 +1019,12 @@ function block(id,b,holder,st,open){clear(holder);holder._fit=null;if(b.title)ho
 var LABELS=null;
 function labelsOf(fields){var m=null;(fields||[]).forEach(function(f){if(f&&f.label){m=m||{};m[f.key]=f.label}});return m}
 // (a figure worked out of a field is named after it — total_column_3 — and reads by what the field is called: total 金额)
-function named(k){if(!LABELS)return null;if(LABELS[k])return LABELS[k];var best='';for(var f in LABELS)if(f.length>best.length&&k.length>f.length&&k.slice(-f.length-1)==='_'+f)best=f;return best?k.slice(0,-best.length-1).replace(/_/g,' ')+' '+LABELS[best]:null}
-function fieldWords(k){k=String(k);return named(k)||k.replace(/_/g,' ')}
-function lab(k){var n=named(String(k));if(n)return LABELS[k]?n:n.charAt(0).toUpperCase()+n.slice(1);k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)}
+// The words a field is shown under, also for a figure worked out from it: total_<field> and <field>_month carry the
+// field's own words. (Its own name: "named" is the function that draws a row's name.)
+function labelled(k){if(!LABELS)return null;if(LABELS[k])return LABELS[k];var best='',front='';for(var f in LABELS){if(f.length>best.length&&k.length>f.length&&k.slice(-f.length-1)==='_'+f)best=f;if(f.length>front.length&&/^_(year|quarter|month|week|day|hour)$/.test(k.slice(f.length)))front=f}
+ return best?k.slice(0,-best.length-1).replace(/_/g,' ')+' '+LABELS[best]:front?LABELS[front]+' '+k.slice(front.length+1).replace(/_/g,' '):null}
+function fieldWords(k){k=String(k);return labelled(k)||k.replace(/_/g,' ')}
+function lab(k){var n=labelled(String(k));if(n)return LABELS[k]?n:n.charAt(0).toUpperCase()+n.slice(1);k=String(k).replace(/_/g,' ');return k.charAt(0).toUpperCase()+k.slice(1)}
 function inputFor(f,val){var i,t=f.type;
  if(f.choices){i=el('select',{},[el('option',{value:'',text:L('—')})].concat(f.choices.map(function(c){return el('option',{value:String(c),text:String(c)})})));if(val!=null)i.value=String(val);return {node:i,get:function(){return i.value===''?undefined:(t==='number'?Number(i.value):i.value)}}}
  if(t==='flag'){i=el('input',{type:'checkbox'});i.checked=val===true;return {node:i,flag:true,get:function(){return i.checked}}}

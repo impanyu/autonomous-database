@@ -28,6 +28,10 @@ let CALLED:Record<string,string>={};
 const cap=(s:string)=>CALLED[s]||s.replace(/^(temp|temperature)_([cf])$/,(_,a,u)=>a+' (°'+u.toUpperCase()+')').replace(/_(ha|kg|mm|cm|km|kwh|ml|mb|gb|pct|usd|eur)$/,(_,u)=>' ('+(u==='pct'?'%':u==='kwh'?'kWh':u==='usd'||u==='eur'||u==='mb'||u==='gb'?u.toUpperCase():u)+')').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const plural=(s:string)=>/(s|x|ch|sh)$/.test(s)?s+'es':/[^aeiou]y$/.test(s)?s.slice(0,-1)+'ies':s+'s';
 // What a class is like, for laying pages out.
+// Which number a table is mostly about: the money that changed hands comes before a count of things, and a price or a
+// rate per unit — which is not added up — comes last. Read from the field's key and from the words it is shown under.
+const MAINLY=/(^|[^a-z])(amount|total|revenue|sales|turnover|income|spend|cost|value)([^a-z]|$)|金额|总额|总价|销售额|营业额|收入|支出|费用|合计|货款/i,PER_UNIT=/(^|[^a-z])(price|rate|unit_?price|percent|pct|ratio|share)([^a-z]|$)|单价|价格|费率|税率|比例|占比|折扣|[（(].*[\/每].*[)）]/i;
+const weight=(f:F):number=>{const w=f.key+' '+String((f as {label?:unknown}).label||'');return PER_UNIT.test(w)?2:MAINLY.test(w)?0:1;};
 export function shapeOf(cls:string,d:{is?:string;many?:string;means?:string;fields?:F[];entries?:string}):Shape{
  const fields=(d.fields||[]).filter(f=>f.key!=='id'&&!f.by);const plain=fields.filter(f=>['text','number','date','flag','ref'].includes(f.type));
  const name=NAMES.find(n=>fields.some(f=>f.key===n&&f.type==='text'))||fields.find(f=>f.type==='text'&&f.required&&!LONG.test(f.key))?.key||fields.find(f=>f.type==='text'&&!LONG.test(f.key)&&!LINKS.test(f.key)&&!PICS.test(f.key))?.key||'id';
@@ -37,7 +41,7 @@ export function shapeOf(cls:string,d:{is?:string;many?:string;means?:string;fiel
  const listed=[name,...plain.filter(f=>f.key!==name&&!long.includes(f.key)&&!pictures.includes(f.key)&&!coords.includes(f.key)&&!links.includes(f.key)).map(f=>f.key)].filter(k=>k!=='id').slice(0,7);
  const narrow=fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag'||f.type==='ref')&&f.key!==name).map(f=>f.key).slice(0,3);
  return {cls,...(d.many?{many:String(d.many).toLowerCase()}:{}),title:d.is&&String(d.is)!==cls?String(d.is):cap(cls),means:String(d.means||''),fields,name,listed:listed.length?listed:['id'],narrow,search:fields.some(f=>f.searchable),dates:fields.filter(f=>f.type==='date').map(f=>f.key),
-  numbers:fields.filter(f=>f.type==='number'&&!coords.includes(f.key)).map(f=>f.key),kinds:fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag')&&f.key!==name).map(f=>f.key),where,long,links,pictures,entries:d.entries==='members',flags:fields.filter(f=>f.type==='flag').map(f=>f.key)};}
+  numbers:fields.filter(f=>f.type==='number'&&!coords.includes(f.key)).map((f,i)=>({k:f.key,i,w:weight(f)})).sort((x,y)=>x.w-y.w||x.i-y.i).map(x=>x.k),kinds:fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag')&&f.key!==name).map(f=>f.key),where,long,links,pictures,entries:d.entries==='members',flags:fields.filter(f=>f.type==='flag').map(f=>f.key)};}
 const withId=(fs:string[])=>fs.includes('id')?fs:['id',...fs];
 // A block whose rows lead on to the page of one object, when there is one.
 const leading=(c:Ctx,b:Row):Row=>c.detail&&Array.isArray(b.fields)?{...b,fields:withId(b.fields as string[]),open:{page:c.detail,param:'id'}}:b;
