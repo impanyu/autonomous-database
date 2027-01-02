@@ -56,5 +56,5 @@ test('a ranking names each row, and a figure of a field\'s month reads by the fi
  ctx.T.labels(null);const fig=ctx.T.DRAW.ranking({rows:[{who:'清茗茶行',amt:30},{who:'和韵茶业',amt:12}]},{x:'who',y:'amt'});
  const texts=said(fig);
  assert.ok(texts.includes('清茗茶行')&&texts.includes('和韵茶业'),'the names are drawn: '+texts.join(' | '));
- ctx.T.labels({column_2:'下单日期'});assert.equal(ctx.T.lab('column_2_month'),'下单日期 month');ctx.T.labels(null);
+ ctx.T.labels({column_1:'订单号',column_2:'下单日期',column_9:'付款日期'});assert.equal(ctx.T.lab('column_2_month'),'下单日期 month');assert.equal(ctx.T.lab('column_9_year'),'付款日期 year');assert.equal(ctx.T.lab('column_7_month'),'Column 7 month');ctx.T.labels(null);
 });
