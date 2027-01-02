@@ -365,7 +365,7 @@ if(WORDS[LANG]){document.documentElement.lang=LANG;Array.prototype.forEach.call(
 // Building elements: text always goes in as text, never as markup.
 function el(tag,attrs,kids){var e=document.createElement(tag);attrs=attrs||{};Object.keys(attrs).forEach(function(k){var v=attrs[k];if(v==null||v===false)return;if(k==='on')Object.keys(v).forEach(function(n){e.addEventListener(n,v[n])});else if(k==='text')e.textContent=v;else if(k==='value')e.value=v;else if(k==='checked'||k==='disabled'||k==='hidden')e[k]=!!v;else e.setAttribute(k,v)});
  (kids||[]).forEach(function(c){if(c==null)return;e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
-function show(v){if(v===null||v===undefined)return '';if(typeof v==='string'){var d=/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d):\d\d(?:\.\d+)?Z$/.exec(v);return d?(d[2]==='00:00'&&/T00:00:00(?:\.0+)?Z$/.test(v)?d[1]:d[1]+' '+d[2]):v}
+function show(v){if(v===null||v===undefined)return '';if(v===true)return L('yes');if(v===false)return L('no');if(typeof v==='string'){var d=/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d):\d\d(?:\.\d+)?Z$/.exec(v);return d?(d[2]==='00:00'&&/T00:00:00(?:\.0+)?Z$/.test(v)?d[1]:d[1]+' '+d[2]):v}
  // a number with a long tail is shown shorter (the object itself keeps every digit)
  if(typeof v==='number'&&!Number.isInteger(v))return String(Number(v.toFixed(Math.abs(v)>=100?2:4)));
  // a list of words or numbers reads as words with commas between, not as code
@@ -1138,7 +1138,7 @@ function block(id,b,holder,st,open){clear(holder);holder._fit=null;if(b.title)ho
    call('page.show',withP(args,id)).then(function(p){var nb=p.blocks[0];nb.of=b.of;if(open&&b.title)nb.title=b.title;block(id,nb,holder,next,open)}).catch(function(e){fail(holder,e)})};
   if(b.search||b.filters){var row=[];
    if(b.search){q=el('input',{class:'grow',placeholder:L('Words to find'),value:st.q||''});q.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});row.push(q)}
-   (b.filters||[]).forEach(function(f){var cur=(st.filters||{})[f]||'',i=el('input',{placeholder:f,value:cur,title:L('A value; for a number or a date also a range: >= 6, < 10, 6..7')}),slot=el('span',{},[i]);i.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});inputs[f]=i;row.push(slot);
+   (b.filters||[]).forEach(function(f){var cur=(st.filters||{})[f]||'',i=el('input',{placeholder:(b.labels&&b.labels[f])||f,value:cur,title:L('A value; for a number or a date also a range: >= 6, < 10, 6..7')}),slot=el('span',{},[i]);i.addEventListener('keydown',function(e){if(e.key==='Enter')again(0)});inputs[f]=i;row.push(slot);
     // the values there are, to choose from — when they are few enough to read
     call('page.show',withP({id:id,block:b.block,options:f},id)).then(function(o){var ops=o.options||[];if(!ops.length||ops.length>120)return;
       // numbers and dates are narrowed by a range as well (>= 6, 2026-12-01..2026-12-31): they stay a box to write in
