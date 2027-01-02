@@ -112,8 +112,9 @@ test('a column of words that repeats a few things — a kind, a status — is pr
  const kinds=['绿茶','红茶','黑茶'],lines=['单号,品类,客户全称,数量'];for(let i=1;i<=12;i++)lines.push('D'+i+','+kinds[i%3]+',客户第'+i+'家有限公司,'+i);
  const up=await upload(ivo,'kinds.csv',lines.join('\n')+'\n');assert.equal(up.ok,true,JSON.stringify(up));
  const seen=(await call(dana,'file.inspect',{id:up.file.id,class:'kind_row'})).result;
- assert.match(seen.definition,/column_2: text, indexed, called "品类"/,seen.definition);
- assert.match(seen.definition,/column_1: text, searchable, called "单号"/,'the key is not a kind — it is looked up by: '+seen.definition);assert.match(seen.definition,/column_3: text, searchable, called "客户全称"/,'nor is a column different in every row');
+ assert.match(seen.definition,/category: text, indexed, called "品类"/,seen.definition);
+ assert.match(seen.definition,/order_no: text, searchable, called "单号"/,'the key is not a kind — it is looked up by: '+seen.definition);assert.match(seen.definition,/column_3: text, searchable, called "客户全称"/,'nor is a column different in every row');
+ assert.match(seen.definition,/quantity: number, called "数量"/,'a heading that is a common word is keyed by the English word for it; one that is not, by its place: '+seen.definition);
  const def=await call(dana,'class.define',{source:seen.definition,reason:'rows with kinds'});assert.equal(def.ok,true,JSON.stringify(def));
  const few=await upload(ivo,'few.csv','a,b\nx,1\nx,2\ny,3\n');assert.doesNotMatch((await call(dana,'file.inspect',{id:few.file.id,class:'few_row'})).result.definition,/indexed|searchable/,'three rows say nothing about kinds');
 });

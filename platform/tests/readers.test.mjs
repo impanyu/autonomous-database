@@ -148,6 +148,6 @@ test('a sheet headed in Chinese with a title above and a total below: the headin
   ['xl/_rels/workbook.xml.rels','<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'],['xl/styles.xml','<styleSheet><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>'],
   ['xl/worksheets/sheet1.xml','<worksheet><sheetData>'+row([s('2026年一季度销售报表')])+row([s('门店'),s('日期'),s('销售额'),s('备注')])+row([s('北京店'),n(46027,1),n(1200.5),s('N/A')])+row([s('上海店'),n(46028,1),n(900),s('促销')])+row([s('广州店'),n(46029,1),s('-'),s('—')])+row([s('合计'),'<c/>',n(2100.5),'<c/>'])+'</sheetData></worksheet>']]);
  const t=await r.read(wb,'销售.xlsx'),c=f.columnsOf(t);
- assert.deepEqual(c.map(x=>[x.key,x.name,x.type]),[['column_1','门店','text'],['column_2','日期','date'],['column_3','销售额','number'],['column_4','备注','text']]);
+ assert.deepEqual(c.map(x=>[x.key,x.name,x.type]),[['store','门店','text'],['date','日期','date'],['revenue','销售额','number'],['notes','备注','text']]);
  assert.equal(t.rows.length,3);assert.match(t.left_out,/合计/);assert.deepEqual(c[2].sample,[1200.5,900,undefined]);
 });

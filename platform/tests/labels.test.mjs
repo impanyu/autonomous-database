@@ -22,10 +22,10 @@ test('a page block says the words its fields are shown under',async()=>{
 });
 test('a file with headings in Chinese: the class suggested calls its fields by them, and takes the rows',async()=>{
  const kept=await imp.keep(db,boss,{name:'人员.csv',bytes:new TextEncoder().encode('姓名,城市,金额\n张伟,北京,"1,200.00"\n李娜,上海,89.50\n合计,,"1,289.50"\n')});
- const ins=await call('file.inspect',{id:kept.id,class:'person_row'});assert.match(ins.definition,/column_1: text, called "姓名"\n  column_2: text, called "城市"\n  column_3: number, called "金额"/);assert.match(ins.left_out,/合计/);
+ const ins=await call('file.inspect',{id:kept.id,class:'person_row'});assert.match(ins.definition,/name: text, called "姓名"\n  city: text, called "城市"\n  amount: number, called "金额"/);assert.match(ins.left_out,/合计/);
  await call('class.define',{source:ins.definition,reason:'from the file'});const r=await call('person_row.import',{file:kept.id,reason:'rows'});assert.deepEqual([r.created,r.failed.length],[2,0]);
- const found=await call('class.find',{q:'张伟'});assert.deepEqual([found.groups[0].class,found.groups[0].labels.column_2],['person_row','城市'],'what is found says what its fields are called');
- const rows=(await call('person_row.list',{sort:'column_3'})).rows;assert.deepEqual(rows.map(x=>[x.column_1,x.column_3]),[['李娜',89.5],['张伟',1200]]);assert.notEqual(rows[0].id,rows[1].id);
+ const found=await call('class.find',{q:'张伟'});assert.deepEqual([found.groups[0].class,found.groups[0].labels.city],['person_row','城市'],'what is found says what its fields are called');
+ const rows=(await call('person_row.list',{sort:'amount'})).rows;assert.deepEqual(rows.map(x=>[x.name,x.amount]),[['李娜',89.5],['张伟',1200]]);assert.notEqual(rows[0].id,rows[1].id);
 });
 test('the pages the library lays out for such a class are titled by what its fields are called',async()=>{
  // a class of every kind of field, none of whose keys is a word
@@ -42,8 +42,8 @@ test('the pages the library lays out for such a class are titled by what its fie
 });
 test('a file headed by what the fields are called goes back into the class, wherever its columns stand — as the data page exports it',async()=>{
  // the export: a UTF-8 mark, id first, the headings as the fields are called
- const kept=await imp.keep(db,boss,{name:'export.csv',bytes:new TextEncoder().encode('\uFEFFid,金额,姓名,城市\n'+(await call('person_row.list',{sort:'column_3'})).rows.map(r=>[r.id,r.column_3+1000,r.column_1,r.column_2+'市'].join(',')).join('\n')+'\n')});
- const dry=await call('person_row.import',{file:kept.id,reason:'back in',dry:true});assert.deepEqual([dry.updated,dry.created,dry.failed.length],[2,0,0]);assert.deepEqual(dry.fields_taken.slice().sort(),['column_1','column_2','column_3']);
- await call('person_row.import',{file:kept.id,reason:'back in'});const rows=(await call('person_row.list',{sort:'column_3'})).rows;
- assert.deepEqual(rows.map(x=>[x.column_1,x.column_2,x.column_3]),[['李娜','上海市',1089.5],['张伟','北京市',2200]]);
+ const kept=await imp.keep(db,boss,{name:'export.csv',bytes:new TextEncoder().encode('\uFEFFid,金额,姓名,城市\n'+(await call('person_row.list',{sort:'amount'})).rows.map(r=>[r.id,r.amount+1000,r.name,r.city+'市'].join(',')).join('\n')+'\n')});
+ const dry=await call('person_row.import',{file:kept.id,reason:'back in',dry:true});assert.deepEqual([dry.updated,dry.created,dry.failed.length],[2,0,0]);assert.deepEqual(dry.fields_taken.slice().sort(),['amount','city','name']);
+ await call('person_row.import',{file:kept.id,reason:'back in'});const rows=(await call('person_row.list',{sort:'amount'})).rows;
+ assert.deepEqual(rows.map(x=>[x.name,x.city,x.amount]),[['李娜','上海市',1089.5],['张伟','北京市',2200]]);
 });

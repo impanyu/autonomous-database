@@ -39,8 +39,8 @@ test('what stands for nothing is nothing; a line that adds the table up is not a
 });
 test('a heading keeps its own words beside the key made from it',()=>{
  const t=f.readTable(new TextEncoder().encode('姓名,城市,Order ID,Café\n张伟,北京,7,x\n'),'t.csv'),c=f.columnsOf(t);
- assert.deepEqual(c.map(x=>[x.key,x.name]),[['column_1','姓名'],['column_2','城市'],['order_id','Order ID'],['cafe','Café']]);
- assert.deepEqual(f.columnsOf(f.readTable(new TextEncoder().encode('[{"名称":"a","n":1}]'),'t.json')).map(x=>[x.key,x.name]),[['column_1','名称'],['n','n']]);
+ assert.deepEqual(c.map(x=>[x.key,x.name]),[['name','姓名'],['city','城市'],['order_id','Order ID'],['cafe','Café']]);
+ assert.deepEqual(f.columnsOf(f.readTable(new TextEncoder().encode('[{"名称":"a","n":1}]'),'t.json')).map(x=>[x.key,x.name]),[['name','名称'],['n','n']]);
 });
 test('a name not in Latin letters still names one object: two such names are two ids, the same name always the same id',async()=>{
  const {idOf}=await at('import');
