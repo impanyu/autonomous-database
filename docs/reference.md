@@ -924,7 +924,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `plans` | class, price? | Up to six plans as cards side by side, the cheapest first: the name, the price large, a line about it, what it has — a line for each thing it lists, a tick or a cross for each yes/no — and the one the class marks standing out; then all of them as a list. Price plans, service tiers, membership levels, packages. For a class of things on offer with a price, named for plans (…_plan, …_tier, …_package) or with a yes/no called recommended or popular, or a list of features. |
 | `site` | class | Everything a reader needs of one class, in one call: the page of one object (detail), the list to search, sort and narrow whose rows open it (browse), the class at a glance (overview) — and, when its objects have a place, the map; when they name a country, the world by country; when they have a date, the timeline. The pages lead to one another. |
 
-### Jobs made ready (56)
+### Jobs made ready (57)
 
 | Job | Layer | Told | Does |
 |---|---|---|---|
@@ -934,6 +934,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `refine.trend` | refine | class, x, y, by, most? | How a number moves over time, for each group |
 | `refine.match` | refine | class, field, other, other_field, least?, most? | The same things found in two classes that name them differently |
 | `io_in.source_watch` | io_in | source, operation, params?, least?, columns? | Whether a source still answers as it did |
+| `data.retention` | data |  | How many stay, period by period, kept as a table |
 | `data.insights` | data |  | What the refinery found, kept in the data layer |
 | `data.read_links` | data | class, url, most? | Each address kept is read and summed up |
 | `data.refresh` | data | class | A class brought up to date from all its feeds |

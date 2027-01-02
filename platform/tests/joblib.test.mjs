@@ -424,3 +424,13 @@ test('refine.statement: income and expense kept as findings — the whole, each 
  assert.equal(says(['expense kind','Ads']),'Ads: 300 spent, 27.3% of all expense; 2026-02 against 2026-01: up 300');assert.equal(says(['expense kind','Rent']),'Rent: 800 spent, 72.7% of all expense');
  assert.equal(says(['income kind','Sales']),'Sales: 2500 earned, 100% of all income; 2026-02 against 2026-01: up 500');
 });
+// The whole way from what was bought to the page of who stays: the refinery works it out, the data layer keeps the
+// steps as a table, and the ready-made page "retention" fits that table with nothing told.
+test('who stays, period by period, is kept as a table the page "retention" fits',async()=>{
+ const steps=await call('finding.list',{where:{kind:'cohort step'},limit:200},refine);assert.ok(steps.rows.length>=3,'a step for each group and period (the job ran above): '+steps.rows.length);
+ const start=steps.rows.find(r=>r.detail.period===0);assert.equal(start.detail.share,1,'everyone is there at the start');
+ const ins=await call('job.install',{id:'data.retention',params:{},every:'off'},data);const got=await call('job.run',{id:ins.job||'data.retention'},data);
+ assert.equal(got.error,undefined,JSON.stringify(got).slice(0,600));assert.equal(got.returned.steps,steps.rows.length);
+ const row=(await call('cohort_step.list',{limit:1,sort:'period'},data)).rows[0];assert.deepEqual([typeof row.cohort,row.period,row.share,row.about],['string',0,1,'purchase']);
+ const lib=(await call('page.library',{class:'cohort_step'})).rows.find(r=>r.id==='retention');assert.equal(lib.fits,true,JSON.stringify(lib).slice(0,300));
+});
