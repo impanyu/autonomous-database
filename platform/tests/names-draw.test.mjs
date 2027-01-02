@@ -69,6 +69,7 @@ test('the words of a ready-made page are said in Chinese where they are a known 
   assert.equal(P('Least left (at or below 5)'),'剩余最少（不超过 5）');assert.equal(P('How many 订单 there are, and of what kinds.'),'共有多少订单，各是什么种类。');
   assert.equal(P('How many 工单 are open, how many came and how many were done month by month, and which have been open longest.'),'有多少工单未结，每月进来和完成多少，哪些未结最久。');
   assert.equal(P('工单: opened one by one'),'工单：逐个点开','what stands after the colon is read whole before any wider shape');
+  assert.equal(P('What changed among the 版本, 版本号 by 版本号, the newest first.'),'版本的变更，逐版本号，最新在前。');assert.equal(P('A sentence, with a comma, by someone.'),'A sentence, with a comma, by someone.','the widest shape takes no sentence with a comma in it');
   for(const own of ['Hello: world','A note by Amy','第三季度复盘','Orders: write-offs'])assert.equal(P(own),own,'what someone wrote stays: '+own);
  }finally{T.lang('en')}
 });

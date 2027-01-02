@@ -227,8 +227,30 @@ function L(s){var d=WORDS[LANG];return d&&Object.prototype.hasOwnProperty.call(d
 // English by the ready-made pages. Read in another language they are said in it where they are a known phrase: the
 // phrase whole, or one of the shapes the ready-made pages write ("<things> at a glance", "The top by <field>"), the
 // things and fields in it left as they are. Anything else — what a person or an agent wrote — is shown as written.
-var PAGE_ENDS={zh:{'as certificates':'证书','as letters':'信函','as tickets':'票证','before and after':'前后对比','cards to hand over':'联系名片','coming in and getting done':'进来与完成','counted out in pictures':'图标计数','draw one':'画一张','from A to Z':'按字母排序','from when to when':'起止时间','hand one in':'提交一份','how each stands':'各项状态','how many stay':'留存','in stars':'星级','in stock and running out':'库存与缺货','in their words':'原话','jot one down':'记一条','keep a page':'保存网页','key one in':'录入一条','labels to scan':'扫描标签','money in and out':'收支','on a scale':'量表','opened one by one':'逐个点开','paste many at once':'一次粘贴多行','put in order':'排序','put off or bring forward':'推迟或提前','put one on the map':'标到地图上','say one':'说一条','set the dates':'设置日期','taken and free':'占用与空闲','the board':'看板','the count':'计数','the directory':'名录','the notice board':'公告栏','the sheet':'表格','the week':'一周','the wiki':'知识库','ticks and crosses':'勾叉表','time one':'计时','turn by turn':'逐轮对话','up and down':'升降','what changed':'变更','what each costs':'价目','what is coming':'即将到来','what was put in and what came of it':'投入与产出','who overtook whom':'名次变化','who reports to whom':'汇报关系','write':'写作','your desk':'你的工作台','the questions':'问卷','yes or no':'是或否'}};   // what stands after the colon in a ready-made page's title
-var PHRASES={zh:[[/^What share of the (.+) each (.+) makes, by how many and by (.+)\.$/,'各$2占$1的比例，按数量和按$3。'],
+var PAGE_ENDS={zh:{'as certificates':'证书','as letters':'信函','as tickets':'票证','before and after':'前后对比','cards to hand over':'联系名片','coming in and getting done':'进来与完成','counted out in pictures':'图标计数','draw one':'画一张','from A to Z':'按字母排序','from when to when':'起止时间','hand one in':'提交一份','how each stands':'各项状态','how many stay':'留存','in stars':'星级','in stock and running out':'库存与缺货','in their words':'原话','jot one down':'记一条','keep a page':'保存网页','key one in':'录入一条','labels to scan':'扫描标签','money in and out':'收支','on a scale':'量表','opened one by one':'逐个点开','paste many at once':'一次粘贴多行','put in order':'排序','put off or bring forward':'推迟或提前','put one on the map':'标到地图上','say one':'说一条','set the dates':'设置日期','taken and free':'占用与空闲','the board':'看板','the count':'计数','the directory':'名录','the notice board':'公告栏','the sheet':'表格','the week':'一周','the wiki':'知识库','ticks and crosses':'勾叉表','time one':'计时','turn by turn':'逐轮对话','up and down':'升降','what changed':'变更','what each costs':'价目','what is coming':'即将到来','what was put in and what came of it':'投入与产出','who overtook whom':'名次变化','who reports to whom':'汇报关系','write':'写作','your desk':'你的工作台','the questions':'问卷','yes or no':'是或否','what it takes, step by step':'所需与步骤'}};   // what stands after the colon in a ready-made page's title
+var PHRASES={zh:[[/^The totals of the (.+) and the rates between them, by (.+), and month by month\. A rate is taken of the totals, not averaged over the rows\.$/,'$1的各项合计及其间的比率，按$2，并按月。比率按合计计算，不是各行的平均。'],
+ [/^The totals of the (.+) and the rates between them, by (.+)\. A rate is taken of the totals, not averaged over the rows\.$/,'$1的各项合计及其间的比率，按$2。比率按合计计算，不是各行的平均。'],
+ [/^The totals of the (.+) and the rates between them, and month by month\. A rate is taken of the totals, not averaged over the rows\.$/,'$1的各项合计及其间的比率，并按月。比率按合计计算，不是各行的平均。'],
+ [/^The totals of the (.+) and the rates between them\. A rate is taken of the totals, not averaged over the rows\.$/,'$1的各项合计及其间的比率。比率按合计计算，不是各行的平均。'],
+ [/^The (.+) side by side with their (.+) and what each has, the cheapest first\.$/,'$1并排比较：各自的$2和包含的内容，最便宜的在前。'],
+ [/^The (.+) in a list, and the one chosen beside it\.$/,'$1列表，旁边显示选中的一项。'],
+ [/^The (.+) with the most (.+), and which (.+)s make most of it\.$/,'$2最多的$1，以及哪些$3占了大头。'],
+ [/^The (.+), each with what it takes and its (.+) in order\.$/,'$1，各带所需的东西和按顺序的$2。'],
+ [/^(.+) of the (.+) by (.+) and, within each, by (.+)\.$/,'按$3、再按$4看$2的$1。'],
+ [/^How many (.+) by (.+) and, within each, by (.+)\.$/,'按$2、再按$3统计$1的数量。'],
+ [/^(.+) of the (.+) over (.+), a small chart for each (.+), all on one scale\.$/,'$2的$1随$3的变化，每个$4一张小图，同一刻度。'],
+ [/^Which (.+)$/,'哪些$1'],
+ [/^(.+) of (.+) month by month$/,'$2的$1按月统计'],
+ [/^(.+) of (.+) by (.+) and (.+)\.$/,'按$3和$4看$2的$1。'],
+ [/^What changed among the (.+), (.+) by (.+), the newest first\.$/,'$1的变更，逐$2，最新在前。'],
+ [/^Which of the (.+) are taken and which are free, (.+) by (.+)\.$/,'$1中哪些已占用、哪些空闲，逐$2。'],
+ [/^Which of the (.+) are taken and which are free\.$/,'$1中哪些已占用、哪些空闲。'],
+ [/^The place of each (.+) among the (.+) by (.+), (.+) after (.+)\.$/,'各$1在$2中按$3的名次，逐$4。'],
+ [/^What is left of each (.+) of the (.+), period after period, as a share of where it began\.$/,'$2中各$1逐期的留存，占起始的比例。'],
+ [/^The (.+) by (.+): (.+) counted out in small pictures, each picture so many\.$/,'按$2看$1：用小图标计$3，每个图标代表若干。'],
+ [/^The (.+): (.+) counted out in small pictures, each picture so many\.$/,'$1：用小图标计$2，每个图标代表若干。'],
+ [/^Which of the (.+) have which: (.+)\.$/,'$1中谁有什么：$2。'],
+ [/^What share of the (.+) each (.+) makes, by how many and by (.+)\.$/,'各$2占$1的比例，按数量和按$3。'],
  [/^What share of the (.+) each (.+) makes\.$/,'各$2占$1的比例。'],
  [/^How many at each (.+)$/,'各$1的数量'],
  [/^How much at each (.+)$/,'各$1的金额'],
@@ -326,13 +348,16 @@ var PHRASES={zh:[[/^What share of the (.+) each (.+) makes, by how many and by (
  [/^One page: its text, what is above it and what is under it\.$/,'一个页面：它的正文、上级和下级。'],
  [/^The (.+) to read first\.$/,'请先读的$1。'],
  [/^The (.+) to read first, marked by (.+)\.$/,'请先读的$1，按$2标记。'],
- [/^(.+) by (.+)\.$/,'按$2看$1。']]};
+ [/^([^,]+) by ([^,]+)\.$/,'按$2看$1。']]};
 // the phrase with the most fixed words is tried first: a narrow one is never taken for a wide one that also fits
 Object.keys(PHRASES).forEach(function(l){var fixed=function(p){return p[0].source.replace(/\(\.\+\)|\(\\d\+\)|\\/g,'').length};PHRASES[l].sort(function(x,y){return fixed(y)-fixed(x)})});
 // "<things> by <field>" is too common a shape to read in another language wherever it stands: it is read so only on a
 // page one of whose parts is headed "By <field>", as the ready-made board's is.
 function pageTitle(p){var t=PT(p.title),m;if(t===p.title&&LANG==='zh'&&(m=/^(.+) by (.+)$/.exec(String(t)))&&(p.blocks||[]).some(function(b){return b&&b.title==='By '+m[2]}))t=m[1]+'按'+m[2];return t}
-function PT(s){if(typeof s!=='string'||!s||!WORDS[LANG])return s;var d=L(s);if(d!==s)return d;var ps=PHRASES[LANG]||[],i,m,pe=PAGE_ENDS[LANG]||{};
+// Half in one language and half in another reads worse than either: what comes out still holding English joining
+// words it did not come in with is given back as it was written.
+function PT(s){var o=PT0(s);if(o===s||typeof o!=='string')return o;var J=/(^|[^A-Za-z])(the|and|which|what|are|with|each|how|their|whose|among)(?![A-Za-z])/;return J.test(o)&&/[\u4e00-\u9fff]/.test(o)&&J.test(String(s).replace(/^[Tt]he /,''))&&o.replace(/[^\x00-\x7f]/g,'').length>o.length/2?s:o}
+function PT0(s){if(typeof s!=='string'||!s||!WORDS[LANG])return s;var d=L(s);if(d!==s)return d;var ps=PHRASES[LANG]||[],i,m,pe=PAGE_ENDS[LANG]||{};
  m=/^(.+?): (.+)$/.exec(s);if(m&&Object.prototype.hasOwnProperty.call(pe,m[2]))return PT(m[1])+'：'+pe[m[2]];
  for(i=0;i<ps.length;i++){m=ps[i][0].exec(s);if(m)return ps[i][1].replace(/\$(\d)/g,function(_,n){return PT(m[+n].replace(/^[Tt]he /,''))})}
  return s}
