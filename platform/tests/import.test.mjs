@@ -124,3 +124,12 @@ test('ten digits or more, each as long as the next, are a code — a telephone i
  const up=await upload(ivo,'phones.csv',lines.join('\n')+'\n');const seen=(await call(dana,'file.inspect',{id:up.file.id,class:'phone_row'})).result;
  assert.match(seen.definition,/phone: text, searchable, called "电话"/,seen.definition);assert.match(seen.definition,/age: number, called "年龄"/);
 });
+test('a column that names another row of the same file points to the class\'s own objects: who is under whom comes in as it is',async()=>{
+ const up=await upload(ivo,'org.csv','姓名,上级,部门\n赵总,,总部\n钱经理,赵总,销售部\n孙经理,赵总,技术部\n李一,钱经理,销售部\n周二,钱经理,销售部\n吴三,孙经理,技术部\n');
+ const seen=(await call(dana,'file.inspect',{id:up.file.id,class:'org_person'})).result;
+ assert.match(seen.definition,/reports_to: ref org_person, called "上级"/,seen.definition);assert.match(seen.definition,/department: text/);
+ assert.equal((await call(dana,'class.define',{source:seen.definition,reason:'people'})).ok,true);
+ const r=(await call(dana,'org_person.import',{file:up.file.id,reason:'people'})).result;assert.equal(r.created,6,JSON.stringify(r));
+ const rows=(await call(dana,'org_person.list',{limit:20})).result.rows,by=Object.fromEntries(rows.map(x=>[x.name,x]));
+ assert.equal(by['李一'].reports_to,by['钱经理'].id,'the one above is kept as its id');assert.equal(by['钱经理'].reports_to,by['赵总'].id);assert.ok(!by['赵总'].reports_to,'the top has none above');
+});

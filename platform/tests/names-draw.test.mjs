@@ -25,7 +25,7 @@ const ctx={document,fetch,location:{search:'',hash:'',href:'http://x/',pathname:
  setTimeout,clearTimeout,setInterval,clearInterval,console,getComputedStyle:()=>({getPropertyValue:()=>''}),matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},requestAnimationFrame:f=>setTimeout(f,0),scrollTo(){},innerWidth:1200,innerHeight:800,alert(){},confirm:()=>true};
 ctx.window=ctx;ctx.self=ctx;vm.createContext(ctx);
 const script=/<script>([\s\S]*)<\/script>/.exec(CONSOLE_HTML)[1],END=/\nstart\(\);\n\}\)\(\);\s*$/;assert.match(script,END);
-vm.runInContext(script.replace(END,'\nwindow.T={DRAW:DRAW,labels:function(l){LABELS=l},lab:lab,fieldWords:fieldWords,PT:PT,show:show,lang:function(l){LANG=l}};})();'),ctx);
+vm.runInContext(script.replace(END,'\nwindow.T={DRAW:DRAW,labels:function(l){LABELS=l},lab:lab,fieldWords:fieldWords,PT:PT,show:show,nameOf:nameOf,lang:function(l){LANG=l}};})();'),ctx);
 const LAB={zq_a:'Alpha',zq_b:'Beta',zq_c:'Gamma',zq_d:'Delta',zq_e:'Epsilon',zq_f:'Zeta'};
 const rows=Array.from({length:9},(_,i)=>({id:'r'+i,zq_a:'name '+i,zq_b:10+i*7,zq_c:100-i*9,zq_d:'2026-0'+(1+i%3)+'-1'+i,zq_e:['red','blue','green'][i%3],zq_f:i%2?-3-i:4+i}));
 // three ways to hand a component its columns: words first, numbers first, days first
@@ -88,4 +88,9 @@ test('a board says what it leaves out: the columns past eight, the cards past th
 test('a yes or a no is shown as the word, in the language read: never true or false',()=>{
  const T=ctx.T;T.lang('en');assert.deepEqual([T.show(true),T.show(false),T.show(null),T.show(0)],['yes','no','','0']);
  T.lang('zh');try{assert.deepEqual([T.show(true),T.show(false)],['是','否'])}finally{T.lang('en')}
+});
+
+test('a field that points to another object is shown by that object\'s name where the block sends it, else as it is',()=>{
+ const T=ctx.T,b={names:{boss:{'p-1':'Ada'}}};
+ assert.deepEqual([T.nameOf(b,'boss','p-1'),T.nameOf(b,'boss','p-2'),T.nameOf(b,'team','p-1'),T.nameOf({},'boss','p-1'),T.nameOf(b,'boss',null)],['Ada','p-2','p-1','p-1','']);
 });

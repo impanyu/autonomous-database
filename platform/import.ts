@@ -80,14 +80,18 @@ async function tableOf(db:Db,c:Caller,fileId:unknown,how:unknown=undefined){
 const KINDS=(c:Column,key:string|null):boolean=>c.type==='text'&&c.key!==key&&c.name!==key&&c.filled>=8&&c.distinct>=2&&c.distinct<=40&&c.distinct*3<=c.filled&&c.sample.every(v=>String(v??'').length<=40);
 // A column of words that is not a few kinds — a name, a number of an order, a note — is what a row is looked up by:
 // it is searchable, so a list of the rows has a box to type into.
-const fieldLine=(c:Column,_key:string|null)=>'  '+c.key+': '+c.type+(KINDS(c,_key)?', indexed':c.type==='text'&&c.filled>=8?', searchable':'')+(c.name&&c.name!==c.key&&/[^\x00-\x7f]/.test(c.name)?', called "'+c.name.replace(/["\\\n\r]/g,' ').trim().slice(0,60)+'"':'');
+const fieldLine=(c:Column,_key:string|null,own?:string)=>'  '+c.key+': '+(own?'ref '+own:c.type)+(own?'':KINDS(c,_key)?', indexed':c.type==='text'&&c.filled>=8?', searchable':'')+(c.name&&c.name!==c.key&&/[^\x00-\x7f]/.test(c.name)?', called "'+c.name.replace(/["\\\n\r]/g,' ').trim().slice(0,60)+'"':'');
 // What a file holds: its columns with their types, the column that names each row, and a class definition written
 // from them — a starting point, to be read and changed before it is defined.
 export async function inspect(db:Db,c:Caller,a:{id?:unknown;class?:unknown;how?:unknown}):Promise<unknown>{
  const {file,table,columns}=await tableOf(db,c,a.id,a.how);const key=keyColumn(table,columns);
  const cls=String(a.class||'').trim()||idOf(String(file.name).replace(/\.[A-Za-z0-9]+$/,'')).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').replace(/^(\d)/,'c_$1')||'thing';
  const fields=columns.filter(col=>col.key!=='id');
- const definition='class '+cls+' {\n  @layer data\n  @means "Rows of the file '+String(file.name).replace(/"/g,'')+'"\n'+fields.map(col=>fieldLine(col,key)).join('\n')+'\n}';
+ // a column of words every one of which names another row of the same file (a manager, a parent, the part it belongs
+ // to) points to the class's own objects: what sits under what can then be drawn
+ const names=key?new Set(table.rows.map(r=>String(r[key]??'').trim().toLowerCase()).filter(Boolean)):new Set<string>();
+ const above=(col:Column):boolean=>{if(!key||col.type!=='text'||col.key===key||col.filled<3||table.rows.length<4)return false;let n=0;for(const r of table.rows){const v=String(r[col.key]??'').trim().toLowerCase();if(!v)continue;if(!names.has(v)||v===String(r[key]??'').trim().toLowerCase())return false;n++;}return n>=3;};
+ const definition='class '+cls+' {\n  @layer data\n  @means "Rows of the file '+String(file.name).replace(/"/g,'')+'"\n'+fields.map(col=>fieldLine(col,key,above(col)?cls:undefined)).join('\n')+'\n}';
  return {file:file.id,format:table.format,...(table.separator?{separator:table.separator==='\t'?'tab':table.separator}:{}),rows:table.rows.length,columns,...(table.left_out?{left_out:table.left_out}:{}),
   key:key,key_note:key?'"'+key+'" is filled and different in every row: it names the objects.':'No column is filled and different in every row: the objects are numbered, or name the column with {key}.',
   definition,next:'Read the definition, change what is not right, then: class.define({source: <the definition>, reason}) and '+cls+'.import({file: "'+file.id+'", reason'+(a.how?', how: '+JSON.stringify(a.how):'')+(key?'':', key: "<a column>"')+'}).',sample:table.rows.slice(0,3)};
@@ -139,6 +143,9 @@ export async function takeRows(db:Db,c:Caller,a:{class?:string;table:Table;key?:
  let unmatched=0,absent=0,unresolved=0;
  const pre=a.prefix||'';        // what belongs to a user is named after them and the source: two users' order 1001, or one user's in two shops, are different objects
  const idFor=(row:Row,i:number):string=>matched&&key?matched.get(norm(row[key]))||'':key?(idOf(row[key])?pre+idOf(row[key]):''):pre+a.numbered+':'+(i+1);
+ // A field that points to the class's own objects (who reports to whom, what is part of what) is given in a file by
+ // what names the row above — its key: it is found among the rows that came in, and kept as that row's id.
+ if(key)for(const f of taken)if(f.type==='ref'&&f.ref===k.class&&!refMaps.has(f.key)){const m=new Map<string,string>();table.rows.forEach((r,i)=>{const id=idFor(r,i);if(id){m.set(norm(r[key]),id);m.set(norm(id),id);}});refMaps.set(f.key,m);}
  // What is there already is read once for all the rows, not once a row: most rows of a source asked again are the same.
  const have=new Map<string,Row>();{const ids=[...new Set(table.rows.map((r,i)=>idFor(r,i)).filter(Boolean))];
   for(let n=0;n<ids.length;n+=5000)for(const r of (await db.query<{id:string;data:Row}>('select id, data from objects where kind=$1 and id=any($2)',[k.class,ids.slice(n,n+5000)])).rows)have.set(r.id,r.data||{});}
