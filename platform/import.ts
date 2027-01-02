@@ -91,7 +91,9 @@ export async function inspect(db:Db,c:Caller,a:{id?:unknown;class?:unknown;how?:
  // to) points to the class's own objects: what sits under what can then be drawn
  const names=key?new Set(table.rows.map(r=>String(r[key]??'').trim().toLowerCase()).filter(Boolean)):new Set<string>();
  const above=(col:Column):boolean=>{if(!key||col.type!=='text'||col.key===key||col.filled<3||table.rows.length<4)return false;let n=0;for(const r of table.rows){const v=String(r[col.key]??'').trim().toLowerCase();if(!v)continue;if(!names.has(v)||v===String(r[key]??'').trim().toLowerCase())return false;n++;}return n>=3;};
- const definition='class '+cls+' {\n  @layer data\n  @means "Rows of the file '+String(file.name).replace(/"/g,'')+'"\n'+fields.map(col=>fieldLine(col,key,above(col)?cls:undefined)).join('\n')+'\n}';
+ // a file named in words that are not Latin letters (订单.csv) gives the class those words to be shown under
+ const shown=String(file.name).replace(/\.[A-Za-z0-9]+$/,'').replace(/["\\]/g,'').trim(),titled=shown&&!/[A-Za-z]/.test(shown)&&/\p{L}/u.test(shown)?'  @title "'+shown.slice(0,60)+'"\n':'';
+ const definition='class '+cls+' {\n  @layer data\n'+titled+'  @means "Rows of the file '+String(file.name).replace(/"/g,'')+'"\n'+fields.map(col=>fieldLine(col,key,above(col)?cls:undefined)).join('\n')+'\n}';
  return {file:file.id,format:table.format,...(table.separator?{separator:table.separator==='\t'?'tab':table.separator}:{}),rows:table.rows.length,columns,...(table.left_out?{left_out:table.left_out}:{}),
   key:key,key_note:key?'"'+key+'" is filled and different in every row: it names the objects.':'No column is filled and different in every row: the objects are numbered, or name the column with {key}.',
   definition,next:'Read the definition, change what is not right, then: class.define({source: <the definition>, reason}) and '+cls+'.import({file: "'+file.id+'", reason'+(a.how?', how: '+JSON.stringify(a.how):'')+(key?'':', key: "<a column>"')+'}).',sample:table.rows.slice(0,3)};

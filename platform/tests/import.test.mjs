@@ -138,3 +138,11 @@ test('the two ends of a tie and a country are found by the names a Chinese headi
  const seen=(await call(dana,'file.inspect',{id:up.file.id,class:'payment_tie'})).result;
  assert.match(seen.definition,/payer: text/);assert.match(seen.definition,/payee: text/);assert.doesNotMatch(seen.definition,/ref payment_tie/,'a payer is not a row of the file');
 });
+test('a file named in Chinese gives its class those words to be shown under, and pages are titled with them',async()=>{
+ const up=await upload(ivo,'报修单.csv','编号,状态,金额\nA1,待办,10\nA2,完成,20\nA3,待办,30\n');
+ const seen=(await call(dana,'file.inspect',{id:up.file.id,class:'repair_slip'})).result;assert.match(seen.definition,/@title "报修单"/,seen.definition);
+ assert.equal((await call(dana,'class.define',{source:seen.definition,reason:'slips'})).ok,true);assert.equal((await call(dana,'repair_slip.import',{file:up.file.id,reason:'slips'})).result.created,3);
+ const lib=(await call(admin,'page.library',{class:'repair_slip'})).result.rows.filter(r=>r.fits!==false&&r.ready!==false).map(r=>r.id);assert.ok(lib.includes('overview'));
+ for(const id of lib){const r=await call(admin,'page.install',{id,params:{class:'repair_slip'},renew:true,reason:'every page that fits'});assert.equal(r.ok,true,id+': '+JSON.stringify(r).slice(0,300));}
+ const en=await upload(ivo,'orders.csv','no,status\n1,open\n2,done\n');assert.doesNotMatch((await call(dana,'file.inspect',{id:en.file.id,class:'order_x'})).result.definition,/@title/);
+});

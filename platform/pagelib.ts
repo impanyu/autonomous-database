@@ -26,7 +26,7 @@ const MONEY=/^(amount|sum|net|total|value|balance|paid|spent|cost|price|revenue|
 // pattern makes its pages (which it does in one go), empty otherwise.
 let CALLED:Record<string,string>={};
 const cap=(s:string)=>CALLED[s]||s.replace(/^(temp|temperature)_([cf])$/,(_,a,u)=>a+' (°'+u.toUpperCase()+')').replace(/_(ha|kg|mm|cm|km|kwh|ml|mb|gb|pct|usd|eur)$/,(_,u)=>' ('+(u==='pct'?'%':u==='kwh'?'kWh':u==='usd'||u==='eur'||u==='mb'||u==='gb'?u.toUpperCase():u)+')').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
-const plural=(s:string)=>/(s|x|ch|sh)$/.test(s)?s+'es':/[^aeiou]y$/.test(s)?s.slice(0,-1)+'ies':s+'s';
+const plural=(s:string)=>/[^\x00-\x7f]/.test(s)?s:/(s|x|ch|sh)$/.test(s)?s+'es':/[^aeiou]y$/.test(s)?s.slice(0,-1)+'ies':s+'s';
 // What a class is like, for laying pages out.
 // Which number a table is mostly about: the money that changed hands comes before a count of things, and a price or a
 // rate per unit — which is not added up — comes last. Read from the field's key and from the words it is shown under.
@@ -291,7 +291,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
    {title:'The countries with the most',class:s.cls,group:[f],agg:{n:'count'},sort:'-n',limit:20,show:'bar',with:{x:f,y:'n'},...to}]),
    ...(f===s.name?s.numbers.slice(0,3):n?[n]:[]).map(n=>({title:cap(say(n))+' in each country',class:s.cls,group:[f],agg:{[n]:'sum:'+n},sort:'-'+n,limit:300,show:'countries',with:{country:f,value:n},...to}))]}];}},
  {id:'overview',title:'How many, and of what kinds',means:'The class at a glance: how many objects it holds, their counts by each field it is indexed by (the largest groups, as bars and as shares), the top few by its first number, and what changed last.',params:[CLASS],
-  makes:c=>{const s=c.s;const agg:Row={[things(s).replace(/[^a-z0-9]+/g,'_').slice(0,30)||'objects']:'count'};for(const n of s.sums.slice(0,2)){agg['total_'+n]='sum:'+n;}   // (a price or a rate is not added up)
+  makes:c=>{const s=c.s;const agg:Row={[/^[a-z]/.test(things(s))?things(s).replace(/[^a-z0-9]+/g,'_').replace(/_+$/,'').slice(0,30):'counted']:'count'};for(const n of s.sums.slice(0,2)){agg['total_'+n]='sum:'+n;}   // (a price or a rate is not added up)
    return [{id:c.ids.overview,title:cap(things(s))+' at a glance',means:'How many '+things(s)+' there are, and of what kinds.',blocks:[{title:'In all',class:s.cls,group:[],agg,show:'numbers'},
     ...s.kinds.slice(0,3).map((k,i)=>({title:'By '+say(k),class:s.cls,group:[k],agg:{n:'count'},sort:'-n',limit:i===0?12:i===1?60:6,show:i===1?'pie':'bar',with:{x:k,y:'n'},...(c.ids.browse_made&&s.narrow.includes(k)?{links:{[k]:{page:c.ids.browse,block:0,filter:k}}}:{})})),
     ...(s.numbers.length&&s.name!=='id'?[leading(c,{title:'The top by '+say(s.numbers[0]),class:s.cls,fields:[s.name,s.numbers[0]],where:{[s.numbers[0]]:{gt:0}},sort:'-'+s.numbers[0],limit:10,show:'ranking',with:{x:s.name,y:s.numbers[0]}})]:[]),
