@@ -6,7 +6,7 @@
 // with page.update like any other.
 import type {Db,Row} from './db';import type {Caller} from './layers';import {foundBy} from './joblib';
 type F={key:string;type:string;label?:string;means?:string;required?:boolean;unique?:boolean;indexed?:boolean;searchable?:boolean;by?:string};
-type Shape={cls:string;many?:string;title:string;means:string;fields:F[];name:string;listed:string[];narrow:string[];search:boolean;dates:string[];numbers:string[];kinds:string[];where:Row|null;long:string[];links:string[];pictures:string[];entries:boolean;flags:string[]};
+type Shape={cls:string;many?:string;title:string;means:string;fields:F[];name:string;listed:string[];narrow:string[];search:boolean;dates:string[];numbers:string[];sums:string[];kinds:string[];where:Row|null;long:string[];links:string[];pictures:string[];entries:boolean;flags:string[]};
 // The field of a class that points to the class itself, when there is exactly one: what sits above an object.
 const above=(s:Shape):string|null=>{const own=s.fields.filter(f=>f.type==='ref'&&String((f as F&{ref?:string}).ref||'')===s.cls);return own.length===1?own[0].key:null;};
 type Param={key:string;type:'class'|'field'|'fields'|'number';means:string;required?:boolean;of?:'date'|'number'|'text'|'any'};
@@ -41,7 +41,7 @@ export function shapeOf(cls:string,d:{is?:string;many?:string;means?:string;fiel
  const listed=[name,...plain.filter(f=>f.key!==name&&!long.includes(f.key)&&!pictures.includes(f.key)&&!coords.includes(f.key)&&!links.includes(f.key)).map(f=>f.key)].filter(k=>k!=='id').slice(0,7);
  const narrow=fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag'||f.type==='ref')&&f.key!==name).map(f=>f.key).slice(0,3);
  return {cls,...(d.many?{many:String(d.many).toLowerCase()}:{}),title:d.is&&String(d.is)!==cls?String(d.is):cap(cls),means:String(d.means||''),fields,name,listed:listed.length?listed:['id'],narrow,search:fields.some(f=>f.searchable),dates:fields.filter(f=>f.type==='date').map(f=>f.key),
-  numbers:fields.filter(f=>f.type==='number'&&!coords.includes(f.key)).map((f,i)=>({k:f.key,i,w:weight(f)})).sort((x,y)=>x.w-y.w||x.i-y.i).map(x=>x.k),kinds:fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag')&&f.key!==name).map(f=>f.key),where,long,links,pictures,entries:d.entries==='members',flags:fields.filter(f=>f.type==='flag').map(f=>f.key)};}
+  numbers:fields.filter(f=>f.type==='number'&&!coords.includes(f.key)).map((f,i)=>({k:f.key,i,w:weight(f)})).sort((x,y)=>x.w-y.w||x.i-y.i).map(x=>x.k),sums:fields.filter(f=>f.type==='number'&&!coords.includes(f.key)&&weight(f)<2).map((f,i)=>({k:f.key,i,w:weight(f)})).sort((x,y)=>x.w-y.w||x.i-y.i).map(x=>x.k),kinds:fields.filter(f=>f.indexed&&!f.unique&&(f.type==='text'||f.type==='flag')&&f.key!==name).map(f=>f.key),where,long,links,pictures,entries:d.entries==='members',flags:fields.filter(f=>f.type==='flag').map(f=>f.key)};}
 const withId=(fs:string[])=>fs.includes('id')?fs:['id',...fs];
 // A block whose rows lead on to the page of one object, when there is one.
 const leading=(c:Ctx,b:Row):Row=>c.detail&&Array.isArray(b.fields)?{...b,fields:withId(b.fields as string[]),open:{page:c.detail,param:'id'}}:b;
@@ -287,7 +287,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
    {title:'The countries with the most',class:s.cls,group:[f],agg:{n:'count'},sort:'-n',limit:20,show:'bar',with:{x:f,y:'n'},...to},
    ...(n?[{title:cap(say(n))+' in each country',class:s.cls,group:[f],agg:{[n]:'sum:'+n},sort:'-'+n,limit:300,show:'countries',with:{country:f,value:n},...to}]:[])]}];}},
  {id:'overview',title:'How many, and of what kinds',means:'The class at a glance: how many objects it holds, their counts by each field it is indexed by (the largest groups, as bars and as shares), the top few by its first number, and what changed last.',params:[CLASS],
-  makes:c=>{const s=c.s;const agg:Row={[things(s).replace(/[^a-z0-9]+/g,'_').slice(0,30)||'objects']:'count'};for(const n of s.numbers.slice(0,2)){agg['total_'+n]='sum:'+n;}
+  makes:c=>{const s=c.s;const agg:Row={[things(s).replace(/[^a-z0-9]+/g,'_').slice(0,30)||'objects']:'count'};for(const n of s.sums.slice(0,2)){agg['total_'+n]='sum:'+n;}   // (a price or a rate is not added up)
    return [{id:c.ids.overview,title:cap(things(s))+' at a glance',means:'How many '+things(s)+' there are, and of what kinds.',blocks:[{title:'In all',class:s.cls,group:[],agg,show:'numbers'},
     ...s.kinds.slice(0,3).map((k,i)=>({title:'By '+say(k),class:s.cls,group:[k],agg:{n:'count'},sort:'-n',limit:i===0?12:6,show:i===1?'pie':'bar',with:{x:k,y:'n'},...(c.ids.browse_made&&s.narrow.includes(k)?{links:{[k]:{page:c.ids.browse,block:0,filter:k}}}:{})})),
     ...(s.numbers.length&&s.name!=='id'?[leading(c,{title:'The top by '+say(s.numbers[0]),class:s.cls,fields:[s.name,s.numbers[0]],where:{[s.numbers[0]]:{gt:0}},sort:'-'+s.numbers[0],limit:10,show:'ranking',with:{x:s.name,y:s.numbers[0]}})]:[]),
@@ -526,7 +526,7 @@ export const PATTERNS:Record<string,Pattern>=Object.fromEntries(([
  // of them next to each other (versus), what the reader keeps themselves (mine), and what was changed lately (history).
  {id:'dashboard',title:'Figures and charts, side by side',means:'A class on one screen: a row of figures (how many, and the totals of its numbers), how it moved over time, what kinds it is made of, the largest few, and what changed last — laid out on a grid, charts next to each other.',params:[CLASS,{key:'date',type:'field',of:'date',means:'The date to follow it along (its first date when left out).'},{key:'value',type:'field',of:'number',means:'The number to add up (its first number when left out; counted when it has none).'}],
   needs:(s,p)=>p.date||p.value||s.dates.length||s.numbers.length||s.kinds.length?null:no('no date, no number and no indexed field of words: there is nothing to chart.')(s),
-  makes:c=>{const s=c.s,d=typeof c.p.date==='string'&&c.p.date?c.p.date:s.dates[0]||null,v=typeof c.p.value==='string'&&c.p.value?c.p.value:s.numbers[0]||null,nums=[...new Set([...(v?[v]:[]),...s.numbers])].slice(0,3),y=v?'total':'n',agg:Row=v?{total:'sum:'+v}:{n:'count'};
+  makes:c=>{const s=c.s,d=typeof c.p.date==='string'&&c.p.date?c.p.date:s.dates[0]||null,v=typeof c.p.value==='string'&&c.p.value?c.p.value:s.numbers[0]||null,nums=[...new Set([...(v?[v]:[]),...s.sums])].slice(0,3),y=v?'total':'n',agg:Row=v?{total:'sum:'+v}:{n:'count'};
    const to=(k:string):Row=>c.ids.browse_made&&s.narrow.includes(k)?{links:{[k]:{page:c.ids.browse,block:0,filter:k}}}:{};
    return [{id:c.ids.dashboard,title:cap(things(s))+': the dashboard',means:'The '+things(s)+' on one screen.',layout:'grid',blocks:[
     ...[{title:cap(things(s)),class:s.cls,group:[],agg:{count:'count'},show:'numbers'},...nums.map(n=>({title:'Total '+say(n),class:s.cls,group:[],agg:{['total_'+n]:'sum:'+n},show:'numbers'}))].map((b,_i,all)=>({...b,span:12/all.length})),
