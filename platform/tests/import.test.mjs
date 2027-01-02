@@ -108,3 +108,12 @@ test('a column of quantities in one same unit is a number; mixed units stay the 
  assert.deepEqual([fmt.valueAs('15公斤','number'),fmt.valueAs('12kg','number'),fmt.valueAs('1,200 公斤','number'),fmt.valueAs('3 箱','number')],[15,12,1200,3]);
  assert.equal(fmt.quantityOf('DD0012'),null);assert.equal(fmt.quantityOf('3 apples'),null);
 });
+test('a column of words that repeats a few things — a kind, a status — is proposed indexed, so pages that count by it fit at once',async()=>{
+ const kinds=['绿茶','红茶','黑茶'],lines=['单号,品类,客户全称,数量'];for(let i=1;i<=12;i++)lines.push('D'+i+','+kinds[i%3]+',客户第'+i+'家有限公司,'+i);
+ const up=await upload(ivo,'kinds.csv',lines.join('\n')+'\n');assert.equal(up.ok,true,JSON.stringify(up));
+ const seen=(await call(dana,'file.inspect',{id:up.file.id,class:'kind_row'})).result;
+ assert.match(seen.definition,/column_2: text, indexed, called "品类"/,seen.definition);
+ assert.match(seen.definition,/column_1: text, called "单号"/,'the key is not a kind: '+seen.definition);assert.match(seen.definition,/column_3: text, called "客户全称"/,'nor a column different in every row');
+ const def=await call(dana,'class.define',{source:seen.definition,reason:'rows with kinds'});assert.equal(def.ok,true,JSON.stringify(def));
+ const few=await upload(ivo,'few.csv','a,b\nx,1\nx,2\ny,3\n');assert.doesNotMatch((await call(dana,'file.inspect',{id:few.file.id,class:'few_row'})).result.definition,/indexed/,'three rows say nothing about kinds');
+});
