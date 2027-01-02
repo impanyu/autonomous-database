@@ -825,7 +825,7 @@ What is at hand before anything is written. Each is asked about in full where it
 | `marks` | A picture with numbered marks on it, a row a mark, each placed by how far across and how far down it is (0 to 100, in hundredths of the picture's width and height), and a list under it saying what each is. One's own marks are dragged — or moved with the arrow keys — and kept where they are left, when edit names the two fields. | Things pointed at on a plan, a photograph or a drawing: snags on a floor plan, damage on a vehicle, parts of a diagram, findings on a scan. Rows that name the same picture stand on it together. |
 | `annotate` | A picture to click where a mark goes — or the arrow keys move the mark, or the two figures are typed; where it is goes in two number fields as how far across and how far down (0 to 100), the other fields say what it is, and a button adds the object. Marks on a picture, beside it, shows them all. | Pointing at a spot and saying something about it: a snag on a plan, damage on a photograph, where it hurts on a body chart, a comment on a design. |
 
-### Pages made ready (103)
+### Pages made ready (105)
 
 | Page | Told | Makes |
 |---|---|---|
@@ -836,6 +836,8 @@ What is at hand before anything is written. Each is asked about in full where it
 | `overview` | class | The class at a glance: how many objects it holds, their counts by each field it is indexed by (the largest groups, as bars and as shares), the top few by its first number, and what changed last. |
 | `cards` | class | The objects of a class as cards — its name, a line under it, a few facts — for things people recognise by name: people, organisations, products, places. Narrowed by the fields the class is indexed by. |
 | `gallery` | class, image? | The pictures of a class in a grid, each with its name; a picture opens the page of its object when the class has one. |
+| `bookmarks` | class, url? | For a class whose objects each hold an address on the web — sources, suppliers, references, further reading: a tile for each that opens it, with a line under its name, narrowed by kind. |
+| `squares` | class | For a class of places: the area they cover cut into equal squares, each shaded by how many fall in it and by the sum of its first number, with the exact figure in every square; then the places themselves. |
 | `timeline` | class, date? | The objects of a class down a line of time, newest first, by one of its dates; and how many there are day by day, as a calendar. |
 | `board` | class, by? | The objects of a class as cards in columns, a column for each value of one field — a status, a stage, a kind — to see what stands where. |
 | `trend` | class, date?, value? | One number of a class followed along one of its dates: as a line, as columns, the largest values, and the days it was highest — for measurements, prices, counts taken again and again. |

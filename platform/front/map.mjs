@@ -165,7 +165,7 @@ export function gridmap(holder,b,w,h){const rows=b.rows||[],pts=[];const vals=[]
  const m=open(holder,h.opts);m.on('load',()=>{m.addSource('d',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
   m.addLayer({id:'cell',type:'fill',source:'d',paint:{'fill-color':['interpolate',['linear'],['sqrt',['/',['get','v'],top||1]],0,col+'22',1,col],'fill-opacity':.86,'fill-outline-color':paper}});fit(m,pts);tipFor(m,'cell',h,null);});
  const k=document.createElement('div');k.className='legend';k.style.marginTop='8px';const s=document.createElement('span');const bar=document.createElement('i');bar.style.cssText='width:90px;border-radius:3px;background:linear-gradient(90deg,'+col+'22,'+col+')';
- s.append('0 ',bar,' '+h.fmt(top)+' · '+what+' in a square of about '+h.fmt(Math.round(size*111))+' km');k.appendChild(s);holder.appendChild(k);
+ const told=(w.value?what:'places')+' in a square of about '+h.fmt(Math.round(size*111))+' km';s.append('0 ',bar,' '+h.fmt(top)+' · '+(h.say?h.say(told):told));k.appendChild(s);holder.appendChild(k);
  if(pts.length<rows.length)say(holder,(rows.length-pts.length)+' of '+rows.length+' have no place and are not on the map.');}
 // One point the reader chooses: a click on the map sets it and a drag of the pin moves it (each said back through h.pick);
 // set() puts it there from outside (a position typed, or the reader's own), clear() takes it away.

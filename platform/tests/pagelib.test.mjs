@@ -584,9 +584,21 @@ test('a whole divided twice, how far each has come, two sides and a route are ea
  assert.deepEqual([(await fits('spend_x')).breakdown,(await fits('project_x')).completion,(await fits('batch_x')).completion,(await fits('age_x')).two_sides,(await fits('stop_x')).route],[true,true,true,true,true]);
  assert.deepEqual([(await fits('project_x')).breakdown,(await fits('spend_x')).completion,(await fits('spend_x')).two_sides,(await fits('spend_x')).route],[false,false,false,false]);
  const show=async(id,cls)=>{const m=await call('page.install',{id,params:{class:cls},reason:'to see'});return call('page.show',{id:m.made[0].id});};
+ await call('class.define',{reason:'three kinds',source:'class sale_y {\n  @layer data\n  name: text, required\n  customer: text, indexed\n  product: text, indexed\n  category: text, indexed\n}'});await call('sale_y.create',{reason:'rows',items:[{id:'a',data:{name:'a',customer:'c1',product:'p1',category:'k1'}}]});
+ assert.deepEqual((await show('breakdown','sale_y')).blocks[0].with,{x:'category',by:'product',value:'n'},'a product lies within its category, whatever the order of the fields');
  const b=await show('breakdown','spend_x');assert.deepEqual(b.blocks[0].with,{x:'department',by:'item',value:'amount'});assert.equal(b.blocks[0].rows.length,3);
  const c=await show('completion','batch_x');assert.deepEqual(c.blocks[0].with,{x:'name',y:'completed',target:'planned'});assert.deepEqual(c.blocks[1].rows[0],{done:12,whole:20});
  const pc=await show('completion','project_x');assert.deepEqual(pc.blocks[0].with,{x:'name',y:'progress',max:100});
  const t2=await show('two_sides','age_x');assert.deepEqual(t2.blocks[0].with,{x:'name',y:['female','male']});assert.deepEqual(t2.blocks[1].rows[0],{total_female:12,total_male:10});
  const r=await show('route','stop_x');assert.equal(r.blocks[0].show,'track');assert.equal(r.blocks[0].with.by,'vehicle');assert.deepEqual(r.blocks[0].rows.map(x=>x.name),['Two','One'],'in the order of the dates');
+});
+
+test('addresses on the web as tiles, and places counted square by square',async()=>{
+ await call('class.define',{reason:'two more',source:'class source_x {\n  @layer data\n  name: text, required, searchable\n  kind: text, indexed\n  url: text\n}'});
+ await call('source_x.create',{reason:'rows',items:[{id:'a',data:{name:'A',kind:'paper',url:'https://example.org/a'}},{id:'b',data:{name:'B',kind:'site',url:''}}]});
+ const fits=async cls=>Object.fromEntries((await call('page.library',{class:cls})).rows.map(r=>[r.id,r.fits]));
+ assert.deepEqual([(await fits('source_x')).bookmarks,(await fits('source_x')).squares,(await fits('stop_x')).squares,(await fits('stop_x')).bookmarks],[true,false,true,false]);
+ const show=async(id,cls)=>{const m=await call('page.install',{id,params:{class:cls},reason:'to see'});return call('page.show',{id:m.made[0].id});};
+ const l=await show('bookmarks','source_x');assert.deepEqual(l.blocks[0].with,{title:'name',url:'url',note:'kind'});assert.deepEqual(l.blocks[0].rows.map(r=>r.name),['A'],'only those with an address');
+ const g=await show('squares','stop_x');assert.equal(g.blocks[0].show,'gridmap');assert.equal(g.blocks[0].rows.length,2);
 });
