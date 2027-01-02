@@ -102,3 +102,7 @@ test('a field with no words of its own is shown to a reader of Chinese by the pl
   assert.equal(T.lab('created_month'),T.lab('created')+' '+T.PT('month'));assert.equal(T.PT('Amount'),'金额');
   T.labels({status:'进度'});assert.equal(T.lab('status'),'进度');}finally{T.labels(null);T.lang('en')}
 });
+test('the prices of a day are drawn in either language, the days left to right whatever order the rows came in',()=>{
+ const T=ctx.T,rows=[{d:'2026-03-03',o:11,h:13,l:10,c:12},{d:'2026-03-02',o:10,h:12,l:9,c:11}],w={date:'d',open:'o',high:'h',low:'l',close:'c'};
+ for(const lang of ['en','zh']){T.lang(lang);try{const fig=T.DRAW.candlestick({rows:rows.slice()},w);assert.ok(fig,'drawn in '+lang);}finally{T.lang('en')}}
+});

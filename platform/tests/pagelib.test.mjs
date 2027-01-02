@@ -121,7 +121,7 @@ test('by country, alone and after the list: its bars lead to the list only when 
 const TOLD={tree:{parent:'above'},network:{from:'name',to:'head'},schedule:{start:'day',end:'ended'},workload:{opened:'day',closed:'ended'},stock:{stock:'amount'},results:{top:'amount',bottom:'rating'},targets:{target:'rating'},upcoming:{date:'day'},tally:{count:'amount'},
  approvals:{decision:'role'},periods:{start:'day',end:'ended'},timetable:{start:'day'},keyed:{amount:'amount'},survey_scale:{scores:['amount','rating']},status_board:{state:'kind'},price_list:{price:'amount'},tickets:{code:'head'},labels:{code:'head'},seating:{seat:'role',taken:'done'},standings:{was:'rating',value:'amount'},matrix:{flags:['done']},notice_board:{body:'body'},
  tagging:{tags:'words'},postpone:{date:'day'},timed:{minutes:'amount'},ordering:{order:'amount'},bill:{amount:'amount',of:'head'},conversation:{text:'says',by:'role',date:'day'},shares:{by:'kind'},starred:{score:'rating'},before_after:{before:'photo',after:'receipt'},reporting:{parent:'above'},
- mosaic:{x:'kind',by:'country'},retention:{cohort:'kind',period:'rating',value:'amount'},overtaking:{x:'day',value:'amount'},pictogram:{value:'amount'},small_charts:{by:'kind',value:'amount',x:'day'},letters:{to:'role'},certificates:{for:'role',date:'day'},methods:{steps:'body'},contact_cards:{phone:'head'},changelog:{version:'head'},glossary:{term:'name'},plans:{price:'amount'},moved:{before:'rating',after:'amount'}};
+ mosaic:{x:'kind',by:'country'},retention:{cohort:'kind',period:'rating',value:'amount'},overtaking:{x:'day',value:'amount'},pictogram:{value:'amount'},small_charts:{by:'kind',value:'amount',x:'day'},letters:{to:'role'},certificates:{for:'role',date:'day'},methods:{steps:'body'},contact_cards:{phone:'head'},changelog:{version:'head'},glossary:{term:'name'},plans:{price:'amount'},moved:{before:'rating',after:'amount'},funnel:{step:'kind'},candles:{open:'amount',high:'amount',low:'rating',close:'rating'},ranges:{low:'rating',high:'amount'}};
 test('every page of the library is made on its own, on a class with nothing else made for it, and shows',async()=>{
  const lib=await at('pagelib');const told=TOLD;
  for(const id of Object.keys(lib.PATTERNS)){const cls='solo_'+id;
@@ -557,4 +557,19 @@ test('a number held at two moments: the page "moved" finds the two by their name
  const made=await call('page.install',{id:'moved',params:{class:'shop_score'},reason:'before and after'});assert.deepEqual(made.made.map(m=>m.id),['shop_score_moved']);
  const p=await call('page.show',{id:'shop_score_moved'});const slope=p.blocks.find(b=>b.show==='slope');assert.deepEqual(slope.with.y,['before','after']);assert.deepEqual(slope.rows.map(r=>r.name),['A','B','C']);
  assert.deepEqual(p.blocks[0].rows[0],{total_before:150,total_after:165});assert.ok(p.blocks.some(b=>b.title==='By region'&&b.show==='slope'));
+});
+
+test('a funnel, the prices of a day, the days of a year and a low beside a high are each found by the names of the fields',async()=>{
+ await call('class.define',{reason:'four kinds',source:'class lead_x {\n  @layer data\n  name: text, required\n  stage: text, indexed\n  amount: number\n  created: date\n}\nclass quote_day {\n  @layer data\n  date: date\n  open: number\n  high: number\n  low: number\n  close: number\n  volume: number\n}\nclass pay_band {\n  @layer data\n  name: text, required\n  salary_min: number\n  salary_max: number\n}'});
+ await call('lead_x.create',{reason:'leads',items:[['a','new',10,'2026-03-01'],['b','new',20,'2026-03-01'],['c','won',50,'2026-03-05']].map(([id,stage,amount,created])=>({id,data:{name:id,stage,amount,created}}))});
+ await call('quote_day.create',{reason:'days',items:[{id:'d1',data:{date:'2026-03-02',open:10,high:12,low:9,close:11,volume:100}},{id:'d2',data:{date:'2026-03-03',open:11,high:13,low:10,close:12,volume:90}}]});
+ await call('pay_band.create',{reason:'bands',items:[{id:'j',data:{name:'Junior',salary_min:30,salary_max:50}},{id:'s',data:{name:'Senior',salary_min:60,salary_max:95}}]});
+ const fits=async cls=>Object.fromEntries((await call('page.library',{class:cls})).rows.map(r=>[r.id,r.fits]));
+ const L=await fits('lead_x'),Q=await fits('quote_day'),B=await fits('pay_band');
+ assert.deepEqual([L.funnel,L.days,L.candles,L.ranges],[true,true,false,false]);assert.deepEqual([Q.candles,Q.funnel],[true,false]);assert.deepEqual([B.ranges,B.days,B.funnel],[true,false,false]);
+ const show=async(id,cls)=>{const m=await call('page.install',{id,params:{class:cls},reason:'to see'});return call('page.show',{id:m.made[0].id});};
+ const f=await show('funnel','lead_x');assert.deepEqual(f.blocks[0].rows,[{stage:'new',n:2},{stage:'won',n:1}]);assert.equal(f.blocks[1].show,'funnel');assert.deepEqual(f.blocks[1].rows[0],{stage:'won',amount:50});
+ const d=await show('days','lead_x');assert.equal(d.blocks[0].show,'yearmap');assert.deepEqual(d.blocks[0].rows.map(r=>r.n).sort(),[1,2]);
+ const k=await show('candles','quote_day');assert.deepEqual(k.blocks[0].with,{date:'date',open:'open',high:'high',low:'low',close:'close'});assert.equal(k.blocks[0].rows.length,2);assert.ok(k.blocks.some(b=>b.title==='Volume'));
+ const r=await show('ranges','pay_band');assert.deepEqual(r.blocks[0].with,{x:'name',low:'salary_min',high:'salary_max'});assert.deepEqual(r.blocks[0].rows.map(x=>x.name),['Senior','Junior']);
 });
